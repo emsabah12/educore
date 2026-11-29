@@ -125,7 +125,7 @@ final class SavingsController
             'enrollment_id' => ['required', 'uuid'],
             'amount' => ['required', 'string', 'max:30'],
             'entry_date' => ['required', 'date_format:Y-m-d'],
-            // Setor/tarik hanya tunai atau transfer (TABUNGAN khusus kuitansi).
+            // Setor/tarik hanya tunai atau transfer (TABUNGAN khusus kuitansi; ONLINE hanya dari pembayaran online wali, MG-4).
             'method' => ['required', Rule::in([PaymentMethod::Cash->value, PaymentMethod::Transfer->value])],
             'taken_by' => $withdrawal ? ['required', 'string', 'max:'.ManageSavings::TAKEN_BY_MAX_LENGTH] : ['prohibited'],
             'note' => ['nullable', 'string', 'max:'.ManageSavings::NOTE_MAX_LENGTH],
@@ -135,6 +135,7 @@ final class SavingsController
             'entry_date.required' => 'Isi tanggal.',
             'entry_date.date_format' => 'Isi tanggal yang benar.',
             'method.required' => 'Pilih cara: tunai atau transfer.',
+            'method.in' => 'Pilih cara: tunai atau transfer.',
             'taken_by.required' => 'Isi nama yang mengambil uang.',
         ], ['note' => 'catatan', 'taken_by' => 'diambil oleh']);
     }

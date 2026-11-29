@@ -15,6 +15,7 @@ use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerDate;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Payment\ManagePayments;
+use Modules\Finance\Application\Savings\ManageSavings;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
 use Modules\Finance\Domain\Online\OnlinePaymentMethod;
@@ -34,10 +35,20 @@ use stdClass;
  *   yang masih terbuka, sisanya ditandai kelebihan bayar (OD-MG-07); aman diulang (kunci = order_id);
  * - expire → KEDALUWARSA, cancel → DIBATALKAN, deny/failure → GAGAL; tagihan tetap terbuka.
  *
- * @phpstan-type Quote array{invoices: list<array{id: string, description: string, due_date: string, outstanding: int}>, invoice_amount: int, fee_amount: int, gross_amount: int, method: OnlinePaymentMethod, expiry_minutes: int}
+ * MG-4 (PRD-006 §18, owner 2026-11-29): pesanan boleh memuat **setoran tabungan** bernominal bebas (Rp 10.000 s.d.
+ * Rp 5.000.000) — dengan atau tanpa tagihan — untuk anak yang masih terdaftar. Biaya layanan dihitung dari total
+ * tagihan + setoran. Saat lunas, setoran dicatat otomatis (cara ONLINE, slip TAB-…), dan kelebihan bayar tagihan
+ * (OD-MG-07) ikut disetorkan ke tabungan; bila anak sudah keluar, uang itu tetap ditandai "perlu dikembalikan".
+ *
+ * @phpstan-type Quote array{invoices: list<array{id: string, description: string, due_date: string, outstanding: int}>, invoice_amount: int, savings_amount: int, fee_amount: int, gross_amount: int, method: OnlinePaymentMethod, expiry_minutes: int}
  */
 final class ManageOnlinePayments
 {
+    /** Batas setoran tabungan lewat pembayaran online (owner 2026-11-29). */
+    public const SAVINGS_MIN = 10_000;
+
+    public const SAVINGS_MAX = 5_000_000;
+
     public function __construct(
         private readonly MidtransGateway $gateway,
         private readonly OnlinePaymentSettings $settings,
@@ -45,17 +56,19 @@ final class ManageOnlinePayments
         private readonly ManagePayments $payments,
         private readonly AuditLogger $audit,
         private readonly LedgerLock $lock,
+        private readonly ManageSavings $savings,
     ) {}
 
     /**
-     * Hitung rincian bayar: tagihan terbuka yang dipilih (null = semua) + biaya layanan metode itu.
+     * Hitung rincian bayar: tagihan terbuka yang dipilih (null = semua, [] = tanpa tagihan) + setoran tabungan (0 =
+     * tanpa) + biaya layanan metode itu.
      *
      * @param  list<string>|null  $invoiceIds
      * @return Quote
      *
      * @throws FinanceException
      */
-    public function quote(string $tenantId, string $organizationId, string $enrollmentId, ?array $invoiceIds, string $method): array
+    public function quote(string $tenantId, string $organizationId, string $enrollmentId, ?array $invoiceIds, string $method, mixed $savingsAmount = null): array
     {
         $methodCase = OnlinePaymentMethod::tryFrom($method);
         $settings = null;
@@ -71,8 +84,9 @@ final class ManageOnlinePayments
         }
 
         $ids = $invoiceIds === null ? null : array_values(array_unique(array_filter($invoiceIds, fn (string $id): bool => Str::isUuid($id))));
+        $savings = $this->savingsAmount($tenantId, $enrollmentId, $savingsAmount);
 
-        $rows = DB::table('fn_invoices')
+        $rows = $ids === [] ? collect() : DB::table('fn_invoices')
             ->where('tenant_id', $tenantId)
             ->where('organization_id', $organizationId)
             ->where('enrollment_id', $enrollmentId)
@@ -87,8 +101,8 @@ final class ManageOnlinePayments
             throw FinanceException::make('invoice_ids', 'Sebagian tagihan yang dipilih sudah lunas atau tidak ditemukan. Muat ulang halaman.');
         }
 
-        if ($rows->isEmpty()) {
-            throw FinanceException::make('invoice_ids', 'Pilih minimal satu tagihan yang belum lunas.');
+        if ($rows->isEmpty() && $savings === 0) {
+            throw FinanceException::make('invoice_ids', 'Pilih minimal satu tagihan yang belum lunas, atau isi setoran tabungan.');
         }
 
         $invoices = [];
@@ -100,13 +114,15 @@ final class ManageOnlinePayments
             $invoices[] = ['id' => (string) $row->id, 'description' => (string) $row->description, 'due_date' => substr((string) $row->due_date, 0, 10), 'outstanding' => $outstanding];
         }
 
-        $fee = $methodCase->fee($amount, $settings['fee_value']);
+        // Biaya layanan dihitung dari seluruh uang yang ditransfer: tagihan + setoran (owner 2026-11-29).
+        $fee = $methodCase->fee($amount + $savings, $settings['fee_value']);
 
         return [
             'invoices' => $invoices,
             'invoice_amount' => $amount,
+            'savings_amount' => $savings,
             'fee_amount' => $fee,
-            'gross_amount' => $amount + $fee,
+            'gross_amount' => $amount + $savings + $fee,
             'method' => $methodCase,
             'expiry_minutes' => $methodCase->expiryMinutes(),
         ];
@@ -120,7 +136,7 @@ final class ManageOnlinePayments
      *
      * @throws FinanceException
      */
-    public function create(string $tenantId, string $organizationId, string $enrollmentId, ?array $invoiceIds, string $method, string $finishUrl, ?string $membershipId): array
+    public function create(string $tenantId, string $organizationId, string $enrollmentId, ?array $invoiceIds, string $method, string $finishUrl, ?string $membershipId, mixed $savingsAmount = null): array
     {
         $student = $this->students->describe($tenantId, [$enrollmentId])[$enrollmentId] ?? null;
 
@@ -128,7 +144,7 @@ final class ManageOnlinePayments
             throw FinanceException::make('enrollment_id', 'Tagihan anak ini tidak ditemukan.');
         }
 
-        $quote = $this->quote($tenantId, $organizationId, $enrollmentId, $invoiceIds, $method);
+        $quote = $this->quote($tenantId, $organizationId, $enrollmentId, $invoiceIds, $method, $savingsAmount);
 
         $pending = DB::table('fn_online_payments')->where('enrollment_id', $enrollmentId)->where('status', OnlinePaymentStatus::Pending->value)->first();
 
@@ -150,6 +166,7 @@ final class ManageOnlinePayments
                 'order_id' => $orderId,
                 'invoices' => json_encode($quote['invoices'], JSON_THROW_ON_ERROR),
                 'invoice_amount' => $quote['invoice_amount'],
+                'savings_amount' => $quote['savings_amount'],
                 'fee_amount' => $quote['fee_amount'],
                 'gross_amount' => $quote['gross_amount'],
                 'method' => $quote['method']->value,
@@ -168,6 +185,10 @@ final class ManageOnlinePayments
 
         foreach ($quote['invoices'] as $invoice) {
             $items[] = ['id' => substr($invoice['id'], 0, 36), 'price' => $invoice['outstanding'], 'quantity' => 1, 'name' => mb_substr($invoice['description'], 0, 50)];
+        }
+
+        if ($quote['savings_amount'] > 0) {
+            $items[] = ['id' => 'SETORAN-TABUNGAN', 'price' => $quote['savings_amount'], 'quantity' => 1, 'name' => 'Setoran tabungan'];
         }
 
         if ($quote['fee_amount'] > 0) {
@@ -196,7 +217,7 @@ final class ManageOnlinePayments
             FinanceAuditAction::ONLINE_PAYMENT_CREATED,
             FinanceAuditAction::SUBJECT_ONLINE_PAYMENT,
             $id,
-            ['order' => $orderId, 'tagihan' => $quote['invoice_amount'], 'biaya' => $quote['fee_amount'], 'total' => $quote['gross_amount'], 'metode' => $quote['method']->value],
+            ['order' => $orderId, 'tagihan' => $quote['invoice_amount'], 'tabungan' => $quote['savings_amount'], 'biaya' => $quote['fee_amount'], 'total' => $quote['gross_amount'], 'metode' => $quote['method']->value],
             organizationId: $organizationId,
             tenantId: $tenantId,
         );
@@ -436,12 +457,35 @@ final class ManageOnlinePayments
             }
 
             $overpaid = (int) $locked->invoice_amount - $amount;
+            $savingsAmount = (int) $locked->savings_amount;
+
+            // MG-4: setoran tabungan + kelebihan bayar tagihan masuk tabungan anak — hanya bila anak masih terdaftar
+            // (siswa yang sudah keluar tidak bisa menabung, PRD-005 TB-1); kalau tidak, semuanya perlu dikembalikan.
+            $active = (bool) ($this->students->describe($tenantId, [(string) $locked->enrollment_id])[(string) $locked->enrollment_id]['active'] ?? false);
+            $toSavings = $active ? $savingsAmount + $overpaid : 0;
+            $overpaidToSavings = $active ? $overpaid : 0;
+            $refund = $active ? 0 : $savingsAmount + $overpaid;
+            $savingsEntryId = null;
+
+            if ($toSavings > 0) {
+                $savingsEntryId = $this->savings->depositOnline(
+                    $tenantId,
+                    $organizationId,
+                    (string) $locked->enrollment_id,
+                    $toSavings,
+                    CarbonImmutable::parse($paidOn),
+                    $note.($overpaidToSavings > 0 ? ' · termasuk kelebihan bayar tagihan '.Rupiah::format($overpaidToSavings) : ''),
+                    (string) $locked->id,
+                );
+            }
 
             DB::table('fn_online_payments')->where('id', $locked->id)->update([
                 'status' => OnlinePaymentStatus::Paid->value,
                 'paid_at' => now(),
                 'payment_id' => $paymentId,
-                'overpaid_amount' => $overpaid,
+                'savings_entry_id' => $savingsEntryId,
+                'overpaid_amount' => $refund,
+                'overpaid_to_savings' => $overpaidToSavings,
                 'midtrans_transaction_id' => is_string($status['transaction_id'] ?? null) ? mb_substr($status['transaction_id'], 0, 100) : null,
                 'updated_at' => now(),
             ]);
@@ -454,14 +498,16 @@ final class ManageOnlinePayments
                     'order' => (string) $locked->order_id,
                     'kuitansi' => $paymentId === null ? null : (string) DB::table('fn_payments')->where('id', $paymentId)->value('receipt_number'),
                     'jumlah' => $amount,
-                    'kelebihan' => $overpaid > 0 ? $overpaid : null,
+                    'slip_tabungan' => $savingsEntryId === null ? null : (string) DB::table('fn_savings_entries')->where('id', $savingsEntryId)->value('slip_number'),
+                    'tabungan' => $toSavings > 0 ? $toSavings : null,
+                    'kelebihan' => $refund > 0 ? $refund : null,
                 ], fn (mixed $value): bool => $value !== null),
                 organizationId: $organizationId,
                 tenantId: $tenantId,
             );
 
-            if ($overpaid > 0) {
-                Log::notice('Pembayaran online: kelebihan bayar perlu dikembalikan', ['order_id' => $locked->order_id, 'kelebihan' => Rupiah::format($overpaid)]);
+            if ($refund > 0) {
+                Log::notice('Pembayaran online: kelebihan bayar perlu dikembalikan', ['order_id' => $locked->order_id, 'kelebihan' => Rupiah::format($refund)]);
             }
         });
     }
@@ -499,6 +545,27 @@ final class ManageOnlinePayments
                 tenantId: (string) $order->tenant_id,
             );
         }
+    }
+
+    /**
+     * Nominal setoran tabungan dari isian wali (kosong / 0 = tanpa setoran). Hanya untuk anak yang masih terdaftar.
+     *
+     * @throws FinanceException
+     */
+    private function savingsAmount(string $tenantId, string $enrollmentId, mixed $value): int
+    {
+        if ($value === null || $value === '' || $value === 0 || $value === '0') {
+            return 0;
+        }
+
+        $amount = Rupiah::parse($value, 'savings_amount', 'setoran tabungan', self::SAVINGS_MIN, self::SAVINGS_MAX);
+        $student = $this->students->describe($tenantId, [$enrollmentId])[$enrollmentId] ?? null;
+
+        if ($student === null || ! $student['active']) {
+            throw FinanceException::make('savings_amount', 'Anak ini sudah keluar dari lembaga, jadi tidak bisa menabung lagi.');
+        }
+
+        return $amount;
     }
 
     /**

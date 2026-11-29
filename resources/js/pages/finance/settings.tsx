@@ -1111,7 +1111,7 @@ function OnlineMethodRow({
             <div className="grid gap-1">
                 <Label htmlFor={`${id}-fee`} className="text-xs">
                     {row.fee_is_percent
-                        ? 'Biaya layanan (% dari tagihan)'
+                        ? 'Biaya layanan (% dari jumlah dibayar)'
                         : `Biaya layanan (Rp, maks ${rupiah.format(maxFixedFee)})`}
                 </Label>
                 <Input

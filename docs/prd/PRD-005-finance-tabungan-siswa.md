@@ -1,8 +1,8 @@
 # PRD-005 — Modul Finance (Keuangan): Tabungan Siswa
 
-- **Versi:** 0.5 (2026-11-03: rincian & pembangunan TB-4, §15)
-- **Versi sebelumnya:** 0.4 (TB-3, §14), 0.3 (TB-2, §13), 0.2 (disetujui owner; TB-1, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-11-01)**; TB-1 SELESAI (`7bb4a3d`); TB-2 SELESAI (`a6e9a65`); TB-3 SELESAI (`1bd00e2`); TB-4 dibangun 2026-11-03, menunggu uji owner
+- **Versi:** 0.6 (2026-11-29: setor tabungan online lewat Midtrans, §16 — PRD-006 MG-4)
+- **Versi sebelumnya:** 0.5 (TB-4, §15), 0.4 (TB-3, §14), 0.3 (TB-2, §13), 0.2 (disetujui owner; TB-1, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-11-01)**; TB-1 SELESAI (`7bb4a3d`); TB-2 SELESAI (`a6e9a65`); TB-3 SELESAI (`1bd00e2`); TB-4 SELESAI (`1001720`); **setor online (PRD-006 MG-4) dibangun 2026-11-29, menunggu uji owner**
 - **Bergantung pada:** PRD-000 (pondasi, pohon lembaga, akses), PRD-002 (siswa & pendaftaran, orang tua/wali), PRD-003 (kasir, kuitansi, portal Anak saya), PRD-004 (kas, rekening, kategori sistem, mutasi), ADR-001
 - **Lanjutan dari:** PRD-004 §11, urutan owner 2026-10-30: (1) persetujuan berjenjang (selesai) → **(2) tabungan siswa** → (3) payment gateway Midtrans → (4) pembukuan
 
@@ -129,7 +129,7 @@ Tampilan mengikuti Pedoman tampilan (STATUS): tab per fungsi, form di pop-up.
 
 ## 11. Di luar tahap ini
 
-Setoran lewat payment gateway (Midtrans menyusul, PRD berikutnya), tabungan berjangka/target (mis. tabungan haji, study tour), setoran kolektif per kelas oleh wali kelas, notifikasi WA setiap transaksi, dan pembukuan (COA/jurnal) untuk titipan.
+Tabungan berjangka/target (mis. tabungan haji, study tour), setoran kolektif per kelas oleh wali kelas, notifikasi WA setiap transaksi, dan pembukuan (COA/jurnal) untuk titipan.
 
 ## 12. TB-1 Setor, tarik, slip & rekening Titipan [ASUMSI — rincian teknis 2026-11-01]
 
@@ -164,4 +164,11 @@ Setoran lewat payment gateway (Midtrans menyusul, PRD berikutnya), tabungan berj
 - Halaman anak di **Anak saya** mendapat tombol **Tabungan** (registri Core `GuardianPortalLinks`, sesudah Tagihan) → `/anak-saya/{siswa}/tabungan`. Akses tanpa izin/role, cukup tautan orang tua/wali (sama dengan Tagihan, PRD-003 FN-5); bukan anaknya → 404.
 - Isi: per lembaga tempat anak pernah/sedang terdaftar **yang punya rekening tabungan** (lembaga yang sudah ditinggalkan tetap tampil, bertanda "Sudah keluar"), saldo, dan **30 transaksi Sah terakhir** (tanggal, jenis, cara, diambil oleh, catatan mis. "Kuitansi …", jumlah, saldo sesudahnya, tautan slip). Transaksi yang dibatalkan petugas **tidak ditampilkan** (sama dengan riwayat pembayaran FN-5). Total saldo tampil bila lebih dari satu lembaga. Belum punya tabungan → "… belum punya tabungan di sekolah."
 - **Slip** (`/anak-saya/{siswa}/slip-tabungan/{id}`): halaman cetak yang sama dengan petugas, tombol "Kembali ke tabungan"; hanya slip Sah milik pendaftaran anak itu, lainnya → 404.
-- Hanya baca; setor/tarik tetap di kasir sekolah.
+- Hanya baca; setor/tarik tetap di kasir sekolah. _(Diperbarui 2026-11-29: orang tua bisa **setor online**, lihat §16.)_
+
+## 16. Setor tabungan online (PRD-006 MG-4) [OWNER 2026-11-29; rincian teknis ASUMSI]
+
+- Cara setor baru **ONLINE** ("Pembayaran online"): hanya dibuat otomatis saat pembayaran online orang tua lunas (Virtual Account / QRIS lewat Midtrans), **tidak bisa** dipilih di kasir (kasir tetap tunai/transfer). Hanya untuk **Setor**, wajib menempel ke pesanan online (`online_payment_id`, CHECK database).
+- Orang tua mencentang **Setor tabungan** dengan nominal bebas Rp 10.000 – Rp 5.000.000 di halaman Bayar online, bisa bersama tagihan; tombol **Setor online** di halaman Tabungan portal membuka halaman itu dengan kotak tabungan tercentang. Hanya untuk lembaga tempat anak masih terdaftar.
+- Saat lunas: slip **TAB-…** cara ONLINE, tanggal = tanggal lunas, catatan "Midtrans <metode> · <order_id>", tanpa petugas; saldo bertambah dan buku kas MASUK di rekening **Titipan tabungan** (OD-TB-04) seperti setoran biasa. **Kelebihan bayar tagihan** pada pesanan yang sama ikut masuk slip ini (PRD-006 OD-MG-07, diperbarui). Anak sudah keluar → tidak masuk tabungan, ditandai "perlu dikembalikan" (PRD-006 MG-3).
+- Slip ONLINE bisa dibatalkan petugas seperti slip lain [ASUMSI — mengikuti aturan pembatalan TB-1; uang di Midtrans tetap harus dikembalikan di luar aplikasi bila dibatalkan].

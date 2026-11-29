@@ -113,8 +113,26 @@ export default function ChildOnlineStatus({
                             dikembalikan bendahara sekolah.
                         </p>
                     )}
+                    {(order.overpaid_to_savings ?? 0) > 0 && (
+                        <p className="rounded-md border p-3 text-sm">
+                            Sebagian tagihan sudah dibayar lewat kasir sebelum
+                            pembayaran online ini diterima. Kelebihan{' '}
+                            {formatRupiah(order.overpaid_to_savings ?? 0)}{' '}
+                            dimasukkan ke tabungan anak.
+                        </p>
+                    )}
 
-                    <ul className="divide-y rounded-lg border text-sm">
+                    <ul className="divide-y rounded-lg border text-sm empty:hidden">
+                        {order.savings_amount > 0 && (
+                            <li className="flex justify-between gap-2 p-3">
+                                <span className="min-w-0">
+                                    Setoran tabungan
+                                </span>
+                                <span className="tabular-nums">
+                                    {formatRupiah(order.savings_amount)}
+                                </span>
+                            </li>
+                        )}
                         {order.invoices.map((invoice) => (
                             <li
                                 key={invoice.id}
@@ -137,6 +155,14 @@ export default function ChildOnlineStatus({
                                 {formatRupiah(order.invoice_amount)}
                             </dd>
                         </div>
+                        {order.savings_amount > 0 && (
+                            <div className="flex justify-between gap-2">
+                                <dt>Setoran tabungan</dt>
+                                <dd className="tabular-nums">
+                                    {formatRupiah(order.savings_amount)}
+                                </dd>
+                            </div>
+                        )}
                         <div className="flex justify-between gap-2">
                             <dt>Biaya layanan ({order.method_label})</dt>
                             <dd className="tabular-nums">
@@ -187,6 +213,15 @@ export default function ChildOnlineStatus({
                                     href={`/anak-saya/${student.id}/kuitansi/${order.payment_id}`}
                                 >
                                     Lihat kuitansi
+                                </Link>
+                            </Button>
+                        )}
+                        {order.status === 'LUNAS' && order.savings_entry_id && (
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={`/anak-saya/${student.id}/slip-tabungan/${order.savings_entry_id}`}
+                                >
+                                    Lihat slip tabungan
                                 </Link>
                             </Button>
                         )}

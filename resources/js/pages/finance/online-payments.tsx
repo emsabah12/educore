@@ -19,6 +19,7 @@ type StaffRow = {
     method_label: string;
     gross_amount: number;
     invoice_amount: number;
+    savings_amount: number;
     status: 'MENUNGGU' | 'LUNAS' | 'KEDALUWARSA' | 'GAGAL' | 'DIBATALKAN';
     status_label: string;
     created_at: string;
@@ -189,6 +190,14 @@ export default function OnlinePayments({
                                         <span className="font-semibold tabular-nums">
                                             {formatRupiah(row.gross_amount)}
                                         </span>
+                                        {row.savings_amount > 0 && (
+                                            <span className="text-xs text-muted-foreground">
+                                                termasuk tabungan{' '}
+                                                {formatRupiah(
+                                                    row.savings_amount,
+                                                )}
+                                            </span>
+                                        )}
                                         <Badge
                                             variant={
                                                 row.status === 'LUNAS'

@@ -90,6 +90,8 @@ final class OnlinePaymentController
             ],
             'organization' => (string) DB::table('organizations')->where('id', $row['organization_id'])->value('name'),
             'receiptNumber' => $row['payment_id'] === null ? null : (string) DB::table('fn_payments')->where('id', $row['payment_id'])->value('receipt_number'),
+            // MG-4: slip setoran tabungan yang terbit dari pesanan ini.
+            'savingsSlipNumber' => $row['savings_entry_id'] === null ? null : (string) DB::table('fn_savings_entries')->where('id', $row['savings_entry_id'])->value('slip_number'),
             'events' => $list->events($row['id']),
             'canManage' => $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $row['organization_id']),
             'cashierUrl' => '/keuangan/kasir?'.http_build_query(['lembaga' => $row['organization_id'], 'siswa' => $row['enrollment_id']]),

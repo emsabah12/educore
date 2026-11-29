@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, PiggyBank } from 'lucide-react';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +30,8 @@ type Props = {
     organizations: OrganizationSavings[];
     total: number;
     historyLimit: number;
+    /** Pembayaran online aktif & anak masih terdaftar (PRD-006 MG-4). */
+    canDepositOnline: boolean;
 };
 
 const rupiah = new Intl.NumberFormat('id-ID');
@@ -52,6 +54,7 @@ export default function ChildSavings({
     organizations,
     total,
     historyLimit,
+    canDepositOnline,
 }: Props) {
     return (
         <>
@@ -67,10 +70,26 @@ export default function ChildSavings({
                     </Button>
                 </div>
 
-                <Heading
-                    title="Tabungan"
-                    description="Saldo dan riwayat tabungan di sekolah. Setoran dan penarikan dilakukan melalui kasir sekolah; slip bisa dibuka dan dicetak di sini."
-                />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <Heading
+                        title="Tabungan"
+                        description={
+                            canDepositOnline
+                                ? 'Saldo dan riwayat tabungan di sekolah. Setor lewat Virtual Account atau QRIS (masuk otomatis), atau lewat kasir sekolah; penarikan di kasir. Slip bisa dibuka dan dicetak di sini.'
+                                : 'Saldo dan riwayat tabungan di sekolah. Setoran dan penarikan dilakukan melalui kasir sekolah; slip bisa dibuka dan dicetak di sini.'
+                        }
+                    />
+                    {canDepositOnline && (
+                        <Button asChild className="w-full shrink-0 sm:w-auto">
+                            <Link
+                                href={`/anak-saya/${student.id}/bayar-online?tabungan=1`}
+                            >
+                                <PiggyBank />
+                                Setor online
+                            </Link>
+                        </Button>
+                    )}
+                </div>
 
                 {organizations.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">

@@ -181,7 +181,8 @@ final class ManageSavings
         $value = Rupiah::parse($amount, 'amount', $kind === SavingsEntryKind::Deposit ? 'jumlah setoran' : 'jumlah penarikan', 1, self::MAX_AMOUNT);
         $methodCase = PaymentMethod::tryFrom($method);
 
-        if ($methodCase === null || $methodCase === PaymentMethod::Savings) {
+        // Di kasir hanya tunai / transfer; setoran ONLINE hanya lewat pembayaran online (depositOnline).
+        if ($methodCase !== PaymentMethod::Cash && $methodCase !== PaymentMethod::Transfer) {
             throw FinanceException::make('method', 'Pilih cara: tunai atau transfer.');
         }
 
@@ -232,6 +233,25 @@ final class ManageSavings
     }
 
     /**
+     * Setoran tabungan dari pembayaran online yang sudah lunas di Midtrans (PRD-006 §18 MG-4, PRD-005 §16): dipanggil
+     * ManageOnlinePayments DI DALAM transaksi pelunasan. Cara ONLINE, tertaut ke pesanannya, tanpa petugas; uangnya
+     * dicatat MASUK di rekening Titipan tabungan seperti setoran kasir (OD-TB-04). Periode tutup buku & aturan siswa
+     * aktif dicek pemanggil (uangnya sudah diterima).
+     *
+     * @return string id transaksi tabungan
+     */
+    public function depositOnline(string $tenantId, string $organizationId, string $enrollmentId, int $amount, CarbonImmutable $day, string $note, string $onlinePaymentId): string
+    {
+        $student = $this->students->describe($tenantId, [$enrollmentId])[$enrollmentId] ?? null;
+
+        if ($student === null || $student['organization_id'] !== $organizationId) {
+            throw FinanceException::make('enrollment_id', 'Pilih siswa lembaga ini.');
+        }
+
+        return $this->post($tenantId, $organizationId, $enrollmentId, $student['student_id'], $student['name'], SavingsEntryKind::Deposit, $amount, PaymentMethod::Online, $day, null, mb_substr($note, 0, self::NOTE_MAX_LENGTH), null, null, $onlinePaymentId);
+    }
+
+    /**
      * Kuitansi yang dibayar dari tabungan dibatalkan (dipanggil ManagePayments di dalam transaksinya): transaksi
      * BAYAR_TAGIHAN ikut batal, saldo kembali, baris Titipan ikut batal.
      */
@@ -257,7 +277,7 @@ final class ManageSavings
      *
      * @throws FinanceException saldo tidak cukup / belum punya tabungan
      */
-    private function post(string $tenantId, string $organizationId, string $enrollmentId, string $studentId, string $studentName, SavingsEntryKind $kind, int $value, ?PaymentMethod $methodCase, CarbonImmutable $day, ?string $takenBy, ?string $note, ?string $paymentId, ?string $membershipId): string
+    private function post(string $tenantId, string $organizationId, string $enrollmentId, string $studentId, string $studentName, SavingsEntryKind $kind, int $value, ?PaymentMethod $methodCase, CarbonImmutable $day, ?string $takenBy, ?string $note, ?string $paymentId, ?string $membershipId, ?string $onlinePaymentId = null): string
     {
         $accountId = $this->accountId($tenantId, $organizationId, $studentId, $kind === SavingsEntryKind::Deposit);
 
@@ -302,6 +322,7 @@ final class ManageSavings
             'taken_by' => $takenBy,
             'note' => $note,
             'payment_id' => $paymentId,
+            'online_payment_id' => $onlinePaymentId,
             'status' => PaymentStatus::Valid->value,
             'recorded_by_membership_id' => $membershipId,
             'created_at' => $now,

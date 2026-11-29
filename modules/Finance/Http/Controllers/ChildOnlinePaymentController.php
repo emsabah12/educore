@@ -15,6 +15,7 @@ use Modules\Finance\Application\Online\ManageOnlinePayments;
 use Modules\Finance\Application\Online\OnlinePaymentList;
 use Modules\Finance\Application\Online\OnlinePaymentSettings;
 use Modules\Finance\Application\Payment\CashierOverview;
+use Modules\Finance\Application\Savings\SavingsOverview;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Online\OnlinePaymentStatus;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -33,7 +34,7 @@ final class ChildOnlinePaymentController
         private readonly GuardianChildren $children,
     ) {}
 
-    public function create(string $student, CashierOverview $overview, OnlinePaymentSettings $settings): Response
+    public function create(Request $request, string $student, CashierOverview $overview, OnlinePaymentSettings $settings, SavingsOverview $savings): Response
     {
         $context = $this->tenantContext->require();
         $child = $this->child($student);
@@ -43,15 +44,19 @@ final class ChildOnlinePaymentController
 
         foreach ($child['enrollments'] as $enrollment) {
             $data = $overview->forStudent($context->tenantId, $enrollment['organization_id'], $enrollment['enrollment_id'], $today);
+            $invoices = $data['invoices'] ?? [];
 
-            if ($data === null || $data['invoices'] === []) {
+            // Lembaga tampil bila ada tagihan, atau anak masih terdaftar (bisa setor tabungan, MG-4).
+            if ($invoices === [] && ! $enrollment['active']) {
                 continue;
             }
 
             $organizations[] = [
                 'enrollment_id' => $enrollment['enrollment_id'],
                 'organization' => $enrollment['organization'],
-                'invoices' => $data['invoices'],
+                'invoices' => $invoices,
+                'can_save' => $enrollment['active'],
+                'savings_balance' => $savings->forStudent($context->tenantId, $enrollment['organization_id'], $child['id'])['balance'],
             ];
         }
 
@@ -65,6 +70,8 @@ final class ChildOnlinePaymentController
                 'fee_value' => $row['fee_value'],
                 'fee_label' => $row['fee_label'],
             ], $methods),
+            // MG-4: setoran tabungan ikut dibayar; ?tabungan=1 dari halaman Tabungan mencentangnya.
+            'savings' => ['min' => ManageOnlinePayments::SAVINGS_MIN, 'max' => ManageOnlinePayments::SAVINGS_MAX, 'preselect' => $request->boolean('tabungan')],
         ]);
     }
 
@@ -75,12 +82,12 @@ final class ChildOnlinePaymentController
 
         $request->validate([
             'enrollment_id' => ['required', 'uuid'],
-            'invoice_ids' => ['required', 'array', 'min:1', 'max:200'],
+            // Boleh kosong bila ada setoran tabungan (MG-4); minimal salah satu dicek service.
+            'invoice_ids' => ['nullable', 'array', 'max:200'],
             'invoice_ids.*' => ['uuid'],
+            'savings_amount' => ['nullable', 'string', 'max:20'],
             'method' => ['required', 'string', 'max:20'],
         ], [
-            'invoice_ids.required' => 'Pilih minimal satu tagihan.',
-            'invoice_ids.min' => 'Pilih minimal satu tagihan.',
             'method.required' => 'Pilih metode pembayaran.',
         ]);
 
@@ -91,11 +98,12 @@ final class ChildOnlinePaymentController
                 $context->tenantId,
                 $enrollment['organization_id'],
                 $enrollment['enrollment_id'],
-                array_values(array_map('strval', (array) $request->input('invoice_ids'))),
+                array_values(array_map('strval', (array) $request->input('invoice_ids', []))),
                 $request->string('method')->value(),
                 // Midtrans mengarahkan orang tua kembali ke halaman status (callbacks.finish).
                 url("/anak-saya/{$child['id']}/bayar-online/selesai"),
                 $context->membershipId,
+                $request->input('savings_amount'),
             );
         } catch (FinanceException $exception) {
             throw ValidationException::withMessages([$exception->field => $exception->getMessage()]);

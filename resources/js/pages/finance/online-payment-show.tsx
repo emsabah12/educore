@@ -25,6 +25,7 @@ type Props = {
     };
     organization: string;
     receiptNumber: string | null;
+    savingsSlipNumber: string | null;
     events: {
         received_at: string;
         transaction_status: string | null;
@@ -48,6 +49,7 @@ export default function OnlinePaymentShow({
     student,
     organization,
     receiptNumber,
+    savingsSlipNumber,
     events,
     canManage,
     cashierUrl,
@@ -127,6 +129,16 @@ export default function OnlinePaymentShow({
                         <dd className="tabular-nums">
                             {formatRupiah(order.invoice_amount)}
                         </dd>
+                        {order.savings_amount > 0 && (
+                            <>
+                                <dt className="text-muted-foreground">
+                                    Setoran tabungan
+                                </dt>
+                                <dd className="tabular-nums">
+                                    {formatRupiah(order.savings_amount)}
+                                </dd>
+                            </>
+                        )}
                         <dt className="text-muted-foreground">Biaya layanan</dt>
                         <dd className="tabular-nums">
                             {formatRupiah(order.fee_amount)} (dibayar orang tua)
@@ -150,9 +162,26 @@ export default function OnlinePaymentShow({
                                 </dd>
                             </>
                         )}
+                        {savingsSlipNumber && order.savings_entry_id && (
+                            <>
+                                <dt className="text-muted-foreground">
+                                    Slip tabungan
+                                </dt>
+                                <dd>
+                                    <Link
+                                        href={`/keuangan/slip-tabungan/${order.savings_entry_id}`}
+                                        className="font-mono underline underline-offset-4"
+                                    >
+                                        {savingsSlipNumber}
+                                    </Link>
+                                    {(order.overpaid_to_savings ?? 0) > 0 &&
+                                        ` (termasuk kelebihan bayar tagihan ${formatRupiah(order.overpaid_to_savings ?? 0)})`}
+                                </dd>
+                            </>
+                        )}
                     </dl>
 
-                    <ul className="divide-y rounded-lg border">
+                    <ul className="divide-y rounded-lg border empty:hidden">
                         {order.invoices.map((invoice) => (
                             <li
                                 key={invoice.id}

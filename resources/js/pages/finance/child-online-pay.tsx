@@ -1,10 +1,11 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, PiggyBank, ShieldCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type OpenInvoice = {
     id: string;
@@ -20,6 +21,9 @@ type OrganizationInvoices = {
     enrollment_id: string;
     organization: string;
     invoices: OpenInvoice[];
+    /** Anak masih terdaftar → boleh setor tabungan (MG-4). */
+    can_save: boolean;
+    savings_balance: number;
 };
 
 type Method = {
@@ -35,6 +39,7 @@ type Props = {
     student: { id: string; name: string };
     organizations: OrganizationInvoices[];
     methods: Method[];
+    savings: { min: number; max: number; preselect: boolean };
 };
 
 const rupiah = new Intl.NumberFormat('id-ID');
@@ -59,24 +64,49 @@ function feeFor(method: Method | undefined, amount: number): number {
         : method.fee_value;
 }
 
+/** Rupiah bulat dari isian ("50.000", "Rp 50000"); 0 bila kosong/tidak sah. */
+function parseRupiah(value: string): number {
+    const digits = value.replace(/^\s*rp\.?\s*/i, '').replace(/[.\s]/g, '');
+
+    return /^\d{1,12}$/.test(digits) ? Number(digits) : 0;
+}
+
 /**
- * Bayar online (PRD-006 §4, MG-2): pilih tagihan (bawaan semua yang belum lunas) & metode VA/QRIS, lihat total
- * termasuk biaya layanan, lalu lanjut ke halaman pembayaran Midtrans. Jumlah dihitung ulang server.
+ * Bayar online (PRD-006 §4, MG-2; MG-4 §18): centang tagihan (bawaan semua yang belum lunas) dan/atau setoran
+ * tabungan bernominal bebas, pilih metode VA/QRIS, lihat total termasuk biaya layanan, lalu lanjut ke halaman
+ * pembayaran Midtrans. Jumlah dihitung ulang server.
  */
 export default function ChildOnlinePay({
     student,
     organizations,
     methods,
+    savings,
 }: Props) {
+    // Dari halaman Tabungan (?tabungan=1): mulai di lembaga pertama yang bisa menabung, tagihan tidak dicentang.
+    const first =
+        (savings.preselect
+            ? organizations.find((row) => row.can_save)
+            : undefined) ?? organizations[0];
     const [enrollmentId, setEnrollmentId] = useState(
-        organizations[0]?.enrollment_id ?? '',
+        first?.enrollment_id ?? '',
     );
     const organization = organizations.find(
         (row) => row.enrollment_id === enrollmentId,
     );
     const [selected, setSelected] = useState<string[]>(
-        organizations[0]?.invoices.map((invoice) => invoice.id) ?? [],
+        savings.preselect
+            ? []
+            : (first?.invoices.map((invoice) => invoice.id) ?? []),
     );
+    const [saving, setSaving] = useState(
+        savings.preselect && (first?.can_save ?? false),
+    );
+    const [savingsInput, setSavingsInput] = useState('');
+    const savingsAmount =
+        saving && organization?.can_save ? parseRupiah(savingsInput) : 0;
+    const savingsValid =
+        !saving ||
+        (savingsAmount >= savings.min && savingsAmount <= savings.max);
     const [method, setMethod] = useState(methods[0]?.value ?? '');
     const chosenMethod = methods.find((row) => row.value === method);
 
@@ -87,10 +117,13 @@ export default function ChildOnlinePay({
                 .reduce((sum, invoice) => sum + invoice.outstanding, 0),
         [organization, selected],
     );
-    const fee = amount > 0 ? feeFor(chosenMethod, amount) : 0;
+    // Biaya layanan dari total tagihan + setoran (owner 2026-11-29).
+    const subtotal = amount + savingsAmount;
+    const fee = subtotal > 0 ? feeFor(chosenMethod, subtotal) : 0;
 
     const chooseOrganization = (id: string) => {
         setEnrollmentId(id);
+        setSaving(false);
         setSelected(
             organizations
                 .find((row) => row.enrollment_id === id)
@@ -121,12 +154,13 @@ export default function ChildOnlinePay({
 
                 <Heading
                     title="Bayar online"
-                    description={`Tagihan ${student.name}. Pilih tagihan dan cara bayar; Anda akan diarahkan ke halaman pembayaran Midtrans.`}
+                    description={`${student.name}. Centang tagihan dan/atau setoran tabungan, pilih cara bayar; Anda akan diarahkan ke halaman pembayaran Midtrans.`}
                 />
 
                 {organizations.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                        Tidak ada tagihan yang belum lunas.
+                        Tidak ada tagihan yang belum lunas, dan anak tidak
+                        sedang terdaftar untuk menabung.
                     </p>
                 ) : (
                     <Form
@@ -155,6 +189,13 @@ export default function ChildOnlinePay({
                                     name="method"
                                     value={method}
                                 />
+                                {savingsAmount > 0 && (
+                                    <input
+                                        type="hidden"
+                                        name="savings_amount"
+                                        value={String(savingsAmount)}
+                                    />
+                                )}
 
                                 {organizations.length > 1 && (
                                     <fieldset className="space-y-2">
@@ -191,7 +232,14 @@ export default function ChildOnlinePay({
                                     <legend className="text-sm font-medium">
                                         Tagihan yang dibayar
                                     </legend>
-                                    <ul className="divide-y rounded-xl border">
+                                    {(organization?.invoices ?? []).length ===
+                                        0 && (
+                                        <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+                                            Tidak ada tagihan yang belum lunas
+                                            di lembaga ini.
+                                        </p>
+                                    )}
+                                    <ul className="divide-y rounded-xl border empty:hidden">
                                         {(organization?.invoices ?? []).map(
                                             (invoice) => (
                                                 <li key={invoice.id}>
@@ -244,6 +292,87 @@ export default function ChildOnlinePay({
                                     <InputError message={errors.invoice_ids} />
                                 </fieldset>
 
+                                {organization?.can_save && (
+                                    <fieldset className="space-y-2">
+                                        <legend className="text-sm font-medium">
+                                            Tabungan
+                                        </legend>
+                                        <div className="space-y-3 rounded-xl border p-3 text-sm">
+                                            <label className="flex cursor-pointer items-start gap-3">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={saving}
+                                                    onChange={(event) =>
+                                                        setSaving(
+                                                            event.target
+                                                                .checked,
+                                                        )
+                                                    }
+                                                    className="mt-0.5 size-4 accent-foreground"
+                                                />
+                                                <span className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-2">
+                                                    <span>
+                                                        <PiggyBank className="mr-1 inline size-4" />
+                                                        Setor tabungan
+                                                        <span className="block text-xs text-muted-foreground">
+                                                            Saldo sekarang{' '}
+                                                            {formatRupiah(
+                                                                organization.savings_balance,
+                                                            )}
+                                                            . Masuk otomatis
+                                                            setelah pembayaran
+                                                            diterima.
+                                                        </span>
+                                                    </span>
+                                                </span>
+                                            </label>
+                                            {saving && (
+                                                <div className="grid gap-1.5 pl-7">
+                                                    <label
+                                                        htmlFor="savings-amount"
+                                                        className="text-xs font-medium"
+                                                    >
+                                                        Nominal setoran
+                                                    </label>
+                                                    <Input
+                                                        id="savings-amount"
+                                                        inputMode="numeric"
+                                                        autoComplete="off"
+                                                        placeholder="mis. 50.000"
+                                                        value={savingsInput}
+                                                        onChange={(event) =>
+                                                            setSavingsInput(
+                                                                event.target
+                                                                    .value,
+                                                            )
+                                                        }
+                                                        aria-invalid={
+                                                            !savingsValid &&
+                                                            savingsInput !== ''
+                                                        }
+                                                        className="max-w-48"
+                                                    />
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {formatRupiah(
+                                                            savings.min,
+                                                        )}{' '}
+                                                        s.d.{' '}
+                                                        {formatRupiah(
+                                                            savings.max,
+                                                        )}
+                                                        .
+                                                    </p>
+                                                    <InputError
+                                                        message={
+                                                            errors.savings_amount
+                                                        }
+                                                    />
+                                                </div>
+                                            )}
+                                        </div>
+                                    </fieldset>
+                                )}
+
                                 <fieldset className="space-y-2">
                                     <legend className="text-sm font-medium">
                                         Cara bayar
@@ -286,6 +415,14 @@ export default function ChildOnlinePay({
                                             {formatRupiah(amount)}
                                         </dd>
                                     </div>
+                                    {savingsAmount > 0 && (
+                                        <div className="flex justify-between gap-2">
+                                            <dt>Setoran tabungan</dt>
+                                            <dd className="tabular-nums">
+                                                {formatRupiah(savingsAmount)}
+                                            </dd>
+                                        </div>
+                                    )}
                                     <div className="flex justify-between gap-2">
                                         <dt>Biaya layanan</dt>
                                         <dd className="tabular-nums">
@@ -295,12 +432,16 @@ export default function ChildOnlinePay({
                                     <div className="flex justify-between gap-2 border-t pt-1 text-base font-semibold">
                                         <dt>Total bayar</dt>
                                         <dd className="tabular-nums">
-                                            {formatRupiah(amount + fee)}
+                                            {formatRupiah(subtotal + fee)}
                                         </dd>
                                     </div>
                                     <p className="pt-1 text-xs text-muted-foreground">
-                                        Kuitansi dibuat sebesar tagihan setelah
-                                        pembayaran diterima. Batas waktu bayar:{' '}
+                                        Kuitansi dibuat sebesar tagihan dan
+                                        setoran masuk tabungan setelah
+                                        pembayaran diterima. Bila tagihan
+                                        ternyata sudah dibayar di sekolah,
+                                        kelebihannya masuk tabungan. Batas waktu
+                                        bayar:{' '}
                                         {chosenMethod?.value === 'QRIS'
                                             ? '15 menit'
                                             : '24 jam'}
@@ -318,7 +459,9 @@ export default function ChildOnlinePay({
                                     type="submit"
                                     disabled={
                                         processing ||
-                                        selected.length === 0 ||
+                                        (selected.length === 0 &&
+                                            savingsAmount === 0) ||
+                                        !savingsValid ||
                                         method === ''
                                     }
                                     className="w-full"
@@ -326,7 +469,7 @@ export default function ChildOnlinePay({
                                     <ShieldCheck />
                                     {processing
                                         ? 'Menyiapkan pembayaran…'
-                                        : `Lanjut bayar ${formatRupiah(amount + fee)}`}
+                                        : `Lanjut bayar ${formatRupiah(subtotal + fee)}`}
                                 </Button>
                                 <p className="text-center text-xs text-muted-foreground">
                                     Pembayaran diproses oleh Midtrans. Sekolah

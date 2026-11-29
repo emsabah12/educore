@@ -6,6 +6,8 @@ export type OnlineOrder = {
     method: string;
     method_label: string;
     invoice_amount: number;
+    /** Setoran tabungan yang ikut dibayar (MG-4); 0 = tanpa. */
+    savings_amount: number;
     fee_amount: number;
     gross_amount: number;
     status: 'MENUNGGU' | 'LUNAS' | 'KEDALUWARSA' | 'GAGAL' | 'DIBATALKAN';
@@ -13,7 +15,11 @@ export type OnlineOrder = {
     expires_at: string;
     paid_at: string | null;
     payment_id: string | null;
+    /** Slip setoran tabungan yang terbit saat lunas (MG-4). */
+    savings_entry_id?: string | null;
     overpaid_amount: number;
+    /** Kelebihan bayar tagihan yang otomatis disetorkan ke tabungan (MG-4). */
+    overpaid_to_savings?: number;
     overpaid_settled_at?: string | null;
     organization_id?: string;
     created_at: string;

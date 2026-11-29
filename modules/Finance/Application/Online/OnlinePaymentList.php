@@ -14,8 +14,8 @@ use stdClass;
  * Data pesanan bayar online untuk portal orang tua (PRD-006 §4, MG-2) dan halaman petugas (§9, MG-3). Hak akses dicek
  * pemanggil.
  *
- * @phpstan-type OrderRow array{id: string, enrollment_id: string, order_id: string, method: string, method_label: string, invoice_amount: int, fee_amount: int, gross_amount: int, status: string, status_label: string, expires_at: string, paid_at: string|null, payment_id: string|null, overpaid_amount: int, overpaid_settled_at: string|null, organization_id: string, created_at: string, invoices: list<array{id: string, description: string, due_date: string, outstanding: int}>}
- * @phpstan-type StaffRow array{id: string, organization_id: string, enrollment_id: string, order_id: string, student: string, class: string|null, method_label: string, gross_amount: int, invoice_amount: int, status: string, status_label: string, created_at: string, paid_at: string|null, overpaid_amount: int, overpaid_settled: bool}
+ * @phpstan-type OrderRow array{id: string, enrollment_id: string, order_id: string, method: string, method_label: string, invoice_amount: int, savings_amount: int, fee_amount: int, gross_amount: int, status: string, status_label: string, expires_at: string, paid_at: string|null, payment_id: string|null, savings_entry_id: string|null, overpaid_amount: int, overpaid_to_savings: int, overpaid_settled_at: string|null, organization_id: string, created_at: string, invoices: list<array{id: string, description: string, due_date: string, outstanding: int}>}
+ * @phpstan-type StaffRow array{id: string, organization_id: string, enrollment_id: string, order_id: string, student: string, class: string|null, method_label: string, gross_amount: int, invoice_amount: int, savings_amount: int, status: string, status_label: string, created_at: string, paid_at: string|null, overpaid_amount: int, overpaid_settled: bool}
  * @phpstan-type EventRow array{received_at: string, transaction_status: string|null, signature_valid: bool}
  */
 final class OnlinePaymentList
@@ -76,6 +76,7 @@ final class OnlinePaymentList
                 'method_label' => OnlinePaymentMethod::from((string) $row->method)->label(),
                 'gross_amount' => (int) $row->gross_amount,
                 'invoice_amount' => (int) $row->invoice_amount,
+                'savings_amount' => (int) $row->savings_amount,
                 'status' => $status->value,
                 'status_label' => $status->label(),
                 'created_at' => self::iso($row->created_at),
@@ -205,6 +206,7 @@ final class OnlinePaymentList
             'method' => $method->value,
             'method_label' => $method->label(),
             'invoice_amount' => (int) $row->invoice_amount,
+            'savings_amount' => (int) $row->savings_amount,
             'fee_amount' => (int) $row->fee_amount,
             'gross_amount' => (int) $row->gross_amount,
             'status' => $status->value,
@@ -212,7 +214,9 @@ final class OnlinePaymentList
             'expires_at' => self::iso($row->expires_at),
             'paid_at' => $row->paid_at === null ? null : self::iso($row->paid_at),
             'payment_id' => $row->payment_id === null ? null : (string) $row->payment_id,
+            'savings_entry_id' => $row->savings_entry_id === null ? null : (string) $row->savings_entry_id,
             'overpaid_amount' => (int) $row->overpaid_amount,
+            'overpaid_to_savings' => (int) $row->overpaid_to_savings,
             'overpaid_settled_at' => $row->overpaid_settled_at === null ? null : self::iso($row->overpaid_settled_at),
             'organization_id' => (string) $row->organization_id,
             'created_at' => self::iso($row->created_at),

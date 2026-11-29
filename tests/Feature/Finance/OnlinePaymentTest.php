@@ -142,7 +142,7 @@ test('orang tua membuat pesanan: jumlah & biaya dihitung server, Snap hanya memb
             ->has('organizations.0.invoices', 5)
             ->where('methods', [
                 ['value' => 'BCA_VA', 'label' => 'VA BCA', 'fee_is_percent' => false, 'fee_value' => 4000, 'fee_label' => 'Rp 4.000 per transaksi'],
-                ['value' => 'QRIS', 'label' => 'QRIS', 'fee_is_percent' => true, 'fee_value' => 70, 'fee_label' => '0,7% dari tagihan'],
+                ['value' => 'QRIS', 'label' => 'QRIS', 'fee_is_percent' => true, 'fee_value' => 70, 'fee_label' => '0,7% dari jumlah dibayar'],
             ]));
 
     fnyOrder($this, fnyInvoices($this->ahmad, '2026-07', '2026-08'), 'BCA_VA')
@@ -251,7 +251,7 @@ test('kembali dari Midtrans: status dicek sekali; kedaluwarsa / batal oleh orang
     expect(DB::table('fn_online_payments')->where('id', $third->id)->value('status'))->toBe('LUNAS');
 });
 
-test('tagihan keburu dibayar di kasir: kuitansi online hanya untuk sisa, kelebihan ditandai', function () {
+test('tagihan keburu dibayar di kasir: kuitansi online hanya untuk sisa, kelebihan otomatis masuk tabungan (MG-4)', function () {
     fnyOrder($this, fnyInvoices($this->ahmad, '2026-07', '2026-08'), 'BCA_VA')->assertRedirect();
     $order = fnyLatestOrder();
 
@@ -264,8 +264,15 @@ test('tagihan keburu dibayar di kasir: kuitansi online hanya untuk sisa, kelebih
     fnyNotify($this, $order, 'settlement')->assertOk();
 
     $paid = DB::table('fn_online_payments')->where('id', $order->id)->first();
+    $slip = DB::table('fn_savings_entries')->where('id', $paid->savings_entry_id)->first();
     expect($paid->status)->toBe('LUNAS')
-        ->and((int) $paid->overpaid_amount)->toBe(150000)
+        ->and((int) $paid->overpaid_amount)->toBe(0)
+        ->and((int) $paid->overpaid_to_savings)->toBe(150000)
+        ->and($slip->method)->toBe('ONLINE')
+        ->and($slip->kind)->toBe('SETOR')
+        ->and((int) $slip->amount)->toBe(150000)
+        ->and($slip->online_payment_id)->toBe($order->id)
+        ->and((int) DB::table('fn_savings_accounts')->where('student_id', $this->ahmad->student_id)->value('balance'))->toBe(150000)
         ->and((int) DB::table('fn_payments')->where('id', $paid->payment_id)->value('amount'))->toBe(150000)
         ->and(DB::table('fn_invoices')->where('enrollment_id', $this->ahmad->id)->whereIn('period', ['2026-07-01', '2026-08-01'])->where('status', 'LUNAS')->count())->toBe(2);
 });
@@ -315,7 +322,8 @@ test('webhook tidak memakai perlindungan CSRF (test otomatis melewati CSRF, jadi
 });
 
 test('petugas (MG-3): daftar & rincian pesanan, kelebihan bayar ditandai dikembalikan, kartu Beranda, Kasir & rekap', function () {
-    // Pesanan Juli + Agustus; Agustus keburu dibayar di kasir → kelebihan Rp 150.000.
+    // Pesanan Juli + Agustus; Agustus keburu dibayar di kasir, lalu Ahmad pindah sekolah sebelum pembayaran online
+    // diterima → kelebihan Rp 150.000 tidak bisa masuk tabungan (sudah keluar), jadi perlu dikembalikan (MG-4).
     fnyOrder($this, fnyInvoices($this->ahmad, '2026-07', '2026-08'), 'BCA_VA')->assertRedirect();
     $order = fnyLatestOrder();
 
@@ -327,6 +335,8 @@ test('petugas (MG-3): daftar & rincian pesanan, kelebihan bayar ditandai dikemba
         'organization_id' => $this->smp->id, 'enrollment_id' => $this->ahmad->id, 'amount' => '150000', 'paid_on' => '2026-11-03', 'method' => 'TUNAI',
         'invoice_ids' => fnyInvoices($this->ahmad, '2026-08'),
     ])->assertSessionHasNoErrors();
+    $this->post(route('academic.enrollments.close', ['student' => $this->ahmad->student_id, 'enrollment' => $this->ahmad->id]), ['end_date' => '2026-11-03', 'end_reason' => 'PINDAH'])
+        ->assertSessionHasNoErrors();
 
     // Petugas menekan "Cek status" → Midtrans bilang lunas.
     $this->midtrans->statuses[$order->order_id] = ['transaction_status' => 'settlement', 'gross_amount' => '304000.00', 'settlement_time' => '2026-11-03 10:00:00'];

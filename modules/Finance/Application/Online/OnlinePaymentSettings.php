@@ -152,7 +152,7 @@ final class OnlinePaymentSettings
     public static function feeLabel(OnlinePaymentMethod $method, int $fee): string
     {
         if ($method->feeIsPercent()) {
-            return $fee === 0 ? 'Tanpa biaya' : self::percentInput($fee).'% dari tagihan';
+            return $fee === 0 ? 'Tanpa biaya' : self::percentInput($fee).'% dari jumlah dibayar';
         }
 
         return $fee === 0 ? 'Tanpa biaya' : Rupiah::format($fee).' per transaksi';

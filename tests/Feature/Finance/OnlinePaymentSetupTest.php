@@ -81,7 +81,7 @@ test('pengaturan: kunci belum dipasang → metode tidak bisa dibuka; sesudah dip
             ->where('onlinePayments.methods.1.enabled', false)
             ->where('onlinePayments.methods.5.fee_value', 70)
             ->where('onlinePayments.methods.5.fee_input', '0,7')
-            ->where('onlinePayments.methods.5.fee_label', '0,7% dari tagihan'));
+            ->where('onlinePayments.methods.5.fee_label', '0,7% dari jumlah dibayar'));
 
     // Simpan ulang tanpa perubahan tidak menambah audit.
     fnzSave($this, [

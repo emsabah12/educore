@@ -1,9 +1,9 @@
 # PRD-006 — Modul Finance (Keuangan): Pembayaran Online (Midtrans)
 
-- **Versi:** 0.4 (2026-11-04: rincian & pembangunan MG-3, §17)
-- **Versi sebelumnya:** 0.3 (MG-2, §16), 0.2 (disetujui owner; MG-1, §15), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-11-03)**; MG-1 SELESAI (`93a5f30`); MG-2 SELESAI (`2c1b9c8`); MG-3 SELESAI (`28029fd`) — PRD-006 selesai
-- **Bergantung pada:** PRD-003 (tagihan, kuitansi, portal Tagihan FN-5), PRD-004 (buku kas, rekening penerima transfer KS-2), PRD-005 (tabungan — tidak diubah), PRD-000 (akses, audit), ADR-001
+- **Versi:** 0.5 (2026-11-29: MG-4 setoran tabungan online, §18; OD-MG-07 & OD-MG-09 diperbarui owner)
+- **Versi sebelumnya:** 0.4 (MG-3, §17), 0.3 (MG-2, §16), 0.2 (disetujui owner; MG-1, §15), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-11-03)**; MG-1 SELESAI (`93a5f30`); MG-2 SELESAI (`2c1b9c8`); MG-3 SELESAI (`28029fd`); **MG-4 setoran tabungan online — dibangun, menunggu uji owner**
+- **Bergantung pada:** PRD-003 (tagihan, kuitansi, portal Tagihan FN-5), PRD-004 (buku kas, rekening penerima transfer KS-2), PRD-005 (tabungan; MG-4 menambah cara setor ONLINE, PRD-005 §16), PRD-000 (akses, audit), ADR-001
 - **Lanjutan dari:** PRD-004 §11, urutan owner 2026-10-30: (1) persetujuan berjenjang (selesai) → (2) tabungan siswa (selesai) → **(3) payment gateway Midtrans** (yayasan sudah punya akun) → (4) pembukuan
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu konfirmasi · **[CEK]** = perlu dicek di akun/kontrak Midtrans yayasan.
@@ -69,7 +69,7 @@ Notifikasi Midtrans (fn_online_payment_events)
     - buku kas lembaga mendapat cerminan kuitansi (§7).
 5. **Aman diulang** (idempotent, kunci = order_id): notifikasi kedua untuk pesanan yang sudah Lunas tidak membuat kuitansi lagi. Server membalas 2xx cepat. Kalau balasan bukan 2xx, Midtrans mengulang notifikasinya.
 6. `expire` / `cancel` / `deny` → pesanan **Kedaluwarsa / Dibatalkan / Gagal**; tidak ada kuitansi.
-7. **Tagihan sudah dibayar di kasir** sementara pesanan online menunggu lalu ikut lunas → kuitansi online dicatat untuk sisa yang masih terbuka; kelebihannya ditandai **"Kelebihan bayar online — perlu dikembalikan"** untuk bendahara [ASUMSI, lihat OD-MG-07]. Untuk mencegahnya, Kasir menampilkan peringatan bila siswa punya pesanan online yang menunggu.
+7. **Tagihan sudah dibayar di kasir** sementara pesanan online menunggu lalu ikut lunas → kuitansi online dicatat untuk sisa yang masih terbuka; kelebihannya **otomatis masuk tabungan anak** bila anak masih terdaftar di lembaga itu; bila sudah keluar, ditandai **"Kelebihan bayar online — perlu dikembalikan"** untuk bendahara (OD-MG-07, diperbarui MG-4). Untuk mencegahnya, Kasir menampilkan peringatan bila siswa punya pesanan online yang menunggu.
 
 ## 6. Pengaturan [ASUMSI]
 
@@ -129,18 +129,18 @@ Setiap tahap diuji di **sandbox Midtrans** sebelum kunci produksi dipasang.
 
 ## 13. Open decisions
 
-| ID       | Topik                                  | Usulan                                                                                                                          |
-| -------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| OD-MG-04 | Cicilan lewat online                   | **DIPUTUSKAN** — **Tidak** — satu pesanan melunasi tagihan yang dipilih penuh; cicilan di kasir [OWNER, 2026-11-03]             |
-| OD-MG-05 | Batas waktu bayar                      | **DIPUTUSKAN** — VA 24 jam, QRIS 15 menit [OWNER, 2026-11-03]                                                                   |
-| OD-MG-06 | Rekening penerima di buku kas          | **DIPUTUSKAN** — Rekening bank lembaga bertanda "Penerima pembayaran online" (bawaan: penerima transfer) [OWNER, 2026-11-03]    |
-| OD-MG-07 | Tagihan keburu dibayar di kasir        | **DIPUTUSKAN** — Kuitansi untuk sisa terbuka + tanda "Kelebihan bayar — perlu dikembalikan" untuk bendahara [OWNER, 2026-11-03] |
-| OD-MG-08 | Satu akun Midtrans untuk semua lembaga | **DIPUTUSKAN** — Ya, akun yayasan; order_id memuat kode lembaga [CEK] [OWNER, 2026-11-03]                                       |
-| OD-MG-09 | Bayar online untuk tabungan (setoran)  | **DIPUTUSKAN** — **Belum** — di luar tahap ini [OWNER, 2026-11-03]                                                              |
+| ID       | Topik                                  | Usulan                                                                                                                                                                                                                       |
+| -------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-MG-04 | Cicilan lewat online                   | **DIPUTUSKAN** — **Tidak** — satu pesanan melunasi tagihan yang dipilih penuh; cicilan di kasir [OWNER, 2026-11-03]                                                                                                          |
+| OD-MG-05 | Batas waktu bayar                      | **DIPUTUSKAN** — VA 24 jam, QRIS 15 menit [OWNER, 2026-11-03]                                                                                                                                                                |
+| OD-MG-06 | Rekening penerima di buku kas          | **DIPUTUSKAN** — Rekening bank lembaga bertanda "Penerima pembayaran online" (bawaan: penerima transfer) [OWNER, 2026-11-03]                                                                                                 |
+| OD-MG-07 | Tagihan keburu dibayar di kasir        | **DIPUTUSKAN** — Kuitansi untuk sisa terbuka; kelebihannya **otomatis masuk tabungan** bila anak masih terdaftar, bila sudah keluar ditandai "perlu dikembalikan" untuk bendahara [OWNER, 2026-11-03; diperbarui 2026-11-29] |
+| OD-MG-08 | Satu akun Midtrans untuk semua lembaga | **DIPUTUSKAN** — Ya, akun yayasan; order_id memuat kode lembaga [CEK] [OWNER, 2026-11-03]                                                                                                                                    |
+| OD-MG-09 | Bayar online untuk tabungan (setoran)  | **DIPUTUSKAN** — **Ya** (MG-4, §18): dicentang bersama tagihan dalam satu pembayaran, nominal Rp 10.000 – Rp 5.000.000, biaya % dari tagihan + tabungan [OWNER, 2026-11-29; sebelumnya "Belum", 2026-11-03]                  |
 
 ## 14. Di luar tahap ini
 
-Refund otomatis lewat API Midtrans, kartu kredit / e-wallet / minimarket, setoran tabungan online, tautan bayar dari kasir (dikirim lewat WA), pengingat tagihan WA/SMS, rekonsiliasi otomatis dengan laporan settlement Midtrans, dan pembukuan (COA/jurnal).
+Refund otomatis lewat API Midtrans, kartu kredit / e-wallet / minimarket, tautan bayar dari kasir (dikirim lewat WA), pengingat tagihan WA/SMS, rekonsiliasi otomatis dengan laporan settlement Midtrans, dan pembukuan (COA/jurnal).
 
 ## 15. MG-1 Konfigurasi, pengaturan, klien Midtrans, rekening penerima [ASUMSI — rincian teknis 2026-11-03]
 
@@ -170,3 +170,16 @@ Refund otomatis lewat API Midtrans, kartu kredit / e-wallet / minimarket, setora
 - **Rekap penerimaan**: kotak & kolom **Online** (tampil bila ada), lembar Harian unduhan mendapat kolom "Online (Rp)".
 - **Beranda**: kartu **Kelebihan bayar online** (jumlah pesanan & total rupiah, nada peringatan, tautan ke saringan kelebihan) hanya bila ada yang belum dikembalikan, sesuai cakupan `finance.billing.view`.
 - **Proxy tepercaya**: `TRUSTED_PROXIES` di `.env` (`config('educore.trusted_proxies')`, dipasang di `AppServiceProvider`); kosong = tidak ada (produksi tanpa proxy); `*` hanya untuk pengembangan lewat ngrok / Laragon Share; daftar IP dipisah koma untuk proxy/load balancer produksi.
+
+## 18. MG-4 Setoran tabungan lewat pembayaran online [OWNER 2026-11-29; rincian teknis ASUMSI]
+
+Permintaan owner: "tabungan bisa lewat transfer dan otomatis masuk ke rekening tabungan santri … checklist pembayaran dan checklist tabungan dengan nominal custom dari walinya".
+
+- **Halaman Bayar online** (portal orang tua): selain mencentang tagihan, ada kotak **Setor tabungan** + nominal bebas (bilangan bulat **Rp 10.000 – Rp 5.000.000** [OWNER]); saldo tabungan sekarang ditampilkan. Boleh tagihan saja, tabungan saja, atau keduanya dalam **satu** pesanan Midtrans. Kotak tabungan hanya untuk lembaga tempat anak **masih terdaftar**; lembaga tampil bila ada tagihan terbuka atau anak masih terdaftar.
+- **Halaman Tabungan** (portal): tombol **Setor online** (bila pembayaran online aktif dan anak masih terdaftar) membuka Bayar online dengan kotak tabungan sudah tercentang (`?tabungan=1`).
+- **Biaya layanan**: dihitung dari **tagihan + tabungan** [OWNER] (QRIS persen; VA tetap per transaksi). Label persen di pengaturan menjadi "% dari jumlah dibayar". Total = tagihan + tabungan + biaya. Item Snap tambahan `SETORAN-TABUNGAN` "Setoran tabungan".
+- **Data**: `fn_online_payments` + `savings_amount`, `overpaid_to_savings`, `savings_entry_id`; CHECK tagihan ≥ 0, tabungan ≥ 0, tagihan + tabungan ≥ 1, gross = tagihan + tabungan + biaya. `fn_savings_entries` + `online_payment_id`; cara **ONLINE** hanya untuk SETOR dan wajib menempel ke pesanan (CHECK database).
+- **Lunas** (satu transaksi yang sama dengan kuitansi): bila anak masih terdaftar → satu **slip setoran tabungan** cara ONLINE sebesar tabungan + kelebihan bayar tagihan (OD-MG-07), tanggal = tanggal lunas, catatan "Midtrans <metode> · <order_id>" (+ "termasuk kelebihan bayar tagihan Rp X"), tanpa petugas. Saldo bertambah; buku kas MASUK di rekening **Titipan tabungan** (PRD-005 OD-TB-04), jurnal otomatis ikut. Bila anak sudah keluar → tidak ada slip; tabungan + kelebihan menjadi **kelebihan bayar — perlu dikembalikan** (alur MG-3). Notifikasi ganda tidak membuat slip ganda.
+- **Tampilan**: status pesanan di portal menampilkan baris setoran tabungan, pemberitahuan kelebihan yang masuk tabungan, dan tombol **Lihat slip tabungan**; halaman petugas (daftar & rincian) menampilkan "termasuk tabungan Rp X" dan tautan slip. Audit `finance.online_payment_paid` + `tabungan`, `slip_tabungan`.
+- **Kasir** tidak bisa memilih cara ONLINE untuk setor/tarik (tetap tunai/transfer).
+- **Uji**: `tests/Feature/Finance/OnlineSavingsTest.php`; `OnlinePaymentTest` disesuaikan (kelebihan → tabungan; jalur dikembalikan saat anak sudah keluar).

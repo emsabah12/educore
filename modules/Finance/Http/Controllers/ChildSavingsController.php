@@ -7,6 +7,7 @@ use Inertia\Response;
 use Modules\Academic\Contracts\GuardianChildren;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Finance\Application\Fee\Rupiah;
+use Modules\Finance\Application\Online\OnlinePaymentSettings;
 use Modules\Finance\Application\Savings\SavingsOverview;
 use Modules\Finance\Application\Savings\SavingsSlips;
 use Modules\Finance\Domain\Payment\PaymentStatus;
@@ -26,7 +27,7 @@ final class ChildSavingsController
         private readonly GuardianChildren $children,
     ) {}
 
-    public function index(string $student, SavingsOverview $overview): Response
+    public function index(string $student, SavingsOverview $overview, OnlinePaymentSettings $online): Response
     {
         $context = $this->tenantContext->require();
         $child = $this->children->child($context->tenantId, $context->membershipId, $student) ?? abort(404);
@@ -79,6 +80,8 @@ final class ChildSavingsController
             'organizations' => $organizations,
             'total' => $total,
             'historyLimit' => SavingsOverview::HISTORY_LIMIT,
+            // MG-4: tombol Setor online bila pembayaran online aktif dan anak masih terdaftar di salah satu lembaga.
+            'canDepositOnline' => $online->isActive($context->tenantId) && in_array(true, array_column($child['enrollments'], 'active'), true),
         ]);
     }
 
