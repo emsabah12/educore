@@ -2,7 +2,7 @@
 
 - **Versi:** 0.6 (2026-11-29: setor tabungan online lewat Midtrans, §16 — PRD-006 MG-4)
 - **Versi sebelumnya:** 0.5 (TB-4, §15), 0.4 (TB-3, §14), 0.3 (TB-2, §13), 0.2 (disetujui owner; TB-1, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-11-01)**; TB-1 SELESAI (`7bb4a3d`); TB-2 SELESAI (`a6e9a65`); TB-3 SELESAI (`1bd00e2`); TB-4 SELESAI (`1001720`); **setor online (PRD-006 MG-4) dibangun 2026-11-29, menunggu uji owner**
+- **Status:** **DISETUJUI (2026-11-01)**; TB-1 SELESAI (`7bb4a3d`); TB-2 SELESAI (`a6e9a65`); TB-3 SELESAI (`1bd00e2`); TB-4 SELESAI (`1001720`); setor online (PRD-006 MG-4) SELESAI (`3b4b859`)
 - **Bergantung pada:** PRD-000 (pondasi, pohon lembaga, akses), PRD-002 (siswa & pendaftaran, orang tua/wali), PRD-003 (kasir, kuitansi, portal Anak saya), PRD-004 (kas, rekening, kategori sistem, mutasi), ADR-001
 - **Lanjutan dari:** PRD-004 §11, urutan owner 2026-10-30: (1) persetujuan berjenjang (selesai) → **(2) tabungan siswa** → (3) payment gateway Midtrans → (4) pembukuan
 

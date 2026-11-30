@@ -1,8 +1,8 @@
 # Status Proyek EduCore
 
-- **Diperbarui:** 2026-11-29
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). **Aktif: MG-4 setoran tabungan online (PRD-006 §18) — dibangun, menunggu uji owner.** Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
-- **Commit terakhir:** `ec1046b` — vite-plus 1.6.0 (tutup celah npm audit); sebelumnya `3707717` FN-6 biaya asrama, uji owner lancar
+- **Diperbarui:** 2026-11-30
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Commit terakhir:** `3b4b859` — MG-4 setoran tabungan online; uji owner lancar
 
 ## Keputusan penting
 
@@ -992,7 +992,7 @@
 - Frontend: `pages/finance/online-payments.tsx`, `online-payment-show.tsx`, `cashier.tsx` (spanduk pesanan menunggu), `receipt-recap.tsx` (Online), menu Keuangan siswa → **Pembayaran online**.
 - Test: `OnlinePaymentTest` +2 test petugas (8 test); `ReceiptRecapTest` disesuaikan. 741 test lulus (7 arsitektur + 734), Pint PASS, Larastan `[OK]`, `tsc`, oxfmt & oxlint bersih.
 
-**MG-4 — Setoran tabungan lewat pembayaran online: DIBANGUN (2026-11-29), menunggu uji owner** — PRD-006 §18, PRD-005 §16
+**MG-4 — Setoran tabungan lewat pembayaran online: SELESAI (`3b4b859`, uji owner lancar)** — PRD-006 §18, PRD-005 §16
 
 - Halaman **Bayar online** (portal orang tua): kotak **Setor tabungan** + nominal bebas Rp 10.000 – Rp 5.000.000, saldo sekarang; tagihan saja / tabungan saja / keduanya dalam satu pesanan Midtrans. Halaman **Tabungan** portal: tombol **Setor online** (`?tabungan=1`). Biaya layanan dari tagihan + tabungan (label "% dari jumlah dibayar"); item Snap `SETORAN-TABUNGAN`.
 - Lunas → kuitansi (tagihan) + **slip tabungan cara ONLINE** (tabungan + kelebihan bayar tagihan) di transaksi yang sama; buku kas MASUK di Titipan tabungan. Anak sudah keluar → setoran tidak dibuat, jumlahnya jadi "kelebihan bayar — perlu dikembalikan". Kasir tetap tunai/transfer.
