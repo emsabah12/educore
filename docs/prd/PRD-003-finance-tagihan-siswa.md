@@ -1,8 +1,8 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.10 (2026-11-17: FN-6 biaya asrama — jenis biaya "Hanya penghuni asrama", §20)
-- **Versi sebelumnya:** 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; lanjutan kas umum & pengeluaran di PRD-004; FN-6 DIBANGUN (§20, menunggu uji owner)
+- **Versi:** 0.11 (2026-11-30: UX-4 kuitansi & Kasir — QR cek keaslian, struk termal, pintasan keyboard, §21)
+- **Versi sebelumnya:** 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; **UX-4a QR cek keaslian (§21) — dibangun, menunggu uji owner**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
 
@@ -229,3 +229,23 @@ Mewujudkan PRD-008 OD-DM-10: biaya asrama (mis. uang makan & asrama) hanya ditag
 - **Batas modul** (ADR-001): Finance → kontrak publik Dormitory diizinkan; arch test diperbarui (kontrak Dormitory tidak boleh membuka isi modul Dormitory).
 - **[ASUMSI] Belum termasuk**: tarif berbeda per asrama (sementara: buat jenis biaya terpisah).
 - **Hasil pembangunan (2026-11-17)**: migrasi `2026_11_17_300019_add_dormitory_only_to_fn_fee_types`; `VoidDormitoryInvoicesAfterLeaving`; `Dormitory\Contracts\{DormitoryResidents, Events\ResidencyEnded}` + `PlacementDormitoryResidents`. Test `tests/Feature/Finance/DormitoryFeesTest.php` (awalan `fnd`, 4 test). Tanpa permission baru.
+
+## 21. UX-4 Kuitansi & Kasir: QR cek keaslian, struk termal, pintasan keyboard [OWNER 2026-11-30; rincian teknis ASUMSI]
+
+Asal: usulan dari mockup UX-3 (STATUS § Usulan, butir 1, 3, 4). Keputusan owner 2026-11-30: tiga tahap berurutan UX-4a → UX-4b → UX-4c; struk termal lewat **dialog cetak browser** (bukan Bluetooth langsung); nama siswa di halaman cek **disamarkan**; QR & struk termal untuk **kuitansi dan slip tabungan** (PRD-005 §17).
+
+### 21.1 UX-4a QR cek keaslian
+
+- **Kode verifikasi**: kolom `verify_token` (32 heksadesimal, unik, CHECK format) di `fn_payments` dan `fn_savings_entries`, diisi database (`gen_random_uuid()` tanpa tanda "-", 122 bit acak) — kuitansi/slip lama ikut terisi saat migrasi `2026_11_30_300021`. Tidak bisa ditebak dari nomor kuitansi atau ID.
+- **QR** di kuitansi (kiri bawah, sejajar tanda tangan petugas) dan slip tabungan (di bawah tanda tangan), berisi tautan `<APP_URL>/cek/<kode>` beserta teks "Pindai untuk cek keaslian". Tautan **selalu dari `APP_URL`**, bukan alamat yang sedang dibuka petugas, sehingga `APP_URL` di server wajib berisi domain publik (https). Gambar QR dibuat di server (SVG, `bacon/bacon-qr-code` yang sudah terpasang lewat Fortify, kini dicatat di `composer.json`).
+- **Halaman cek** `GET /cek/{kode}` (tanpa login, 30 kali/menit per IP, `noindex`, tanpa cache): ✅ **ASLI dan berlaku** / ❌ **DIBATALKAN**, jenis dokumen (Kuitansi pembayaran / Slip setoran / penarikan / bayar tagihan dari tabungan), nomor, lembaga + yayasan, tanggal, jumlah, nama siswa disamarkan (kata ≤ 3 huruf → huruf pertama, lainnya 3 huruf pertama; "Ahmad Fauzi" → "Ahm** Fau**"). **Tidak** ditampilkan: NIS, kelas, rincian tagihan, catatan, alasan batal, petugas, saldo tabungan. Kode tidak dikenal → 404 "Dokumen tidak ditemukan".
+- Tanpa izin baru; tanpa audit (halaman baca publik).
+- **Uji**: `tests/Feature/Finance/DocumentVerificationTest.php` (awalan `fnu`).
+
+### 21.2 UX-4b Struk termal 58/80 mm (menyusul)
+
+Tombol **Cetak struk** di kuitansi & slip tabungan; tata letak satu kolom, monospace, lebar 58 atau 80 mm (pilihan diingat di browser), QR cek di bawah; dicetak lewat dialog cetak browser.
+
+### 21.3 UX-4c Pintasan keyboard di Kasir (menyusul)
+
+`/` cari siswa · ↑ ↓ Enter pilih hasil · `B` pop-up Bayar · `S` tab Tabungan · `Esc` tutup pop-up; tidak aktif saat mengetik; tombol **⌨ Pintasan** berisi daftarnya.

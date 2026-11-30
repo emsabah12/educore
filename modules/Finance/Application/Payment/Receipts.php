@@ -5,17 +5,19 @@ namespace Modules\Finance\Application\Payment;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\EnrolledStudents;
+use Modules\Finance\Application\Verification\DocumentVerification;
 use Modules\Finance\Domain\Payment\PaymentMethod;
 
 /**
  * Data kuitansi satu pembayaran (PRD-003 §4, FN-3) untuk halaman cetak. Hak akses dicek pemanggil.
  *
- * @phpstan-type Receipt array{id: string, organization_id: string, enrollment_id: string, tenant: string, organization: string, receipt_number: string, paid_on: string, method: string, amount: int, amount_words: string, note: string|null, status: string, void_reason: string|null, recorded_by: string|null, student: array{name: string, class: string|null, student_number: string|null, nisn: string|null}, items: list<array{description: string, amount: int}>}
+ * @phpstan-type Receipt array{id: string, organization_id: string, enrollment_id: string, tenant: string, organization: string, receipt_number: string, paid_on: string, method: string, amount: int, amount_words: string, note: string|null, status: string, void_reason: string|null, recorded_by: string|null, verify_url: string, verify_qr: string, student: array{name: string, class: string|null, student_number: string|null, nisn: string|null}, items: list<array{description: string, amount: int}>}
  */
 final class Receipts
 {
     public function __construct(
         private readonly EnrolledStudents $students,
+        private readonly DocumentVerification $verification,
     ) {}
 
     /**
@@ -35,7 +37,7 @@ final class Receipts
             ->where('p.tenant_id', $tenantId)
             ->where('p.id', $paymentId)
             ->first([
-                'p.id', 'p.organization_id', 'p.enrollment_id', 'p.receipt_number', 'p.paid_on', 'p.method', 'p.amount', 'p.note', 'p.status', 'p.void_reason',
+                'p.id', 'p.organization_id', 'p.enrollment_id', 'p.receipt_number', 'p.paid_on', 'p.method', 'p.amount', 'p.note', 'p.status', 'p.void_reason', 'p.verify_token',
                 'o.name as organization', 't.name as tenant', 'rp.name as recorded_by',
             ]);
 
@@ -71,6 +73,9 @@ final class Receipts
             'void_reason' => $payment->void_reason === null ? null : (string) $payment->void_reason,
             // Kuitansi online dibuat otomatis (PRD-006 MG-2), tanpa petugas.
             'recorded_by' => $payment->recorded_by !== null ? (string) $payment->recorded_by : ((string) $payment->method === PaymentMethod::Online->value ? 'Pembayaran online (otomatis)' : null),
+            // QR cek keaslian (UX-4a).
+            'verify_url' => $this->verification->url((string) $payment->verify_token),
+            'verify_qr' => $this->verification->qrDataUri((string) $payment->verify_token),
             'student' => [
                 'name' => $student['name'] ?? '(siswa tidak ditemukan)',
                 'class' => $student['class'] ?? null,

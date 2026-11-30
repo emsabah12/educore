@@ -1,7 +1,7 @@
 # Status Proyek EduCore
 
 - **Diperbarui:** 2026-11-30
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). **Aktif: UX-4 kuitansi & Kasir (PRD-003 §21) — UX-4a QR cek keaslian dibangun, menunggu uji owner.** Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
 - **Commit terakhir:** `3b4b859` — MG-4 setoran tabungan online; uji owner lancar
 
 ## Keputusan penting
@@ -62,6 +62,7 @@
 | 2026-10-28 | Akun orang tua/wali dibuat Operator Akademik/Admin Yayasan dari detail siswa; username = nomor HP + sandi sementara; hanya untuk orang yang murni orang tua/wali; portal **Anak saya** hanya baca, akses dari tautan orang tua/wali (tanpa role)                                                                                                                                                                                                     | PRD-002 §21, OD-AC-16 s.d. OD-AC-18                      |
 | 2026-11-15 | **Asrama/Dormitory** (PRD-008, disetujui; OD-DM-01 s.d. 12 sesuai usulan): ditulis ulang dari Fase 1 owner (Agustus) ke struktur ADR-001; modul `modules/Dormitory` (→ Core + kontrak Academic/HR); penghuni = Membership; asrama milik node LEMBAGA/UNIT; gender di gedung; kapasitas dari bed/loker (Bed, Loker, Bed + loker = minimum); slot pengawas bagian dari kapasitas; mutasi biasa (pengaju ≠ penyetuju) & darurat; tahapan DM-1 s.d. DM-7 | PRD-008 §2–§13                                           |
 | 2026-11-16 | **Keamanan paket frontend**: `vite-plus` 0.3.0 → **1.6.0** untuk menutup 7 celah `npm audit` (3 critical `tinypool`, 4 moderate `@vitest/*`) — semuanya di alat pengembangan (format/lint/test), tidak ikut ke bundel aplikasi. `vite` kini alias `npm:@voidzero-dev/vite-plus-core@1.6.0` + `overrides` agar plugin memakai Vite yang sama; paket lain tidak berubah versi. Syarat Node **≥ 22.18** (server & laptop)                               | `package.json`, README                                   |
+| 2026-11-30 | **UX-4 kuitansi & Kasir** (dari usulan mockup UX-3): UX-4a QR cek keaslian → UX-4b struk termal 58/80 mm lewat dialog cetak browser → UX-4c pintasan keyboard Kasir; halaman cek tanpa login dengan nama siswa disamarkan; berlaku untuk kuitansi dan slip tabungan                                                                                                                                                                                  | PRD-003 §21, PRD-005 §17                                 |
 | 2026-11-29 | **Setoran tabungan online** (MG-4): orang tua mencentang tagihan dan/atau setoran tabungan (Rp 10.000 – Rp 5.000.000) dalam satu pembayaran Midtrans; biaya layanan dari tagihan + tabungan; kelebihan bayar tagihan otomatis masuk tabungan bila anak masih terdaftar (OD-MG-07 diperbarui, OD-MG-09 → Ya)                                                                                                                                          | PRD-006 §18, PRD-005 §16                                 |
 
 ## Fitur yang sudah ada
@@ -1150,12 +1151,19 @@
 - **Lembaga & akses**: status lembaga, tambah di bawah Yayasan; role yayasan (pasang/cabut), penugasan (tambah/cabut), akun login pegawai.
 - Tanpa perubahan backend; `tsc`, format & lint bersih; build lulus; 790 test lulus.
 
-### Usulan dari mockup UX-3 (belum dikerjakan, perlu dirinci & disetujui owner)
+**UX-4a — QR cek keaslian kuitansi & slip tabungan: DIBANGUN (2026-11-30), menunggu uji owner** — PRD-003 §21.1, PRD-005 §17
 
-1. Cetak struk kasir termal **80/58 mm** lewat printer Bluetooth.
-2. Cetak **buku tabungan** di printer dot-matrix (posisi baris lanjutan).
-3. **QR verifikasi** di kuitansi (pindai → halaman cek keaslian kuitansi).
-4. **Pintasan keyboard** di Kasir (cari siswa, pilih tagihan, bayar).
+- Kode verifikasi acak `verify_token` (32 heksadesimal, dibuat database) di kuitansi & slip tabungan — juga untuk yang lama. QR + tautan `<APP_URL>/cek/<kode>` di halaman cetak (komponen `components/finance/verify-qr.tsx`).
+- Halaman publik **Cek keaslian dokumen** (`/cek/{kode}`, `pages/public/verify-document.tsx`, tata letak kartu seperti login): ASLI / DIBATALKAN, jenis, nomor, lembaga, tanggal, jumlah, nama siswa disamarkan; 30 kali/menit, `noindex`; kode tak dikenal → 404.
+- `Application/Verification/DocumentVerification`, `DocumentVerificationController`. **Migrasi baru** `2026_11_30_300021_add_verify_token_to_fn_documents`. `composer.json` kini mencatat `bacon/bacon-qr-code` ^3.1 (sudah terpasang lewat Fortify; `composer.lock` hanya berubah `content-hash`). **`APP_URL` server wajib domain publik https** — QR memakai nilai itu.
+- Test `tests/Feature/Finance/DocumentVerificationTest.php` (8 test, awalan `fnu`). **876 test + 10 arsitektur lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji Playwright (kuitansi & slip ber-QR, cetak A4 tetap 1 halaman, halaman cek di HP tanpa geser samping, 404) lulus.
+
+### Usulan dari mockup UX-3
+
+1. ~~Struk termal~~ → **UX-4b** (berikutnya, PRD-003 §21.2).
+2. Cetak **buku tabungan** di printer dot-matrix (posisi baris lanjutan) — belum dirinci.
+3. ~~QR verifikasi~~ → **UX-4a** (di atas).
+4. ~~Pintasan keyboard~~ → **UX-4c** (PRD-003 §21.3).
 
 ### Pedoman tampilan (berlaku untuk halaman baru) [owner 2026-10-31]
 

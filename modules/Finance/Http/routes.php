@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
+use Modules\Finance\Application\Verification\DocumentVerification;
 use Modules\Finance\Http\Controllers\ArrearsController;
 use Modules\Finance\Http\Controllers\CashCategoryController;
 use Modules\Finance\Http\Controllers\CashController;
@@ -11,6 +12,7 @@ use Modules\Finance\Http\Controllers\ChildBillingController;
 use Modules\Finance\Http\Controllers\ChildOnlinePaymentController;
 use Modules\Finance\Http\Controllers\ChildSavingsController;
 use Modules\Finance\Http\Controllers\DiscountController;
+use Modules\Finance\Http\Controllers\DocumentVerificationController;
 use Modules\Finance\Http\Controllers\ExpenseController;
 use Modules\Finance\Http\Controllers\FeeSettingsController;
 use Modules\Finance\Http\Controllers\InvoiceController;
@@ -175,3 +177,9 @@ Route::post('webhook/midtrans', MidtransWebhookController::class)
     ->withoutMiddleware([PreventRequestForgery::class])
     ->middleware('throttle:120,1')
     ->name('finance.midtrans.webhook');
+
+// Cek keaslian kuitansi & slip tabungan dari QR (UX-4a): terbuka tanpa login (pemindai bisa siapa saja), isi minimal.
+Route::get('cek/{token}', DocumentVerificationController::class)
+    ->where('token', DocumentVerification::TOKEN_PATTERN)
+    ->middleware('throttle:30,1')
+    ->name('finance.documents.verify');

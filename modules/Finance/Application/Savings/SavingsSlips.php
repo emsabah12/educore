@@ -6,18 +6,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Finance\Application\Payment\Terbilang;
+use Modules\Finance\Application\Verification\DocumentVerification;
 use Modules\Finance\Domain\Payment\PaymentMethod;
 use Modules\Finance\Domain\Savings\SavingsEntryKind;
 
 /**
  * Data slip setoran/penarikan tabungan (PRD-005 §4, TB-1) untuk halaman cetak. Hak akses dicek pemanggil.
  *
- * @phpstan-type Slip array{id: string, organization_id: string, enrollment_id: string, tenant: string, organization: string, slip_number: string, entry_date: string, kind: string, kind_label: string, method: string|null, amount: int, amount_words: string, balance_after: int, taken_by: string|null, note: string|null, status: string, void_reason: string|null, recorded_by: string|null, student: array{name: string, class: string|null, student_number: string|null, nisn: string|null}}
+ * @phpstan-type Slip array{id: string, organization_id: string, enrollment_id: string, tenant: string, organization: string, slip_number: string, entry_date: string, kind: string, kind_label: string, method: string|null, amount: int, amount_words: string, balance_after: int, taken_by: string|null, note: string|null, status: string, void_reason: string|null, recorded_by: string|null, verify_url: string, verify_qr: string, student: array{name: string, class: string|null, student_number: string|null, nisn: string|null}}
  */
 final class SavingsSlips
 {
     public function __construct(
         private readonly EnrolledStudents $students,
+        private readonly DocumentVerification $verification,
     ) {}
 
     /**
@@ -38,7 +40,7 @@ final class SavingsSlips
             ->where('e.id', $entryId)
             ->first([
                 'e.id', 'e.organization_id', 'e.enrollment_id', 'e.slip_number', 'e.entry_date', 'e.kind', 'e.method', 'e.amount', 'e.balance_after',
-                'e.taken_by', 'e.note', 'e.status', 'e.void_reason', 'o.name as organization', 't.name as tenant', 'rp.name as recorded_by',
+                'e.taken_by', 'e.note', 'e.status', 'e.void_reason', 'e.verify_token', 'o.name as organization', 't.name as tenant', 'rp.name as recorded_by',
             ]);
 
         if ($entry === null) {
@@ -67,6 +69,9 @@ final class SavingsSlips
             'status' => (string) $entry->status,
             'void_reason' => $entry->void_reason === null ? null : (string) $entry->void_reason,
             'recorded_by' => $entry->recorded_by === null ? null : (string) $entry->recorded_by,
+            // QR cek keaslian (UX-4a).
+            'verify_url' => $this->verification->url((string) $entry->verify_token),
+            'verify_qr' => $this->verification->qrDataUri((string) $entry->verify_token),
             'student' => [
                 'name' => $student['name'] ?? '(siswa tidak ditemukan)',
                 'class' => $student['class'] ?? null,

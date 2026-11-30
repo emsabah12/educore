@@ -16,6 +16,8 @@ void createInertiaApp({
             // Halaman pemilihan konteks kerja memakai tampilan kartu yang sama dengan login.
             case name.startsWith('auth/'):
             case name.startsWith('context/'):
+            // Halaman publik tanpa login (mis. cek keaslian kuitansi dari QR, UX-4a).
+            case name.startsWith('public/'):
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];

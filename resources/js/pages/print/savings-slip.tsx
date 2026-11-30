@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { VerifyQr } from '@/components/finance/verify-qr';
 
 type Slip = {
     id: string;
@@ -18,6 +19,8 @@ type Slip = {
     status: 'SAH' | 'BATAL';
     void_reason: string | null;
     recorded_by: string | null;
+    verify_url: string;
+    verify_qr: string;
     student: {
         name: string;
         class: string | null;
@@ -179,6 +182,8 @@ export default function PrintSavingsSlip({
                             </p>
                         </div>
                     </div>
+
+                    <VerifyQr url={slip.verify_url} qr={slip.verify_qr} />
                 </article>
             </div>
         </>

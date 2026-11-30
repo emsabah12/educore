@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Printer } from 'lucide-react';
+import { VerifyQr } from '@/components/finance/verify-qr';
 
 type Receipt = {
     id: string;
@@ -14,6 +15,8 @@ type Receipt = {
     status: 'SAH' | 'BATAL';
     void_reason: string | null;
     recorded_by: string | null;
+    verify_url: string;
+    verify_qr: string;
     student: {
         name: string;
         class: string | null;
@@ -168,7 +171,11 @@ export default function PrintReceipt({
                         </p>
                     )}
 
-                    <div className="flex justify-end pt-6">
+                    <div className="flex flex-wrap items-end justify-between gap-4 pt-6">
+                        <VerifyQr
+                            url={receipt.verify_url}
+                            qr={receipt.verify_qr}
+                        />
                         <div className="w-56 text-center">
                             <p>Petugas,</p>
                             <div className="h-16" />

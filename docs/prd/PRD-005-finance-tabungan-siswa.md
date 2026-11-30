@@ -1,7 +1,7 @@
 # PRD-005 — Modul Finance (Keuangan): Tabungan Siswa
 
-- **Versi:** 0.6 (2026-11-29: setor tabungan online lewat Midtrans, §16 — PRD-006 MG-4)
-- **Versi sebelumnya:** 0.5 (TB-4, §15), 0.4 (TB-3, §14), 0.3 (TB-2, §13), 0.2 (disetujui owner; TB-1, §12), 0.1 (draf pertama)
+- **Versi:** 0.7 (2026-11-30: QR cek keaslian & struk termal untuk slip, §17 — PRD-003 §21)
+- **Versi sebelumnya:** 0.6 (§16), 0.5 (TB-4, §15), 0.4 (TB-3, §14), 0.3 (TB-2, §13), 0.2 (disetujui owner; TB-1, §12), 0.1 (draf pertama)
 - **Status:** **DISETUJUI (2026-11-01)**; TB-1 SELESAI (`7bb4a3d`); TB-2 SELESAI (`a6e9a65`); TB-3 SELESAI (`1bd00e2`); TB-4 SELESAI (`1001720`); setor online (PRD-006 MG-4) SELESAI (`3b4b859`)
 - **Bergantung pada:** PRD-000 (pondasi, pohon lembaga, akses), PRD-002 (siswa & pendaftaran, orang tua/wali), PRD-003 (kasir, kuitansi, portal Anak saya), PRD-004 (kas, rekening, kategori sistem, mutasi), ADR-001
 - **Lanjutan dari:** PRD-004 §11, urutan owner 2026-10-30: (1) persetujuan berjenjang (selesai) → **(2) tabungan siswa** → (3) payment gateway Midtrans → (4) pembukuan
@@ -172,3 +172,8 @@ Tabungan berjangka/target (mis. tabungan haji, study tour), setoran kolektif per
 - Orang tua mencentang **Setor tabungan** dengan nominal bebas Rp 10.000 – Rp 5.000.000 di halaman Bayar online, bisa bersama tagihan; tombol **Setor online** di halaman Tabungan portal membuka halaman itu dengan kotak tabungan tercentang. Hanya untuk lembaga tempat anak masih terdaftar.
 - Saat lunas: slip **TAB-…** cara ONLINE, tanggal = tanggal lunas, catatan "Midtrans <metode> · <order_id>", tanpa petugas; saldo bertambah dan buku kas MASUK di rekening **Titipan tabungan** (OD-TB-04) seperti setoran biasa. **Kelebihan bayar tagihan** pada pesanan yang sama ikut masuk slip ini (PRD-006 OD-MG-07, diperbarui). Anak sudah keluar → tidak masuk tabungan, ditandai "perlu dikembalikan" (PRD-006 MG-3).
 - Slip ONLINE bisa dibatalkan petugas seperti slip lain [ASUMSI — mengikuti aturan pembatalan TB-1; uang di Midtrans tetap harus dikembalikan di luar aplikasi bila dibatalkan].
+
+## 17. QR cek keaslian & struk termal untuk slip (PRD-003 §21, UX-4) [OWNER 2026-11-30]
+
+- Slip tabungan (setor, tarik, bayar tagihan) memakai aturan yang sama dengan kuitansi: kode verifikasi acak `verify_token`, QR di bawah tanda tangan, halaman cek `/cek/<kode>` tanpa login dengan data ringkas (jenis slip, nomor, lembaga, tanggal, jumlah, nama disamarkan, Sah/Batal). **Saldo sesudah transaksi dan "diambil oleh" tidak ditampilkan** di halaman cek.
+- Struk termal 58/80 mm untuk slip menyusul di UX-4b.
