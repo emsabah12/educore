@@ -129,6 +129,11 @@ final class HrAuditAction
 
     public const SUBJECT_WORK_LOCATION = 'hr_work_location';
 
+    /** HR-11a — kartu presensi (e-KTP / kartu lain) didaftarkan / dicabut: jenis & 4 karakter terakhir, tanpa nomor chip. */
+    public const ATTENDANCE_CARD_REGISTERED = 'hr.attendance_card_registered';
+
+    public const ATTENDANCE_CARD_REVOKED = 'hr.attendance_card_revoked';
+
     /** HR-10a — Data PTK pegawai (PRD-001 §21.1). Hanya nama isian, tanpa isi. */
     public const PTK_PROFILE_UPDATED = 'hr.ptk_profile_updated';
 
@@ -271,6 +276,8 @@ final class HrAuditAction
             self::TRAINING_WITHDRAWN => 'Pegawai menarik pengajuan pelatihan',
             self::WORK_LOCATION_SET => 'Titik lokasi absen lembaga diatur',
             self::WORK_LOCATION_REMOVED => 'Titik lokasi absen lembaga dihapus',
+            self::ATTENDANCE_CARD_REGISTERED => 'Kartu presensi pegawai didaftarkan',
+            self::ATTENDANCE_CARD_REVOKED => 'Kartu presensi pegawai dicabut',
             self::PTK_PROFILE_UPDATED => 'Data PTK pegawai diubah',
             self::PTK_EXPORTED => 'Rekap PTK diunduh',
             self::A05_PRINTED => 'Formulir A05 dicetak',

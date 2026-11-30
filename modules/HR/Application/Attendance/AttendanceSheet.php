@@ -317,7 +317,7 @@ final class AttendanceSheet
      *
      * @return array<string, array{name: string, number: string|null}>
      */
-    private function employees(string $tenantId, string $organizationId, string $date): array
+    public function employees(string $tenantId, string $organizationId, string $date): array
     {
         $rows = DB::table('hr_placements as pl')
             ->join('hr_employees as e', 'e.id', '=', 'pl.employee_id')

@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\HR\Domain\Catalog\CatalogKind;
 use Modules\HR\Http\Controllers\A05Controller;
+use Modules\HR\Http\Controllers\AttendanceCardController;
 use Modules\HR\Http\Controllers\AttendanceSheetController;
 use Modules\HR\Http\Controllers\CatalogController;
 use Modules\HR\Http\Controllers\DisciplineController;
@@ -73,6 +74,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('pegawai/presensi', [AttendanceSheetController::class, 'store'])->name('hr.attendance.store');
     Route::get('pegawai/presensi/rekap', [AttendanceSheetController::class, 'recap'])->name('hr.attendance.recap');
     Route::get('pegawai/presensi/rekap/unduh', [AttendanceSheetController::class, 'recapExport'])->name('hr.attendance.recap.export');
+    // Kartu presensi pegawai (HR-11a): e-KTP / kartu NFC untuk kios tap (HR-11b).
+    Route::get('pegawai/presensi/kartu', [AttendanceCardController::class, 'index'])->name('hr.attendance-cards.index');
+    Route::post('pegawai/{employee}/kartu-presensi', [AttendanceCardController::class, 'store'])->middleware('throttle:30,1')->name('hr.attendance-cards.store');
+    Route::post('pegawai/{employee}/kartu-presensi/{card}/cabut', [AttendanceCardController::class, 'revoke'])->name('hr.attendance-cards.revoke');
 
     Route::get('presensi-saya', [MyAttendanceController::class, 'index'])->name('hr.my-attendance.index');
     Route::post('presensi-saya/masuk', [MyAttendanceController::class, 'checkIn'])->name('hr.my-attendance.check-in');

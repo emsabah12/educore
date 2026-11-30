@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { ChartColumn } from 'lucide-react';
+import { ChartColumn, Nfc } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -126,6 +126,14 @@ export default function AttendanceSheetPage(props: Props) {
                             >
                                 <ChartColumn />
                                 Rekap bulanan
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={`/pegawai/presensi/kartu?lembaga=${props.organization.value}`}
+                            >
+                                <Nfc />
+                                Kartu presensi
                             </Link>
                         </Button>
                     </div>

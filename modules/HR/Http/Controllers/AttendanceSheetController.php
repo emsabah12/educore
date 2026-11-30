@@ -10,15 +10,14 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
-use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use Modules\HR\Application\Attendance\AttendanceRecap;
 use Modules\HR\Application\Attendance\AttendanceRecapExport;
 use Modules\HR\Application\Attendance\AttendanceSheet;
-use Modules\HR\Application\Authorization\HrAccess;
 use Modules\HR\Domain\Attendance\AttendanceStatus;
 use Modules\HR\Domain\Attendance\Exceptions\AttendanceException;
+use Modules\HR\Http\Controllers\Concerns\PicksAttendanceOrganization;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -27,11 +26,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  *
  * Pemilik `hr.attendance.manage` (Kepala Lembaga, Petugas Presensi di lembaganya; Admin SDM / Admin
  * Yayasan di semua lembaga). Tanpa izin di mana pun → 403; lembaga di luar cakupan → 404.
- *
- * @phpstan-type OrganizationOption array{value: string, label: string}
  */
 final class AttendanceSheetController
 {
+    use PicksAttendanceOrganization;
+
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly TenantContext $tenantContext,
@@ -154,58 +153,5 @@ final class AttendanceSheetController
                 'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ])
             ->deleteFileAfterSend();
-    }
-
-    // ── Bantuan ───────────────────────────────────────────────────────────────
-
-    /**
-     * Pemegang izin tingkat Yayasan (Admin SDM / Admin Yayasan di lembaga kerja Seluruh Yayasan):
-     * bebas memilih tanggal (tidak di masa depan).
-     */
-    private function tenantWide(): bool
-    {
-        return $this->authorization->inspectTarget(HrAccess::ATTENDANCE_MANAGE, null, null)->allowed();
-    }
-
-    /**
-     * Lembaga yang boleh dikelola, dan lembaga terpilih (kosong = yang pertama).
-     *
-     * @return array{0: list<OrganizationOption>, 1: OrganizationOption}
-     */
-    private function organization(string $requested): array
-    {
-        $ids = $this->authorization->visibleNodeIds(HrAccess::ATTENDANCE_MANAGE);
-
-        if ($ids === []) {
-            abort(403);
-        }
-
-        $options = [];
-
-        $organizations = Organization::query()
-            ->whereIn('id', $ids)
-            ->where('status', OrganizationStatus::Active->value)
-            ->orderBy('name')
-            ->get();
-
-        foreach ($organizations as $organization) {
-            $options[] = ['value' => $organization->id, 'label' => "{$organization->name} ({$organization->code})"];
-        }
-
-        if ($options === []) {
-            abort(403);
-        }
-
-        if ($requested === '') {
-            return [$options, $options[0]];
-        }
-
-        foreach ($options as $option) {
-            if ($option['value'] === $requested) {
-                return [$options, $option];
-            }
-        }
-
-        abort(404);
     }
 }

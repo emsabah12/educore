@@ -25,6 +25,11 @@ import {
 } from '@/components/hr/employee-actions';
 import Heading from '@/components/heading';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
+import type {
+    AttendanceCard,
+    CardKindOption,
+} from '@/components/hr/attendance-cards';
+import { AttendanceCardsSection } from '@/components/hr/attendance-cards';
 import type { AttendanceSummaryData } from '@/components/hr/attendance-summary';
 import { AttendanceSummary } from '@/components/hr/attendance-summary';
 import { DocumentSection } from '@/components/hr/employee-documents';
@@ -106,6 +111,11 @@ type Props = {
     leave: LeaveSummary | null;
     /** Ringkasan presensi bulan berjalan (HR-4c), hanya bagi yang boleh melihat data pribadi. */
     attendance: AttendanceSummaryData | null;
+    attendanceCards: {
+        cards: AttendanceCard[];
+        kinds: CardKindOption[];
+        max: number;
+    } | null;
     /** Dokumen & SK (HR-2a), hanya bagi yang boleh melihat data pribadi. */
     documents: EmployeeDocument[] | null;
     /** Catatan disiplin (HR-7a), bagi pemegang hr.discipline.view atas pegawai ini. */
@@ -190,6 +200,7 @@ export default function EmployeeDetail({
     access,
     leave,
     attendance,
+    attendanceCards,
     documents,
     discipline,
     offboarding,
@@ -218,7 +229,7 @@ export default function EmployeeDetail({
         { value: 'data', label: 'Data diri' },
         { value: 'penempatan', label: 'Penempatan' },
         { value: 'ptk', label: 'Data PTK' },
-        ...(leave || attendance
+        ...(leave || attendance || attendanceCards
             ? [{ value: 'cuti' as const, label: 'Cuti & presensi' }]
             : []),
         ...(documents ? [{ value: 'dokumen' as const, label: 'Dokumen' }] : []),
@@ -593,6 +604,15 @@ export default function EmployeeDetail({
                     >
                         <AttendanceSummary summary={attendance} />
                     </Section>
+                )}
+
+                {tab === 'cuti' && attendanceCards && (
+                    <AttendanceCardsSection
+                        employeeId={employee.id}
+                        employeeName={employee.name}
+                        data={attendanceCards}
+                        isActive={isActive}
+                    />
                 )}
 
                 {tab === 'dokumen' && documents && (

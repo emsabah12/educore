@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Nomor chip kartu presensi (HR-11a) tidak boleh ikut tersimpan di sesi sebagai "old input".
+        $exceptions->dontFlash(['card_uid']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

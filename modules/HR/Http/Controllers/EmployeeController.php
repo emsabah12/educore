@@ -23,6 +23,7 @@ use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Domain\Tenancy\MembershipStatus;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
+use Modules\HR\Application\Attendance\AttendanceCards;
 use Modules\HR\Application\Attendance\AttendanceRecap;
 use Modules\HR\Application\Authorization\HrAccess;
 use Modules\HR\Application\Discipline\DisciplineRecords;
@@ -116,6 +117,7 @@ final class EmployeeController
         OffboardingChecklist $offboarding,
         TrainingRecords $trainingRecords,
         PtkProfiles $ptkProfiles,
+        AttendanceCards $attendanceCards,
     ): Response {
         Gate::authorize(HrAccess::EMPLOYEES_VIEW);
 
@@ -145,6 +147,8 @@ final class EmployeeController
             'leave' => $withPersonal ? $leaveSummary->for($this->tenantContext->require()->tenantId, $employee) : null,
             // Ringkasan presensi bulan berjalan (HR-4c): hanya bagi yang boleh melihat data pribadi.
             'attendance' => $withPersonal ? $attendanceRecap->forEmployee($this->tenantContext->require()->tenantId, $employee) : null,
+            // Kartu presensi e-KTP / kartu lain (HR-11a): hanya bagi pengelola presensi pegawai ini.
+            'attendanceCards' => AttendanceCardController::forProfile($visibility, $attendanceCards, $employee),
             // Dokumen & SK (HR-2a): hanya bagi yang boleh melihat data pribadi pegawai ini.
             'documents' => $withPersonal ? $employeeDocuments->forEmployee($this->tenantContext->require()->tenantId, $employee) : null,
             // Catatan disiplin (HR-7a): bagi pemegang hr.discipline.view atas pegawai ini (OD-HR-13).
