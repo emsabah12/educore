@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { ChartColumn, Nfc } from 'lucide-react';
+import { ChartColumn, MonitorSmartphone, Nfc } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -40,7 +40,9 @@ type LocationInfo = {
 function locationText(prefix: string, info: LocationInfo): string {
     const where =
         info.distance === null
-            ? ''
+            ? info.place
+                ? ` · ${info.place}`
+                : ''
             : ` · ${info.distance} m${info.place ? ` dari ${info.place}` : ''}`;
 
     // Akurasi HP lebih buruk dari 100 m ditandai (aturan "Catat lokasi", PRD-001 §14.6).
@@ -134,6 +136,14 @@ export default function AttendanceSheetPage(props: Props) {
                             >
                                 <Nfc />
                                 Kartu presensi
+                            </Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                            <Link
+                                href={`/pegawai/presensi/kios?lembaga=${props.organization.value}`}
+                            >
+                                <MonitorSmartphone />
+                                Kios presensi
                             </Link>
                         </Button>
                     </div>
@@ -295,6 +305,10 @@ function EmployeeRow({
                         {(row.record.check_in_source === 'MANDIRI' ||
                             row.record.check_out_source === 'MANDIRI') && (
                             <Badge variant="secondary">Absen mandiri</Badge>
+                        )}
+                        {(row.record.check_in_source === 'KIOS' ||
+                            row.record.check_out_source === 'KIOS') && (
+                            <Badge variant="secondary">Tap kartu (kios)</Badge>
                         )}
                         {(
                             [

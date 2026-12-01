@@ -268,9 +268,9 @@ final class AttendanceSheet
             'updated_at' => CarbonImmutable::now(),
         ];
 
-        // Hasil lokasi HP (HR-4d) hanya berlaku untuk jam absen mandiri; jam yang diisi/diubah petugas tanpa lokasi.
+        // Hasil lokasi (HP HR-4d / kios HR-11b) hanya berlaku untuk jam absen mandiri & kios; jam yang diisi/diubah petugas tanpa lokasi.
         foreach (['check_in', 'check_out'] as $column) {
-            if ($values[$column.'_source'] !== ManageAttendance::SOURCE_SELF) {
+            if (! in_array($values[$column.'_source'], [ManageAttendance::SOURCE_SELF, ManageAttendance::SOURCE_KIOSK], true)) {
                 $values += ManageAttendance::locationValues($column, null);
             }
         }

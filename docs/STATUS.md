@@ -1,8 +1,8 @@
 # Status Proyek EduCore
 
 - **Diperbarui:** 2026-12-01
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). **Aktif: HR-11 presensi kartu RFID/e-KTP (PRD-001 §22) — HR-11a pendaftaran kartu dibangun, menunggu uji owner; UX-4a QR cek keaslian (PRD-003 §21) juga menunggu uji owner.** Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
-- **Commit terakhir:** `3b4b859` — MG-4 setoran tabungan online; uji owner lancar
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11a kartu presensi SELESAI (`20c0fd6`). **Aktif: HR-11b kios tap kartu (PRD-001 §22.2) — dibangun, menunggu uji owner.** Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Commit terakhir:** `20c0fd6` — HR-11a kartu presensi (e-KTP); sebelumnya `79c9d47` UX-4a QR cek keaslian kuitansi; uji owner lancar
 
 ## Keputusan penting
 
@@ -733,7 +733,14 @@
 - Perlu menjalankan seeder katalog HR sesudah migrate agar item offboarding bawaan terisi.
 - Uji manual owner lancar.
 
-**HR-11a — Kartu presensi pegawai (e-KTP / kartu lain): DIBANGUN (2026-12-01), menunggu uji owner** — PRD-001 §22.1 (OD-HR-30)
+**HR-11b — Kios tap kartu: DIBANGUN (2026-12-01), menunggu uji owner** — PRD-001 §22.2 (OD-HR-31 s.d. OD-HR-33)
+
+- Migrasi `2026_12_01_100026_create_hr_attendance_kiosks_table` (perangkat kios: hash kode aktivasi & token; sumber presensi baru `KIOS`).
+- `Application/Attendance/AttendanceKiosks` (daftar/kode baru/cabut, aktivasi, kenali perangkat dari cookie, tap), `ManageAttendance::kioskTap` (masuk; tap ganda ≤ 2 menit diabaikan; pulang ≥ 30 menit, tap terakhir; jam pulang petugas tidak ditimpa; lokasi = lembaga kios), `KioskAdminController` (`/pegawai/presensi/kios`), `KioskController` (`/kios-presensi`, `/aktivasi`, `/tap` JSON tanpa CSRF). Layout baru `layouts/kiosk-layout.tsx` (awalan halaman `kiosk/`), halaman `kiosk/attendance`, `public/kiosk-activate`, `hr/attendance/kiosks`. Lembar presensi: tanda **Tap kartu (kios)**, tombol **Kios presensi**.
+- Test `tests/Feature/HR/Attendance/AttendanceKioskTest.php` (3 test, awalan `ksk`). **883 test + 10 arsitektur lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji Playwright ujung-ke-ujung (admin tambah perangkat → kode → aktivasi di "PC kios" tanpa login → tap masuk/tap ganda/kartu tak dikenal → cabut → kios kembali minta kode; tablet potret tanpa geser samping) lulus. Tanpa izin baru.
+- Catatan test: `postJson` di test Laravel **tidak mengirim cookie** kecuali `->withCredentials()`.
+
+**HR-11a — Kartu presensi pegawai (e-KTP / kartu lain): SELESAI (`20c0fd6`, uji owner lancar)** — PRD-001 §22.1 (OD-HR-30)
 
 - Migrasi `2026_12_01_100025_create_hr_attendance_cards_table`: nomor chip disimpan sebagai sidik digital HMAC + 4 karakter terakhir; satu kartu aktif satu pegawai per yayasan (indeks unik parsial); maks. 2 kartu aktif per pegawai.
 - `Application/Attendance/AttendanceCards` (normalize, fingerprint, ownerOf untuk kios HR-11b, register, revoke), `AttendanceCardController`, trait `Http/Controllers/Concerns/PicksAttendanceOrganization` (pilihan lembaga presensi, dipakai juga lembar & rekap). `bootstrap/app.php`: `dontFlash(['card_uid'])`. Audit `hr.attendance_card_registered|revoked`.
@@ -1159,7 +1166,7 @@
 - **Lembaga & akses**: status lembaga, tambah di bawah Yayasan; role yayasan (pasang/cabut), penugasan (tambah/cabut), akun login pegawai.
 - Tanpa perubahan backend; `tsc`, format & lint bersih; build lulus; 790 test lulus.
 
-**UX-4a — QR cek keaslian kuitansi & slip tabungan: DIBANGUN (2026-11-30), menunggu uji owner** — PRD-003 §21.1, PRD-005 §17
+**UX-4a — QR cek keaslian kuitansi & slip tabungan: SELESAI (`79c9d47`, uji owner lancar)** — PRD-003 §21.1, PRD-005 §17
 
 - Kode verifikasi acak `verify_token` (32 heksadesimal, dibuat database) di kuitansi & slip tabungan — juga untuk yang lama. QR + tautan `<APP_URL>/cek/<kode>` di halaman cetak (komponen `components/finance/verify-qr.tsx`).
 - Halaman publik **Cek keaslian dokumen** (`/cek/{kode}`, `pages/public/verify-document.tsx`, tata letak kartu seperti login): ASLI / DIBATALKAN, jenis, nomor, lembaga, tanggal, jumlah, nama siswa disamarkan; 30 kali/menit, `noindex`; kode tak dikenal → 404.
@@ -1235,4 +1242,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 4. **HR menyusul (PRD-001 §3, §18)**: HR-7 SELESAI (7a, 7b) → HR-8 SELESAI (8a, 8b-1, 8b-2) → HR-9 SELESAI (9a, 9b) → HR-4d SELESAI (presensi lokasi HP; mesin absen ditunda, OD-HR-24) → **HR-10 Simpatika** (§21 disetujui): HR-10a SELESAI → HR-10b SELESAI (rekap PTK .xlsx) → **HR-10c cetak A05** (§21.3 disetujui): 10c-1 SELESAI → 10c-2 SELESAI. **HR-10 SELESAI** (10a, 10b, 10c).
 5. **Asrama (PRD-008)**: DM-1 fasilitas (selesai) → DM-2 penempatan (selesai) → DM-3 wali kamar (selesai) → DM-4 mutasi (selesai) → DM-5a perlu ditinjau, akhir tahun, tempatkan banyak (selesai) → DM-5b impor penempatan (selesai) → DM-6 laporan hunian (selesai) → DM-7 absen asrama (selesai). **PRD-008 selesai.** Integrasi biaya asrama ↔ Keuangan: FN-6 (PRD-003 §20) selesai.
 6. AC-9 (ekspor Dapodik/EMIS, PPDB) — dirinci dulu.
-7. **HR-11 presensi kartu** (PRD-001 §22): HR-11a pendaftaran kartu (dibangun, uji owner) → **HR-11b kios tap kartu**. Sesudahnya UX-4b struk termal → UX-4c pintasan keyboard Kasir.
+7. **HR-11 presensi kartu** (PRD-001 §22): HR-11a pendaftaran kartu (selesai) → **HR-11b kios tap kartu** (dibangun, uji owner). Sesudahnya UX-4b struk termal → UX-4c pintasan keyboard Kasir.

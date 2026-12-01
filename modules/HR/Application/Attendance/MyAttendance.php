@@ -92,8 +92,8 @@ final class MyAttendance
                 'early' => $row === null ? 0 : (int) $row->early_minutes,
                 'note' => $row === null || $row->note === null ? null : (string) $row->note,
                 // Hasil lokasi HP absen mandiri (HR-4d), tanpa koordinat.
-                'check_in_location' => $row === null || $row->check_in_location === null ? null : self::locationLabel((string) $row->check_in_location, $row->check_in_distance),
-                'check_out_location' => $row === null || $row->check_out_location === null ? null : self::locationLabel((string) $row->check_out_location, $row->check_out_distance),
+                'check_in_location' => $row === null || $row->check_in_location === null ? null : self::locationLabel((string) $row->check_in_location, $row->check_in_distance).($row->check_in_source === ManageAttendance::SOURCE_KIOSK ? ' (kios)' : ''),
+                'check_out_location' => $row === null || $row->check_out_location === null ? null : self::locationLabel((string) $row->check_out_location, $row->check_out_distance).($row->check_out_source === ManageAttendance::SOURCE_KIOSK ? ' (kios)' : ''),
             ];
 
             $day = $day->addDay();

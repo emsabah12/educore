@@ -35,6 +35,15 @@ final class ManageAttendance
 
     public const SOURCE_OFFICER = 'PETUGAS';
 
+    /** Tap kartu di kios lembaga (HR-11b, PRD-001 §22.2). */
+    public const SOURCE_KIOSK = 'KIOS';
+
+    /** Tap ulang dalam selang ini diabaikan (kartu tertempel dua kali). */
+    public const KIOSK_REPEAT_MINUTES = 2;
+
+    /** Tap paling cepat dihitung pulang sekian menit sesudah masuk (OD-HR-32). */
+    public const KIOSK_CHECKOUT_AFTER_MINUTES = 30;
+
     public function __construct(
         private readonly ExpectedHours $expected,
         private readonly AuditLogger $audit,
@@ -147,6 +156,111 @@ final class ManageAttendance
 
             return ['time' => $time, 'early' => $early];
         });
+    }
+
+    /**
+     * Tap kartu di kios (HR-11b, PRD-001 §22.2): tap pertama hari itu = masuk; tap ≥ 30 menit sesudah masuk = pulang,
+     * dan tap pulang berikutnya memperbarui jam pulang (tap terakhir dipakai, OD-HR-32). Tap ulang ≤ 2 menit diabaikan.
+     * Jam pulang yang diisi petugas tidak ditimpa. Hasil lokasi = di lokasi lembaga kios (OD-HR-33).
+     * Syarat lain sama dengan absen mandiri (pegawai aktif, penempatan utama, bukan cuti, bukan status petugas lain).
+     *
+     * @return array{result: 'MASUK'|'PULANG'|'DIABAIKAN', time: string, late: int, early: int, message: string|null}
+     *
+     * @throws AttendanceException
+     */
+    public function kioskTap(string $tenantId, string $employeeId, string $kioskOrganizationId, string $kioskName): array
+    {
+        return DB::transaction(function () use ($tenantId, $employeeId, $kioskOrganizationId, $kioskName): array {
+            [$organizationId, $today, $now] = $this->prepare($tenantId, $employeeId);
+            $row = $this->row($employeeId, $today);
+            $location = ['result' => WorkLocations::INSIDE, 'distance' => null, 'accuracy' => null, 'organization_id' => $kioskOrganizationId];
+            $audit = ['lewat' => 'kios', 'perangkat' => $kioskName, 'lokasi' => WorkLocations::INSIDE];
+
+            if ($row !== null && $row->status !== AttendanceStatus::Present->value) {
+                throw AttendanceException::make('form', 'Presensi hari ini sudah diisi petugas: '.AttendanceStatus::from((string) $row->status)->label().'. Hubungi petugas presensi bila keliru.');
+            }
+
+            if ($row === null || $row->check_in === null) {
+                $expected = $this->expected->forEmployee($tenantId, $employeeId, $organizationId, $today, $today)[$today]
+                    ?? ['required' => false, 'start' => null, 'end' => null, 'tolerance' => 0];
+                $start = $expected['required'] ? $expected['start'] : null;
+                $late = ExpectedHours::lateMinutes($start, $expected['tolerance'], $now);
+                $values = self::locationValues('check_in', $location) + [
+                    'status' => AttendanceStatus::Present->value,
+                    'check_in' => $now.':00',
+                    'check_in_source' => self::SOURCE_KIOSK,
+                    'expected_start' => $start === null ? null : $start.':00',
+                    'expected_end' => $expected['required'] && $expected['end'] !== null ? $expected['end'].':00' : null,
+                    'late_minutes' => $late,
+                    'updated_at' => CarbonImmutable::now(),
+                ];
+
+                if ($row === null) {
+                    DB::table('hr_attendances')->insert($values + [
+                        'id' => (string) Str::uuid7(),
+                        'tenant_id' => $tenantId,
+                        'employee_id' => $employeeId,
+                        'organization_id' => $organizationId,
+                        'date' => $today,
+                        'created_at' => CarbonImmutable::now(),
+                    ]);
+                } else {
+                    DB::table('hr_attendances')->where('id', $row->id)->update($values);
+                }
+
+                $this->audit->record(HrAuditAction::ATTENDANCE_CHECKED_IN, HrAuditAction::SUBJECT_EMPLOYEE, $employeeId,
+                    ['tanggal' => $today, 'jam' => $now, 'terlambat_menit' => $late] + $audit, organizationId: $organizationId, tenantId: $tenantId);
+
+                return ['result' => 'MASUK', 'time' => $now, 'late' => $late, 'early' => 0, 'message' => null];
+            }
+
+            $checkIn = substr((string) $row->check_in, 0, 5);
+            $checkOut = $row->check_out === null ? null : substr((string) $row->check_out, 0, 5);
+            $last = $checkOut ?? $checkIn;
+
+            if (self::minutesBetween($last, $now) < self::KIOSK_REPEAT_MINUTES) {
+                return ['result' => 'DIABAIKAN', 'time' => $last, 'late' => 0, 'early' => 0,
+                    'message' => ($checkOut === null ? 'Sudah tercatat MASUK' : 'Sudah tercatat PULANG').' pukul '.self::display($last).'.'];
+            }
+
+            if (self::minutesBetween($checkIn, $now) < self::KIOSK_CHECKOUT_AFTER_MINUTES) {
+                $earliest = CarbonImmutable::createFromFormat('H:i', $checkIn, BusinessClock::timezone())?->addMinutes(self::KIOSK_CHECKOUT_AFTER_MINUTES)->format('H:i') ?? $checkIn;
+
+                return ['result' => 'DIABAIKAN', 'time' => $checkIn, 'late' => 0, 'early' => 0,
+                    'message' => 'Sudah absen masuk pukul '.self::display($checkIn).'. Tap pulang paling cepat pukul '.self::display($earliest).'.'];
+            }
+
+            if ($checkOut !== null && $row->check_out_source === self::SOURCE_OFFICER) {
+                throw AttendanceException::make('form', 'Jam pulang hari ini sudah diisi petugas ('.self::display($checkOut).'). Hubungi petugas presensi bila keliru.');
+            }
+
+            $time = max($now, $checkIn);
+            $early = ExpectedHours::earlyMinutes($row->expected_end === null ? null : substr((string) $row->expected_end, 0, 5), $time);
+
+            DB::table('hr_attendances')->where('id', $row->id)->update(self::locationValues('check_out', $location) + [
+                'check_out' => $time.':00',
+                'check_out_source' => self::SOURCE_KIOSK,
+                'early_minutes' => $early,
+                'updated_at' => CarbonImmutable::now(),
+            ]);
+
+            $this->audit->record(HrAuditAction::ATTENDANCE_CHECKED_OUT, HrAuditAction::SUBJECT_EMPLOYEE, $employeeId,
+                ['tanggal' => $today, 'jam' => $time, 'pulang_cepat_menit' => $early, 'perbarui' => $checkOut !== null] + $audit,
+                organizationId: (string) $row->organization_id, tenantId: $tenantId);
+
+            return ['result' => 'PULANG', 'time' => $time, 'late' => 0, 'early' => $early, 'message' => null];
+        });
+    }
+
+    /**
+     * Selisih menit dua jam "HH:MM" di hari yang sama (b − a).
+     */
+    private static function minutesBetween(string $from, string $to): int
+    {
+        [$fh, $fm] = array_map('intval', explode(':', $from));
+        [$th, $tm] = array_map('intval', explode(':', $to));
+
+        return ($th * 60 + $tm) - ($fh * 60 + $fm);
     }
 
     /**

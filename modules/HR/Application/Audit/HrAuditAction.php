@@ -134,6 +134,17 @@ final class HrAuditAction
 
     public const ATTENDANCE_CARD_REVOKED = 'hr.attendance_card_revoked';
 
+    /** HR-11b — perangkat kios presensi: didaftarkan, kode aktivasi dibuat ulang, diaktifkan, dicabut. */
+    public const KIOSK_CREATED = 'hr.kiosk_created';
+
+    public const KIOSK_CODE_ISSUED = 'hr.kiosk_code_issued';
+
+    public const KIOSK_ACTIVATED = 'hr.kiosk_activated';
+
+    public const KIOSK_REVOKED = 'hr.kiosk_revoked';
+
+    public const SUBJECT_KIOSK = 'hr_attendance_kiosk';
+
     /** HR-10a — Data PTK pegawai (PRD-001 §21.1). Hanya nama isian, tanpa isi. */
     public const PTK_PROFILE_UPDATED = 'hr.ptk_profile_updated';
 
@@ -278,6 +289,10 @@ final class HrAuditAction
             self::WORK_LOCATION_REMOVED => 'Titik lokasi absen lembaga dihapus',
             self::ATTENDANCE_CARD_REGISTERED => 'Kartu presensi pegawai didaftarkan',
             self::ATTENDANCE_CARD_REVOKED => 'Kartu presensi pegawai dicabut',
+            self::KIOSK_CREATED => 'Perangkat kios presensi didaftarkan',
+            self::KIOSK_CODE_ISSUED => 'Kode aktivasi kios presensi dibuat ulang',
+            self::KIOSK_ACTIVATED => 'Perangkat kios presensi diaktifkan',
+            self::KIOSK_REVOKED => 'Perangkat kios presensi dicabut',
             self::PTK_PROFILE_UPDATED => 'Data PTK pegawai diubah',
             self::PTK_EXPORTED => 'Rekap PTK diunduh',
             self::A05_PRINTED => 'Formulir A05 dicetak',

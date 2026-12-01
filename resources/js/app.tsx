@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import KioskLayout from '@/layouts/kiosk-layout';
 import PrintLayout from '@/layouts/print-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -21,6 +22,9 @@ void createInertiaApp({
                 return AuthLayout;
             case name.startsWith('settings/'):
                 return [AppLayout, SettingsLayout];
+            // Layar kios presensi tap kartu (HR-11b): layar penuh tanpa menu.
+            case name.startsWith('kiosk/'):
+                return KioskLayout;
             // Halaman cetak (mis. rapor): tanpa menu & kepala aplikasi.
             case name.startsWith('print/'):
                 return PrintLayout;
