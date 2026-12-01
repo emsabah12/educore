@@ -39,7 +39,7 @@ type MyRoom = {
 
 /**
  * Kamar saya (PRD-008 §17.3, OD-DM-09): kamar yang diawasi pengguna sebagai wali kamar, dengan daftar penghuni dan
- * rencananya, dan Ajukan mutasi (DM-4, ke asrama dengan pemilik yang sama). Absen asrama (DM-7) menyusul.
+ * rencananya, Ajukan mutasi (DM-4, ke asrama dengan pemilik yang sama), serta Absen & Rekap absen (DM-7).
  */
 export default function MyRooms({ rooms }: { rooms: MyRoom[] }) {
     const [moving, setMoving] = useState<PlacementRow | null>(null);

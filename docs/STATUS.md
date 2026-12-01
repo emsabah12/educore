@@ -1,8 +1,8 @@
 # Status Proyek EduCore
 
 - **Diperbarui:** 2026-12-01
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Presensi kartu siswa/santri (PRD-009, disetujui 2026-12-01): KR-1 SELESAI (`1122000`)**; **KR-2 tap kelas harian SELESAI (`387e9be`)**; **KR-3 tap asrama dibangun, menunggu uji owner**. Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
-- **Commit terakhir:** `387e9be` — KR-2 tap kartu siswa = Hadir di presensi harian; uji owner lancar
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Presensi kartu siswa/santri (PRD-009, disetujui 2026-12-01): KR-1 SELESAI (`1122000`)**; **KR-2 tap kelas harian SELESAI (`387e9be`)**; **KR-3 tap asrama SELESAI (`cac798b`)** — PRD-009 selesai. Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Commit terakhir:** `cac798b` — KR-3 tap kartu di kios asrama; uji owner lancar
 
 ## Keputusan penting
 
@@ -734,7 +734,7 @@
 - Perlu menjalankan seeder katalog HR sesudah migrate agar item offboarding bawaan terisi.
 - Uji manual owner lancar.
 
-**KR-3 — Tap kartu di kios asrama: DIBANGUN (menunggu uji owner)** — PRD-009 §5 (OD-KR-3, OD-KR-8 s.d. OD-KR-10)
+**KR-3 — Tap kartu di kios asrama: SELESAI (`cac798b`, uji owner lancar) → PRD-009 SELESAI** — PRD-009 §5 (OD-KR-3, OD-KR-8 s.d. OD-KR-10)
 
 - Jam buka kios per jenis absen (opsional, tidak bertumpuk, tidak melewati tengah malam) di pop-up jenis absen; kios mode ASRAMA dikelola di detail asrama → Pengaturan → **Kios presensi** (`dormitory.facilities.manage`).
 - Tap santri/pengawas yang Aktif di asrama kios pada jam buka → Hadir di sesi kamar jenis itu (sesi dari kios: lainnya Tidak ada; Tidak ada → Hadir; Izin/Sakit tidak ditimpa); di luar jam buka ditolak dengan jam buka berikutnya. Lembar absen & Absen asrama menandai sesi dari kios dan jam tap.
@@ -1274,4 +1274,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 5. **Asrama (PRD-008)**: DM-1 fasilitas (selesai) → DM-2 penempatan (selesai) → DM-3 wali kamar (selesai) → DM-4 mutasi (selesai) → DM-5a perlu ditinjau, akhir tahun, tempatkan banyak (selesai) → DM-5b impor penempatan (selesai) → DM-6 laporan hunian (selesai) → DM-7 absen asrama (selesai). **PRD-008 selesai.** Integrasi biaya asrama ↔ Keuangan: FN-6 (PRD-003 §20) selesai.
 6. AC-9 (ekspor Dapodik/EMIS, PPDB) — dirinci dulu.
 7. **HR-11 presensi kartu** (PRD-001 §22): SELESAI (HR-11a, HR-11b); kartu & kios dipindah ke Core di KR-1. UX-4b struk termal (selesai) → UX-4c pintasan keyboard Kasir (selesai). Usulan mockup UX-3 yang tersisa: cetak buku tabungan dot-matrix (belum dirinci).
-8. **Presensi kartu siswa/santri (PRD-009)**: KR-1 SELESAI (`1122000`) → **KR-2** tap kelas harian SELESAI (`387e9be`) → **KR-3** tap asrama dengan jam buka per jenis absen (dibangun, menunggu uji owner).
+8. **Presensi kartu siswa/santri (PRD-009)**: KR-1 SELESAI (`1122000`) → **KR-2** tap kelas harian SELESAI (`387e9be`) → **KR-3** tap asrama SELESAI (`cac798b`). **PRD-009 selesai.**

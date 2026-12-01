@@ -1,8 +1,8 @@
 # PRD-009 — Presensi Kartu Siswa & Santri (Kelas dan Asrama)
 
-- **Versi:** 0.5 (2026-12-01: OD-KR-8 s.d. OD-KR-10; KR-3 dibangun)
-- **Versi sebelumnya:** 0.4 (KR-2 SELESAI `387e9be`), 0.3 (OD-KR-5 s.d. OD-KR-7; KR-2 dibangun), 0.2 (KR-1 SELESAI `1122000`), 0.1 (keputusan owner OD-KR-1 s.d. OD-KR-4; KR-1 dibangun)
-- **Status:** **DISETUJUI (2026-12-01)**; KR-1 SELESAI (`1122000`, uji owner lancar); KR-2 SELESAI (`387e9be`, uji owner lancar); KR-3 dibangun (menunggu uji owner)
+- **Versi:** 0.6 (2026-12-01: KR-3 SELESAI `cac798b` — PRD-009 selesai)
+- **Versi sebelumnya:** 0.5 (OD-KR-8 s.d. OD-KR-10; KR-3 dibangun), 0.4 (KR-2 SELESAI `387e9be`), 0.3 (OD-KR-5 s.d. OD-KR-7; KR-2 dibangun), 0.2 (KR-1 SELESAI `1122000`), 0.1 (keputusan owner OD-KR-1 s.d. OD-KR-4; KR-1 dibangun)
+- **Status:** **DISETUJUI (2026-12-01)**; KR-1 SELESAI (`1122000`, uji owner lancar); KR-2 SELESAI (`387e9be`, uji owner lancar); KR-3 SELESAI (`cac798b`, uji owner lancar)
 - **Bergantung pada:** PRD-000 (pohon lembaga, akses, audit), PRD-001 §22 (HR-11 kartu & kios pegawai), PRD-002 §17 (AC-4 presensi siswa harian/per pertemuan), PRD-008 §22 (DM-7 absen asrama), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -83,7 +83,7 @@ Keputusan tambahan [OWNER, 2026-12-01]:
 
 **Uji**: `tests/Feature/Academic/Attendance/StudentKioskTapTest.php` (awalan `kst`, 3 test).
 
-## 5. KR-3 Tap asrama — DIBANGUN (menunggu uji owner)
+## 5. KR-3 Tap asrama — SELESAI (commit `cac798b`)
 
 Keputusan tambahan [OWNER, 2026-12-01]:
 

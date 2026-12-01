@@ -779,7 +779,7 @@ export function ChangeResourcesDialog({
             open
             onClose={onClose}
             title={`Ganti bed/loker ${row.name}`}
-            description="Pindah bed/loker di kamar yang sama. Pindah kamar = mutasi (menyusul)."
+            description="Pindah bed/loker di kamar yang sama. Untuk pindah kamar, pakai tombol Mutasi."
             action={`/asrama/penempatan/${row.id}/bed-loker`}
             errorBag="changeResources"
             submitLabel="Simpan"
