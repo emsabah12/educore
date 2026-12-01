@@ -1,8 +1,8 @@
 # Status Proyek EduCore
 
 - **Diperbarui:** 2026-12-01
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4b struk termal SELESAI (`3d21e58`). **Aktif: UX-4c pintasan keyboard Kasir (PRD-003 §21.3) — dibangun, menunggu uji owner.** Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
-- **Commit terakhir:** `3d21e58` — UX-4b struk termal 58/80 mm; uji owner lancar
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Tahap berikutnya belum dipilih owner.** Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Commit terakhir:** `b6d8d45` — UX-4c pintasan keyboard Kasir; uji owner lancar
 
 ## Keputusan penting
 
@@ -1173,7 +1173,7 @@
 - `Application/Verification/DocumentVerification`, `DocumentVerificationController`. **Migrasi baru** `2026_11_30_300021_add_verify_token_to_fn_documents`. `composer.json` kini mencatat `bacon/bacon-qr-code` ^3.1 (sudah terpasang lewat Fortify; `composer.lock` hanya berubah `content-hash`). **`APP_URL` server wajib domain publik https** — QR memakai nilai itu.
 - Test `tests/Feature/Finance/DocumentVerificationTest.php` (8 test, awalan `fnu`). **876 test + 10 arsitektur lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji Playwright (kuitansi & slip ber-QR, cetak A4 tetap 1 halaman, halaman cek di HP tanpa geser samping, 404) lulus.
 
-**UX-4c — Pintasan keyboard Kasir: DIBANGUN (2026-12-01), menunggu uji owner** — PRD-003 §21.3
+**UX-4c — Pintasan keyboard Kasir: SELESAI (`b6d8d45`, uji owner lancar) → UX-4 SELESAI** — PRD-003 §21.3
 
 - `components/finance/cashier-shortcuts.tsx` (`useShortcuts`, `useStableHandlers`, `focusById`, `CashierShortcutsHelp`); `StudentSearch` mendapat sorotan hasil (↑/↓, Enter memilih); `pages/finance/cashier.tsx`: `/` cari siswa, `B` jumlah bayar, `S` tab Tabungan, `?`/tombol **Pintasan**. Esc keluar dari kotak isian.
 - Tanpa perubahan server. tsc, `vp check`, build lulus; uji Playwright hanya dengan keyboard (/ → ketik → Enter cari → Enter pilih → B → ketik jumlah → Esc → S → ? → Esc; huruf di kotak cari tidak memicu pintasan) lulus.
@@ -1188,7 +1188,7 @@
 1. ~~Struk termal~~ → **UX-4b** (selesai, PRD-003 §21.2).
 2. Cetak **buku tabungan** di printer dot-matrix (posisi baris lanjutan) — belum dirinci.
 3. ~~QR verifikasi~~ → **UX-4a** (di atas).
-4. ~~Pintasan keyboard~~ → **UX-4c** (dibangun, PRD-003 §21.3).
+4. ~~Pintasan keyboard~~ → **UX-4c** (selesai, PRD-003 §21.3).
 
 ### Pedoman tampilan (berlaku untuk halaman baru) [owner 2026-10-31]
 
@@ -1252,4 +1252,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 4. **HR menyusul (PRD-001 §3, §18)**: HR-7 SELESAI (7a, 7b) → HR-8 SELESAI (8a, 8b-1, 8b-2) → HR-9 SELESAI (9a, 9b) → HR-4d SELESAI (presensi lokasi HP; mesin absen ditunda, OD-HR-24) → **HR-10 Simpatika** (§21 disetujui): HR-10a SELESAI → HR-10b SELESAI (rekap PTK .xlsx) → **HR-10c cetak A05** (§21.3 disetujui): 10c-1 SELESAI → 10c-2 SELESAI. **HR-10 SELESAI** (10a, 10b, 10c).
 5. **Asrama (PRD-008)**: DM-1 fasilitas (selesai) → DM-2 penempatan (selesai) → DM-3 wali kamar (selesai) → DM-4 mutasi (selesai) → DM-5a perlu ditinjau, akhir tahun, tempatkan banyak (selesai) → DM-5b impor penempatan (selesai) → DM-6 laporan hunian (selesai) → DM-7 absen asrama (selesai). **PRD-008 selesai.** Integrasi biaya asrama ↔ Keuangan: FN-6 (PRD-003 §20) selesai.
 6. AC-9 (ekspor Dapodik/EMIS, PPDB) — dirinci dulu.
-7. **HR-11 presensi kartu** (PRD-001 §22): SELESAI (HR-11a, HR-11b). UX-4b struk termal (selesai) → **UX-4c pintasan keyboard Kasir** (dibangun, uji owner). Usulan mockup UX-3 yang tersisa: cetak buku tabungan dot-matrix (belum dirinci).
+7. **HR-11 presensi kartu** (PRD-001 §22): SELESAI (HR-11a, HR-11b). UX-4b struk termal (selesai) → UX-4c pintasan keyboard Kasir (selesai). Usulan mockup UX-3 yang tersisa: cetak buku tabungan dot-matrix (belum dirinci).
