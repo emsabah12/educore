@@ -176,4 +176,4 @@ Tabungan berjangka/target (mis. tabungan haji, study tour), setoran kolektif per
 ## 17. QR cek keaslian & struk termal untuk slip (PRD-003 §21, UX-4) [OWNER 2026-11-30]
 
 - Slip tabungan (setor, tarik, bayar tagihan) memakai aturan yang sama dengan kuitansi: kode verifikasi acak `verify_token`, QR di bawah tanda tangan, halaman cek `/cek/<kode>` tanpa login dengan data ringkas (jenis slip, nomor, lembaga, tanggal, jumlah, nama disamarkan, Sah/Batal). **Saldo sesudah transaksi dan "diambil oleh" tidak ditampilkan** di halaman cek.
-- Struk termal 58/80 mm untuk slip menyusul di UX-4b.
+- **Struk termal 58/80 mm** untuk slip (UX-4b, PRD-003 §21.2): pilihan kertas di halaman slip, isi ringkas + QR.
