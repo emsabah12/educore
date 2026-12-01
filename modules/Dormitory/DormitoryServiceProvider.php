@@ -5,12 +5,14 @@ namespace Modules\Dormitory;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Query\Builder;
 use Inertia\Inertia;
+use Modules\Core\Application\Attendance\KioskTapHandlers;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Dormitory\Application\Attendance\DormitoryKioskTap;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
@@ -46,6 +48,8 @@ class DormitoryServiceProvider extends ModuleServiceProvider
 
         DormitoryAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(DormitoryAuditAction::labels());
+        // Tap kartu di kios asrama (PRD-009 KR-3).
+        $this->app->make(KioskTapHandlers::class)->register('dormitory.resident', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(DormitoryKioskTap::class)($kiosk, $membershipId, $name));
 
         // Menu Untuk saya → Kamar saya (DM-3): hanya bagi pegawai aktif yang punya penugasan wali kamar aktif.
         Inertia::share('dormitory', fn (): array => ['myRooms' => $this->hasMyRooms()]);

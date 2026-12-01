@@ -31,7 +31,11 @@ use Modules\Dormitory\Domain\Placement\PlacementStatus;
  * - Hak akses (wali kamar aktif kamar itu, atau `attendance.manage` di pemilik asrama) dicek pemanggil.
  *
  * @phpstan-type RosterRow array{placement_id: string, membership_id: string, name: string, category: string, category_label: string, bed: string|null}
- * @phpstan-type SheetRow array{placement_id: string, membership_id: string, name: string, category: string, category_label: string, bed: string|null, status: string, note: string|null}
+ * Tap kartu di kios asrama (PRD-009 KR-3, kioskTap): tap pertama di sebuah kamar untuk jenis absen yang sedang buka
+ * membuat sesi "dari kios" (pencatat kosong) dengan penghuni lain Tidak ada; tap berikutnya Tidak ada → Hadir; Izin/Sakit
+ * tidak ditimpa. Jam tap pertama dipertahankan saat wali kamar/pengurus menyimpan ulang.
+ * @phpstan-type SheetRow array{placement_id: string, membership_id: string, name: string, category: string, category_label: string, bed: string|null, status: string, note: string|null, tapped_at: string|null}
+ * @phpstan-type KioskTap array{outcome: 'HADIR'|'SUDAH_HADIR'|'STATUS_PETUGAS', status: string, tapped_at: CarbonImmutable}
  * @phpstan-type Window array{min: string, max: string}
  */
 final class ManageDormitoryAttendance
@@ -67,27 +71,37 @@ final class ManageDormitoryAttendance
     }
 
     /**
-     * Lembar absen: penghuni kamar pada tanggal itu beserta status tersimpan (bawaan Hadir).
+     * Lembar absen: penghuni kamar pada tanggal itu beserta status tersimpan (bawaan Hadir). Sesi dari kios yang belum
+     * disimpan petugas: penghuni tanpa catatan dianggap Tidak ada (OD-KR-1).
      *
-     * @return array{rows: list<SheetRow>, session: array{recorded_by: string|null, updated_at: string|null}|null}
+     * @return array{rows: list<SheetRow>, session: array{recorded_by: string|null, updated_at: string|null, from_kiosk: bool, tapped: int}|null}
      */
     public function sheet(string $roomId, string $kindId, string $date): array
     {
         $session = $this->session($roomId, $kindId, $date);
+        $fromKiosk = $session !== null && $session->recorded_by === null;
         $saved = [];
+        $tapped = 0;
 
         if ($session !== null) {
-            foreach (DB::table('dm_attendance_records')->where('session_id', $session->id)->get(['placement_id', 'status', 'note']) as $record) {
-                $saved[(string) $record->placement_id] = ['status' => (string) $record->status, 'note' => $record->note === null ? null : (string) $record->note];
+            foreach (DB::table('dm_attendance_records')->where('session_id', $session->id)->get(['placement_id', 'status', 'note', 'tapped_at']) as $record) {
+                $saved[(string) $record->placement_id] = [
+                    'status' => (string) $record->status,
+                    'note' => $record->note === null ? null : (string) $record->note,
+                    'tapped_at' => $record->tapped_at === null ? null : self::clock((string) $record->tapped_at),
+                ];
+                $tapped += $record->tapped_at === null ? 0 : 1;
             }
         }
 
+        $default = $fromKiosk ? AttendanceStatus::Missing->value : AttendanceStatus::Present->value;
         $rows = [];
 
         foreach ($this->roster($roomId, $date) as $row) {
             $rows[] = $row + [
-                'status' => $saved[$row['placement_id']]['status'] ?? AttendanceStatus::Present->value,
+                'status' => $saved[$row['placement_id']]['status'] ?? $default,
                 'note' => $saved[$row['placement_id']]['note'] ?? null,
+                'tapped_at' => $saved[$row['placement_id']]['tapped_at'] ?? null,
             ];
         }
 
@@ -96,8 +110,107 @@ final class ManageDormitoryAttendance
             'session' => $session === null ? null : [
                 'recorded_by' => $session->recorded_by === null ? null : $this->memberName($session->recorded_by),
                 'updated_at' => $session->updated_at?->toIso8601String(),
+                'from_kiosk' => $fromKiosk,
+                'tapped' => $tapped,
             ],
         ];
+    }
+
+    /**
+     * Tap kartu penghuni di kios asrama untuk jenis absen yang sedang buka (PRD-009 KR-3). Pemanggil sudah memastikan
+     * jenis aktif & sedang buka dan penempatan Aktif di kamar itu hari ini.
+     *
+     * @return KioskTap
+     *
+     * @throws AttendanceException
+     */
+    public function kioskTap(Room $room, AttendanceKind $kind, string $placementId, string $kioskId, CarbonImmutable $now): array
+    {
+        try {
+            return DB::transaction(function () use ($room, $kind, $placementId, $kioskId, $now): array {
+                // Kunci kamar: tap & simpan petugas untuk kamar yang sama berjalan bergiliran.
+                Room::query()->withoutGlobalScope('tenant')->whereKey($room->id)->lockForUpdate()->first();
+                $date = $now->setTimezone(BusinessClock::timezone())->toDateString();
+                $roster = $this->roster($room->id, $date);
+                $stamp = ['tapped_at' => $now, 'tapped_kiosk_id' => $kioskId];
+
+                $tapper = null;
+
+                foreach ($roster as $row) {
+                    if ($row['placement_id'] === $placementId) {
+                        $tapper = $row;
+                    }
+                }
+
+                if ($tapper === null) {
+                    throw AttendanceException::make('form', 'Anda tidak tercatat di kamar '.$room->code.' hari ini.');
+                }
+
+                $session = $this->session($room->id, $kind->id, $date, lock: true);
+
+                if ($session === null) {
+                    $session = new AttendanceSession;
+                    $session->fill([
+                        'tenant_id' => $room->tenant_id,
+                        'organization_id' => $room->organization_id,
+                        'dormitory_id' => $room->dormitory_id,
+                        'room_id' => $room->id,
+                        'kind_id' => $kind->id,
+                        'date' => $date,
+                    ]);
+                    // Pencatat kosong = dibuat dari kios, belum diperiksa wali kamar/pengurus.
+                    $session->recorded_by = null;
+                    $session->save();
+                    $insert = [];
+
+                    foreach ($roster as $row) {
+                        $isTapper = $row['placement_id'] === $placementId;
+                        $insert[] = $this->recordRow($room->tenant_id, $session->id, $row, $isTapper ? AttendanceStatus::Present : AttendanceStatus::Missing)
+                            + ($isTapper ? $stamp : ['tapped_at' => null, 'tapped_kiosk_id' => null]);
+                    }
+
+                    DB::table('dm_attendance_records')->insert($insert);
+
+                    return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $now];
+                }
+
+                $record = DB::table('dm_attendance_records')->where('session_id', $session->id)->where('placement_id', $placementId)->lockForUpdate()->first(['id', 'status', 'tapped_at']);
+
+                if ($record === null) {
+                    DB::table('dm_attendance_records')->insert($this->recordRow($room->tenant_id, $session->id, $tapper, AttendanceStatus::Present) + $stamp);
+
+                    return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $now];
+                }
+
+                $firstTap = $record->tapped_at === null ? $now : CarbonImmutable::parse((string) $record->tapped_at);
+                $update = $record->tapped_at === null ? $stamp : [];
+
+                if ($record->status === AttendanceStatus::Missing->value) {
+                    DB::table('dm_attendance_records')->where('id', $record->id)->update($update + ['status' => AttendanceStatus::Present->value, 'updated_at' => now()]);
+
+                    return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $firstTap];
+                }
+
+                if ($update !== []) {
+                    DB::table('dm_attendance_records')->where('id', $record->id)->update($update + ['updated_at' => now()]);
+                }
+
+                return [
+                    'outcome' => $record->status === AttendanceStatus::Present->value ? 'SUDAH_HADIR' : 'STATUS_PETUGAS',
+                    'status' => (string) $record->status,
+                    'tapped_at' => $firstTap,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dua penghuni sekamar menempel kartu pada detik yang sama saat sesi belum ada.
+            throw AttendanceException::make('form', 'Kios sedang sibuk. Tempelkan kartu sekali lagi.');
+        }
+    }
+
+    /** Jam HH.MM menurut zona waktu yayasan. */
+    public static function clock(string|CarbonImmutable $moment): string
+    {
+        return CarbonImmutable::parse($moment)->setTimezone(BusinessClock::timezone())->format('H.i');
     }
 
     /**
@@ -105,7 +218,7 @@ final class ManageDormitoryAttendance
      * diisi.
      *
      * @param  list<string>  $roomIds
-     * @return array<string, array{residents: int, filled: bool, counts: array{H: int, I: int, S: int, T: int}, recorded_by: string|null, updated_at: string|null}>
+     * @return array<string, array{residents: int, filled: bool, counts: array{H: int, I: int, S: int, T: int}, recorded_by: string|null, updated_at: string|null, from_kiosk: bool}>
      */
     public function overview(array $roomIds, string $kindId, string $date): array
     {
@@ -116,7 +229,7 @@ final class ManageDormitoryAttendance
         $result = [];
 
         foreach ($roomIds as $roomId) {
-            $result[$roomId] = ['residents' => 0, 'filled' => false, 'counts' => ['H' => 0, 'I' => 0, 'S' => 0, 'T' => 0], 'recorded_by' => null, 'updated_at' => null];
+            $result[$roomId] = ['residents' => 0, 'filled' => false, 'counts' => ['H' => 0, 'I' => 0, 'S' => 0, 'T' => 0], 'recorded_by' => null, 'updated_at' => null, 'from_kiosk' => false];
         }
 
         foreach ($this->rosterQuery($roomIds, $date)->groupBy('pl.room_id')->selectRaw('pl.room_id, count(*) as total')->get() as $row) {
@@ -137,6 +250,7 @@ final class ManageDormitoryAttendance
                 $result[$session->room_id]['filled'] = true;
                 $result[$session->room_id]['recorded_by'] = $session->recorded_by === null ? null : ($names[$session->recorded_by] ?? null);
                 $result[$session->room_id]['updated_at'] = $session->updated_at?->toIso8601String();
+                $result[$session->room_id]['from_kiosk'] = $session->recorded_by === null;
             }
         }
 
@@ -206,6 +320,13 @@ final class ManageDormitoryAttendance
                 $session->updated_at = CarbonImmutable::now();
                 $session->save();
 
+                // Jam tap kartu (KR-3) tetap tercatat walau statusnya dikoreksi.
+                $taps = [];
+
+                foreach (DB::table('dm_attendance_records')->where('session_id', $session->id)->whereNotNull('tapped_at')->get(['placement_id', 'tapped_at', 'tapped_kiosk_id']) as $tap) {
+                    $taps[(string) $tap->placement_id] = ['tapped_at' => $tap->tapped_at, 'tapped_kiosk_id' => $tap->tapped_kiosk_id];
+                }
+
                 DB::table('dm_attendance_records')->where('session_id', $session->id)->delete();
                 $now = now();
                 $counts = ['H' => 0, 'I' => 0, 'S' => 0, 'T' => 0];
@@ -223,6 +344,8 @@ final class ManageDormitoryAttendance
                         'note' => $row['note'],
                         'created_at' => $now,
                         'updated_at' => $now,
+                        'tapped_at' => $taps[$placementId]['tapped_at'] ?? null,
+                        'tapped_kiosk_id' => $taps[$placementId]['tapped_kiosk_id'] ?? null,
                     ];
                 }
 
@@ -298,6 +421,25 @@ final class ManageDormitoryAttendance
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────────────
+
+    /**
+     * @param  RosterRow  $row
+     * @return array{id: string, tenant_id: string, session_id: string, placement_id: string, membership_id: string, status: string, note: null, created_at: CarbonImmutable, updated_at: CarbonImmutable}
+     */
+    private function recordRow(string $tenantId, string $sessionId, array $row, AttendanceStatus $status): array
+    {
+        return [
+            'id' => (string) Str::uuid7(),
+            'tenant_id' => $tenantId,
+            'session_id' => $sessionId,
+            'placement_id' => $row['placement_id'],
+            'membership_id' => $row['membership_id'],
+            'status' => $status->value,
+            'note' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+    }
 
     /**
      * @param  list<string>  $roomIds

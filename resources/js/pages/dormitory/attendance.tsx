@@ -19,6 +19,7 @@ type RoomState = {
     counts: { H: number; I: number; S: number; T: number };
     recorded_by: string | null;
     updated_at: string | null;
+    from_kiosk: boolean;
 };
 
 type Props = {
@@ -279,7 +280,9 @@ function FillOverview({
                                         <p className="text-xs text-muted-foreground">
                                             {state?.residents ?? 0} penghuni ·{' '}
                                             {state?.filled
-                                                ? `Diisi${state.recorded_by ? ` oleh ${state.recorded_by}` : ''}${state.updated_at ? `, ${stampFormat.format(new Date(state.updated_at))}` : ''}`
+                                                ? state.from_kiosk
+                                                    ? 'Dari tap kartu di kios, belum diperiksa'
+                                                    : `Diisi${state.recorded_by ? ` oleh ${state.recorded_by}` : ''}${state.updated_at ? `, ${stampFormat.format(new Date(state.updated_at))}` : ''}`
                                                 : empty
                                                   ? 'Tidak ada penghuni'
                                                   : 'Belum diisi'}

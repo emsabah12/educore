@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Core\Application\Attendance\AttendanceKiosks;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Dormitory\Application\Attendance\ManageAttendanceKinds;
@@ -95,14 +96,15 @@ final class DormitoryController
         return redirect()->route('dormitory.dormitories.show', ['dormitory' => $dormitory->id]);
     }
 
-    public function show(Request $request, string $dormitory, FacilityDirectory $directory, PlacementDirectory $placements, SupervisorDirectory $supervisors, YearEndProcess $yearEnd, ManageAttendanceKinds $kinds): Response
+    public function show(Request $request, string $dormitory, FacilityDirectory $directory, PlacementDirectory $placements, SupervisorDirectory $supervisors, YearEndProcess $yearEnd, ManageAttendanceKinds $kinds, AttendanceKiosks $kiosks): Response
     {
         $target = $this->find($dormitory, DormitoryAccess::FACILITIES_VIEW);
+        $canManage = $this->authorization->allows(DormitoryAccess::FACILITIES_MANAGE, $target->organization_id);
         $canViewResidents = $this->authorization->allows(DormitoryAccess::RESIDENTS_VIEW, $target->organization_id);
         $filters = ResidentController::filters($request, [$target->id], $target->id);
 
         return Inertia::render('dormitory/show', array_merge($directory->dormitory($target), [
-            'canManage' => $this->authorization->allows(DormitoryAccess::FACILITIES_MANAGE, $target->organization_id),
+            'canManage' => $canManage,
             'canViewResidents' => $canViewResidents,
             'residentFilters' => $filters,
             'residents' => $canViewResidents && $request->query('tab') === 'penghuni'
@@ -117,6 +119,13 @@ final class DormitoryController
             'yearEndRuns' => $yearEnd->history($target->id),
             // Jenis absen (DM-7) di tab Pengaturan.
             'attendanceKinds' => $kinds->forDormitory($target->id),
+            // Kios presensi asrama (PRD-009 KR-3), hanya bagi pengelola fasilitas.
+            'kiosks' => $canManage ? [
+                'rows' => $kiosks->forDormitory($this->tenantId(), $target->id),
+                'kioskUrl' => rtrim((string) config('app.url'), '/').'/kios-presensi',
+                'nameMax' => AttendanceKiosks::NAME_MAX,
+                'codeHours' => AttendanceKiosks::CODE_HOURS,
+            ] : null,
             'options' => [
                 'genders' => FacilityDirectory::genderOptions(),
                 'bases' => CapacityBasis::options(),

@@ -17,9 +17,11 @@ use Modules\Dormitory\Domain\Facility\Dormitory;
  * - Nama wajib, maks. 30 karakter, unik per asrama (tanpa membedakan huruf besar/kecil).
  * - Maks. 5 jenis aktif per asrama; bisa diurutkan, dinonaktifkan/diaktifkan kembali.
  * - Jenis yang sudah dipakai sesi absen tidak bisa dihapus (cukup nonaktifkan).
+ * - Jam buka tap kartu di kios asrama (PRD-009 KR-3, OD-KR-3): opsional, HH:MM–HH:MM di hari yang sama; jam buka jenis
+ *   aktif di satu asrama tidak boleh bertumpuk [OWNER 2026-12-01, OD-KR-8]. Kosong = hanya absen manual.
  * - Hak akses (`dormitory.facilities.manage` di pemilik asrama) dicek pemanggil.
  *
- * @phpstan-type KindRow array{id: string, name: string, is_active: bool, used: bool}
+ * @phpstan-type KindRow array{id: string, name: string, is_active: bool, used: bool, open_from: string|null, open_until: string|null}
  */
 final class ManageAttendanceKinds
 {
@@ -45,7 +47,14 @@ final class ManageAttendanceKinds
             ->orderBy('created_at')
             ->orderBy('id')
             ->get() as $kind) {
-            $rows[] = ['id' => $kind->id, 'name' => $kind->name, 'is_active' => $kind->is_active, 'used' => $used->has($kind->id)];
+            $rows[] = [
+                'id' => $kind->id,
+                'name' => $kind->name,
+                'is_active' => $kind->is_active,
+                'used' => $used->has($kind->id),
+                'open_from' => $kind->open_from === null ? null : substr($kind->open_from, 0, 5),
+                'open_until' => $kind->open_until === null ? null : substr($kind->open_until, 0, 5),
+            ];
         }
 
         return $rows;
@@ -54,14 +63,16 @@ final class ManageAttendanceKinds
     /**
      * @throws AttendanceException
      */
-    public function create(string $tenantId, string $dormitoryId, string $name): AttendanceKind
+    public function create(string $tenantId, string $dormitoryId, string $name, ?string $openFrom = null, ?string $openUntil = null): AttendanceKind
     {
         $name = self::cleanName($name);
+        [$openFrom, $openUntil] = self::cleanHours($openFrom, $openUntil);
 
-        return $this->guardUnique(fn (): AttendanceKind => DB::transaction(function () use ($tenantId, $dormitoryId, $name): AttendanceKind {
+        return $this->guardUnique(fn (): AttendanceKind => DB::transaction(function () use ($tenantId, $dormitoryId, $name, $openFrom, $openUntil): AttendanceKind {
             $dormitory = $this->lockDormitory($tenantId, $dormitoryId);
             $this->assertNameFree($dormitory->id, $name, null);
             $this->assertActiveRoom($dormitory->id);
+            $this->assertNoOverlap($dormitory->id, $openFrom, $openUntil, null);
 
             $kind = new AttendanceKind;
             $kind->fill([
@@ -71,10 +82,12 @@ final class ManageAttendanceKinds
                 'name' => $name,
                 'position' => (int) AttendanceKind::query()->withoutGlobalScope('tenant')->where('dormitory_id', $dormitory->id)->max('position') + 1,
                 'is_active' => true,
+                'open_from' => $openFrom,
+                'open_until' => $openUntil,
             ]);
             $kind->save();
 
-            $this->record($dormitory, $kind, 'ditambahkan');
+            $this->record($dormitory, $kind, 'ditambahkan', ['jam_buka' => self::hoursLabel($openFrom, $openUntil)]);
 
             return $kind;
         }));
@@ -83,23 +96,36 @@ final class ManageAttendanceKinds
     /**
      * @throws AttendanceException
      */
-    public function rename(string $tenantId, string $kindId, string $name): void
+    public function update(string $tenantId, string $kindId, string $name, ?string $openFrom, ?string $openUntil): void
     {
         $name = self::cleanName($name);
+        [$openFrom, $openUntil] = self::cleanHours($openFrom, $openUntil);
 
-        $this->guardUnique(fn () => DB::transaction(function () use ($tenantId, $kindId, $name): void {
+        $this->guardUnique(fn () => DB::transaction(function () use ($tenantId, $kindId, $name, $openFrom, $openUntil): void {
             [$dormitory, $kind] = $this->lockKind($tenantId, $kindId);
+            $oldFrom = $kind->open_from === null ? null : substr($kind->open_from, 0, 5);
+            $oldUntil = $kind->open_until === null ? null : substr($kind->open_until, 0, 5);
 
-            if ($kind->name === $name) {
+            if ($kind->name === $name && $oldFrom === $openFrom && $oldUntil === $openUntil) {
                 return;
             }
 
             $this->assertNameFree($dormitory->id, $name, $kind->id);
+
+            if ($kind->is_active) {
+                $this->assertNoOverlap($dormitory->id, $openFrom, $openUntil, $kind->id);
+            }
+
             $old = $kind->name;
             $kind->name = $name;
+            $kind->open_from = $openFrom;
+            $kind->open_until = $openUntil;
             $kind->save();
 
-            $this->record($dormitory, $kind, 'diubah', ['nama_lama' => $old]);
+            $this->record($dormitory, $kind, 'diubah', array_merge(
+                $old === $name ? [] : ['nama_lama' => $old],
+                $oldFrom === $openFrom && $oldUntil === $openUntil ? [] : ['jam_buka' => self::hoursLabel($openFrom, $openUntil)],
+            ));
         }));
     }
 
@@ -117,6 +143,7 @@ final class ManageAttendanceKinds
 
             if ($active) {
                 $this->assertActiveRoom($dormitory->id);
+                $this->assertNoOverlap($dormitory->id, $kind->open_from === null ? null : substr($kind->open_from, 0, 5), $kind->open_until === null ? null : substr($kind->open_until, 0, 5), $kind->id);
             }
 
             $kind->is_active = $active;
@@ -183,6 +210,68 @@ final class ManageAttendanceKinds
         }
 
         return $name;
+    }
+
+    /**
+     * Jam buka dirapikan ke HH:MM; keduanya kosong = tanpa jam buka.
+     *
+     * @return array{0: string|null, 1: string|null}
+     */
+    private static function cleanHours(?string $from, ?string $until): array
+    {
+        $from = trim((string) $from);
+        $until = trim((string) $until);
+
+        if ($from === '' && $until === '') {
+            return [null, null];
+        }
+
+        if ($from === '' || $until === '') {
+            throw AttendanceException::make($from === '' ? 'open_from' : 'open_until', 'Isi jam mulai dan jam selesai, atau kosongkan keduanya.');
+        }
+
+        foreach (['open_from' => $from, 'open_until' => $until] as $field => $value) {
+            if (preg_match('/^([01]\d|2[0-3])[:.][0-5]\d$/', $value) !== 1) {
+                throw AttendanceException::make($field, 'Tulis jam dengan format JJ:MM, mis. 04:30.');
+            }
+        }
+
+        $from = str_replace('.', ':', $from);
+        $until = str_replace('.', ':', $until);
+
+        if ($from >= $until) {
+            throw AttendanceException::make('open_until', 'Jam selesai harus sesudah jam mulai (tidak bisa melewati tengah malam).');
+        }
+
+        return [$from, $until];
+    }
+
+    public static function hoursLabel(?string $from, ?string $until): string
+    {
+        return $from === null || $until === null ? 'tidak ada' : str_replace(':', '.', $from).'–'.str_replace(':', '.', $until);
+    }
+
+    /** Jam buka jenis aktif di satu asrama tidak boleh bertumpuk (OD-KR-8). */
+    private function assertNoOverlap(string $dormitoryId, ?string $from, ?string $until, ?string $exceptId): void
+    {
+        if ($from === null || $until === null) {
+            return;
+        }
+
+        $clash = AttendanceKind::query()->withoutGlobalScope('tenant')
+            ->where('dormitory_id', $dormitoryId)
+            ->where('is_active', true)
+            ->whereNotNull('open_from')
+            // Jam selesai ikut terhitung buka (kios menerima tap s.d. menit itu), jadi batas yang sama = bertumpuk.
+            ->where('open_from', '<=', $until)
+            ->where('open_until', '>=', $from)
+            ->when($exceptId !== null, fn ($query) => $query->whereKeyNot($exceptId))
+            ->orderBy('open_from')
+            ->first();
+
+        if ($clash instanceof AttendanceKind) {
+            throw AttendanceException::make('open_from', "Jam buka bertumpuk dengan {$clash->name} (".self::hoursLabel(substr((string) $clash->open_from, 0, 5), substr((string) $clash->open_until, 0, 5)).').');
+        }
     }
 
     private function lockDormitory(string $tenantId, string $dormitoryId): Dormitory

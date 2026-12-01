@@ -21,6 +21,8 @@ type SheetRow = {
     bed: string | null;
     status: string;
     note: string | null;
+    /** Jam tap kartu di kios asrama (PRD-009 KR-3), mis. "04.42". */
+    tapped_at: string | null;
 };
 
 type Props = {
@@ -43,6 +45,9 @@ type Props = {
         session: {
             recorded_by: string | null;
             updated_at: string | null;
+            /** Dibuat dari tap kartu di kios dan belum disimpan wali kamar/pengurus. */
+            from_kiosk: boolean;
+            tapped: number;
         } | null;
     };
 };
@@ -243,9 +248,11 @@ function SheetForm({
                                 {kindName} · {formatDate(date)}
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                {session
-                                    ? `Sudah diisi${session.recorded_by ? ` oleh ${session.recorded_by}` : ''}${session.updated_at ? `, ${stampFormat.format(new Date(session.updated_at))}` : ''}. Simpan lagi untuk mengoreksi.`
-                                    : 'Belum diisi. Semua penghuni awalnya Hadir.'}
+                                {session === null
+                                    ? 'Belum diisi. Semua penghuni awalnya Hadir.'
+                                    : session.from_kiosk
+                                      ? `Dari tap kartu di kios (${session.tapped} penghuni tap). Belum diperiksa wali kamar.`
+                                      : `Sudah diisi${session.recorded_by ? ` oleh ${session.recorded_by}` : ''}${session.updated_at ? `, ${stampFormat.format(new Date(session.updated_at))}` : ''}. Simpan lagi untuk mengoreksi.`}
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -263,6 +270,20 @@ function SheetForm({
                             ))}
                         </div>
                     </div>
+
+                    {session?.from_kiosk && (
+                        <div className="flex gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+                            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                            <p>
+                                Penghuni yang menempelkan kartu tercatat{' '}
+                                <strong>Hadir</strong>; yang belum tap tercatat{' '}
+                                <strong>Tidak ada</strong>. Ubah yang
+                                izin/sakit, lalu simpan. Penghuni yang tap
+                                sesudahnya (masih di jam buka) tetap berubah
+                                menjadi Hadir.
+                            </p>
+                        </div>
+                    )}
 
                     <ul className="divide-y rounded-xl border">
                         {rows.map((row, index) => {
@@ -288,9 +309,18 @@ function SheetForm({
                                                 </Badge>
                                             )}
                                         </p>
-                                        {row.bed && (
+                                        {(row.bed || row.tapped_at) && (
                                             <p className="text-sm text-muted-foreground">
-                                                Bed {row.bed}
+                                                {[
+                                                    row.bed
+                                                        ? `Bed ${row.bed}`
+                                                        : null,
+                                                    row.tapped_at
+                                                        ? `Tap kartu ${row.tapped_at}`
+                                                        : null,
+                                                ]
+                                                    .filter(Boolean)
+                                                    .join(' · ')}
                                             </p>
                                         )}
                                     </div>

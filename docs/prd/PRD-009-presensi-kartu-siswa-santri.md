@@ -1,8 +1,8 @@
 # PRD-009 — Presensi Kartu Siswa & Santri (Kelas dan Asrama)
 
-- **Versi:** 0.3 (2026-12-01: OD-KR-5 s.d. OD-KR-7; KR-2 dibangun)
-- **Versi sebelumnya:** 0.2 (KR-1 SELESAI `1122000`), 0.1 (keputusan owner OD-KR-1 s.d. OD-KR-4; KR-1 dibangun)
-- **Status:** **DISETUJUI (2026-12-01)**; KR-1 SELESAI (`1122000`, uji owner lancar); KR-2 dibangun (menunggu uji owner); KR-3 belum dibangun
+- **Versi:** 0.5 (2026-12-01: OD-KR-8 s.d. OD-KR-10; KR-3 dibangun)
+- **Versi sebelumnya:** 0.4 (KR-2 SELESAI `387e9be`), 0.3 (OD-KR-5 s.d. OD-KR-7; KR-2 dibangun), 0.2 (KR-1 SELESAI `1122000`), 0.1 (keputusan owner OD-KR-1 s.d. OD-KR-4; KR-1 dibangun)
+- **Status:** **DISETUJUI (2026-12-01)**; KR-1 SELESAI (`1122000`, uji owner lancar); KR-2 SELESAI (`387e9be`, uji owner lancar); KR-3 dibangun (menunggu uji owner)
 - **Bergantung pada:** PRD-000 (pohon lembaga, akses, audit), PRD-001 §22 (HR-11 kartu & kios pegawai), PRD-002 §17 (AC-4 presensi siswa harian/per pertemuan), PRD-008 §22 (DM-7 absen asrama), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -50,7 +50,7 @@ HR-11 menyimpan kartu dan kios di modul HR. Modul Academic dan Dormitory tidak b
 - Pada KR-1 siswa yang menempel kartu di kios **ditolak** dengan pesan umum di atas; pencatatan hadir dibuka di KR-2.
 - **Uji**: `tests/Feature/Academic/Student/StudentAttendanceCardTest.php` (awalan `ksc`); test HR-11 disesuaikan ke tabel Core.
 
-## 4. KR-2 Tap kelas harian — DIBANGUN (menunggu uji owner)
+## 4. KR-2 Tap kelas harian — SELESAI (commit `387e9be`)
 
 Keputusan tambahan [OWNER, 2026-12-01]:
 
@@ -83,11 +83,32 @@ Keputusan tambahan [OWNER, 2026-12-01]:
 
 **Uji**: `tests/Feature/Academic/Attendance/StudentKioskTapTest.php` (awalan `kst`, 3 test).
 
-## 5. KR-3 Tap asrama — BELUM DIBANGUN (dirinci sebelum dibangun)
+## 5. KR-3 Tap asrama — DIBANGUN (menunggu uji owner)
 
-- Kios mode **ASRAMA** untuk satu asrama, didaftarkan pengurus asrama.
-- Jenis absen (PRD-008 §22.1) diberi **jam buka**. Tap di dalam jam buka = Hadir untuk jenis absen itu, di kamar tempat santri aktif pada tanggal itu. Di luar semua jam buka → ditolak (OD-KR-3).
-- Santri yang belum tap tampil **Tidak ada** di form wali kamar (OD-KR-1).
+Keputusan tambahan [OWNER, 2026-12-01]:
+
+| ID       | Topik                   | Keputusan                                                                                                                                                     |
+| -------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-KR-8  | Jam buka bertumpuk      | **Tidak boleh**: jam buka jenis absen aktif di satu asrama tidak boleh bertumpuk (menit batas yang sama juga dianggap bertumpuk); tidak melewati tengah malam |
+| OD-KR-9  | Yang diabsen lewat kios | **Santri dan pengawas** (sama dengan DM-7); pengawas memakai kartu pegawainya                                                                                 |
+| OD-KR-10 | Tempat & pengelola kios | **Detail asrama → tab Pengaturan → Kios presensi**, oleh pemilik `dormitory.facilities.manage` (Pengurus Asrama, Admin Yayasan)                               |
+
+**Jam buka per jenis absen** (OD-KR-3): pop-up Tambah/Ubah jenis absen mendapat **Jam buka kios — mulai / selesai** (opsional, JJ:MM; keduanya kosong = hanya absen manual). Daftar jenis absen menampilkan "Kios 04.00–05.30" atau "Tanpa jam kios". Mengaktifkan kembali jenis yang jamnya bertumpuk ditolak. Audit perubahan jenis absen mencatat jam buka.
+
+**Kios asrama**: mode ASRAMA, satu asrama per perangkat, alamat & cara aktivasi sama dengan kios sekolah (`/kios-presensi`). Tambah perangkat → kode aktivasi sekali tampil; **Kode baru** dan **Cabut** seperti HR-11b. Halaman Kios presensi pegawai tidak menampilkan dan tidak bisa mengubah kios asrama.
+
+**Aturan tap**:
+
+- Hanya orang dengan penempatan **Aktif** di asrama kios (santri atau pengawas); selain itu "Anda tidak tercatat sebagai penghuni yang diabsen di kios ini (…)". Kios asrama tidak mencatat presensi kerja pegawai.
+- Jenis absen = jenis aktif yang jam bukanya memuat jam sekarang (mulai ≤ sekarang ≤ selesai). Di luar semua jam buka → "Di luar jam absen. Absen berikutnya: Malam 20.00–21.00." (atau "besok: Subuh …"). Belum ada jam buka sama sekali → "Belum ada jam absen untuk kios di asrama ini. Hubungi pengurus asrama."
+- Tap pertama di sebuah kamar untuk jenis itu hari itu membuat sesi **dari kios**: yang tap **Hadir**, penghuni lain kamar itu **Tidak ada** (OD-KR-1). Tap berikutnya: Tidak ada → Hadir (juga sesudah wali kamar/pengurus menyimpan); sudah Hadir → "Sudah tercatat hadir absen Subuh pukul 04.42."; Izin/Sakit → "Untuk absen Subuh Anda sudah dicatat izin oleh wali kamar/pengurus."
+- Jam & perangkat tap pertama disimpan dan tetap ada saat lembar absen disimpan ulang. Layar kios: **MASUK 04.42** + nama + "Hadir absen Subuh · kamar A-101."
+
+**Lembar absen & Absen asrama**: sesi dari kios bertanda "Dari tap kartu di kios (n penghuni tap). Belum diperiksa wali kamar." + kotak penjelasan; tiap penghuni yang tap menampilkan "Tap kartu 04.42"; daftar kamar di Absen asrama menulis "Dari tap kartu di kios, belum diperiksa". Batas tanggal wali kamar (7 hari) tidak berubah.
+
+**Teknis**: migrasi `2026_12_02_400007` (`dm_attendance_kinds.open_from/open_until` + CHECK, `dm_attendance_records.tapped_at/tapped_kiosk_id`); `DormitoryKioskTap` (registri Core, kunci `dormitory.resident`), `ManageDormitoryAttendance::kioskTap` (kunci baris kamar), `ManageAttendanceKinds` (jam buka, cek bertumpuk), `DormitoryKioskController` (`POST asrama/{asrama}/kios`, `asrama/kios/{kios}/kode-baru|cabut`); Core `AttendanceKiosks::forDormitory|describe`; komponen bersama `components/attendance-kiosks.tsx` (dipakai juga halaman kios pegawai). Tap tidak diaudit satu per satu [ASUMSI, sama dengan KR-2]. Tanpa izin baru.
+
+**Uji**: `tests/Feature/Dormitory/DormitoryKioskTest.php` (awalan `dmk`, 3 test).
 
 ## 6. Catatan perangkat
 

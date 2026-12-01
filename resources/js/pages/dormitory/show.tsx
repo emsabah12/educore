@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+import type { DormitoryKiosks } from '@/components/dormitory/dormitory-kiosks';
+import { DormitoryKioskSettings } from '@/components/dormitory/dormitory-kiosks';
 import { ArrowLeft, ChevronRight, FileUp, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { AttendanceKindRow } from '@/components/dormitory/attendance-kinds';
@@ -63,6 +65,8 @@ type Props = {
     canRunYearEnd: boolean;
     yearEndRuns: YearEndRun[];
     attendanceKinds: AttendanceKindRow[];
+    /** Kios presensi asrama (PRD-009 KR-3); null bila tidak boleh mengelola. */
+    kiosks: DormitoryKiosks | null;
     options: RoomOptions & { genders: Option[]; categories: Option[] };
 };
 
@@ -90,6 +94,7 @@ export default function DormitoryShow({
     canRunYearEnd,
     yearEndRuns,
     attendanceKinds,
+    kiosks,
     options,
 }: Props) {
     const tabs = canViewResidents
@@ -336,6 +341,14 @@ export default function DormitoryShow({
                         dormitoryId={dormitory.id}
                         kinds={attendanceKinds}
                         canManage={canManage}
+                    />
+                )}
+
+                {tab === 'pengaturan' && kiosks && (
+                    <DormitoryKioskSettings
+                        dormitoryId={dormitory.id}
+                        dormitoryName={dormitory.name}
+                        data={kiosks}
                     />
                 )}
 

@@ -16,7 +16,56 @@ export type AttendanceKindRow = {
     name: string;
     is_active: boolean;
     used: boolean;
+    /** Jam buka tap kartu di kios asrama (PRD-009 KR-3), "HH:MM". */
+    open_from: string | null;
+    open_until: string | null;
 };
+
+/** Isian jam buka (opsional); keduanya kosong = hanya absen manual. */
+function HoursFields({
+    prefix,
+    row,
+    errors,
+}: {
+    prefix: string;
+    row?: AttendanceKindRow;
+    errors: Record<string, string | undefined>;
+}) {
+    return (
+        <div className="grid gap-3 sm:grid-cols-2">
+            <Field
+                id={`${prefix}-from`}
+                label="Jam buka kios — mulai"
+                hint="Kosongkan keduanya bila tidak absen lewat kios."
+                error={errors.open_from}
+            >
+                <Input
+                    id={`${prefix}-from`}
+                    name="open_from"
+                    type="time"
+                    defaultValue={row?.open_from ?? ''}
+                />
+            </Field>
+            <Field
+                id={`${prefix}-until`}
+                label="Jam buka kios — selesai"
+                error={errors.open_until}
+            >
+                <Input
+                    id={`${prefix}-until`}
+                    name="open_until"
+                    type="time"
+                    defaultValue={row?.open_until ?? ''}
+                />
+            </Field>
+        </div>
+    );
+}
+
+const hoursLabel = (row: AttendanceKindRow): string =>
+    row.open_from && row.open_until
+        ? `Kios ${row.open_from.replace(':', '.')}–${row.open_until.replace(':', '.')}`
+        : 'Tanpa jam kios';
 
 const NAME_MAX = 30;
 const ACTIVE_MAX = 5;
@@ -54,7 +103,8 @@ export function AttendanceKindSettings({
                     <h2 className="font-semibold">Jenis absen</h2>
                     <p className="text-xs text-muted-foreground">
                         Sesi absen asrama, mis. Subuh dan Malam. Maks.{' '}
-                        {ACTIVE_MAX} jenis aktif.{' '}
+                        {ACTIVE_MAX} jenis aktif. Jam buka kios tidak boleh
+                        bertumpuk.{' '}
                         <Link
                             href={`/asrama/absen?asrama=${dormitoryId}`}
                             className="underline underline-offset-2"
@@ -90,6 +140,9 @@ export function AttendanceKindSettings({
                         >
                             <span className="flex items-center gap-2">
                                 <span className="font-medium">{row.name}</span>
+                                <span className="text-xs text-muted-foreground">
+                                    {hoursLabel(row)}
+                                </span>
                                 {!row.is_active && (
                                     <Badge variant="outline">Nonaktif</Badge>
                                 )}
@@ -143,21 +196,24 @@ export function AttendanceKindSettings({
                 submitLabel="Tambah"
             >
                 {(errors) => (
-                    <Field
-                        id="kind-name"
-                        label="Nama"
-                        hint="Mis. Subuh, Malam, Ba'da Isya."
-                        error={errors.name}
-                        required
-                    >
-                        <Input
+                    <>
+                        <Field
                             id="kind-name"
-                            name="name"
-                            maxLength={NAME_MAX}
+                            label="Nama"
+                            hint="Mis. Subuh, Malam, Ba'da Isya."
+                            error={errors.name}
                             required
-                            autoFocus
-                        />
-                    </Field>
+                        >
+                            <Input
+                                id="kind-name"
+                                name="name"
+                                maxLength={NAME_MAX}
+                                required
+                                autoFocus
+                            />
+                        </Field>
+                        <HoursFields prefix="kind-new" errors={errors} />
+                    </>
                 )}
             </FacilityDialog>
 
@@ -205,20 +261,27 @@ export function AttendanceKindSettings({
                     }
                 >
                     {(errors) => (
-                        <Field
-                            id="kind-edit-name"
-                            label="Nama"
-                            error={errors.name}
-                            required
-                        >
-                            <Input
+                        <>
+                            <Field
                                 id="kind-edit-name"
-                                name="name"
-                                defaultValue={dialog.row.name}
-                                maxLength={NAME_MAX}
+                                label="Nama"
+                                error={errors.name}
                                 required
+                            >
+                                <Input
+                                    id="kind-edit-name"
+                                    name="name"
+                                    defaultValue={dialog.row.name}
+                                    maxLength={NAME_MAX}
+                                    required
+                                />
+                            </Field>
+                            <HoursFields
+                                prefix="kind-edit"
+                                row={dialog.row}
+                                errors={errors}
                             />
-                        </Field>
+                        </>
                     )}
                 </FacilityDialog>
             )}

@@ -3,6 +3,7 @@
 namespace Modules\Core\Application\Attendance;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditAction;
@@ -243,15 +244,51 @@ final class AttendanceKiosks
      */
     public function forOrganization(string $tenantId, string $organizationId, string $mode = self::MODE_SCHOOL): array
     {
-        $rows = DB::table('attendance_kiosks')
+        return $this->rows(DB::table('attendance_kiosks')
             ->where('tenant_id', $tenantId)
             ->where('organization_id', $organizationId)
-            ->where('mode', $mode)
-            ->orderBy('status')
-            ->orderBy('name')
-            ->orderBy('id')
-            ->get();
+            ->where('mode', $mode));
+    }
 
+    /**
+     * Kios mode ASRAMA milik satu asrama (PRD-009 KR-3).
+     *
+     * @return list<KioskRow>
+     */
+    public function forDormitory(string $tenantId, string $dormitoryId): array
+    {
+        return $this->rows(DB::table('attendance_kiosks')
+            ->where('tenant_id', $tenantId)
+            ->where('mode', self::MODE_DORMITORY)
+            ->where('dormitory_id', $dormitoryId));
+    }
+
+    /**
+     * Data dasar satu kios untuk pemeriksaan hak kelola, atau null.
+     *
+     * @return array{id: string, organization_id: string, mode: string, dormitory_id: string|null, name: string}|null
+     */
+    public function describe(string $tenantId, string $kioskId): ?array
+    {
+        $row = Str::isUuid($kioskId)
+            ? DB::table('attendance_kiosks')->where('tenant_id', $tenantId)->where('id', $kioskId)->first(['id', 'organization_id', 'mode', 'dormitory_id', 'name'])
+            : null;
+
+        return $row === null ? null : [
+            'id' => (string) $row->id,
+            'organization_id' => (string) $row->organization_id,
+            'mode' => (string) $row->mode,
+            'dormitory_id' => $row->dormitory_id === null ? null : (string) $row->dormitory_id,
+            'name' => (string) $row->name,
+        ];
+    }
+
+    /**
+     * @return list<KioskRow>
+     */
+    private function rows(Builder $query): array
+    {
+        $rows = $query->orderBy('status')->orderBy('name')->orderBy('id')->get();
         $result = [];
 
         foreach ($rows as $row) {

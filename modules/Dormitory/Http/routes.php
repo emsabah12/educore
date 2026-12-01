@@ -5,6 +5,7 @@ use Modules\Dormitory\Http\Controllers\AttendanceController;
 use Modules\Dormitory\Http\Controllers\AttendanceKindController;
 use Modules\Dormitory\Http\Controllers\BuildingController;
 use Modules\Dormitory\Http\Controllers\DormitoryController;
+use Modules\Dormitory\Http\Controllers\DormitoryKioskController;
 use Modules\Dormitory\Http\Controllers\MutationController;
 use Modules\Dormitory\Http\Controllers\MyRoomsController;
 use Modules\Dormitory\Http\Controllers\OccupancyReportController;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('kamar-saya/{room}/rekap-absen', [AttendanceController::class, 'myRecap'])->whereUuid('room')->name('dormitory.attendance.my-recap');
     Route::get('kamar-saya/{room}/rekap-absen/unduh', [AttendanceController::class, 'myRecapExport'])->whereUuid('room')->middleware('throttle:20,1')->name('dormitory.attendance.my-recap.export');
     Route::post('asrama/{dormitory}/jenis-absen', [AttendanceKindController::class, 'store'])->whereUuid('dormitory')->name('dormitory.attendance-kinds.store');
+    // Kios presensi asrama (PRD-009 KR-3).
+    Route::post('asrama/{dormitory}/kios', [DormitoryKioskController::class, 'store'])->whereUuid('dormitory')->name('dormitory.kiosks.store');
+    Route::post('asrama/kios/{kiosk}/kode-baru', [DormitoryKioskController::class, 'reissue'])->whereUuid('kiosk')->name('dormitory.kiosks.reissue');
+    Route::post('asrama/kios/{kiosk}/cabut', [DormitoryKioskController::class, 'revoke'])->whereUuid('kiosk')->name('dormitory.kiosks.revoke');
     Route::patch('asrama/jenis-absen/{kind}', [AttendanceKindController::class, 'update'])->whereUuid('kind')->name('dormitory.attendance-kinds.update');
     Route::post('asrama/jenis-absen/{kind}/status', [AttendanceKindController::class, 'status'])->whereUuid('kind')->name('dormitory.attendance-kinds.status');
     Route::post('asrama/jenis-absen/{kind}/urutan', [AttendanceKindController::class, 'move'])->whereUuid('kind')->name('dormitory.attendance-kinds.move');

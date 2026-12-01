@@ -20,6 +20,8 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $name
  * @property int $position
  * @property bool $is_active
+ * @property string|null $open_from HH:MM:SS (PRD-009 KR-3)
+ * @property string|null $open_until
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -37,6 +39,8 @@ class AttendanceKind extends Model implements OwnedByOrganization
         'name',
         'position',
         'is_active',
+        'open_from',
+        'open_until',
     ];
 
     /**

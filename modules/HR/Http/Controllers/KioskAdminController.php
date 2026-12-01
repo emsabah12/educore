@@ -59,7 +59,7 @@ final class KioskAdminController
         $context = $this->tenantContext->require();
         $this->authorizeKiosk($kiosks, $kiosk);
         $issued = $this->attempt(fn (): array => $kiosks->reissue($context->tenantId, $kiosk, $context->membershipId));
-        $name = (string) collect($kiosks->forOrganization($context->tenantId, (string) $kiosks->organizationOf($context->tenantId, $kiosk)))->firstWhere('id', $kiosk)['name'];
+        $name = (string) $kiosks->describe($context->tenantId, $kiosk)['name'];
 
         Inertia::flash('kioskActivation', ['name' => $name, 'code' => $issued['code'], 'expires_at' => $issued['expires_at']]);
 
@@ -79,9 +79,11 @@ final class KioskAdminController
 
     private function authorizeKiosk(AttendanceKiosks $kiosks, string $kiosk): void
     {
-        $organizationId = $kiosks->organizationOf($this->tenantContext->require()->tenantId, $kiosk);
+        $target = $kiosks->describe($this->tenantContext->require()->tenantId, $kiosk);
 
-        if ($organizationId === null || ! in_array($organizationId, $this->authorization->visibleNodeIds(HrAccess::ATTENDANCE_MANAGE), true)) {
+        // Kios asrama dikelola dari detail asrama (PRD-009 KR-3), bukan dari Presensi pegawai.
+        if ($target === null || $target['mode'] !== AttendanceKiosks::MODE_SCHOOL
+            || ! in_array($target['organization_id'], $this->authorization->visibleNodeIds(HrAccess::ATTENDANCE_MANAGE), true)) {
             abort(404);
         }
     }

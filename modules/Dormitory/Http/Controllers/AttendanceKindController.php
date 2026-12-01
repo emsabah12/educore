@@ -26,7 +26,7 @@ final class AttendanceKindController
     {
         $target = $this->dormitory($dormitory);
         $name = (string) $request->string('name');
-        $kind = $this->attempt(fn () => $this->kinds->create($this->tenantId(), $target->id, $name));
+        $kind = $this->attempt(fn () => $this->kinds->create($this->tenantId(), $target->id, $name, $request->string('open_from')->value(), $request->string('open_until')->value()));
 
         return $this->done("Jenis absen {$kind->name} ditambahkan.");
     }
@@ -34,7 +34,7 @@ final class AttendanceKindController
     public function update(Request $request, string $kind): RedirectResponse
     {
         $target = $this->kind($kind);
-        $this->attempt(fn () => $this->kinds->rename($this->tenantId(), $target->id, (string) $request->string('name')));
+        $this->attempt(fn () => $this->kinds->update($this->tenantId(), $target->id, (string) $request->string('name'), $request->string('open_from')->value(), $request->string('open_until')->value()));
 
         return $this->done('Jenis absen diubah.');
     }
