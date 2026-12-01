@@ -36,6 +36,8 @@ export function StudentSearch({
     const [results, setResults] = useState<StudentHit[] | null>(null);
     const [searching, setSearching] = useState(false);
     const [message, setMessage] = useState<string | null>(null);
+    // Hasil yang disorot untuk dipilih dengan Enter; ↑/↓ memindahkan (UX-4c).
+    const [highlight, setHighlight] = useState(0);
 
     const search = async () => {
         setSearching(true);
@@ -74,6 +76,7 @@ export function StudentSearch({
             }
 
             setResults(data.results ?? []);
+            setHighlight(0);
         } catch {
             setResults(null);
             setMessage(
@@ -94,12 +97,33 @@ export function StudentSearch({
                     maxLength={100}
                     autoComplete="off"
                     placeholder="Nama, NISN, atau nomor induk"
-                    onChange={(event) => setQuery(event.target.value)}
+                    onChange={(event) => {
+                        setQuery(event.target.value);
+                        setResults(null);
+                    }}
                     onKeyDown={(event) => {
-                        // Enter mencari, bukan menyimpan form.
-                        if (event.key === 'Enter') {
+                        const hits = results ?? [];
+
+                        if (event.key === 'ArrowDown' && hits.length > 0) {
                             event.preventDefault();
-                            void search();
+                            setHighlight((index) => (index + 1) % hits.length);
+                        } else if (event.key === 'ArrowUp' && hits.length > 0) {
+                            event.preventDefault();
+                            setHighlight(
+                                (index) =>
+                                    (index - 1 + hits.length) % hits.length,
+                            );
+                        } else if (event.key === 'Enter') {
+                            // Enter mencari, bukan menyimpan form; bila hasil sudah tampil, Enter memilih yang disorot.
+                            event.preventDefault();
+
+                            if (hits.length > 0) {
+                                onSelect(
+                                    hits[Math.min(highlight, hits.length - 1)],
+                                );
+                            } else {
+                                void search();
+                            }
                         }
                     }}
                 />
@@ -122,12 +146,19 @@ export function StudentSearch({
                     </p>
                 ) : (
                     <ul className="divide-y rounded-md border bg-card">
-                        {results.map((hit) => (
+                        {results.map((hit, index) => (
                             <li key={hit.enrollment_id}>
                                 <button
                                     type="button"
                                     onClick={() => onSelect(hit)}
-                                    className="w-full px-3 py-2 text-left text-sm hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none"
+                                    aria-current={
+                                        index === highlight ? 'true' : undefined
+                                    }
+                                    className={`w-full px-3 py-2 text-left text-sm hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none ${
+                                        index === highlight
+                                            ? 'bg-primary/10'
+                                            : ''
+                                    }`}
                                 >
                                     <span className="font-medium break-words">
                                         {hit.name}

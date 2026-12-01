@@ -1,8 +1,8 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.12 (2026-12-01: UX-4b struk termal dibangun, §21.2)
-- **Versi sebelumnya:** 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); **UX-4b struk termal — dibangun, menunggu uji owner**
+- **Versi:** 0.13 (2026-12-01: UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir dibangun, §21.3)
+- **Versi sebelumnya:** 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); **UX-4c pintasan keyboard Kasir — dibangun, menunggu uji owner**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
 
@@ -242,13 +242,18 @@ Asal: usulan dari mockup UX-3 (STATUS § Usulan, butir 1, 3, 4). Keputusan owner
 - Tanpa izin baru; tanpa audit (halaman baca publik).
 - **Uji**: `tests/Feature/Finance/DocumentVerificationTest.php` (awalan `fnu`).
 
-### 21.2 UX-4b Struk termal 58/80 mm — DIBANGUN 2026-12-01, menunggu uji owner
+### 21.2 UX-4b Struk termal 58/80 mm — SELESAI (commit `3d21e58`)
 
 - Halaman **kuitansi** dan **slip tabungan** (petugas & portal orang tua) mendapat pilihan **Kertas: A4 · Struk 58 mm · Struk 80 mm** di atas tombol cetak. Pilihan **diingat di browser itu** (perangkat kasir); bawaan A4. Tombol berubah menjadi **Cetak struk**, dicetak lewat dialog cetak browser (OWNER: bukan Bluetooth langsung).
 - **Tata letak struk**: satu kolom, huruf monospace, lebar area cetak **48 mm** (kertas 58) / **72 mm** (kertas 80), garis putus-putus antarbagian, margin halaman 0 (ukuran kertas mengikuti printer struk). Isi kuitansi: yayasan, lembaga, KUITANSI + nomor, tanggal, nama siswa (+ kelas), NIS, rincian tagihan + jumlah, **TOTAL**, cara bayar, catatan, alasan batal, petugas, **QR cek keaslian** (UX-4a) + tautan, "Terima kasih". Isi slip: judul slip + nomor, tanggal, siswa, jenis, cara, **JUMLAH**, saldo sesudahnya, diambil oleh, catatan, petugas, QR. Dokumen batal bertanda **\*\*\* BATAL \*\*\***. Terbilang hanya di versi A4.
 - Di layar tampil pratinjau selebar kertas; petunjuk: pilih printer struk & ukuran kertasnya, margin _Tidak ada_, skala 100%.
 - Tanpa perubahan server, data, maupun izin.
 
-### 21.3 UX-4c Pintasan keyboard di Kasir (menyusul)
+### 21.3 UX-4c Pintasan keyboard di Kasir — DIBANGUN 2026-12-01, menunggu uji owner
 
-`/` cari siswa · ↑ ↓ Enter pilih hasil · `B` pop-up Bayar · `S` tab Tabungan · `Esc` tutup pop-up; tidak aktif saat mengetik; tombol **⌨ Pintasan** berisi daftarnya.
+- `/` → kursor ke **cari siswa** (isi lama terpilih). Di kotak cari: **Enter** mencari; bila hasil sudah tampil, **Enter** memilih hasil yang disorot; **↑ / ↓** memindahkan sorotan (hasil pertama tersorot otomatis). Mengetik ulang menghapus hasil lama agar Enter tidak memilih hasil yang basi (berlaku juga di pencarian siswa Potongan & Tagihan sekali bayar).
+- `B` → tab **Tagihan & bayar** dan kursor ke **Jumlah bayar**. _Penyesuaian dari rencana ("pop-up Bayar")_: formulir bayar di Kasir memang berada di halaman, bukan pop-up, jadi pintasan langsung ke isiannya.
+- `S` → tab **Tabungan** (bila boleh melihat tabungan).
+- `Esc` → menutup pop-up (bawaan pop-up), atau keluar dari kotak isian agar pintasan huruf aktif lagi.
+- `?` atau tombol **Pintasan** (layar lebar) → pop-up daftar pintasan.
+- Pintasan huruf **tidak aktif** saat kursor di kotak isian, saat ada pop-up terbuka, atau bila ditekan bersama Ctrl/Alt/⌘. Komponen `components/finance/cashier-shortcuts.tsx`. Tanpa perubahan server.

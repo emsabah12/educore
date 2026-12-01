@@ -7,6 +7,12 @@ import {
     XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import {
+    CashierShortcutsHelp,
+    focusById,
+    useShortcuts,
+    useStableHandlers,
+} from '@/components/finance/cashier-shortcuts';
 import { FormDialog } from '@/components/form-dialog';
 import { formatDateTime } from '@/components/finance/online-order';
 import type { OnlineOrder } from '@/components/finance/online-order';
@@ -139,15 +145,23 @@ export default function Cashier({
             { preserveScroll: false },
         );
 
+    // "/" = cari siswa (UX-4c).
+    useShortcuts(
+        useStableHandlers({ '/': () => focusById('cashier-student', true) }),
+    );
+
     return (
         <>
             <Head title="Kasir" />
 
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
-                <Heading
-                    title="Kasir"
-                    description="Catat pembayaran tagihan siswa (tunai atau transfer) dan cetak kuitansinya. Boleh dicicil; kelebihan bayar belum bisa diterima."
-                />
+                <div className="flex items-start justify-between gap-2">
+                    <Heading
+                        title="Kasir"
+                        description="Catat pembayaran tagihan siswa (tunai atau transfer) dan cetak kuitansinya. Boleh dicicil; kelebihan bayar belum bisa diterima."
+                    />
+                    <CashierShortcutsHelp />
+                </div>
 
                 <div className="grid gap-1.5 sm:max-w-sm">
                     <Label htmlFor="cashier-organization">Lembaga</Label>
@@ -266,6 +280,21 @@ function StudentPanel({
         requestedTab === 'tabungan' && savings === null
             ? 'bayar'
             : requestedTab;
+
+    // B = isi jumlah bayar, S = tab Tabungan (UX-4c).
+    useShortcuts(
+        useStableHandlers({
+            b: () => {
+                setTab('bayar');
+                focusById('pay-amount', true);
+            },
+            s: () => {
+                if (savings !== null) {
+                    setTab('tabungan');
+                }
+            },
+        }),
+    );
 
     return (
         <>
