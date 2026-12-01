@@ -5,6 +5,7 @@ namespace Modules\Academic;
 use Illuminate\Console\Scheduling\Schedule;
 use Inertia\Inertia;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
+use Modules\Academic\Application\Attendance\StudentKioskTap;
 use Modules\Academic\Application\Audit\AcademicAuditAction;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Calendar\AcademicSchoolWeeklyOff;
@@ -26,6 +27,7 @@ use Modules\Academic\Contracts\AcademicYears;
 use Modules\Academic\Contracts\ActiveStudents;
 use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Academic\Contracts\GuardianChildren;
+use Modules\Core\Application\Attendance\KioskTapHandlers;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Settings\SettingRegistry;
@@ -74,6 +76,8 @@ class AcademicServiceProvider extends ModuleServiceProvider
 
         AcademicAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(AcademicAuditAction::labels());
+        // Tap kartu siswa di kios = Hadir di presensi harian (PRD-009 KR-2), sesudah penangan pegawai HR.
+        $this->app->make(KioskTapHandlers::class)->register('academic.student', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(StudentKioskTap::class)($kiosk, $membershipId, $name));
 
         // Kalender yang dipakai lembaga: aturan berjenjang Core (PRD-002 §4.4).
         $this->app->make(SettingRegistry::class)

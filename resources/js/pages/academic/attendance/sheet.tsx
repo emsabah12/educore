@@ -19,6 +19,8 @@ type Student = {
     student_number: string | null;
     status: string;
     note: string | null;
+    /** Jam tap kartu di kios (PRD-009 KR-2), mis. "06.52". */
+    tapped_at: string | null;
 };
 
 type Props = {
@@ -42,6 +44,9 @@ type Props = {
         session: {
             recorded_by: string | null;
             updated_at: string | null;
+            /** Dibuat dari tap kartu di kios dan belum disimpan wali kelas. */
+            from_kiosk: boolean;
+            tapped: number;
         } | null;
     } | null;
     /** Alasan libur bila tanggal ini hari libur (PRD-002 §18 P4); tetap boleh diisi. */
@@ -250,9 +255,11 @@ function SheetForm({
                                 {formatDate(date)}
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                {session
-                                    ? `Sudah diisi${session.recorded_by ? ` oleh ${session.recorded_by}` : ''}${session.updated_at ? `, ${stampFormat.format(new Date(session.updated_at))}` : ''}. Simpan lagi untuk mengoreksi.`
-                                    : 'Belum diisi. Semua siswa awalnya Hadir.'}
+                                {session === null
+                                    ? 'Belum diisi. Semua siswa awalnya Hadir.'
+                                    : session.from_kiosk
+                                      ? `Dari tap kartu di kios (${session.tapped} siswa tap). Belum diperiksa wali kelas.`
+                                      : `Sudah diisi${session.recorded_by ? ` oleh ${session.recorded_by}` : ''}${session.updated_at ? `, ${stampFormat.format(new Date(session.updated_at))}` : ''}. Simpan lagi untuk mengoreksi.`}
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -270,6 +277,19 @@ function SheetForm({
                             ))}
                         </div>
                     </div>
+
+                    {session?.from_kiosk && (
+                        <div className="flex gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
+                            <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                            <p>
+                                Siswa yang menempelkan kartu tercatat{' '}
+                                <strong>Hadir</strong>; yang belum tap tercatat{' '}
+                                <strong>Alpa</strong>. Ubah yang sakit/izin,
+                                lalu simpan. Siswa yang tap sesudahnya tetap
+                                berubah dari Alpa menjadi Hadir.
+                            </p>
+                        </div>
+                    )}
 
                     <ul className="divide-y rounded-xl border">
                         {students.map((student, index) => {
@@ -295,6 +315,9 @@ function SheetForm({
                                                     : null,
                                                 student.student_number
                                                     ? `No. induk ${student.student_number}`
+                                                    : null,
+                                                student.tapped_at
+                                                    ? `Tap kartu ${student.tapped_at}`
                                                     : null,
                                             ]
                                                 .filter(Boolean)

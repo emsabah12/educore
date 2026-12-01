@@ -33,7 +33,13 @@ use Modules\Core\Support\BusinessClock;
  *
  * Hak akses (wali kelas lewat Kelas saya, atau academic.classes.manage) dicek pemanggil.
  *
- * @phpstan-type SheetRow array{enrollment_id: string, student_id: string, name: string, gender: string|null, nisn: string|null, student_number: string|null, status: string, note: string|null}
+ * Tap kartu di kios (PRD-009 KR-2, kioskTap): hanya presensi harian. Tap pertama hari itu membuat sesi "dari kios"
+ * (pencatat kosong) dengan semua siswa Alpa kecuali yang tap (OD-KR-1); tap mengubah Alpa → Hadir kapan pun hari itu,
+ * termasuk sesudah wali kelas menyimpan [OWNER 2026-12-01]; Sakit/Izin tidak pernah ditimpa. Jam tap pertama disimpan
+ * dan dipertahankan saat wali kelas menyimpan ulang.
+ *
+ * @phpstan-type SheetRow array{enrollment_id: string, student_id: string, name: string, gender: string|null, nisn: string|null, student_number: string|null, status: string, note: string|null, tapped_at: string|null}
+ * @phpstan-type KioskTap array{outcome: 'HADIR'|'SUDAH_HADIR'|'STATUS_WALI', status: string, tapped_at: CarbonImmutable}
  * @phpstan-type Window array{min: string, max: string}|null
  */
 final class ManageAttendance
@@ -124,28 +130,36 @@ final class ManageAttendance
     /**
      * Lembar presensi: siswa di kelas pada tanggal itu beserta status tersimpan (bawaan Hadir).
      *
-     * @return array{students: list<SheetRow>, session: array{recorded_by: string|null, updated_at: string|null}|null}
+     * Sesi dari kios (belum disimpan wali kelas): siswa tanpa catatan dianggap Alpa (OD-KR-1). Tanpa sesi: bawaan Hadir.
+     *
+     * @return array{students: list<SheetRow>, session: array{recorded_by: string|null, updated_at: string|null, from_kiosk: bool, tapped: int}|null}
      */
     public function sheet(SchoolClass $class, string $date, ?ScheduleEntry $lesson = null): array
     {
         $session = $this->session($class->id, $date, $lesson);
+        $fromKiosk = $session !== null && $session->recorded_by_membership_id === null;
         $saved = [];
+        $tapped = 0;
 
         if ($session !== null) {
-            foreach (DB::table('ac_attendance_records')->where('session_id', $session->id)->get(['enrollment_id', 'status', 'note']) as $record) {
+            foreach (DB::table('ac_attendance_records')->where('session_id', $session->id)->get(['enrollment_id', 'status', 'note', 'tapped_at']) as $record) {
                 $saved[(string) $record->enrollment_id] = [
                     'status' => (string) $record->status,
                     'note' => $record->note === null ? null : (string) $record->note,
+                    'tapped_at' => $record->tapped_at === null ? null : self::clock((string) $record->tapped_at),
                 ];
+                $tapped += $record->tapped_at === null ? 0 : 1;
             }
         }
 
+        $default = $fromKiosk ? AttendanceStatus::Absent->value : AttendanceStatus::Present->value;
         $students = [];
 
         foreach ($this->roster($class->id, $date) as $row) {
             $students[] = $row + [
-                'status' => $saved[$row['enrollment_id']]['status'] ?? AttendanceStatus::Present->value,
+                'status' => $saved[$row['enrollment_id']]['status'] ?? $default,
                 'note' => $saved[$row['enrollment_id']]['note'] ?? null,
+                'tapped_at' => $saved[$row['enrollment_id']]['tapped_at'] ?? null,
             ];
         }
 
@@ -154,8 +168,98 @@ final class ManageAttendance
             'session' => $session === null ? null : [
                 'recorded_by' => $session->recorded_by_membership_id === null ? null : $this->memberName($session->recorded_by_membership_id),
                 'updated_at' => $session->updated_at?->toIso8601String(),
+                'from_kiosk' => $fromKiosk,
+                'tapped' => $tapped,
             ],
         ];
+    }
+
+    /**
+     * Tap kartu siswa di kios untuk presensi harian kelasnya hari ini (PRD-009 KR-2). Pemanggil sudah memastikan
+     * mode lembaga HARIAN, bukan hari libur, dan siswa tercatat di kelas pada tanggal itu.
+     *
+     * @return KioskTap
+     *
+     * @throws AttendanceException
+     */
+    public function kioskTap(SchoolClass $class, string $enrollmentId, string $kioskId, CarbonImmutable $now): array
+    {
+        try {
+            return DB::transaction(function () use ($class, $enrollmentId, $kioskId, $now): array {
+                // Kunci kelas: tap & simpan wali kelas untuk kelas yang sama berjalan bergiliran.
+                SchoolClass::query()->withoutGlobalScope('tenant')->whereKey($class->id)->lockForUpdate()->first();
+                $date = $now->setTimezone(BusinessClock::timezone())->toDateString();
+                $roster = $this->roster($class->id, $date);
+
+                if (! in_array($enrollmentId, array_column($roster, 'enrollment_id'), true)) {
+                    throw AttendanceException::make('form', 'Anda tidak tercatat di kelas '.$class->name.' hari ini.');
+                }
+
+                $session = $this->session($class->id, $date, null, lock: true);
+                $stamp = ['tapped_at' => $now, 'tapped_kiosk_id' => $kioskId];
+
+                if ($session === null) {
+                    $session = new AttendanceSession;
+                    $session->fill([
+                        'tenant_id' => $class->tenant_id,
+                        'organization_id' => $class->organization_id,
+                        'academic_year_id' => $class->academic_year_id,
+                        'class_id' => $class->id,
+                        'date' => $date,
+                    ]);
+                    // Pencatat kosong = dibuat dari kios, belum diperiksa wali kelas.
+                    $session->recorded_by_membership_id = null;
+                    $session->save();
+                    $insert = [];
+
+                    foreach ($roster as $row) {
+                        $isTapper = $row['enrollment_id'] === $enrollmentId;
+                        $insert[] = $this->recordRow($class, $session->id, $row['enrollment_id'], $isTapper ? AttendanceStatus::Present : AttendanceStatus::Absent, null)
+                            + ($isTapper ? $stamp : ['tapped_at' => null, 'tapped_kiosk_id' => null]);
+                    }
+
+                    DB::table('ac_attendance_records')->insert($insert);
+
+                    return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $now];
+                }
+
+                $record = DB::table('ac_attendance_records')->where('session_id', $session->id)->where('enrollment_id', $enrollmentId)->lockForUpdate()->first(['id', 'status', 'tapped_at']);
+
+                if ($record === null) {
+                    DB::table('ac_attendance_records')->insert($this->recordRow($class, $session->id, $enrollmentId, AttendanceStatus::Present, null) + $stamp);
+
+                    return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $now];
+                }
+
+                $firstTap = $record->tapped_at === null ? $now : CarbonImmutable::parse((string) $record->tapped_at);
+                $update = $record->tapped_at === null ? $stamp : [];
+
+                if ($record->status === AttendanceStatus::Absent->value) {
+                    DB::table('ac_attendance_records')->where('id', $record->id)->update($update + ['status' => AttendanceStatus::Present->value, 'updated_at' => now()]);
+
+                    return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $firstTap];
+                }
+
+                if ($update !== []) {
+                    DB::table('ac_attendance_records')->where('id', $record->id)->update($update + ['updated_at' => now()]);
+                }
+
+                return [
+                    'outcome' => $record->status === AttendanceStatus::Present->value ? 'SUDAH_HADIR' : 'STATUS_WALI',
+                    'status' => (string) $record->status,
+                    'tapped_at' => $firstTap,
+                ];
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Dua siswa sekelas menempel kartu pada detik yang sama saat sesi belum ada.
+            throw AttendanceException::make('form', 'Kios sedang sibuk. Tempelkan kartu sekali lagi.');
+        }
+    }
+
+    /** Jam HH.MM menurut zona waktu yayasan. */
+    public static function clock(string|CarbonImmutable $moment): string
+    {
+        return CarbonImmutable::parse($moment)->setTimezone(BusinessClock::timezone())->format('H.i');
     }
 
     /**
@@ -215,6 +319,13 @@ final class ManageAttendance
                 $session->updated_at = CarbonImmutable::now();
                 $session->save();
 
+                // Jam tap kartu (KR-2) tetap tercatat walau statusnya dikoreksi wali kelas.
+                $taps = [];
+
+                foreach (DB::table('ac_attendance_records')->where('session_id', $session->id)->whereNotNull('tapped_at')->get(['enrollment_id', 'tapped_at', 'tapped_kiosk_id']) as $tap) {
+                    $taps[(string) $tap->enrollment_id] = ['tapped_at' => $tap->tapped_at, 'tapped_kiosk_id' => $tap->tapped_kiosk_id];
+                }
+
                 DB::table('ac_attendance_records')->where('session_id', $session->id)->delete();
                 $now = now();
                 $counts = ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
@@ -237,6 +348,8 @@ final class ManageAttendance
                         'note' => $row['note'],
                         'created_at' => $now,
                         'updated_at' => $now,
+                        'tapped_at' => $taps[$enrollmentId]['tapped_at'] ?? null,
+                        'tapped_kiosk_id' => $taps[$enrollmentId]['tapped_kiosk_id'] ?? null,
                     ];
                 }
 
@@ -433,6 +546,24 @@ final class ManageAttendance
         }
 
         return $lesson;
+    }
+
+    /**
+     * @return array{id: string, tenant_id: string, organization_id: string, session_id: string, enrollment_id: string, status: string, note: string|null, created_at: CarbonImmutable, updated_at: CarbonImmutable}
+     */
+    private function recordRow(SchoolClass $class, string $sessionId, string $enrollmentId, AttendanceStatus $status, ?string $note): array
+    {
+        return [
+            'id' => (string) Str::uuid7(),
+            'tenant_id' => $class->tenant_id,
+            'organization_id' => $class->organization_id,
+            'session_id' => $sessionId,
+            'enrollment_id' => $enrollmentId,
+            'status' => $status->value,
+            'note' => $note,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
     }
 
     private function subjectName(string $classSubjectId): string

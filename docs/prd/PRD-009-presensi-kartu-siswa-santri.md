@@ -1,7 +1,8 @@
 # PRD-009 — Presensi Kartu Siswa & Santri (Kelas dan Asrama)
 
-- **Versi:** 0.1 (2026-12-01: keputusan owner OD-KR-1 s.d. OD-KR-4; KR-1 dibangun)
-- **Status:** **DISETUJUI (2026-12-01)**; KR-1 dibangun (menunggu uji owner); KR-2 dan KR-3 belum dibangun
+- **Versi:** 0.3 (2026-12-01: OD-KR-5 s.d. OD-KR-7; KR-2 dibangun)
+- **Versi sebelumnya:** 0.2 (KR-1 SELESAI `1122000`), 0.1 (keputusan owner OD-KR-1 s.d. OD-KR-4; KR-1 dibangun)
+- **Status:** **DISETUJUI (2026-12-01)**; KR-1 SELESAI (`1122000`, uji owner lancar); KR-2 dibangun (menunggu uji owner); KR-3 belum dibangun
 - **Bergantung pada:** PRD-000 (pohon lembaga, akses, audit), PRD-001 §22 (HR-11 kartu & kios pegawai), PRD-002 §17 (AC-4 presensi siswa harian/per pertemuan), PRD-008 §22 (DM-7 absen asrama), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -25,7 +26,7 @@ HR-11 menyimpan kartu dan kios di modul HR. Modul Academic dan Dormitory tidak b
 
 **Jenis kartu** [OWNER]: kartu pelajar/santri NFC 13,56 MHz atau e-KTP (santri dewasa), **maks. 2 kartu aktif** per orang. Privasi sama dengan HR-11 (PRD-001 §22): nomor chip tidak disimpan mentah, hanya sidik digital HMAC + 4 karakter terakhir, tidak masuk audit, log, maupun sesi.
 
-## 3. KR-1 Kartu & kios bersama, kartu siswa/santri — DIBANGUN (menunggu uji owner)
+## 3. KR-1 Kartu & kios bersama, kartu siswa/santri — SELESAI (commit `1122000`)
 
 ### 3.1 Pindah ke Core
 
@@ -49,14 +50,38 @@ HR-11 menyimpan kartu dan kios di modul HR. Modul Academic dan Dormitory tidak b
 - Pada KR-1 siswa yang menempel kartu di kios **ditolak** dengan pesan umum di atas; pencatatan hadir dibuka di KR-2.
 - **Uji**: `tests/Feature/Academic/Student/StudentAttendanceCardTest.php` (awalan `ksc`); test HR-11 disesuaikan ke tabel Core.
 
-## 4. KR-2 Tap kelas harian — BELUM DIBANGUN (dirinci sebelum dibangun)
+## 4. KR-2 Tap kelas harian — DIBANGUN (menunggu uji owner)
 
-Garis besar dari keputusan owner:
+Keputusan tambahan [OWNER, 2026-12-01]:
 
-- Kios **SEKOLAH** menerima tap siswa yang punya kelas berjalan di lembaga kios (atau di bawahnya) dengan mode presensi **HARIAN**; lembaga PER_PERTEMUAN → ditolak (OD-KR-2).
-- Tap = **Hadir** di presensi harian kelasnya pada hari itu + **jam tap** dicatat; tap ulang tidak mengubah apa pun.
-- Siswa yang belum tap tampil **Alpa** di form wali kelas (OD-KR-1). Wali kelas melengkapi (Izin/Sakit/koreksi) dan menyimpan seperti biasa. Status yang diisi wali tidak ditimpa tap berikutnya.
-- Perlu dirinci: siswa yang juga pegawai, hari libur, tap sebelum tahun ajaran, tampilan jam tap di lembar dan rekap.
+| ID      | Topik                               | Keputusan                                                                                                                    |
+| ------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| OD-KR-5 | Tap sesudah wali kelas menyimpan    | Tap selalu mengubah **Alpa → Hadir** hari itu (jam tap tercatat). **Sakit/Izin** dari wali kelas tidak pernah ditimpa        |
+| OD-KR-6 | Siswa terdaftar di beberapa lembaga | Hanya kelas di **lembaga kios** (dan lembaga di bawahnya). Lembaga yang jamnya berbeda (mis. MDA sore) memasang kios sendiri |
+| OD-KR-7 | Tap di hari libur                   | **Ditolak** di kios ("Hari ini libur sekolah …"); tidak ada presensi yang dibuat                                             |
+
+**Aturan tap** (kios mode SEKOLAH):
+
+- Penangan siswa dicoba **sesudah** penangan pegawai: orang yang juga pegawai di lembaga kios diproses sebagai pegawai.
+- Siswa = punya pendaftaran berjalan di lembaga kios atau di bawahnya; selain itu pesan umum kios (KR-1).
+- Kelas = keanggotaan kelas berjalan pada hari itu, kelas aktif, tahun ajaran memuat hari ini. Tidak ada → "Anda belum tercatat di kelas mana pun tahun ajaran ini. Hubungi wali kelas."
+- Ditolak bila lembaga kelas memakai presensi **per pertemuan** (OD-KR-2) atau hari itu **libur** kalender akademik (libur mingguan/tanggal merah, OD-KR-7).
+- **Tap pertama hari itu** di sebuah kelas membuat sesi presensi harian **dari kios** (pencatat kosong): siswa yang tap **Hadir**, siswa lain di kelas pada tanggal itu **Alpa** (OD-KR-1).
+- Tap berikutnya: Alpa → Hadir (OD-KR-5); siswa yang belum punya catatan (mis. baru masuk kelas) → Hadir; sudah Hadir → "Sudah tercatat hadir … pukul 06.52"; Sakit/Izin → "Hari ini sudah dicatat wali kelas … Lapor ke wali kelas bila keliru." Tap ulang tidak pernah mengubah apa pun selain Alpa.
+- Jam & perangkat tap pertama disimpan di catatan (`tapped_at`, `tapped_kiosk_id`) dan **tetap ada** saat wali kelas menyimpan ulang lembar presensi.
+- Layar kios: **MASUK 06.52** + nama + "Hadir di kelas X-A." (tanpa terlambat/pulang).
+
+**Lembar presensi wali kelas/operator**:
+
+- Sesi dari kios: keterangan "Dari tap kartu di kios (n siswa tap). Belum diperiksa wali kelas." + kotak penjelasan (yang belum tap = Alpa). Siswa tanpa catatan ditampilkan Alpa.
+- Setiap siswa yang tap menampilkan **Tap kartu 06.52**.
+- Wali kelas memeriksa (ubah Sakit/Izin) lalu **Simpan** seperti biasa; sesudahnya sesi tercatat atas nama wali kelas.
+- Bila hari itu tidak ada satu pun tap (mis. kios mati), lembar tetap seperti sebelumnya (bawaan Hadir).
+- Rekap presensi tidak berubah; sesi dari kios dihitung sebagai hari yang sudah diisi.
+
+**Teknis**: migrasi Academic `2026_12_02_200018` (kolom `tapped_at`, `tapped_kiosk_id` di `ac_attendance_records`); `Application/Attendance/StudentKioskTap` (didaftarkan di `AcademicServiceProvider` ke registri Core `KioskTapHandlers` dengan kunci `academic.student`), `ManageAttendance::kioskTap` (kunci baris kelas, sama dengan simpan wali kelas). Tap tidak dicatat satu per satu di audit [ASUMSI]: datanya sudah tersimpan di catatan presensi (jam + perangkat). Tanpa izin baru.
+
+**Uji**: `tests/Feature/Academic/Attendance/StudentKioskTapTest.php` (awalan `kst`, 3 test).
 
 ## 5. KR-3 Tap asrama — BELUM DIBANGUN (dirinci sebelum dibangun)
 

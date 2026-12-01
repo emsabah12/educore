@@ -1,8 +1,8 @@
 # Status Proyek EduCore
 
 - **Diperbarui:** 2026-12-01
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Presensi kartu siswa/santri (PRD-009, disetujui 2026-12-01): KR-1 dibangun, menunggu uji owner** → KR-2 tap kelas harian → KR-3 tap asrama. Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
-- **Commit terakhir:** `b6d8d45` — UX-4c pintasan keyboard Kasir; uji owner lancar
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Presensi kartu siswa/santri (PRD-009, disetujui 2026-12-01): KR-1 SELESAI (`1122000`)**; **KR-2 tap kelas harian dibangun, menunggu uji owner** → KR-3 tap asrama. Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Commit terakhir:** `1122000` — KR-1 kartu & kios bersama, kartu siswa/santri; uji owner lancar
 
 ## Keputusan penting
 
@@ -734,7 +734,13 @@
 - Perlu menjalankan seeder katalog HR sesudah migrate agar item offboarding bawaan terisi.
 - Uji manual owner lancar.
 
-**KR-1 — Kartu & kios bersama, kartu siswa/santri: DIBANGUN (menunggu uji owner)** — PRD-009 §3
+**KR-2 — Tap kartu siswa = Hadir di presensi harian: DIBANGUN (menunggu uji owner)** — PRD-009 §4 (OD-KR-5 s.d. OD-KR-7)
+
+- Kios SEKOLAH: tap siswa lembaga kios → tap pertama hari itu membuat presensi harian kelas **dari kios** (yang tap Hadir, lainnya Alpa); tap berikutnya Alpa → Hadir, juga sesudah wali kelas menyimpan; Sakit/Izin tidak ditimpa. Ditolak di hari libur, di lembaga per pertemuan, dan bila belum punya kelas. Pegawai yang juga siswa diproses sebagai pegawai.
+- Migrasi `2026_12_02_200018` (`ac_attendance_records.tapped_at`, `tapped_kiosk_id`); `StudentKioskTap` + `ManageAttendance::kioskTap`; simpan wali kelas mempertahankan jam tap. Lembar presensi: keterangan "Dari tap kartu di kios", kotak penjelasan, "Tap kartu 06.52" per siswa.
+- Test baru `tests/Feature/Academic/Attendance/StudentKioskTapTest.php` (3 test, awalan `kst`); test KR-1 "siswa ditolak" dihapus (digantikan). **889 test + 10 arsitektur lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji Playwright (tap siswa → MASUK, tap ulang → Sudah tercatat, lembar wali di HP menampilkan sesi dari kios & jam tap) lulus. Tanpa izin baru.
+
+**KR-1 — Kartu & kios bersama, kartu siswa/santri: SELESAI (`1122000`, uji owner lancar)** — PRD-009 §3
 
 - Kartu & kios **pindah ke Core**: migrasi `2026_12_02_000015` (tabel `attendance_cards` milik keanggotaan, `attendance_kiosks` dengan mode SEKOLAH/ASRAMA) + migrasi HR `2026_12_02_100027` (data HR-11 dipindah dengan id & hash sama, tabel HR dihapus; **tidak bisa dibatalkan**).
 - Core: `Application/Attendance/{AttendanceCards, AttendanceKiosks, KioskTapHandlers}`, `Domain/Attendance/AttendanceCardException`, `Http/Controllers/KioskController` (rute `kiosk.*` di Core). HR: `AttendanceCards` jadi pembungkus per pegawai, `EmployeeKioskTap` didaftarkan di `HRServiceProvider`. Audit pindah ke `attendance_card.*` dan `kiosk.*`.
@@ -1261,4 +1267,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 5. **Asrama (PRD-008)**: DM-1 fasilitas (selesai) → DM-2 penempatan (selesai) → DM-3 wali kamar (selesai) → DM-4 mutasi (selesai) → DM-5a perlu ditinjau, akhir tahun, tempatkan banyak (selesai) → DM-5b impor penempatan (selesai) → DM-6 laporan hunian (selesai) → DM-7 absen asrama (selesai). **PRD-008 selesai.** Integrasi biaya asrama ↔ Keuangan: FN-6 (PRD-003 §20) selesai.
 6. AC-9 (ekspor Dapodik/EMIS, PPDB) — dirinci dulu.
 7. **HR-11 presensi kartu** (PRD-001 §22): SELESAI (HR-11a, HR-11b); kartu & kios dipindah ke Core di KR-1. UX-4b struk termal (selesai) → UX-4c pintasan keyboard Kasir (selesai). Usulan mockup UX-3 yang tersisa: cetak buku tabungan dot-matrix (belum dirinci).
-8. **Presensi kartu siswa/santri (PRD-009)**: KR-1 dibangun (menunggu uji owner) → **KR-2** tap kelas harian (dirinci dulu) → **KR-3** tap asrama dengan jam buka per jenis absen (dirinci dulu).
+8. **Presensi kartu siswa/santri (PRD-009)**: KR-1 SELESAI (`1122000`) → **KR-2** tap kelas harian (dibangun, menunggu uji owner) → **KR-3** tap asrama dengan jam buka per jenis absen (dirinci dulu).

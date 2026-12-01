@@ -6,14 +6,12 @@ use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Application\Attendance\AttendanceCards;
-use Modules\Core\Application\Attendance\AttendanceKiosks;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Domain\Tenancy\Membership;
 use Modules\Core\Domain\Tenancy\Tenant;
-use Modules\Core\Http\Controllers\KioskController;
 use Modules\HR\Application\Employee\CreateEmployee;
 use Modules\HR\Application\Employee\NewEmployeeData;
 use Modules\HR\Database\Seeders\HrCatalogSeeder;
@@ -158,20 +156,4 @@ test('halaman kartu per kelas untuk pengelola kelas', function () {
         ->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('backUrl', '/kelas/'.kscClass('XI-A')->id));
 });
 
-test('siswa yang menempel kartu di kios sekolah ditolak di KR-1 (pencatatan menyusul KR-2)', function () {
-    $this->actingAs($this->admin)
-        ->post(route('academic.student-cards.store', ['student' => $this->ahmad]), ['card_uid' => '04A1B2C3D4E5F6', 'kind' => 'LAINNYA'])
-        ->assertSessionHasNoErrors();
-
-    $kiosks = app(AttendanceKiosks::class);
-    $created = $kiosks->create($this->tenant->id, $this->ma, 'Gerbang MA', null);
-    $token = $kiosks->activate($created['code']);
-
-    $response = $this->withCredentials()->withCookie(KioskController::COOKIE, $token)
-        ->postJson(route('kiosk.tap'), ['uid' => '04A1B2C3D4E5F6'])
-        ->assertOk()
-        ->json();
-
-    expect($response['result'])->toBe('DITOLAK')->and($response['name'])->toBe('Ahmad Fauzi')
-        ->and($response['message'])->toBe('Kartu ini tidak bisa dipakai absen di kios MA Unit 1. Absen di kios lembaga Anda atau hubungi petugas presensi.');
-});
+// Tap kartu siswa di kios: tests/Feature/Academic/Attendance/StudentKioskTapTest.php (KR-2).
