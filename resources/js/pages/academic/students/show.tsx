@@ -1,4 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
+import type {
+    AttendanceCard,
+    CardKindOption,
+} from '@/components/attendance-cards';
+import { AttendanceCardsSection } from '@/components/attendance-cards';
 import {
     ArrowLeft,
     ArrowRightLeft,
@@ -100,6 +105,13 @@ type Props = {
     canCreate: boolean;
     manage: StudentManageData | null;
     today: string;
+    /** Kartu presensi siswa/santri (PRD-009 KR-1); null bila tidak boleh mengelola. */
+    attendanceCards: {
+        cards: AttendanceCard[];
+        kinds: CardKindOption[];
+        max: number;
+        active: boolean;
+    } | null;
 };
 
 /** Aksi yang sedang terbuka: satu form pada satu waktu. */
@@ -140,6 +152,7 @@ export default function StudentDetail({
     canCreate,
     manage,
     today,
+    attendanceCards,
 }: Props) {
     const [tab, setTabState] = usePageTab(TABS, 'data');
     const [action, setAction] = useState<OpenAction | null>(null);
@@ -353,6 +366,15 @@ export default function StudentDetail({
                             onDone={close}
                         />
                     </Section>
+                )}
+
+                {tab === 'kelas' && attendanceCards && (
+                    <AttendanceCardsSection
+                        baseUrl={`/siswa/${student.id}/kartu-presensi`}
+                        ownerName={student.name}
+                        data={attendanceCards}
+                        isActive={attendanceCards.active}
+                    />
                 )}
 
                 {tab === 'wali' && (

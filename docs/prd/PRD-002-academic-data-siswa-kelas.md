@@ -451,6 +451,8 @@ Dipecah empat bagian, dikerjakan berurutan. Mapel, pengampu, dan jadwal dikelola
 
 Dikerjakan bertahap: **AC-4a** presensi harian, **AC-4b** rekap, **AC-4c** presensi per pertemuan.
 
+**Tap kartu siswa di kios** (2026-12-01): lihat PRD-009 — kartu siswa (KR-1) dan tap = Hadir di presensi harian (KR-2, hanya lembaga mode HARIAN; yang tidak tap = Alpa di form wali).
+
 ### Keputusan
 
 - **Mode** [OWNER]: harian dan per pertemuan, **dipilih per lembaga** lewat aturan berjenjang (PRD-000 §8). Aturan `academic.attendance_mode` (HARIAN / PER_PERTEMUAN, bawaan HARIAN) dibuat di AC-4c; sampai itu semua lembaga memakai presensi harian.

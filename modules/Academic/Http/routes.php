@@ -18,6 +18,7 @@ use Modules\Academic\Http\Controllers\ReportCardController;
 use Modules\Academic\Http\Controllers\ReportFormatController;
 use Modules\Academic\Http\Controllers\ScheduleController;
 use Modules\Academic\Http\Controllers\StudentActionController;
+use Modules\Academic\Http\Controllers\StudentCardController;
 use Modules\Academic\Http\Controllers\StudentController;
 use Modules\Academic\Http\Controllers\StudentGuardianController;
 use Modules\Academic\Http\Controllers\StudentImportController;
@@ -150,6 +151,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('kelas-saya/{class}/unduh', [MyClassesController::class, 'export'])->whereUuid('class')->name('academic.my-classes.export');
 
     // Presensi harian (AC-4a). Operator: academic.classes.manage; wali kelas: lewat Kelas saya.
+    // Kartu presensi siswa/santri (PRD-009 KR-1).
+    Route::get('kelas/{class}/kartu', [StudentCardController::class, 'classIndex'])->whereUuid('class')->name('academic.class-cards.index');
+    Route::get('kelas-saya/{class}/kartu', [StudentCardController::class, 'mineIndex'])->whereUuid('class')->name('academic.my-class-cards.index');
+    Route::post('siswa/{student}/kartu-presensi', [StudentCardController::class, 'store'])->whereUuid('student')->middleware('throttle:30,1')->name('academic.student-cards.store');
+    Route::post('siswa/{student}/kartu-presensi/{card}/cabut', [StudentCardController::class, 'revoke'])->whereUuid(['student', 'card'])->name('academic.student-cards.revoke');
     Route::get('kelas/{class}/presensi', [AttendanceController::class, 'show'])->whereUuid('class')->name('academic.attendance.show');
     Route::post('kelas/{class}/presensi', [AttendanceController::class, 'store'])->whereUuid('class')->name('academic.attendance.store');
     Route::get('kelas-saya/{class}/presensi', [AttendanceController::class, 'showMine'])->whereUuid('class')->name('academic.my-attendance.show');

@@ -1,7 +1,9 @@
 <?php
 
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Http\Controllers\AuditLogController;
+use Modules\Core\Http\Controllers\KioskController;
 use Modules\Core\Http\Controllers\LoginAccountController;
 use Modules\Core\Http\Controllers\MemberAccessController;
 use Modules\Core\Http\Controllers\OrganizationController;
@@ -66,3 +68,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('akses/anggota/{membership}/penugasan/{assignment}/cabut', [MemberAccessController::class, 'revokeAssignment'])
         ->whereUuid(['membership', 'assignment'])->name('access.assignments.revoke');
 });
+
+// Kios presensi tap kartu (PRD-009; asal HR-11b): tanpa login; perangkat dikenali dari cookie rahasia (OD-HR-31).
+Route::get('kios-presensi', [KioskController::class, 'show'])->name('kiosk.show');
+Route::post('kios-presensi/aktivasi', [KioskController::class, 'activate'])->middleware('throttle:10,1')->name('kiosk.activate');
+// Tanpa CSRF: kios menyala berhari-hari (sesi bisa habis); cookie perangkat SameSite=Strict + wajib sah (lihat KioskController).
+Route::post('kios-presensi/tap', [KioskController::class, 'tap'])
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->middleware('throttle:120,1')
+    ->name('kiosk.tap');

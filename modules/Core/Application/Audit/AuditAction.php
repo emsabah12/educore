@@ -64,6 +64,24 @@ final class AuditAction
 
     public const AUDIT_PRUNED = 'audit.pruned';
 
+    /** PRD-009 — kartu presensi (e-KTP / kartu lain) didaftarkan / dicabut: jenis & 4 karakter terakhir, tanpa nomor chip. */
+    public const CARD_REGISTERED = 'attendance_card.registered';
+
+    public const CARD_REVOKED = 'attendance_card.revoked';
+
+    /** PRD-009 — perangkat kios tap kartu: didaftarkan, kode aktivasi dibuat ulang, diaktifkan, dicabut. */
+    public const KIOSK_CREATED = 'kiosk.created';
+
+    public const KIOSK_CODE_ISSUED = 'kiosk.code_issued';
+
+    public const KIOSK_ACTIVATED = 'kiosk.activated';
+
+    public const KIOSK_REVOKED = 'kiosk.revoked';
+
+    public const SUBJECT_MEMBERSHIP = 'membership';
+
+    public const SUBJECT_KIOSK = 'attendance_kiosk';
+
     /** Aksi tingkat platform yang tidak pernah tampil di log sebuah yayasan (tidak ditawarkan di filter). */
     public const PLATFORM_ONLY = [self::CATALOG_SYNCED, self::AUDIT_PRUNED];
 
@@ -112,6 +130,12 @@ final class AuditAction
             self::CATALOG_SYNCED => 'Katalog akses disinkronkan',
             self::SETTING_CHANGED => 'Aturan diubah',
             self::AUDIT_PRUNED => 'Log audit lama dihapus',
+            self::CARD_REGISTERED => 'Kartu presensi didaftarkan',
+            self::CARD_REVOKED => 'Kartu presensi dicabut',
+            self::KIOSK_CREATED => 'Perangkat kios presensi didaftarkan',
+            self::KIOSK_CODE_ISSUED => 'Kode aktivasi kios presensi dibuat ulang',
+            self::KIOSK_ACTIVATED => 'Perangkat kios presensi diaktifkan',
+            self::KIOSK_REVOKED => 'Perangkat kios presensi dicabut',
         ] + self::$moduleLabels;
     }
 

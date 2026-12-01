@@ -5,13 +5,13 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Core\Application\Attendance\AttendanceCards as CoreCards;
+use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Core\Support\BusinessClock;
-use Modules\HR\Application\Attendance\AttendanceCards;
-use Modules\HR\Application\Audit\HrAuditAction;
 use Modules\HR\Application\Employee\CreateEmployee;
 use Modules\HR\Application\Employee\NewEmployeeData;
 use Modules\HR\Database\Seeders\HrCatalogSeeder;
@@ -65,28 +65,28 @@ test('daftar e-KTP: hanya sidik digital + 4 karakter terakhir yang disimpan, nom
         ->assertSessionHasNoErrors()
         ->assertSessionMissing('_old_input');
 
-    $card = DB::table('hr_attendance_cards')->sole();
-    expect($card->employee_id)->toBe($this->budi)
+    $card = DB::table('attendance_cards')->sole();
+    expect($card->membership_id)->toBe(DB::table('hr_employees')->where('id', $this->budi)->value('membership_id'))
         ->and($card->kind)->toBe('EKTP')
         ->and($card->hint)->toBe('E5F6')
         ->and($card->status)->toBe('AKTIF')
-        ->and($card->fingerprint)->toBe(AttendanceCards::fingerprint('04A1B2C3D4E5F6'))
+        ->and($card->fingerprint)->toBe(CoreCards::fingerprint('04A1B2C3D4E5F6'))
         ->and(json_encode($card))->not->toContain('04A1B2');
 
-    $audit = DB::table('audit_logs')->where('action', HrAuditAction::ATTENDANCE_CARD_REGISTERED)->sole();
+    $audit = DB::table('audit_logs')->where('action', AuditAction::CARD_REGISTERED)->sole();
     expect(json_decode((string) $audit->changes, true))->toEqual(['jenis' => 'e-KTP', 'akhiran' => 'E5F6'])
         ->and((string) $audit->changes)->not->toContain('04A1');
 
     // Pemilik kartu dikenali walau pembaca/pengetikan beda format (spasi, huruf kecil) — dipakai kios HR-11b.
-    expect(app(AttendanceCards::class)->ownerOf($this->tenant->id, '04 a1 b2 c3 d4 e5 f6'))->toBe($this->budi)
-        ->and(app(AttendanceCards::class)->ownerOf($this->tenant->id, '0499999999'))->toBeNull();
+    expect(app(CoreCards::class)->ownerOf($this->tenant->id, '04 a1 b2 c3 d4 e5 f6'))->toBe(DB::table('hr_employees')->where('id', $this->budi)->value('membership_id'))
+        ->and(app(CoreCards::class)->ownerOf($this->tenant->id, '0499999999'))->toBeNull();
 });
 
 test('satu kartu satu pegawai, maks. 2 kartu aktif, nomor tak terbaca & pegawai berhenti ditolak', function () {
     kprRegister($this, $this->budi, '04A1B2C3D4E5F6')->assertSessionHasNoErrors();
 
     kprRegister($this, $this->budi, '04a1b2c3d4e5f6')
-        ->assertSessionHasErrors(['card_uid' => 'Kartu ini sudah terdaftar untuk pegawai ini.'])
+        ->assertSessionHasErrors(['card_uid' => 'Kartu ini sudah terdaftar untuk orang ini.'])
         ->assertSessionHas('_old_input.kind', 'EKTP')
         ->assertSessionMissing('_old_input.card_uid');
     kprRegister($this, $this->citra, '04-A1-B2-C3-D4-E5-F6')
@@ -94,7 +94,7 @@ test('satu kartu satu pegawai, maks. 2 kartu aktif, nomor tak terbaca & pegawai 
 
     kprRegister($this, $this->budi, '3512345678', 'LAINNYA')->assertSessionHasNoErrors();
     kprRegister($this, $this->budi, '0011223344')
-        ->assertSessionHasErrors(['card_uid' => 'Pegawai ini sudah punya 2 kartu aktif. Cabut salah satu dulu.']);
+        ->assertSessionHasErrors(['card_uid' => 'Orang ini sudah punya 2 kartu aktif. Cabut salah satu dulu.']);
 
     kprRegister($this, $this->citra, 'kartu!')
         ->assertSessionHasErrors(['card_uid' => 'Nomor kartu tidak terbaca. Klik kotak isian lalu tempelkan kartu ke pembaca sekali lagi.']);
@@ -103,29 +103,29 @@ test('satu kartu satu pegawai, maks. 2 kartu aktif, nomor tak terbaca & pegawai 
     DB::table('hr_employees')->where('id', $this->dedi)->update(['status' => 'BERHENTI']);
     kprRegister($this, $this->dedi, '0011223344')->assertSessionHasErrors('card_uid');
 
-    expect(DB::table('hr_attendance_cards')->where('status', 'AKTIF')->count())->toBe(2);
+    expect(DB::table('attendance_cards')->where('status', 'AKTIF')->count())->toBe(2);
 
     // Database menjaga: kartu aktif yang sama tidak bisa dimiliki dua pegawai.
-    $card = DB::table('hr_attendance_cards')->where('hint', 'E5F6')->sole();
-    expect(fn () => DB::table('hr_attendance_cards')->insert([
-        'id' => (string) Str::uuid7(), 'tenant_id' => $this->tenant->id, 'employee_id' => $this->citra, 'kind' => 'EKTP',
+    $card = DB::table('attendance_cards')->where('hint', 'E5F6')->sole();
+    expect(fn () => DB::table('attendance_cards')->insert([
+        'id' => (string) Str::uuid7(), 'tenant_id' => $this->tenant->id, 'membership_id' => DB::table('hr_employees')->where('id', $this->citra)->value('membership_id'), 'kind' => 'EKTP',
         'fingerprint' => $card->fingerprint, 'hint' => 'E5F6', 'status' => 'AKTIF', 'created_at' => now(), 'updated_at' => now(),
     ]))->toThrow(QueryException::class);
 });
 
 test('cabut kartu: tidak dikenali lagi, bisa didaftarkan ke pegawai lain; riwayat tetap', function () {
     kprRegister($this, $this->budi, '04A1B2C3D4E5F6')->assertSessionHasNoErrors();
-    $card = DB::table('hr_attendance_cards')->sole();
+    $card = DB::table('attendance_cards')->sole();
 
     $this->post(route('hr.attendance-cards.revoke', [$this->budi, $card->id]))->assertSessionHasNoErrors();
     $this->post(route('hr.attendance-cards.revoke', [$this->budi, $card->id]))->assertSessionHasErrors(['form' => 'Kartu ini sudah dicabut.']);
     $this->post(route('hr.attendance-cards.revoke', [$this->citra, $card->id]))->assertSessionHasErrors(['form' => 'Kartu tidak ditemukan.']);
 
-    expect(app(AttendanceCards::class)->ownerOf($this->tenant->id, '04A1B2C3D4E5F6'))->toBeNull();
+    expect(app(CoreCards::class)->ownerOf($this->tenant->id, '04A1B2C3D4E5F6'))->toBeNull();
     kprRegister($this, $this->citra, '04A1B2C3D4E5F6')->assertSessionHasNoErrors();
 
-    expect(DB::table('hr_attendance_cards')->where('employee_id', $this->budi)->value('status'))->toBe('DICABUT')
-        ->and(DB::table('audit_logs')->where('action', HrAuditAction::ATTENDANCE_CARD_REVOKED)->count())->toBe(1);
+    expect(DB::table('attendance_cards')->where('membership_id', DB::table('hr_employees')->where('id', $this->budi)->value('membership_id'))->value('status'))->toBe('DICABUT')
+        ->and(DB::table('audit_logs')->where('action', AuditAction::CARD_REVOKED)->count())->toBe(1);
 
     $this->get(route('hr.employees.show', $this->budi).'?tab=cuti')
         ->assertInertia(fn (Assert $page) => $page

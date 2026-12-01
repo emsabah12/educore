@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\HR\Http\Controllers;
+namespace Modules\Core\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -8,13 +8,14 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Core\Application\Attendance\AttendanceKiosks;
+use Modules\Core\Domain\Attendance\AttendanceCardException;
 use Modules\Core\Support\BusinessClock;
-use Modules\HR\Application\Attendance\AttendanceKiosks;
-use Modules\HR\Domain\Attendance\Exceptions\AttendanceException;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * Halaman kios presensi tap kartu (PRD-001 §22.2, HR-11b) — tanpa login (OD-HR-31).
+ * Halaman kios presensi tap kartu (PRD-009; asal PRD-001 §22.2 HR-11b) — tanpa login (OD-HR-31). Satu kios melayani
+ * pegawai, siswa (mode SEKOLAH) atau santri satu asrama (mode ASRAMA).
  *
  * - `GET /kios-presensi`: perangkat dikenali dari cookie `educore_kiosk` (token acak; hanya hash-nya di database).
  *   Belum/tidak lagi terdaftar → formulir kode aktivasi.
@@ -54,11 +55,11 @@ final class KioskController
 
         try {
             $token = $kiosks->activate($request->string('code')->value());
-        } catch (AttendanceException $exception) {
+        } catch (AttendanceCardException $exception) {
             throw ValidationException::withMessages(['code' => $exception->getMessage()]);
         }
 
-        return redirect()->route('hr.kiosk.show')->withCookie(new Cookie(
+        return redirect()->route('kiosk.show')->withCookie(new Cookie(
             self::COOKIE,
             $token,
             now()->addMinutes(self::COOKIE_MINUTES),

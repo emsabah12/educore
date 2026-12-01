@@ -666,6 +666,8 @@ Mewujudkan §12 DM-6 dan tombol unduh .xlsx di halaman Penghuni (§10) [OWNER, 2
 
 ## 22. DM-7 Absen asrama [ASUMSI disetujui owner 2026-11-16]
 
+**Tap kartu santri di kios asrama** (2026-12-01): lihat PRD-009 KR-3 — jam buka per jenis absen; yang tidak tap = Tidak ada di form wali kamar.
+
 Mewujudkan §12 DM-7 dan bagian absen di Kamar saya (§6). Pola mengikuti presensi kelas PRD-002 §17 AC-4 agar cara pakainya sama. Dibangun sekaligus (tidak dipecah) [OWNER].
 
 ### 22.1 Jenis absen

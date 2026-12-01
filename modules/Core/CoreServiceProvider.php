@@ -9,6 +9,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Modules\Core\Application\Attendance\KioskTapHandlers;
 use Modules\Core\Application\Audit\AuthAuditSubscriber;
 use Modules\Core\Application\Audit\UserAuditObserver;
 use Modules\Core\Application\Authorization\AccessCatalog;
@@ -54,6 +55,8 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(SettingRegistry::class);
         $this->app->singleton(DashboardCards::class);
         $this->app->singleton(GuardianPortalLinks::class);
+        // Penangan tap kartu kios dari modul (PRD-009).
+        $this->app->singleton(KioskTapHandlers::class);
     }
 
     public function boot(): void

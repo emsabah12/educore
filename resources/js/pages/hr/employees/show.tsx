@@ -28,8 +28,8 @@ import { PageTabs, usePageTab } from '@/components/page-tabs';
 import type {
     AttendanceCard,
     CardKindOption,
-} from '@/components/hr/attendance-cards';
-import { AttendanceCardsSection } from '@/components/hr/attendance-cards';
+} from '@/components/attendance-cards';
+import { AttendanceCardsSection } from '@/components/attendance-cards';
 import type { AttendanceSummaryData } from '@/components/hr/attendance-summary';
 import { AttendanceSummary } from '@/components/hr/attendance-summary';
 import { DocumentSection } from '@/components/hr/employee-documents';
@@ -608,8 +608,8 @@ export default function EmployeeDetail({
 
                 {tab === 'cuti' && attendanceCards && (
                     <AttendanceCardsSection
-                        employeeId={employee.id}
-                        employeeName={employee.name}
+                        baseUrl={`/pegawai/${employee.id}/kartu-presensi`}
+                        ownerName={employee.name}
                         data={attendanceCards}
                         isActive={isActive}
                     />

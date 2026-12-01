@@ -5,6 +5,7 @@ import {
     ClipboardCheck,
     Download,
     FileText,
+    Nfc,
     NotebookPen,
     Phone,
     Sheet,
@@ -84,6 +85,14 @@ export default function MyClassDetail({ class: item, students }: Props) {
                             <Link href={`/kelas-saya/${item.id}/presensi`}>
                                 <ClipboardCheck />
                                 Isi presensi
+                            </Link>
+                        </Button>
+                    )}
+                    {item.homeroom && (
+                        <Button variant="outline" asChild>
+                            <Link href={`/kelas-saya/${item.id}/kartu`}>
+                                <Nfc />
+                                Kartu siswa
                             </Link>
                         </Button>
                     )}

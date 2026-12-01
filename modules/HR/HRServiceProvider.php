@@ -4,6 +4,7 @@ namespace Modules\HR;
 
 use Illuminate\Console\Scheduling\Schedule;
 use Inertia\Inertia;
+use Modules\Core\Application\Attendance\KioskTapHandlers;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
@@ -12,6 +13,7 @@ use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\HR\Application\Attendance\AttendanceLocationSetting;
+use Modules\HR\Application\Attendance\EmployeeKioskTap;
 use Modules\HR\Application\Attendance\NoTeachingSchedule;
 use Modules\HR\Application\Attendance\WorkHoursSetting;
 use Modules\HR\Application\Audit\HrAuditAction;
@@ -72,6 +74,8 @@ class HRServiceProvider extends ModuleServiceProvider
 
         HrAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(HrAuditAction::labels());
+        // Tap kartu pegawai di kios (HR-11b; registri Core PRD-009).
+        $this->app->make(KioskTapHandlers::class)->register('hr.employee', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(EmployeeKioskTap::class)($kiosk, $membershipId, $name));
 
         // Libur mingguan kalender kerja HR per jenjang/lembaga (PRD-001 §13.2).
         $this->app->make(SettingRegistry::class)

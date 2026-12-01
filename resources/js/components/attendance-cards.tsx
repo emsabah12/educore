@@ -11,7 +11,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
 /*
- * Kartu presensi pegawai (PRD-001 §22.1, HR-11a). Pembaca kartu USB "keyboard emulation" mengetik nomor chip lalu
+ * Kartu presensi pegawai, siswa & santri (PRD-001 §22.1 HR-11a, PRD-009 KR-1). `baseUrl` = alamat kartu milik
+ * orangnya, mis. `/pegawai/{id}/kartu-presensi` atau `/siswa/{id}/kartu-presensi` (daftar = POST ke situ, cabut =
+ * POST ke `{baseUrl}/{kartu}/cabut`). Pembaca kartu USB "keyboard emulation" mengetik nomor chip lalu
  * Enter, jadi formulir langsung terkirim begitu kartu ditempel. Nomor chip tidak ditampilkan (isian tersamar) dan
  * server hanya menyimpan sidik digitalnya + 4 karakter terakhir.
  */
@@ -39,11 +41,11 @@ function formatDate(value: string): string {
 
 /** Satu baris kartu: jenis, ••••akhiran, tanggal daftar, tombol Cabut (kartu aktif). */
 export function CardRow({
-    employeeId,
+    baseUrl,
     card,
     canRevoke,
 }: {
-    employeeId: string;
+    baseUrl: string;
     card: AttendanceCard;
     canRevoke: boolean;
 }) {
@@ -86,7 +88,7 @@ export function CardRow({
                     }
                     title={`Cabut ${card.kind_label} ••••${card.hint}?`}
                     description="Kartu ini tidak bisa dipakai absen lagi. Riwayatnya tetap tersimpan; bila keliru, daftarkan ulang kartunya."
-                    action={`/pegawai/${employeeId}/kartu-presensi/${card.id}/cabut`}
+                    action={`${baseUrl}/${card.id}/cabut`}
                     confirmLabel="Cabut kartu"
                     destructive
                     errorBag={`card-revoke-${card.id}`}
@@ -96,16 +98,16 @@ export function CardRow({
     );
 }
 
-/** Tombol + pop-up Daftarkan kartu untuk satu pegawai. */
+/** Tombol + pop-up Daftarkan kartu untuk satu orang (pegawai/siswa). */
 export function RegisterCardButton({
-    employeeId,
-    employeeName,
+    baseUrl,
+    ownerName,
     kinds,
     disabledReason,
     size = 'sm',
 }: {
-    employeeId: string;
-    employeeName: string;
+    baseUrl: string;
+    ownerName: string;
     kinds: CardKindOption[];
     /** Bila diisi, tombol nonaktif dengan alasan ini (mis. sudah 2 kartu). */
     disabledReason?: string;
@@ -129,11 +131,11 @@ export function RegisterCardButton({
             <FormDialog
                 open={open}
                 onOpenChange={setOpen}
-                title={`Daftarkan kartu — ${employeeName}`}
-                description="Pastikan pegawai menyetujui e-KTP-nya dipakai untuk absen. Yang disimpan hanya sidik digital nomor chip, bukan isi KTP."
+                title={`Daftarkan kartu — ${ownerName}`}
+                description="Bila memakai e-KTP, pastikan pemiliknya setuju. Yang disimpan hanya sidik digital nomor chip, bukan isi kartu."
             >
                 <RegisterCardForm
-                    employeeId={employeeId}
+                    baseUrl={baseUrl}
                     kinds={kinds}
                     onDone={() => setOpen(false)}
                 />
@@ -143,11 +145,11 @@ export function RegisterCardButton({
 }
 
 function RegisterCardForm({
-    employeeId,
+    baseUrl,
     kinds,
     onDone,
 }: {
-    employeeId: string;
+    baseUrl: string;
     kinds: CardKindOption[];
     onDone: () => void;
 }) {
@@ -156,9 +158,9 @@ function RegisterCardForm({
 
     return (
         <Form
-            action={`/pegawai/${employeeId}/kartu-presensi`}
+            action={baseUrl}
             method="post"
-            errorBag={`card-new-${employeeId}`}
+            errorBag={`card-new-${baseUrl}`}
             options={{ preserveScroll: true }}
             onSuccess={onDone}
             resetOnError={['card_uid']}
@@ -169,11 +171,11 @@ function RegisterCardForm({
             {({ processing, errors }) => (
                 <>
                     <div className="grid gap-2">
-                        <Label htmlFor={`card-kind-${employeeId}`}>
+                        <Label htmlFor={`card-kind-${baseUrl}`}>
                             Jenis kartu
                         </Label>
                         <select
-                            id={`card-kind-${employeeId}`}
+                            id={`card-kind-${baseUrl}`}
                             name="kind"
                             value={kind}
                             onChange={(event) => setKind(event.target.value)}
@@ -189,11 +191,11 @@ function RegisterCardForm({
                     </div>
 
                     <div className="grid gap-2">
-                        <Label htmlFor={`card-uid-${employeeId}`}>
+                        <Label htmlFor={`card-uid-${baseUrl}`}>
                             Tempelkan kartu ke pembaca
                         </Label>
                         <Input
-                            id={`card-uid-${employeeId}`}
+                            id={`card-uid-${baseUrl}`}
                             ref={uidRef}
                             name="card_uid"
                             autoFocus
@@ -223,13 +225,13 @@ function RegisterCardForm({
 
 /** Bagian "Kartu presensi" di detail pegawai. */
 export function AttendanceCardsSection({
-    employeeId,
-    employeeName,
+    baseUrl,
+    ownerName,
     data,
     isActive,
 }: {
-    employeeId: string;
-    employeeName: string;
+    baseUrl: string;
+    ownerName: string;
     data: { cards: AttendanceCard[]; kinds: CardKindOption[]; max: number };
     isActive: boolean;
 }) {
@@ -241,14 +243,14 @@ export function AttendanceCardsSection({
                 <div>
                     <h2 className="font-semibold">Kartu presensi</h2>
                     <p className="text-sm text-muted-foreground">
-                        e-KTP atau kartu lain untuk absen di kios (maks.{' '}
-                        {data.max} kartu aktif).
+                        e-KTP atau kartu lain untuk absen di kios presensi
+                        (maks. {data.max} kartu aktif).
                     </p>
                 </div>
                 {isActive && (
                     <RegisterCardButton
-                        employeeId={employeeId}
-                        employeeName={employeeName}
+                        baseUrl={baseUrl}
+                        ownerName={ownerName}
                         kinds={data.kinds}
                         disabledReason={
                             active.length >= data.max
@@ -267,7 +269,7 @@ export function AttendanceCardsSection({
                     {data.cards.map((card) => (
                         <CardRow
                             key={card.id}
-                            employeeId={employeeId}
+                            baseUrl={baseUrl}
                             card={card}
                             canRevoke
                         />

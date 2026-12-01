@@ -752,7 +752,9 @@ Acuan: contoh **Formulir Registrasi PTK (VerVal Lv.1) A05** SIMPATIKA ver.201605
 
 ## 22. HR-11 Presensi kartu RFID / e-KTP [OWNER, 2026-12-01 — OD-HR-30 s.d. OD-HR-33 + usulan rincian disetujui]
 
-Permintaan owner: presensi pegawai/guru memakai RFID dengan memanfaatkan **e-KTP**, sehingga guru tidak perlu dibuatkan kartu baru kecuali mendesak. Presensi siswa/santri dengan kartu di luar tahap ini.
+Permintaan owner: presensi pegawai/guru memakai RFID dengan memanfaatkan **e-KTP**, sehingga guru tidak perlu dibuatkan kartu baru kecuali mendesak. Presensi siswa/santri dengan kartu: PRD-009.
+
+**Catatan 2026-12-01 (PRD-009 KR-1):** kartu dan kios **dipindah ke Core** agar dipakai bersama siswa/santri. Tabel `hr_attendance_cards`/`hr_attendance_kiosks` diganti `attendance_cards` (pemilik = keanggotaan) dan `attendance_kiosks` (mode SEKOLAH/ASRAMA); data lama ikut dipindah. Audit kartu/kios menjadi `attendance_card.*` dan `kiosk.*`. Perilaku pegawai di §22.1–22.2 tidak berubah.
 
 | ID       | Topik                    | Keputusan                                                                                                                                                                                                                         |
 | -------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

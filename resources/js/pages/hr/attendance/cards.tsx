@@ -4,8 +4,8 @@ import Heading from '@/components/heading';
 import type {
     AttendanceCard,
     CardKindOption,
-} from '@/components/hr/attendance-cards';
-import { CardRow, RegisterCardButton } from '@/components/hr/attendance-cards';
+} from '@/components/attendance-cards';
+import { CardRow, RegisterCardButton } from '@/components/attendance-cards';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -144,8 +144,8 @@ export default function AttendanceCardsPage(props: Props) {
                                         </p>
                                     </div>
                                     <RegisterCardButton
-                                        employeeId={row.employee_id}
-                                        employeeName={row.name}
+                                        baseUrl={`/pegawai/${row.employee_id}/kartu-presensi`}
+                                        ownerName={row.name}
                                         kinds={props.kinds}
                                         disabledReason={
                                             row.cards.length >= props.max
@@ -159,7 +159,7 @@ export default function AttendanceCardsPage(props: Props) {
                                         {row.cards.map((card) => (
                                             <CardRow
                                                 key={card.id}
-                                                employeeId={row.employee_id}
+                                                baseUrl={`/pegawai/${row.employee_id}/kartu-presensi`}
                                                 card={card}
                                                 canRevoke
                                             />

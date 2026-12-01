@@ -1,6 +1,5 @@
 <?php
 
-use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Modules\HR\Domain\Catalog\CatalogKind;
 use Modules\HR\Http\Controllers\A05Controller;
@@ -15,7 +14,6 @@ use Modules\HR\Http\Controllers\EmployeeImportController;
 use Modules\HR\Http\Controllers\EmployeeReportController;
 use Modules\HR\Http\Controllers\ExpiringDocumentController;
 use Modules\HR\Http\Controllers\KioskAdminController;
-use Modules\HR\Http\Controllers\KioskController;
 use Modules\HR\Http\Controllers\LeaveAdminController;
 use Modules\HR\Http\Controllers\LeaveApprovalController;
 use Modules\HR\Http\Controllers\LeaveBalanceController;
@@ -232,12 +230,3 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('pegawai/{employee}/offboarding/{task}', [OffboardingController::class, 'updateTask'])->whereUuid(['employee', 'task'])->name('hr.employees.offboarding.task');
     Route::get('pegawai/{employee}/disiplin/{record}/unduh', [DisciplineController::class, 'download'])->whereUuid(['employee', 'record'])->name('hr.employees.discipline.download');
 });
-
-// Kios presensi tap kartu (HR-11b, PRD-001 §22.2): tanpa login; perangkat dikenali dari cookie rahasia (OD-HR-31).
-Route::get('kios-presensi', [KioskController::class, 'show'])->name('hr.kiosk.show');
-Route::post('kios-presensi/aktivasi', [KioskController::class, 'activate'])->middleware('throttle:10,1')->name('hr.kiosk.activate');
-// Tanpa CSRF: kios menyala berhari-hari (sesi bisa habis); cookie perangkat SameSite=Strict + wajib sah (lihat KioskController).
-Route::post('kios-presensi/tap', [KioskController::class, 'tap'])
-    ->withoutMiddleware([PreventRequestForgery::class])
-    ->middleware('throttle:120,1')
-    ->name('hr.kiosk.tap');

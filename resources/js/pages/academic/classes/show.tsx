@@ -9,6 +9,7 @@ import {
     Download,
     FileText,
     LogOut,
+    Nfc,
     Sheet,
     UserPlus,
 } from 'lucide-react';
@@ -220,6 +221,14 @@ export default function ClassDetail(props: Props) {
                             <Link href={`/kelas/${item.id}/presensi`}>
                                 <ClipboardCheck />
                                 Presensi
+                            </Link>
+                        </Button>
+                    )}
+                    {canManage && (
+                        <Button variant="outline" asChild>
+                            <Link href={`/kelas/${item.id}/kartu`}>
+                                <Nfc />
+                                Kartu siswa
                             </Link>
                         </Button>
                     )}

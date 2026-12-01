@@ -6,10 +6,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Support\SessionKey;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Domain\Tenancy\Tenant;
+use Modules\Core\Http\Controllers\KioskController;
 use Modules\Core\Support\BusinessClock;
 use Modules\HR\Application\Attendance\AttendanceCards;
 use Modules\HR\Application\Audit\HrAuditAction;
@@ -17,7 +19,6 @@ use Modules\HR\Application\Employee\CreateEmployee;
 use Modules\HR\Application\Employee\NewEmployeeData;
 use Modules\HR\Database\Seeders\HrCatalogSeeder;
 use Modules\HR\Domain\Catalog\CatalogKind;
-use Modules\HR\Http\Controllers\KioskController;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
@@ -51,7 +52,7 @@ function kskTap(mixed $test, string $uid, string $time): array
 {
     kskAt($test, $time);
 
-    return $test->withCredentials()->withCookie(KioskController::COOKIE, $test->token)->postJson(route('hr.kiosk.tap'), ['uid' => $uid])->assertOk()->json();
+    return $test->withCredentials()->withCookie(KioskController::COOKIE, $test->token)->postJson(route('kiosk.tap'), ['uid' => $uid])->assertOk()->json();
 }
 
 /**
@@ -93,10 +94,10 @@ beforeEach(function () {
 test('daftar perangkat → kode sekali pakai → aktivasi tanpa login memberi cookie perangkat; kode dipakai ulang/kedaluwarsa ditolak', function () {
     $code = kskCreateKiosk($this);
 
-    $kiosk = DB::table('hr_attendance_kiosks')->sole();
+    $kiosk = DB::table('attendance_kiosks')->sole();
     expect($kiosk->activation_code_hash)->toBe(hash('sha256', str_replace('-', '', $code)))
         ->and($kiosk->token_hash)->toBeNull()
-        ->and(DB::table('audit_logs')->where('action', HrAuditAction::KIOSK_CREATED)->count())->toBe(1);
+        ->and(DB::table('audit_logs')->where('action', AuditAction::KIOSK_CREATED)->count())->toBe(1);
 
     $this->get(route('hr.kiosks.index', ['lembaga' => $this->ma]))
         ->assertInertia(fn (Assert $page) => $page->component('hr/attendance/kiosks')->where('kiosks.0.state', 'MENUNGGU_AKTIVASI'));
@@ -104,24 +105,24 @@ test('daftar perangkat → kode sekali pakai → aktivasi tanpa login memberi co
     // PC kios (tanpa login).
     $this->app['auth']->forgetGuards();
     $this->flushSession();
-    $this->get(route('hr.kiosk.show'))->assertInertia(fn (Assert $page) => $page->component('public/kiosk-activate')->where('disconnected', false));
-    $this->post(route('hr.kiosk.activate'), ['code' => 'AAAA-AAAA'])->assertSessionHasErrors(['code' => 'Kode aktivasi salah atau sudah kedaluwarsa. Minta kode baru ke petugas presensi.']);
+    $this->get(route('kiosk.show'))->assertInertia(fn (Assert $page) => $page->component('public/kiosk-activate')->where('disconnected', false));
+    $this->post(route('kiosk.activate'), ['code' => 'AAAA-AAAA'])->assertSessionHasErrors(['code' => 'Kode aktivasi salah atau sudah kedaluwarsa. Minta kode baru ke petugas presensi.']);
 
-    $response = $this->post(route('hr.kiosk.activate'), ['code' => strtolower($code)])->assertRedirect(route('hr.kiosk.show'))->assertCookie(KioskController::COOKIE);
+    $response = $this->post(route('kiosk.activate'), ['code' => strtolower($code)])->assertRedirect(route('kiosk.show'))->assertCookie(KioskController::COOKIE);
     $token = (string) $response->getCookie(KioskController::COOKIE)?->getValue();
-    $kiosk = DB::table('hr_attendance_kiosks')->sole();
+    $kiosk = DB::table('attendance_kiosks')->sole();
     expect($kiosk->activation_code_hash)->toBeNull()
         ->and($kiosk->token_hash)->not->toBeNull()
         ->and($response->getCookie(KioskController::COOKIE, false)?->getSameSite())->toBe('strict')
         ->and($response->getCookie(KioskController::COOKIE, false)?->isHttpOnly())->toBeTrue();
 
-    $this->post(route('hr.kiosk.activate'), ['code' => $code])->assertSessionHasErrors('code');
+    $this->post(route('kiosk.activate'), ['code' => $code])->assertSessionHasErrors('code');
 
     // Kode lain yang lewat 24 jam.
     $this->actingAs(DevAccounts::user('admin.yayasan'));
     $second = kskCreateKiosk($this, 'Gerbang');
     $this->travel(25)->hours();
-    $this->post(route('hr.kiosk.activate'), ['code' => $second])->assertSessionHasErrors('code');
+    $this->post(route('kiosk.activate'), ['code' => $second])->assertSessionHasErrors('code');
     expect($token)->not->toBe('');
 });
 
@@ -166,28 +167,28 @@ test('tap kartu: masuk, tap ganda diabaikan, pulang ≥ 30 menit, tap pulang ter
 
 test('cabut / kode baru memutus perangkat; tap tanpa cookie sah ditolak; rute tap tanpa CSRF; hak kelola per lembaga', function () {
     $this->token = kskActivate($this);
-    $kioskId = (string) DB::table('hr_attendance_kiosks')->value('id');
+    $kioskId = (string) DB::table('attendance_kiosks')->value('id');
 
-    expect(Route::getRoutes()->getByName('hr.kiosk.tap')?->excludedMiddleware())->toContain(PreventRequestForgery::class);
+    expect(Route::getRoutes()->getByName('kiosk.tap')?->excludedMiddleware())->toContain(PreventRequestForgery::class);
 
     $this->actingAs(DevAccounts::user('admin.yayasan'));
     $this->post(route('hr.kiosks.reissue', $kioskId))->assertSessionHasNoErrors()->assertInertiaFlash('kioskActivation.code');
 
     $this->app['auth']->forgetGuards();
-    $this->withCredentials()->withCookie(KioskController::COOKIE, $this->token)->postJson(route('hr.kiosk.tap'), ['uid' => '04A1B2C3D4E5F6'])->assertUnauthorized();
-    $this->withCookie(KioskController::COOKIE, $this->token)->get(route('hr.kiosk.show'))
+    $this->withCredentials()->withCookie(KioskController::COOKIE, $this->token)->postJson(route('kiosk.tap'), ['uid' => '04A1B2C3D4E5F6'])->assertUnauthorized();
+    $this->withCookie(KioskController::COOKIE, $this->token)->get(route('kiosk.show'))
         ->assertInertia(fn (Assert $page) => $page->component('public/kiosk-activate')->where('disconnected', true));
-    $this->postJson(route('hr.kiosk.tap'), ['uid' => '04A1B2C3D4E5F6'])->assertUnauthorized();
+    $this->postJson(route('kiosk.tap'), ['uid' => '04A1B2C3D4E5F6'])->assertUnauthorized();
 
     $this->actingAs(DevAccounts::user('admin.yayasan'));
     $this->post(route('hr.kiosks.revoke', $kioskId))->assertSessionHasNoErrors();
-    expect(DB::table('hr_attendance_kiosks')->value('status'))->toBe('DICABUT');
+    expect(DB::table('attendance_kiosks')->value('status'))->toBe('DICABUT');
     $this->post(route('hr.kiosks.revoke', $kioskId))->assertSessionHasErrors(['form' => 'Perangkat ini sudah dicabut.']);
 
     // Kepala Unit 1 mengelola kios Unit 1 saja; kios SMK Unit 3 di luar cakupan.
     $smk = CoreFixtures::node($this->tenant, 'U3-SMK')->id;
     $this->post(route('hr.kiosks.store'), ['organization_id' => $smk, 'name' => 'Ruang guru SMK'])->assertSessionHasNoErrors();
-    $smkKiosk = (string) DB::table('hr_attendance_kiosks')->where('organization_id', $smk)->value('id');
+    $smkKiosk = (string) DB::table('attendance_kiosks')->where('organization_id', $smk)->value('id');
 
     $this->flushSession();
     $this->actingAs(DevAccounts::user('kepala.unit1'));
@@ -201,7 +202,7 @@ function kskActivate(mixed $test): string
     $code = kskCreateKiosk($test);
     app('auth')->forgetGuards();
     $test->flushSession();
-    $response = $test->post(route('hr.kiosk.activate'), ['code' => $code])->assertRedirect();
+    $response = $test->post(route('kiosk.activate'), ['code' => $code])->assertRedirect();
 
     return (string) $response->getCookie(KioskController::COOKIE)?->getValue();
 }

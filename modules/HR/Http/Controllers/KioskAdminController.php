@@ -7,15 +7,16 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Core\Application\Attendance\AttendanceKiosks;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Domain\Attendance\AttendanceCardException;
 use Modules\Core\Domain\Tenancy\TenantContext;
-use Modules\HR\Application\Attendance\AttendanceKiosks;
 use Modules\HR\Application\Authorization\HrAccess;
-use Modules\HR\Domain\Attendance\Exceptions\AttendanceException;
 use Modules\HR\Http\Controllers\Concerns\PicksAttendanceOrganization;
 
 /**
- * Pengelolaan perangkat kios presensi (PRD-001 §22.2, HR-11b; OD-HR-31): `/pegawai/presensi/kios?lembaga=`.
+ * Pengelolaan perangkat kios presensi mode SEKOLAH (PRD-001 §22.2, HR-11b; PRD-009): `/pegawai/presensi/kios?lembaga=`.
+ * Perangkatnya milik Core (`attendance_kiosks`) dan melayani pegawai & siswa lembaga itu.
  * Izin `hr.attendance.manage` di lembaga kios (Admin SDM/Admin Yayasan semua lembaga; Kepala Lembaga & Petugas
  * Presensi di lembaganya). Kode aktivasi dikirim sekali lewat flash Inertia `kioskActivation` dan tidak disimpan mentah.
  */
@@ -95,7 +96,7 @@ final class KioskAdminController
     {
         try {
             return $action();
-        } catch (AttendanceException $exception) {
+        } catch (AttendanceCardException $exception) {
             throw ValidationException::withMessages([$exception->field => $exception->getMessage()]);
         }
     }

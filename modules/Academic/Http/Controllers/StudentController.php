@@ -164,6 +164,8 @@ final class StudentController
 
         return Inertia::render('academic/students/show', [
             'student' => $data,
+            // Kartu presensi siswa/santri (PRD-009 KR-1): hanya bagi yang boleh mengelola kartu siswa ini.
+            'attendanceCards' => app(StudentCardController::class)->forProfile($student),
             'canCreate' => $managesAnywhere,
             'manage' => $manage,
             'today' => BusinessClock::todayString(),
