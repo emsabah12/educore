@@ -2,12 +2,9 @@
 
 namespace Modules\Finance\Application\Verification;
 
-use BaconQrCode\Renderer\Image\SvgImageBackEnd;
-use BaconQrCode\Renderer\ImageRenderer;
-use BaconQrCode\Renderer\RendererStyle\RendererStyle;
-use BaconQrCode\Writer;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Contracts\EnrolledStudents;
+use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Finance\Domain\Savings\SavingsEntryKind;
 use stdClass;
 
@@ -24,7 +21,7 @@ use stdClass;
  */
 final class DocumentVerification
 {
-    public const TOKEN_PATTERN = '[0-9a-f]{32}';
+    public const TOKEN_PATTERN = VerificationLinks::TOKEN_PATTERN;
 
     public function __construct(
         private readonly EnrolledStudents $students,
@@ -36,7 +33,7 @@ final class DocumentVerification
      */
     public function url(string $token): string
     {
-        return rtrim((string) config('app.url'), '/').'/cek/'.$token;
+        return VerificationLinks::url('cek/'.$token);
     }
 
     /**
@@ -44,9 +41,7 @@ final class DocumentVerification
      */
     public function qrDataUri(string $token): string
     {
-        $writer = new Writer(new ImageRenderer(new RendererStyle(160, 0), new SvgImageBackEnd));
-
-        return 'data:image/svg+xml;base64,'.base64_encode($writer->writeString($this->url($token)));
+        return VerificationLinks::qrDataUri($this->url($token));
     }
 
     /**
@@ -56,7 +51,7 @@ final class DocumentVerification
      */
     public function find(string $token): ?array
     {
-        if (preg_match('/^'.self::TOKEN_PATTERN.'$/', $token) !== 1) {
+        if (! VerificationLinks::isToken($token)) {
             return null;
         }
 
@@ -94,14 +89,7 @@ final class DocumentVerification
      */
     public static function maskName(string $name): string
     {
-        $words = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        return implode(' ', array_map(function (string $word): string {
-            $length = mb_strlen($word);
-            $kept = $length <= 3 ? 1 : 3;
-
-            return mb_substr($word, 0, $kept).str_repeat('*', max(1, $length - $kept));
-        }, $words));
+        return VerificationLinks::maskName($name);
     }
 
     /**

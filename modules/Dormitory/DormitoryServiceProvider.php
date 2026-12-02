@@ -18,6 +18,7 @@ use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
+use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Application\Placement\PlacementDormitoryResidents;
 use Modules\Dormitory\Application\Placement\ResidentReview;
 use Modules\Dormitory\Application\Profile\DormitoryProfileSection;
@@ -73,7 +74,50 @@ class DormitoryServiceProvider extends ModuleServiceProvider
             ->register('dormitory.emergency_unreviewed', fn (): ?array => $this->mutationCard(true))
             // Pengurus (DM-5a, PRD-008 §10, §19.1).
             ->register('dormitory.residents_review', fn (): ?array => $this->residentsCard(false))
-            ->register('dormitory.rooms_over_capacity', fn (): ?array => $this->residentsCard(true));
+            ->register('dormitory.rooms_over_capacity', fn (): ?array => $this->residentsCard(true))
+            // Perizinan santri (PRD-010 DM-9).
+            ->register('dormitory.permits_pending', fn (): ?array => $this->permitCard(false))
+            ->register('dormitory.permits_overdue', fn (): ?array => $this->permitCard(true));
+    }
+
+    /**
+     * Izin menunggu persetujuan (penyetuju) dan santri terlambat kembali (pencatat izin).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function permitCard(bool $overdue): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+
+        if ($context === null) {
+            return null;
+        }
+
+        $authorization = $this->app->make(AuthorizationService::class);
+        $approve = $authorization->visibleNodeIds(DormitoryAccess::PERMITS_APPROVE);
+        $manage = $authorization->visibleNodeIds(DormitoryAccess::PERMITS_MANAGE);
+
+        if (($overdue ? $manage : $approve) === []) {
+            return null;
+        }
+
+        $counts = $this->app->make(PermitDirectory::class)->counts($context->tenantId, $approve, $manage);
+
+        return $overdue ? [
+            'key' => 'dormitory.permits_overdue',
+            'title' => 'Santri terlambat kembali',
+            'value' => $counts['overdue'],
+            'description' => $counts['overdue'] === 0 ? 'Semua santri yang izin masih dalam waktunya.' : 'Sudah lewat rencana kembali. Hubungi orang tua atau catat kembali bila sudah tiba.',
+            'href' => '/asrama/izin?tab=berjalan',
+            'tone' => $counts['overdue'] > 0 ? 'danger' : 'default',
+        ] : [
+            'key' => 'dormitory.permits_pending',
+            'title' => 'Izin santri menunggu',
+            'value' => $counts['pending'],
+            'description' => $counts['pending'] === 0 ? 'Tidak ada izin yang menunggu persetujuan.' : 'Setujui atau tolak izin keluar/pulang santri.',
+            'href' => '/asrama/izin?tab=menunggu',
+            'tone' => $counts['pending'] > 0 ? 'warning' : 'default',
+        ];
     }
 
     /**

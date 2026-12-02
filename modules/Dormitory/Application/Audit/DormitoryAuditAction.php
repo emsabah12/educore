@@ -78,6 +78,20 @@ final class DormitoryAuditAction
     /** Absen asrama satu kamar disimpan atau dikoreksi (DM-7; hanya jumlah per status, tanpa keterangan). */
     public const ATTENDANCE_RECORDED = 'dormitory.attendance_recorded';
 
+    public const PERMIT_REQUESTED = 'dormitory.permit_requested';
+
+    public const PERMIT_APPROVED = 'dormitory.permit_approved';
+
+    public const PERMIT_REJECTED = 'dormitory.permit_rejected';
+
+    public const PERMIT_CANCELLED = 'dormitory.permit_cancelled';
+
+    public const PERMIT_DEPARTED = 'dormitory.permit_departed';
+
+    public const PERMIT_RETURNED = 'dormitory.permit_returned';
+
+    public const SUBJECT_PERMIT = 'dm_permit';
+
     public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     public const SUBJECT_BUILDING = 'dm_building';
@@ -134,6 +148,12 @@ final class DormitoryAuditAction
             self::PLACEMENTS_IMPORTED => 'Penempatan diimpor dari file',
             self::ATTENDANCE_KIND_CHANGED => 'Jenis absen asrama diubah',
             self::ATTENDANCE_RECORDED => 'Absen asrama diisi',
+            self::PERMIT_REQUESTED => 'Izin santri dicatat',
+            self::PERMIT_APPROVED => 'Izin santri disetujui',
+            self::PERMIT_REJECTED => 'Izin santri ditolak',
+            self::PERMIT_CANCELLED => 'Izin santri dibatalkan',
+            self::PERMIT_DEPARTED => 'Santri berangkat (izin)',
+            self::PERMIT_RETURNED => 'Santri kembali dari izin',
         ];
     }
 }

@@ -1,9 +1,24 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRightLeft, ClipboardCheck, TriangleAlert } from 'lucide-react';
+import {
+    ArrowRightLeft,
+    ClipboardCheck,
+    DoorOpen,
+    TriangleAlert,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Empty } from '@/components/dormitory/facility-forms';
 import type { OpenMutations } from '@/components/dormitory/mutation-forms';
 import { MutationDialog } from '@/components/dormitory/mutation-forms';
+import type {
+    PermitOptions,
+    PermitRow,
+} from '@/components/dormitory/permit-forms';
+import {
+    PermitActions,
+    PermitBadges,
+    PermitDetails,
+    PermitRequestDialog,
+} from '@/components/dormitory/permit-forms';
 import {
     PlacementStatusBadge,
     ResourceWarning,
@@ -19,6 +34,13 @@ import { occupancyText } from '@/components/dormitory/types';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+
+type Props = {
+    rooms: MyRoom[];
+    /** Izin terbuka per santri (keanggotaan), PRD-010 DM-9. */
+    permits: Record<string, PermitRow>;
+    permitOptions: PermitOptions;
+};
 
 type MyRoom = {
     room: {
@@ -41,8 +63,13 @@ type MyRoom = {
  * Kamar saya (PRD-008 §17.3, OD-DM-09): kamar yang diawasi pengguna sebagai wali kamar, dengan daftar penghuni dan
  * rencananya, Ajukan mutasi (DM-4, ke asrama dengan pemilik yang sama), serta Absen & Rekap absen (DM-7).
  */
-export default function MyRooms({ rooms }: { rooms: MyRoom[] }) {
+export default function MyRooms({ rooms, permits, permitOptions }: Props) {
     const [moving, setMoving] = useState<PlacementRow | null>(null);
+    const [permitFor, setPermitFor] = useState<{
+        placement_id: string;
+        name: string;
+        room: string;
+    } | null>(null);
 
     return (
         <>
@@ -153,6 +180,59 @@ export default function MyRooms({ rooms }: { rooms: MyRoom[] }) {
                                                     · {resourceText(row)}
                                                 </p>
                                                 <ResourceWarning row={row} />
+                                                {permits[row.membership_id] ? (
+                                                    <div className="space-y-1.5 rounded-lg border p-2">
+                                                        <PermitBadges
+                                                            row={
+                                                                permits[
+                                                                    row
+                                                                        .membership_id
+                                                                ]
+                                                            }
+                                                        />
+                                                        <PermitDetails
+                                                            row={
+                                                                permits[
+                                                                    row
+                                                                        .membership_id
+                                                                ]
+                                                            }
+                                                        />
+                                                        <PermitActions
+                                                            row={
+                                                                permits[
+                                                                    row
+                                                                        .membership_id
+                                                                ]
+                                                            }
+                                                            noteMax={
+                                                                permitOptions.noteMax
+                                                            }
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    row.status === 'AKTIF' &&
+                                                    row.category ===
+                                                        'PENGHUNI' && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="mt-1 mr-2"
+                                                            onClick={() =>
+                                                                setPermitFor({
+                                                                    placement_id:
+                                                                        row.id,
+                                                                    name: row.name,
+                                                                    room: room.code,
+                                                                })
+                                                            }
+                                                        >
+                                                            <DoorOpen />
+                                                            Catat izin
+                                                        </Button>
+                                                    )
+                                                )}
                                                 {openMutations[row.id] ? (
                                                     <p className="flex items-center gap-1 text-xs text-primary dark:text-accent-foreground">
                                                         <ArrowRightLeft className="size-3.5" />
@@ -191,6 +271,15 @@ export default function MyRooms({ rooms }: { rooms: MyRoom[] }) {
                     },
                 )}
             </div>
+
+            {permitFor && (
+                <PermitRequestDialog
+                    open
+                    onOpenChange={(open) => !open && setPermitFor(null)}
+                    options={permitOptions}
+                    preset={permitFor}
+                />
+            )}
 
             {moving && (
                 <MutationDialog

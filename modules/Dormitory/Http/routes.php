@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Dormitory\Http\Controllers\AttendanceController;
 use Modules\Dormitory\Http\Controllers\AttendanceKindController;
 use Modules\Dormitory\Http\Controllers\BuildingController;
@@ -9,6 +10,8 @@ use Modules\Dormitory\Http\Controllers\DormitoryKioskController;
 use Modules\Dormitory\Http\Controllers\MutationController;
 use Modules\Dormitory\Http\Controllers\MyRoomsController;
 use Modules\Dormitory\Http\Controllers\OccupancyReportController;
+use Modules\Dormitory\Http\Controllers\PermitController;
+use Modules\Dormitory\Http\Controllers\PermitVerificationController;
 use Modules\Dormitory\Http\Controllers\PlacementController;
 use Modules\Dormitory\Http\Controllers\PlacementImportController;
 use Modules\Dormitory\Http\Controllers\ResidentController;
@@ -41,6 +44,17 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('kamar-saya/{room}/rekap-absen', [AttendanceController::class, 'myRecap'])->whereUuid('room')->name('dormitory.attendance.my-recap');
     Route::get('kamar-saya/{room}/rekap-absen/unduh', [AttendanceController::class, 'myRecapExport'])->whereUuid('room')->middleware('throttle:20,1')->name('dormitory.attendance.my-recap.export');
     Route::post('asrama/{dormitory}/jenis-absen', [AttendanceKindController::class, 'store'])->whereUuid('dormitory')->name('dormitory.attendance-kinds.store');
+    // Izin keluar/pulang santri (PRD-010 DM-9).
+    Route::get('asrama/izin', [PermitController::class, 'index'])->name('dormitory.permits.index');
+    Route::get('asrama/izin/calon', [PermitController::class, 'candidates'])->middleware('throttle:60,1')->name('dormitory.permits.candidates');
+    Route::post('asrama/izin', [PermitController::class, 'store'])->name('dormitory.permits.store');
+    Route::post('asrama/izin/{permit}/setujui', [PermitController::class, 'approve'])->whereUuid('permit')->name('dormitory.permits.approve');
+    Route::post('asrama/izin/{permit}/tolak', [PermitController::class, 'reject'])->whereUuid('permit')->name('dormitory.permits.reject');
+    Route::post('asrama/izin/{permit}/batalkan', [PermitController::class, 'cancel'])->whereUuid('permit')->name('dormitory.permits.cancel');
+    Route::post('asrama/izin/{permit}/berangkat', [PermitController::class, 'depart'])->whereUuid('permit')->name('dormitory.permits.depart');
+    Route::post('asrama/izin/{permit}/kembali', [PermitController::class, 'returned'])->whereUuid('permit')->name('dormitory.permits.return');
+    // Surat izin ber-QR (DM-9b): yang boleh melihat izin itu; hanya izin yang sudah disetujui.
+    Route::get('asrama/izin/{permit}/surat', [PermitController::class, 'letter'])->whereUuid('permit')->name('dormitory.permits.letter');
     // Kios presensi asrama (PRD-009 KR-3).
     Route::post('asrama/{dormitory}/kios', [DormitoryKioskController::class, 'store'])->whereUuid('dormitory')->name('dormitory.kiosks.store');
     Route::post('asrama/kios/{kiosk}/kode-baru', [DormitoryKioskController::class, 'reissue'])->whereUuid('kiosk')->name('dormitory.kiosks.reissue');
@@ -105,3 +119,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('asrama/{dormitory}/status', [DormitoryController::class, 'status'])->whereUuid('dormitory')->name('dormitory.dormitories.status');
     Route::post('asrama/{dormitory}/gedung', [BuildingController::class, 'store'])->whereUuid('dormitory')->name('dormitory.buildings.store');
 });
+
+// Cek keaslian surat izin dari QR (DM-9b): terbuka tanpa login (petugas gerbang), isi minimal.
+Route::get('cek/izin/{token}', PermitVerificationController::class)
+    ->where('token', VerificationLinks::TOKEN_PATTERN)
+    ->middleware('throttle:30,1')
+    ->name('dormitory.permits.verify');

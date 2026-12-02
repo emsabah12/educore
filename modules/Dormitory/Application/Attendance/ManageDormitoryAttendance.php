@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
+use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Domain\Attendance\AttendanceException;
 use Modules\Dormitory\Domain\Attendance\AttendanceKind;
 use Modules\Dormitory\Domain\Attendance\AttendanceSession;
@@ -34,7 +35,7 @@ use Modules\Dormitory\Domain\Placement\PlacementStatus;
  * Tap kartu di kios asrama (PRD-009 KR-3, kioskTap): tap pertama di sebuah kamar untuk jenis absen yang sedang buka
  * membuat sesi "dari kios" (pencatat kosong) dengan penghuni lain Tidak ada; tap berikutnya Tidak ada → Hadir; Izin/Sakit
  * tidak ditimpa. Jam tap pertama dipertahankan saat wali kamar/pengurus menyimpan ulang.
- * @phpstan-type SheetRow array{placement_id: string, membership_id: string, name: string, category: string, category_label: string, bed: string|null, status: string, note: string|null, tapped_at: string|null}
+ * @phpstan-type SheetRow array{placement_id: string, membership_id: string, name: string, category: string, category_label: string, bed: string|null, status: string, note: string|null, tapped_at: string|null, permit: string|null}
  * @phpstan-type KioskTap array{outcome: 'HADIR'|'SUDAH_HADIR'|'STATUS_PETUGAS', status: string, tapped_at: CarbonImmutable}
  * @phpstan-type Window array{min: string, max: string}
  */
@@ -45,7 +46,10 @@ final class ManageDormitoryAttendance
     /** Wali kamar boleh mengisi/mengoreksi hari ini dan 6 hari sebelumnya. */
     public const SUPERVISOR_DAYS = 7;
 
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly PermitDirectory $permits,
+    ) {}
 
     /**
      * @return Window
@@ -95,13 +99,18 @@ final class ManageDormitoryAttendance
         }
 
         $default = $fromKiosk ? AttendanceStatus::Missing->value : AttendanceStatus::Present->value;
+        $roster = $this->roster($roomId, $date);
+        // Santri yang sedang izin keluar/pulang (PRD-010 DM-9): bawaan Izin bila belum ada catatan.
+        $onLeave = $this->onLeave($roomId, $kindId, $date, $roster);
         $rows = [];
 
-        foreach ($this->roster($roomId, $date) as $row) {
+        foreach ($roster as $row) {
+            $permit = $onLeave[$row['membership_id']] ?? null;
             $rows[] = $row + [
-                'status' => $saved[$row['placement_id']]['status'] ?? $default,
+                'status' => $saved[$row['placement_id']]['status'] ?? ($permit === null ? $default : AttendanceStatus::Permitted->value),
                 'note' => $saved[$row['placement_id']]['note'] ?? null,
                 'tapped_at' => $saved[$row['placement_id']]['tapped_at'] ?? null,
+                'permit' => $permit,
             ];
         }
 
@@ -120,14 +129,17 @@ final class ManageDormitoryAttendance
      * Tap kartu penghuni di kios asrama untuk jenis absen yang sedang buka (PRD-009 KR-3). Pemanggil sudah memastikan
      * jenis aktif & sedang buka dan penempatan Aktif di kamar itu hari ini.
      *
+     * `$backFromLeave` (DM-9b): santri baru kembali dari izin hari ini — catatan Izin (bawaan dari izinnya) diganti
+     * Hadir karena ia nyata ada di asrama. Sakit dan catatan petugas lain tetap tidak ditimpa.
+     *
      * @return KioskTap
      *
      * @throws AttendanceException
      */
-    public function kioskTap(Room $room, AttendanceKind $kind, string $placementId, string $kioskId, CarbonImmutable $now): array
+    public function kioskTap(Room $room, AttendanceKind $kind, string $placementId, string $kioskId, CarbonImmutable $now, bool $backFromLeave = false): array
     {
         try {
-            return DB::transaction(function () use ($room, $kind, $placementId, $kioskId, $now): array {
+            return DB::transaction(function () use ($room, $kind, $placementId, $kioskId, $now, $backFromLeave): array {
                 // Kunci kamar: tap & simpan petugas untuk kamar yang sama berjalan bergiliran.
                 Room::query()->withoutGlobalScope('tenant')->whereKey($room->id)->lockForUpdate()->first();
                 $date = $now->setTimezone(BusinessClock::timezone())->toDateString();
@@ -161,11 +173,13 @@ final class ManageDormitoryAttendance
                     // Pencatat kosong = dibuat dari kios, belum diperiksa wali kamar/pengurus.
                     $session->recorded_by = null;
                     $session->save();
+                    $onLeave = $this->onLeave($room->id, $kind->id, $date, $roster);
                     $insert = [];
 
                     foreach ($roster as $row) {
                         $isTapper = $row['placement_id'] === $placementId;
-                        $insert[] = $this->recordRow($room->tenant_id, $session->id, $row, $isTapper ? AttendanceStatus::Present : AttendanceStatus::Missing)
+                        $absent = isset($onLeave[$row['membership_id']]) ? AttendanceStatus::Permitted : AttendanceStatus::Missing;
+                        $insert[] = $this->recordRow($room->tenant_id, $session->id, $row, $isTapper ? AttendanceStatus::Present : $absent)
                             + ($isTapper ? $stamp : ['tapped_at' => null, 'tapped_kiosk_id' => null]);
                     }
 
@@ -185,7 +199,7 @@ final class ManageDormitoryAttendance
                 $firstTap = $record->tapped_at === null ? $now : CarbonImmutable::parse((string) $record->tapped_at);
                 $update = $record->tapped_at === null ? $stamp : [];
 
-                if ($record->status === AttendanceStatus::Missing->value) {
+                if ($record->status === AttendanceStatus::Missing->value || ($backFromLeave && $record->status === AttendanceStatus::Permitted->value)) {
                     DB::table('dm_attendance_records')->where('id', $record->id)->update($update + ['status' => AttendanceStatus::Present->value, 'updated_at' => now()]);
 
                     return ['outcome' => 'HADIR', 'status' => AttendanceStatus::Present->value, 'tapped_at' => $firstTap];
@@ -421,6 +435,18 @@ final class ManageDormitoryAttendance
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────────────
+
+    /**
+     * @param  list<RosterRow>  $roster
+     * @return array<string, string> membership_id => label izin
+     */
+    private function onLeave(string $roomId, string $kindId, string $date, array $roster): array
+    {
+        $kind = AttendanceKind::query()->withoutGlobalScope('tenant')->find($kindId);
+        $tenantId = (string) DB::table('dm_rooms')->where('id', $roomId)->value('tenant_id');
+
+        return $this->permits->onLeave($tenantId, array_column($roster, 'membership_id'), $date, $kind?->open_from, $kind?->open_until);
+    }
 
     /**
      * @param  RosterRow  $row

@@ -23,6 +23,8 @@ type SheetRow = {
     note: string | null;
     /** Jam tap kartu di kios asrama (PRD-009 KR-3), mis. "04.42". */
     tapped_at: string | null;
+    /** Sedang izin keluar/pulang (PRD-010 DM-9), mis. "Izin pulang". */
+    permit: string | null;
 };
 
 type Props = {
@@ -309,6 +311,15 @@ function SheetForm({
                                                 </Badge>
                                             )}
                                         </p>
+                                        {row.permit && (
+                                            <Badge
+                                                variant="outline"
+                                                className="border-sky-500/50 text-sky-800 dark:text-sky-200"
+                                            >
+                                                Sedang{' '}
+                                                {row.permit.toLowerCase()}
+                                            </Badge>
+                                        )}
                                         {(row.bed || row.tapped_at) && (
                                             <p className="text-sm text-muted-foreground">
                                                 {[

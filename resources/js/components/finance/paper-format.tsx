@@ -49,11 +49,14 @@ export function PaperToolbar({
     backLabel,
     format,
     onFormatChange,
+    sheetLabel = 'A4',
 }: {
     backUrl: string;
     backLabel: string;
     format: PaperFormat;
     onFormatChange: (format: PaperFormat) => void;
+    /** Nama kertas lembar biasa; surat izin asrama memakai "A5" (DM-9b). */
+    sheetLabel?: string;
 }) {
     return (
         <div className="space-y-2 print:hidden">
@@ -93,7 +96,7 @@ export function PaperToolbar({
                                 : 'rounded-md border px-3 py-1.5 text-neutral-700 hover:bg-neutral-100'
                         }
                     >
-                        {option.label}
+                        {option.value === 'A4' ? sheetLabel : option.label}
                     </button>
                 ))}
             </div>

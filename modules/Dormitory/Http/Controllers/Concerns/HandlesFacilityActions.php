@@ -9,6 +9,7 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Dormitory\Domain\Attendance\AttendanceException;
 use Modules\Dormitory\Domain\Facility\Exceptions\FacilityException;
 use Modules\Dormitory\Domain\Mutation\Exceptions\MutationException;
+use Modules\Dormitory\Domain\Permit\PermitException;
 use Modules\Dormitory\Domain\Placement\Exceptions\PlacementException;
 use Modules\Dormitory\Domain\Supervision\Exceptions\SupervisionException;
 use Modules\Dormitory\Domain\YearEnd\YearEndException;
@@ -40,7 +41,7 @@ trait HandlesFacilityActions
     {
         try {
             return $action();
-        } catch (FacilityException|PlacementException|SupervisionException|MutationException|YearEndException|AttendanceException $exception) {
+        } catch (FacilityException|PlacementException|SupervisionException|MutationException|YearEndException|AttendanceException|PermitException $exception) {
             throw ValidationException::withMessages([$exception->field => $exception->getMessage()]);
         }
     }

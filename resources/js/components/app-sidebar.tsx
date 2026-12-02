@@ -20,6 +20,7 @@ import {
     Clock,
     Coins,
     CreditCard,
+    DoorOpen,
     FileClock,
     FileSpreadsheet,
     FileText,
@@ -93,6 +94,12 @@ const mutationsNavItem: NavItem = {
     title: 'Mutasi',
     href: '/asrama/mutasi',
     icon: ArrowRightLeft,
+};
+
+const permitsNavItem: NavItem = {
+    title: 'Perizinan',
+    href: '/asrama/izin',
+    icon: DoorOpen,
 };
 
 const residentsNavItem: NavItem = {
@@ -473,6 +480,14 @@ export function AppSidebar() {
                         'dormitory.mutations.emergency',
                     ].some((key) => permissions.includes(key)),
                     [mutationsNavItem],
+                ),
+                ...when(
+                    [
+                        'dormitory.permits.manage',
+                        'dormitory.permits.approve',
+                        'dormitory.residents.view',
+                    ].some((key) => permissions.includes(key)),
+                    [permitsNavItem],
                 ),
                 ...when(
                     permissions.includes('dormitory.attendance.manage') ||

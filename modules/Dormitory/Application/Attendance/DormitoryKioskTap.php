@@ -6,6 +6,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Attendance\AttendanceKiosks;
 use Modules\Core\Support\BusinessClock;
+use Modules\Dormitory\Application\Permit\ManagePermits;
+use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Domain\Attendance\AttendanceException;
 use Modules\Dormitory\Domain\Attendance\AttendanceKind;
 use Modules\Dormitory\Domain\Attendance\AttendanceStatus;
@@ -20,6 +22,9 @@ use Modules\Dormitory\Domain\Placement\PlacementStatus;
  * - Yang diabsen = santri dan pengawas [OWNER 2026-12-01]; pengawas memakai kartu pegawainya.
  * - Jenis absen = jenis aktif asrama itu yang jam bukanya memuat jam sekarang (jam mulai ≤ sekarang ≤ jam selesai).
  *   Di luar semua jam buka → ditolak dengan jam buka berikutnya (OD-KR-3).
+ * - Kembali otomatis (PRD-010 DM-9b): santri yang sedang Keluar (izin) di asrama ini → izinnya ditutup Kembali
+ *   (pencatat kosong) lebih dulu, kapan pun ia menempel — juga di luar jam absen (hasil tetap MASUK dengan pesan
+ *   "kembali dari izin"). Lalu tap absen berjalan biasa; status Izin hari itu boleh berganti Hadir.
  *
  * @phpstan-import-type Kiosk from AttendanceKiosks
  * @phpstan-import-type TapResult from AttendanceKiosks
@@ -28,6 +33,8 @@ final class DormitoryKioskTap
 {
     public function __construct(
         private readonly ManageDormitoryAttendance $attendance,
+        private readonly ManagePermits $permits,
+        private readonly PermitDirectory $permitDirectory,
     ) {}
 
     /**
@@ -54,6 +61,14 @@ final class DormitoryKioskTap
             return null;
         }
 
+        $backLabel = $this->permits->returnFromKiosk($kiosk['tenant_id'], $kiosk['dormitory_id'], $membershipId, $now);
+        $welcome = $backLabel === null ? '' : 'Selamat datang kembali, '.mb_strtolower($backLabel).' selesai. ';
+        $backFromLeave = $backLabel !== null || $this->permitDirectory->returnedOn($kiosk['tenant_id'], $membershipId, $today);
+        // Tanpa absen yang bisa dicatat: kepulangan tetap berhasil dicatat, jadi bukan penolakan.
+        $notice = fn (string $message): array => $welcome === ''
+            ? AttendanceKiosks::result('DITOLAK', $name, $message)
+            : ['result' => 'MASUK', 'name' => $name, 'time' => ManageDormitoryAttendance::clock($now), 'late' => 0, 'early' => 0, 'message' => $welcome.$message];
+
         $clock = $now->setTimezone(BusinessClock::timezone())->format('H:i');
         $kinds = AttendanceKind::query()->withoutGlobalScope('tenant')
             ->where('dormitory_id', $kiosk['dormitory_id'])
@@ -63,7 +78,7 @@ final class DormitoryKioskTap
             ->get();
 
         if ($kinds->isEmpty()) {
-            return AttendanceKiosks::result('DITOLAK', $name, 'Belum ada jam absen untuk kios di asrama ini. Hubungi pengurus asrama.');
+            return $notice('Belum ada jam absen untuk kios di asrama ini. Hubungi pengurus asrama.');
         }
 
         $open = $kinds->first(fn (AttendanceKind $kind): bool => substr((string) $kind->open_from, 0, 5) <= $clock && $clock <= substr((string) $kind->open_until, 0, 5));
@@ -71,7 +86,7 @@ final class DormitoryKioskTap
         if (! $open instanceof AttendanceKind) {
             $next = $kinds->first(fn (AttendanceKind $kind): bool => substr((string) $kind->open_from, 0, 5) > $clock);
 
-            return AttendanceKiosks::result('DITOLAK', $name, 'Di luar jam absen. '.($next instanceof AttendanceKind
+            return $notice('Di luar jam absen. '.($next instanceof AttendanceKind
                 ? 'Absen berikutnya: '.self::describe($next).'.'
                 : 'Absen berikutnya besok: '.self::describe($kinds->firstOrFail()).'.'));
         }
@@ -79,9 +94,9 @@ final class DormitoryKioskTap
         $room = Room::query()->withoutGlobalScope('tenant')->whereKey($placement->room_id)->firstOrFail();
 
         try {
-            $tap = $this->attendance->kioskTap($room, $open, (string) $placement->id, $kiosk['id'], $now);
+            $tap = $this->attendance->kioskTap($room, $open, (string) $placement->id, $kiosk['id'], $now, $backFromLeave);
         } catch (AttendanceException $exception) {
-            return AttendanceKiosks::result('DITOLAK', $name, $exception->getMessage());
+            return $notice($exception->getMessage());
         }
 
         $label = "absen {$open->name}";
@@ -93,10 +108,10 @@ final class DormitoryKioskTap
                 'time' => ManageDormitoryAttendance::clock($now),
                 'late' => 0,
                 'early' => 0,
-                'message' => "Hadir {$label} · kamar {$room->code}.",
+                'message' => $welcome."Hadir {$label} · kamar {$room->code}.",
             ],
-            'SUDAH_HADIR' => AttendanceKiosks::result('DIABAIKAN', $name, "Sudah tercatat hadir {$label} pukul ".ManageDormitoryAttendance::clock($tap['tapped_at']).'.'),
-            'STATUS_PETUGAS' => AttendanceKiosks::result('DIABAIKAN', $name, "Untuk {$label} Anda sudah dicatat ".mb_strtolower(AttendanceStatus::from($tap['status'])->label()).' oleh wali kamar/pengurus. Lapor bila keliru.'),
+            'SUDAH_HADIR' => AttendanceKiosks::result('DIABAIKAN', $name, $welcome."Sudah tercatat hadir {$label} pukul ".ManageDormitoryAttendance::clock($tap['tapped_at']).'.'),
+            'STATUS_PETUGAS' => AttendanceKiosks::result('DIABAIKAN', $name, $welcome."Untuk {$label} Anda sudah dicatat ".mb_strtolower(AttendanceStatus::from($tap['status'])->label()).' oleh wali kamar/pengurus. Lapor bila keliru.'),
         };
     }
 
