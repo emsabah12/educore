@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+import type { ProfileSection } from '@/components/profile-sections';
+import { ProfileSections } from '@/components/profile-sections';
 import type { LucideIcon } from 'lucide-react';
 import {
     ArrowLeft,
@@ -59,6 +61,8 @@ type Props = {
     days: { value: number; label: string }[];
     today: string;
     links: PortalLink[];
+    /** Bagian dari modul lain, mis. Asrama: kamar & wali kamar (PRD-010 DM-8). */
+    profileSections: ProfileSection[];
 };
 
 /** Tombol dari modul lain (registri Core GuardianPortalLinks), mis. Keuangan: Tagihan. */
@@ -101,6 +105,7 @@ export default function MyChild({
     days,
     today,
     links,
+    profileSections,
 }: Props) {
     const dayLabel = (value: number) =>
         days.find((day) => day.value === value)?.label ?? String(value);
@@ -173,6 +178,8 @@ export default function MyChild({
                         );
                     })}
                 </div>
+
+                <ProfileSections sections={profileSections} />
 
                 <Section title="Profil">
                     <dl className="grid gap-3 sm:grid-cols-2">

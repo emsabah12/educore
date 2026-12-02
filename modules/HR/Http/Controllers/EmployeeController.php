@@ -16,6 +16,7 @@ use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Authorization\MemberAccessSummary;
 use Modules\Core\Application\Identity\LoginAccountSummary;
 use Modules\Core\Application\Person\PersonNik;
+use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
@@ -142,6 +143,12 @@ final class EmployeeController
 
         return Inertia::render('hr/employees/show', [
             'employee' => $data,
+            // Bagian dari modul lain, mis. Asrama (PRD-010 DM-8), lewat registri Core.
+            'profileSections' => app(ProfileSections::class)->for(
+                $this->tenantContext->require()->tenantId,
+                (string) DB::table('hr_employees')->where('id', $employee)->value('membership_id'),
+                ProfileSections::VIEWER_STAFF,
+            ),
             'canManage' => $canManage,
             // Ringkasan cuti (HR-3d-b): hanya bagi yang boleh melihat data pribadi pegawai ini.
             'leave' => $withPersonal ? $leaveSummary->for($this->tenantContext->require()->tenantId, $employee) : null,

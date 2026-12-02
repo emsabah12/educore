@@ -4,6 +4,7 @@ namespace Modules\Academic\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ use Modules\Academic\Domain\Student\Exceptions\StudentException;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Person\PersonNik;
+use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
@@ -166,6 +168,12 @@ final class StudentController
             'student' => $data,
             // Kartu presensi siswa/santri (PRD-009 KR-1): hanya bagi yang boleh mengelola kartu siswa ini.
             'attendanceCards' => app(StudentCardController::class)->forProfile($student),
+            // Bagian dari modul lain, mis. Asrama (PRD-010 DM-8), lewat registri Core.
+            'profileSections' => app(ProfileSections::class)->for(
+                $this->tenantContext->require()->tenantId,
+                (string) DB::table('ac_students')->where('id', $student)->value('membership_id'),
+                ProfileSections::VIEWER_STAFF,
+            ),
             'canCreate' => $managesAnywhere,
             'manage' => $manage,
             'today' => BusinessClock::todayString(),

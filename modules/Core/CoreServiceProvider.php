@@ -18,6 +18,7 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
+use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Console\CreateAdminCommand;
 use Modules\Core\Console\CreateSuperadminCommand;
@@ -57,6 +58,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(GuardianPortalLinks::class);
         // Penangan tap kartu kios dari modul (PRD-009).
         $this->app->singleton(KioskTapHandlers::class);
+        $this->app->singleton(ProfileSections::class);
     }
 
     public function boot(): void

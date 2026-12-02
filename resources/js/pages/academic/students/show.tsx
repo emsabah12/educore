@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import type { ProfileSection } from '@/components/profile-sections';
+import { ProfileSections } from '@/components/profile-sections';
 import type {
     AttendanceCard,
     CardKindOption,
@@ -105,6 +107,8 @@ type Props = {
     canCreate: boolean;
     manage: StudentManageData | null;
     today: string;
+    /** Bagian dari modul lain, mis. Asrama (PRD-010 DM-8). */
+    profileSections: ProfileSection[];
     /** Kartu presensi siswa/santri (PRD-009 KR-1); null bila tidak boleh mengelola. */
     attendanceCards: {
         cards: AttendanceCard[];
@@ -153,6 +157,7 @@ export default function StudentDetail({
     manage,
     today,
     attendanceCards,
+    profileSections,
 }: Props) {
     const [tab, setTabState] = usePageTab(TABS, 'data');
     const [action, setAction] = useState<OpenAction | null>(null);
@@ -366,6 +371,10 @@ export default function StudentDetail({
                             onDone={close}
                         />
                     </Section>
+                )}
+
+                {tab === 'kelas' && (
+                    <ProfileSections sections={profileSections} />
                 )}
 
                 {tab === 'kelas' && attendanceCards && (

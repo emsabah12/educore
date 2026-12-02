@@ -15,6 +15,7 @@ use Modules\Academic\Application\Guardian\MyChildren;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
+use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 
@@ -56,6 +57,12 @@ final class MyChildrenController
             'today' => BusinessClock::todayString(),
             // Tombol dari modul lain (mis. Keuangan: Tagihan, PRD-003 FN-5) lewat registri Core.
             'links' => $links->all(),
+            // Bagian dari modul lain, mis. Asrama: kamar & wali kamar (PRD-010 DM-8). Anak sudah dipastikan milik pengguna.
+            'profileSections' => app(ProfileSections::class)->for(
+                $context->tenantId,
+                (string) DB::table('ac_students')->where('tenant_id', $context->tenantId)->where('id', $student)->value('membership_id'),
+                ProfileSections::VIEWER_GUARDIAN,
+            ),
         ]);
     }
 

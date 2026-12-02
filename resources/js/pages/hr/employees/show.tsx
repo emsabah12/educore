@@ -1,4 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
+import type { ProfileSection } from '@/components/profile-sections';
+import { ProfileSections } from '@/components/profile-sections';
 import {
     ArrowLeft,
     ArrowRightLeft,
@@ -103,6 +105,8 @@ type Employee = {
 
 type Props = {
     employee: Employee;
+    /** Bagian dari modul lain, mis. Asrama (PRD-010 DM-8). */
+    profileSections: ProfileSection[];
     canManage: boolean;
     manage: ManageData | null;
     /** Hanya untuk Admin Yayasan (PRD-000 §4.7). */
@@ -207,6 +211,7 @@ export default function EmployeeDetail({
     trainings,
     ptk,
     canManageLeave,
+    profileSections,
 }: Props) {
     const lastPeriod = employee.periods[0];
     const isActive = employee.status === 'AKTIF';
@@ -393,6 +398,7 @@ export default function EmployeeDetail({
 
                 {tab === 'data' && (
                     <>
+                        <ProfileSections sections={profileSections} />
                         <Section title="Data kepegawaian">
                             <dl className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-4">
                                 <Item

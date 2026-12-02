@@ -457,7 +457,7 @@ Penempatan Aktif tidak pernah dibatalkan atau diubah kamarnya (§5.2). Penolakan
 
 PRD §10 menyebut bagian **Asrama** di detail siswa/pegawai. Halaman itu milik Academic/HR, sedangkan aturan dependency melarang Academic/HR memakai Dormitory. Usulan: di DM-2 riwayat hunian per orang ada di modul Asrama (§16.6); bagian di detail siswa/pegawai menyusul lewat registri Core (pola `GuardianPortalLinks`/`DashboardCards`) bila owner tetap menginginkannya.
 
-**Keputusan owner (2026-11-15):** riwayat hunian di modul Asrama saja; bagian di detail siswa/pegawai ditunda. Rencana penempatan **boleh** dibuat untuk orang yang masih Aktif di kamar lain (§16.4); check-in menunggu check-out.
+**Keputusan owner (2026-11-15):** riwayat hunian di modul Asrama saja; bagian di detail siswa/pegawai ditunda. **Diperbarui 2026-12-01:** bagian Asrama di detail siswa/pegawai dibangun lewat registri Core (PRD-010 DM-8). Rencana penempatan **boleh** dibuat untuk orang yang masih Aktif di kamar lain (§16.4); check-in menunggu check-out.
 
 ### 16.9 Hasil pembangunan DM-2 (2026-11-15)
 
