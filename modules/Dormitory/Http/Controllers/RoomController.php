@@ -17,6 +17,7 @@ use Modules\Dormitory\Application\Facility\FacilityDirectory;
 use Modules\Dormitory\Application\Facility\ManageRoomResources;
 use Modules\Dormitory\Application\Facility\ManageRooms;
 use Modules\Dormitory\Application\Facility\RoomData;
+use Modules\Dormitory\Application\Inventory\InventoryDirectory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
 use Modules\Dormitory\Application\Placement\ManagePlacements;
 use Modules\Dormitory\Application\Placement\PlacementDirectory;
@@ -61,7 +62,7 @@ final class RoomController
         return $this->done("Kamar {$room->code} ditambahkan. Lanjutkan dengan menambah bed/loker di halaman kamar.");
     }
 
-    public function show(Request $request, string $room, FacilityDirectory $directory, PlacementDirectory $placements, SupervisorDirectory $supervisors, MutationDirectory $mutations): Response
+    public function show(Request $request, string $room, FacilityDirectory $directory, PlacementDirectory $placements, SupervisorDirectory $supervisors, MutationDirectory $mutations, InventoryDirectory $inventory): Response
     {
         $target = $this->find($room, DormitoryAccess::FACILITIES_VIEW);
 
@@ -88,6 +89,13 @@ final class RoomController
             'resourceHolders' => $canViewResidents ? $placements->resourceHolders($this->tenantId(), $target->id) : ['beds' => [], 'lockers' => []],
             'suggestion' => ManagePlacements::suggestion($target),
             'today' => BusinessClock::todayString(),
+            // Inventaris (PRD-010 DM-12): dimuat saat tab Inventaris dibuka.
+            'inventory' => $request->query('tab') === 'inventaris' ? [
+                'items' => $inventory->items($this->tenantId(), $target->id),
+                'lastCheck' => $inventory->lastCheck($this->tenantId(), $target->id),
+                'history' => $inventory->history($this->tenantId(), $target->id),
+                'options' => InventoryController::options(),
+            ] : null,
             'options' => [
                 'emergencyCategories' => EmergencyCategory::options(),
                 'categories' => PlacementCategory::options(),

@@ -9,6 +9,7 @@ use Modules\Dormitory\Http\Controllers\ChildViolationController;
 use Modules\Dormitory\Http\Controllers\ChildVisitController;
 use Modules\Dormitory\Http\Controllers\DormitoryController;
 use Modules\Dormitory\Http\Controllers\DormitoryKioskController;
+use Modules\Dormitory\Http\Controllers\InventoryController;
 use Modules\Dormitory\Http\Controllers\MutationController;
 use Modules\Dormitory\Http\Controllers\MyRoomsController;
 use Modules\Dormitory\Http\Controllers\OccupancyReportController;
@@ -67,6 +68,15 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('asrama/kunjungan/{visit}/pulang', [VisitController::class, 'end'])->whereUuid('visit')->name('dormitory.visits.end');
     Route::post('asrama/{dormitory}/jadwal-kunjungan', [VisitController::class, 'storeSchedule'])->whereUuid('dormitory')->name('dormitory.visit-schedules.store');
     Route::delete('asrama/{dormitory}/jadwal-kunjungan/{schedule}', [VisitController::class, 'destroySchedule'])->whereUuid(['dormitory', 'schedule'])->name('dormitory.visit-schedules.destroy');
+    // Inventaris aset kamar (PRD-010 DM-12).
+    Route::get('asrama/inventaris', [InventoryController::class, 'index'])->name('dormitory.inventory.index');
+    Route::get('asrama/inventaris/unduh', [InventoryController::class, 'export'])->middleware('throttle:20,1')->name('dormitory.inventory.export');
+    Route::post('asrama/kamar/{room}/inventaris', [InventoryController::class, 'store'])->whereUuid('room')->name('dormitory.inventory.store');
+    Route::patch('asrama/kamar/{room}/inventaris/{item}', [InventoryController::class, 'update'])->whereUuid(['room', 'item'])->name('dormitory.inventory.update');
+    Route::post('asrama/kamar/{room}/inventaris/{item}/hapus', [InventoryController::class, 'remove'])->whereUuid(['room', 'item'])->name('dormitory.inventory.remove');
+    Route::get('asrama/kamar/{room}/cek-inventaris', [InventoryController::class, 'sheet'])->whereUuid('room')->name('dormitory.inventory.sheet');
+    Route::post('asrama/kamar/{room}/cek-inventaris', [InventoryController::class, 'check'])->whereUuid('room')->name('dormitory.inventory.check');
+
     // Pelanggaran & poin asrama (PRD-010 DM-11).
     Route::get('asrama/pelanggaran', [ViolationController::class, 'index'])->name('dormitory.violations.index');
     Route::get('asrama/pelanggaran/calon', [ViolationController::class, 'candidates'])->middleware('throttle:60,1')->name('dormitory.violations.candidates');

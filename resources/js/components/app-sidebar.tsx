@@ -114,6 +114,12 @@ const violationsNavItem: NavItem = {
     icon: ShieldAlert,
 };
 
+const inventoryNavItem: NavItem = {
+    title: 'Inventaris',
+    href: '/asrama/inventaris',
+    icon: ClipboardList,
+};
+
 const residentsNavItem: NavItem = {
     title: 'Penghuni',
     href: '/asrama/penghuni',
@@ -512,6 +518,9 @@ export function AppSidebar() {
                         permissions.includes('dormitory.residents.view'),
                     [violationsNavItem],
                 ),
+                ...when(permissions.includes('dormitory.facilities.view'), [
+                    inventoryNavItem,
+                ]),
                 ...when(
                     permissions.includes('dormitory.attendance.manage') ||
                         permissions.includes('dormitory.residents.view'),

@@ -1,8 +1,8 @@
 # PRD-010 — Asrama Lanjutan: Profil, Portal, Perizinan, Kunjungan, Pelanggaran, Inventaris, Notifikasi
 
-- **Versi:** 0.9 (2026-12-03: rincian DM-11 disetujui, OD-DA-13 s.d. OD-DA-15; DM-11 dibangun)
-- **Versi sebelumnya:** 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
-- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 dibangun (menunggu uji owner); tahap lain dirinci dan disetujui sebelum dibangun
+- **Versi:** 0.11 (2026-12-04: rincian DM-12 disetujui, OD-DA-16 s.d. OD-DA-18; DM-12 dibangun)
+- **Versi sebelumnya:** 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
+- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 dibangun (menunggu uji owner); tahap lain dirinci dan disetujui sebelum dibangun
 - **Bergantung pada:** PRD-000 (akses, registri Core, audit), PRD-002 §21 (portal orang tua), PRD-008 (Asrama DM-1 s.d. DM-7), PRD-009 (kios), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -29,8 +29,8 @@ PRD-008 §14 mencatat fitur asrama yang di luar tahap DM-1 s.d. DM-7. Owner memi
 | **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)**      |
 | DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **SELESAI `7b52a04` (§5)**      |
 | DM-10    | Kunjungan wali santri (buku tamu kunjungan), OD-DA-09 s.d. OD-DA-12                                                                               | **SELESAI `fc83642` (§6)**      |
-| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                      | **Dibangun, menunggu uji (§7)** |
-| DM-12    | Inventaris barang kamar                                                                                                                           | Dirinci kemudian                |
+| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                      | **SELESAI `aabf235` (§7)**      |
+| DM-12    | Inventaris barang kamar (OD-DA-16 s.d. OD-DA-18)                                                                                                  | **Dibangun, menunggu uji (§8)** |
 | DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2)                                                          | Dirinci kemudian                |
 | DM-14    | Pindah asrama ke lembaga pemilik lain (PRD-008 OD-DM-01: saat ini tidak bisa)                                                                     | Dirinci kemudian                |
 | DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian                |
@@ -157,7 +157,7 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Keadaan jadwal (dalam/di luar) untuk peringatan pop-up dihitung server saat halaman dimuat; tanda tersimpan ditentukan server saat mencatat.
 - Uji: `tests/Feature/Dormitory/VisitTest.php` (awalan `dmw`, 4 test); `AccessCatalogTest` (+1 permission).
 
-## 7. DM-11 Pelanggaran & poin asrama [OWNER 2026-12-03 — rincian disetujui]
+## 7. DM-11 Pelanggaran & poin asrama [OWNER 2026-12-03 — rincian disetujui] — SELESAI (commit `aabf235`)
 
 | ID       | Topik           | Keputusan                                                                                                                                                                                                                                                              |
 | -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -190,7 +190,38 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Halaman `pages/dormitory/violations.tsx`, `pages/dormitory/child-violations.tsx`; komponen `components/dormitory/violation-forms.tsx`; Kamar saya (poin + Catat pelanggaran); menu **Pelanggaran**.
 - Uji: `tests/Feature/Dormitory/ViolationTest.php` (awalan `dmo`, 4 test); `AccessCatalogTest` (+2 permission).
 
-## 8. Pertanyaan terbuka
+## 8. DM-12 Inventaris barang kamar [OWNER 2026-12-04 — rincian disetujui]
+
+| ID       | Topik       | Keputusan                                                                                                                                                       |
+| -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-DA-16 | Jenis       | **Aset milik asrama** di tiap kamar (lemari, kasur, kipas, lampu, dll.), bukan barang pribadi santri                                                            |
+| OD-DA-17 | Pengelola   | **Pengurus Asrama** (izin `dormitory.facilities.manage`) menambah/mengubah/menghapus barang; **wali kamar** melaporkan kondisi barang kamarnya lewat lembar cek |
+| OD-DA-18 | Pemeriksaan | **Lembar cek inventaris per kamar**: semua barang kamar ditandai kondisinya sekaligus, tersimpan dengan tanggal & pemeriksa; tampil "terakhir dicek"            |
+
+### 8.1 Data & aturan [ASUMSI disetujui owner 2026-12-04]
+
+- **Barang** `dm_inventory_items` per kamar: nama (2–100), nomor inventaris opsional (≤ 40, unik per asrama tanpa beda huruf besar/kecil), catatan ≤ 200, dan **jumlah per kondisi**: **Baik**, **Rusak ringan**, **Rusak berat**, **Hilang** (masing-masing 0–500). Jumlah barang = total keempatnya (1–500). Kenapa per kondisi: "10 kursi, 2 rusak" cukup satu baris, tidak perlu dipecah per unit. Maks. 100 barang aktif per kamar.
+- Tambah barang: semua unit berkondisi Baik. **Ubah** (pengurus): nama, nomor, catatan, dan jumlah per kondisi (total boleh berubah). **Hapus dari daftar** (pengurus): alasan wajib (mis. dipindah, dihapuskan); barang tidak dihapus permanen, hanya disembunyikan, riwayat tetap.
+- **Lembar cek** (pengurus `facilities.manage` atau wali kamar aktif kamar itu): tanggal = hari ini, semua barang aktif kamar dengan jumlah per kondisi; **total tiap barang tidak boleh berubah** di lembar cek (tambah/kurang unit lewat Ubah oleh pengurus); catatan pemeriksaan ≤ 200. Tersimpan sebagai satu pemeriksaan (`dm_inventory_checks`: tanggal, pemeriksa, jumlah barang, jumlah unit bermasalah).
+- **Riwayat** `dm_inventory_events`: tambah, ubah, ubah kondisi (dari lembar cek), hapus — jumlah per kondisi sebelum & sesudah, pelaku, waktu.
+- Audit `dormitory.inventory_item_added|updated|removed`, `dormitory.inventory_checked` (kamar, barang, jumlah) tanpa isi catatan.
+
+### 8.2 Halaman
+
+- Halaman kamar → tab **Inventaris**: daftar barang (jumlah, rincian kondisi, nomor), "Terakhir dicek {tanggal} oleh {nama}", tombol **Tambah barang** & **Ubah/Hapus** (pengurus), **Cek inventaris** (lembar), dan riwayat 50 perubahan terakhir.
+- Halaman **Cek inventaris** (`/asrama/kamar/{kamar}/cek-inventaris`): lembar isian semua barang (pola lembar isian, bukan pop-up).
+- Menu **Asrama → Inventaris** (`/asrama/inventaris`, izin lihat fasilitas): ringkasan per asrama & kamar (barang, unit, unit bermasalah, terakhir dicek), saringan asrama & "Hanya kamar dengan barang bermasalah"; **Unduh .xlsx** semua barang.
+- **Kamar saya**: ringkasan inventaris per kamar + tombol **Cek inventaris**.
+- Tanpa izin akses baru.
+
+### 8.3 Hasil pembangunan DM-12 (2026-12-04)
+
+- Migrasi `2026_12_04_400012_create_dm_inventory_tables` (`dm_inventory_items` jumlah per kondisi + CHECK total 1–500, nomor inventaris unik per asrama untuk barang aktif; `dm_inventory_checks`; `dm_inventory_events`). **Tanpa izin akses baru.**
+- `Domain/Inventory/{InventoryCondition, InventoryException}`; `Application/Inventory/{ManageInventory, InventoryDirectory, InventoryExport}`; `InventoryController` (`GET asrama/inventaris`, `/unduh`, `POST asrama/kamar/{kamar}/inventaris`, `PATCH …/inventaris/{barang}`, `POST …/inventaris/{barang}/hapus`, `GET|POST asrama/kamar/{kamar}/cek-inventaris`); `RoomController::show` prop `inventory` (tab Inventaris); `MyRoomsController` prop `inventory`.
+- Halaman `pages/dormitory/inventory.tsx`, `pages/dormitory/inventory-check.tsx`; komponen `components/dormitory/inventory-forms.tsx`; tab **Inventaris** di halaman kamar (juga bagi pengguna yang hanya melihat fasilitas); Kamar saya (ringkasan + Cek inventaris); menu **Inventaris**.
+- Uji: `tests/Feature/Dormitory/InventoryTest.php` (awalan `dmb`, 3 test).
+
+## 9. Pertanyaan terbuka
 
 | ID       | Topik                                 | Status                                         |
 | -------- | ------------------------------------- | ---------------------------------------------- |

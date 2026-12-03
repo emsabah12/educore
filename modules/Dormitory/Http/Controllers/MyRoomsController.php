@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
+use Modules\Dormitory\Application\Inventory\InventoryDirectory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
 use Modules\Dormitory\Application\Permit\ManagePermits;
 use Modules\Dormitory\Application\Permit\PermitDirectory;
@@ -27,7 +28,7 @@ final class MyRoomsController
 {
     use HandlesFacilityActions;
 
-    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules, ViolationDirectory $violationDirectory, ViolationCatalog $violationCatalog): Response
+    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules, ViolationDirectory $violationDirectory, ViolationCatalog $violationCatalog, InventoryDirectory $inventory): Response
     {
         $tenantId = $this->tenantId();
         $roomIds = $supervisors->roomIdsOf($tenantId, $this->actorId());
@@ -85,6 +86,8 @@ final class MyRoomsController
             'violationStandings' => (object) $violationDirectory->standings($tenantId, $ownerByMember),
             'violationCatalogs' => (object) $this->catalogs($violationCatalog, $tenantId, array_values(array_unique($ownerByMember))),
             'violationOptions' => ViolationController::options(),
+            // Inventaris kamar (PRD-010 DM-12): ringkasan per kamar yang diawasi.
+            'inventory' => (object) $this->inventoryByRoom($inventory, $tenantId, $roomIds),
             'permitOptions' => ['purposeMax' => ManagePermits::PURPOSE_MAX, 'destinationMax' => ManagePermits::DESTINATION_MAX, 'noteMax' => ManagePermits::NOTE_MAX, 'homeMaxDays' => ManagePermits::HOME_MAX_DAYS],
         ]);
     }
@@ -101,6 +104,21 @@ final class MyRoomsController
 
         foreach ($owners as $owner) {
             $result[$owner] = $catalog->types($tenantId, $owner, true);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  list<string>  $roomIds
+     * @return array<string, array{items: int, units: int, problem_units: int, last_checked_on: string|null}>
+     */
+    private function inventoryByRoom(InventoryDirectory $inventory, string $tenantId, array $roomIds): array
+    {
+        $result = [];
+
+        foreach ($inventory->summary($tenantId, [], null, false, $roomIds) as $row) {
+            $result[$row['room_id']] = ['items' => $row['items'], 'units' => $row['units'], 'problem_units' => $row['problem_units'], 'last_checked_on' => $row['last_checked_on']];
         }
 
         return $result;

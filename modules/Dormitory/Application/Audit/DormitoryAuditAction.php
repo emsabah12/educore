@@ -112,6 +112,16 @@ final class DormitoryAuditAction
 
     public const SUBJECT_VIOLATION_TYPE = 'dm_violation_type';
 
+    public const INVENTORY_ITEM_ADDED = 'dormitory.inventory_item_added';
+
+    public const INVENTORY_ITEM_UPDATED = 'dormitory.inventory_item_updated';
+
+    public const INVENTORY_ITEM_REMOVED = 'dormitory.inventory_item_removed';
+
+    public const INVENTORY_CHECKED = 'dormitory.inventory_checked';
+
+    public const SUBJECT_INVENTORY_ITEM = 'dm_inventory_item';
+
     public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     public const SUBJECT_BUILDING = 'dm_building';
@@ -181,6 +191,10 @@ final class DormitoryAuditAction
             self::VIOLATION_CANCELLED => 'Catatan pelanggaran dibatalkan',
             self::VIOLATION_TYPE_SAVED => 'Jenis pelanggaran disimpan',
             self::SANCTION_LEVELS_CHANGED => 'Batas sanksi pelanggaran diubah',
+            self::INVENTORY_ITEM_ADDED => 'Barang inventaris kamar ditambahkan',
+            self::INVENTORY_ITEM_UPDATED => 'Barang inventaris kamar diubah',
+            self::INVENTORY_ITEM_REMOVED => 'Barang inventaris kamar dihapus dari daftar',
+            self::INVENTORY_CHECKED => 'Inventaris kamar dicek',
         ];
     }
 }

@@ -21,6 +21,7 @@ import {
     PermitDetails,
     PermitRequestDialog,
 } from '@/components/dormitory/permit-forms';
+import { inventoryDate } from '@/components/dormitory/inventory-forms';
 import type {
     ViolationOptions,
     ViolationType,
@@ -75,6 +76,16 @@ type Props = {
     >;
     violationCatalogs: Record<string, ViolationType[]>;
     violationOptions: ViolationOptions;
+    /** Ringkasan inventaris per kamar (PRD-010 DM-12); kamar tanpa barang tidak ada. */
+    inventory: Record<
+        string,
+        {
+            items: number;
+            units: number;
+            problem_units: number;
+            last_checked_on: string | null;
+        }
+    >;
 };
 
 type MyRoom = {
@@ -113,6 +124,7 @@ export default function MyRooms({
     violationStandings,
     violationCatalogs,
     violationOptions,
+    inventory,
 }: Props) {
     const [violationFor, setViolationFor] = useState<{
         placement_id: string;
@@ -203,7 +215,34 @@ export default function MyRooms({
                                                 Rekap absen
                                             </Link>
                                         </Button>
+                                        {inventory[room.id] && (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={`/asrama/kamar/${room.id}/cek-inventaris`}
+                                                >
+                                                    Cek inventaris
+                                                </Link>
+                                            </Button>
+                                        )}
                                     </div>
+                                    {inventory[room.id] && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Inventaris:{' '}
+                                            {inventory[room.id].items} barang ·{' '}
+                                            {inventory[room.id].units} unit
+                                            {inventory[room.id].problem_units >
+                                                0 &&
+                                                ` · ${inventory[room.id].problem_units} rusak/hilang`}{' '}
+                                            ·{' '}
+                                            {inventory[room.id].last_checked_on
+                                                ? `dicek ${inventoryDate(inventory[room.id].last_checked_on ?? '')}`
+                                                : 'belum pernah dicek'}
+                                        </p>
+                                    )}
                                     {overCapacity && (
                                         <p className="flex items-center gap-1 text-sm text-destructive">
                                             <TriangleAlert className="size-4" />

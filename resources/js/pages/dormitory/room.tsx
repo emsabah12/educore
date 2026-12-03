@@ -55,6 +55,8 @@ import type {
     SupervisorRow,
 } from '@/components/dormitory/types';
 import Heading from '@/components/heading';
+import type { RoomInventory } from '@/components/dormitory/inventory-forms';
+import { InventoryTab } from '@/components/dormitory/inventory-forms';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -109,6 +111,8 @@ type Props = {
     };
     suggestion: { bed: string | null; locker: string | null };
     today: string;
+    /** Inventaris kamar (PRD-010 DM-12); null sampai tab Inventaris dibuka. */
+    inventory: RoomInventory | null;
     options: RoomOptions & {
         reasons: Option[];
         batchMax: number;
@@ -131,7 +135,7 @@ type OpenDialog =
 
 const LABEL: Record<Kind, string> = { bed: 'Bed', loker: 'Loker' };
 
-const TABS = ['penghuni', 'bed-loker', 'riwayat'] as const;
+const TABS = ['penghuni', 'bed-loker', 'inventaris', 'riwayat'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -161,9 +165,12 @@ export default function RoomShow({
     resourceHolders,
     suggestion,
     today,
+    inventory,
     options,
 }: Props) {
-    const tabs = canViewResidents ? TABS : (['bed-loker'] as const);
+    const tabs = canViewResidents
+        ? TABS
+        : (['bed-loker', 'inventaris'] as const);
     const [tab, setTabState] = usePageTab<Tab>(
         tabs,
         canViewResidents ? 'penghuni' : 'bed-loker',
@@ -210,6 +217,11 @@ export default function RoomShow({
 
     const setTab = (value: Tab) => {
         setTabState(value);
+
+        // Inventaris (PRD-010 DM-12) dimuat saat tab dibuka.
+        if (value === 'inventaris' && inventory === null) {
+            router.reload({ only: ['inventory'], data: { tab: 'inventaris' } });
+        }
 
         // Riwayat dimuat saat tab dibuka pertama kali.
         if (value === 'riwayat' && history === null) {
@@ -326,24 +338,31 @@ export default function RoomShow({
                     </p>
                 )}
 
-                {canViewResidents && (
-                    <PageTabs
-                        label="Bagian kamar"
-                        tabs={[
-                            {
-                                value: 'penghuni',
-                                label: 'Penghuni',
-                                badge: holders.length,
-                            },
-                            { value: 'bed-loker', label: 'Bed & loker' },
-                            { value: 'riwayat', label: 'Riwayat' },
-                        ]}
-                        value={tab}
-                        onChange={setTab}
-                    />
-                )}
+                <PageTabs
+                    label="Bagian kamar"
+                    tabs={
+                        canViewResidents
+                            ? [
+                                  {
+                                      value: 'penghuni',
+                                      label: 'Penghuni',
+                                      badge: holders.length,
+                                  },
+                                  { value: 'bed-loker', label: 'Bed & loker' },
+                                  { value: 'inventaris', label: 'Inventaris' },
+                                  { value: 'riwayat', label: 'Riwayat' },
+                              ]
+                            : [
+                                  { value: 'bed-loker', label: 'Bed & loker' },
+                                  { value: 'inventaris', label: 'Inventaris' },
+                              ]
+                    }
+                    value={tab}
+                    onChange={setTab}
+                />
 
-                {(tab === 'penghuni' || !canViewResidents) && (
+                {(tab === 'penghuni' ||
+                    (!canViewResidents && tab === 'bed-loker')) && (
                     <SupervisorSection
                         roomId={room.id}
                         roomCode={room.code}
@@ -399,6 +418,14 @@ export default function RoomShow({
                             }
                         />
                     ))}
+
+                {tab === 'inventaris' && (
+                    <InventoryTab
+                        roomId={room.id}
+                        inventory={inventory}
+                        canManage={canManage}
+                    />
+                )}
 
                 {tab === 'riwayat' &&
                     canViewResidents &&
