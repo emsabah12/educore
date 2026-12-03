@@ -1,8 +1,8 @@
 # PRD-010 — Asrama Lanjutan: Profil, Portal, Perizinan, Kunjungan, Pelanggaran, Inventaris, Notifikasi
 
-- **Versi:** 0.5 (2026-12-02: DM-9a uji owner lancar; DM-9b dibangun)
-- **Versi sebelumnya:** 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
-- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9a uji owner lancar; DM-9b dibangun (menunggu uji owner); tahap lain dirinci dan disetujui sebelum dibangun
+- **Versi:** 0.7 (2026-12-02: rincian DM-10 disetujui, OD-DA-09 s.d. OD-DA-12; DM-10 dibangun)
+- **Versi sebelumnya:** 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
+- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 dibangun (menunggu uji owner); tahap lain dirinci dan disetujui sebelum dibangun
 - **Bergantung pada:** PRD-000 (akses, registri Core, audit), PRD-002 §21 (portal orang tua), PRD-008 (Asrama DM-1 s.d. DM-7), PRD-009 (kios), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -24,16 +24,16 @@ PRD-008 §14 mencatat fitur asrama yang di luar tahap DM-1 s.d. DM-7. Owner memi
 
 ## 3. Tahapan
 
-| Tahap    | Isi                                                                                                                                               | Status                                    |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)**                |
-| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **DM-9a uji lancar; DM-9b dibangun (§5)** |
-| DM-10    | Kunjungan wali santri (buku tamu kunjungan)                                                                                                       | Dirinci kemudian                          |
-| DM-11    | Pelanggaran & poin asrama (OD-DA-03)                                                                                                              | Dirinci kemudian                          |
-| DM-12    | Inventaris barang kamar                                                                                                                           | Dirinci kemudian                          |
-| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2)                                                          | Dirinci kemudian                          |
-| DM-14    | Pindah asrama ke lembaga pemilik lain (PRD-008 OD-DM-01: saat ini tidak bisa)                                                                     | Dirinci kemudian                          |
-| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian                          |
+| Tahap    | Isi                                                                                                                                               | Status                     |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)** |
+| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **SELESAI `7b52a04` (§5)** |
+| DM-10    | Kunjungan wali santri (buku tamu kunjungan)                                                                                                       | Dirinci kemudian           |
+| DM-11    | Pelanggaran & poin asrama (OD-DA-03)                                                                                                              | Dirinci kemudian           |
+| DM-12    | Inventaris barang kamar                                                                                                                           | Dirinci kemudian           |
+| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2)                                                          | Dirinci kemudian           |
+| DM-14    | Pindah asrama ke lembaga pemilik lain (PRD-008 OD-DM-01: saat ini tidak bisa)                                                                     | Dirinci kemudian           |
+| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian           |
 
 ## 4. DM-8 Bagian Asrama di detail siswa/pegawai & portal orang tua [ASUMSI disetujui owner 2026-12-01] — SELESAI (commit `f746613`)
 
@@ -70,7 +70,7 @@ Academic dan HR tidak boleh memakai Dormitory (ADR-001), jadi dipakai **registri
 - Petugas: penempatan Aktif dulu lalu Direncanakan, tiap item bertaut ke halaman kamar; tanda Pengawas & Perlu ditinjau; "Riwayat hunian (n selesai)" ke `/asrama/penghuni/{keanggotaan}`. Orang yang hanya punya riwayat: "Tidak sedang tinggal di asrama." + tautan riwayat. Kamar yang diawasi tampil bila pengguna punya `dormitory.facilities.view` di lembaga asrama itu.
 - Uji: `tests/Feature/Dormitory/ProfileSectionTest.php` (awalan `dmv`, 3 test).
 
-## 5. DM-9 Perizinan keluar/pulang santri [OWNER 2026-12-02 — rincian disetujui]
+## 5. DM-9 Perizinan keluar/pulang santri [OWNER 2026-12-02 — rincian disetujui] — SELESAI (commit `7b52a04`)
 
 | ID       | Topik            | Keputusan                                                                                                                                      |
 | -------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,7 +108,7 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Halaman `pages/dormitory/permits.tsx`, komponen `components/dormitory/permit-forms.tsx`, Kamar saya & lembar absen diperbarui, menu **Perizinan**.
 - Uji: `tests/Feature/Dormitory/PermitTest.php` (awalan `dmz`, 3 test); `AccessCatalogTest` (+2 permission).
 
-### 5.5 DM-9b surat izin & kembali lewat kios (dibangun 2026-12-02)
+### 5.5 DM-9b surat izin & kembali lewat kios — SELESAI (commit `7b52a04`, uji owner lancar)
 
 - **Surat izin** (tombol **Surat izin** di Perizinan & Kamar saya; `GET asrama/izin/{izin}/surat`): siapa pun yang boleh melihat izin itu; hanya izin **Disetujui / Keluar / Kembali** (lainnya 404). Kertas **A5** atau struk **58/80 mm** (pola UX-4b, pilihan kertas sama dengan kuitansi di perangkat itu). Isi: yayasan, lembaga, asrama, judul "Surat izin keluar/pulang santri", nama, kamar, keperluan, tujuan, rencana keluar, **wajib kembali**, penjemput, catatan persetujuan, jam berangkat/kembali bila ada, penyetuju, QR. Izin yang sudah kembali diberi tanda **SELESAI**.
 - **QR cek keaslian** `/cek/izin/{kode}` (kode acak 32 heksadesimal dibuat database, kolom `verify_token`; tanpa login; 30 kali/menit; `noindex`). Isi minimal: keadaan, jenis, yayasan, lembaga, asrama, nama santri **disamarkan**, rencana keluar & wajib kembali — **tanpa** keperluan, tujuan, penjemput, kamar, catatan. Keadaan [ASUMSI]:
@@ -123,7 +123,41 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Teknis: migrasi `2026_12_02_400009_add_verify_token_to_dm_permits`; helper Core baru `Application/Verification/VerificationLinks` (tautan APP_URL, QR, penyamaran nama — kini juga dipakai kuitansi Keuangan); `Application/Permit/PermitLetters`; `PermitController::letter`; `PermitVerificationController`; `ManagePermits::returnFromKiosk`; `PermitDirectory::returnedOn`; `DormitoryKioskTap` & `ManageDormitoryAttendance::kioskTap($backFromLeave)`. Halaman `pages/print/permit-letter.tsx`, `pages/public/verify-permit.tsx`; `PaperToolbar` menerima `sheetLabel` (A5).
 - Uji: `tests/Feature/Dormitory/PermitLetterTest.php` (awalan `dmy`, 4 test). Tanpa izin akses baru.
 
-## 6. Pertanyaan terbuka
+## 6. DM-10 Kunjungan wali santri [OWNER 2026-12-02 — rincian disetujui]
+
+| ID       | Topik      | Keputusan                                                                                                                                |
+| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-DA-09 | Pengunjung | Dipilih dari **orang tua/wali tercatat** santri, **atau** tamu lain dengan nama & hubungan diketik                                       |
+| OD-DA-10 | Pencatat   | **Pengurus Asrama** (izin baru `dormitory.visits.manage`, juga Admin Yayasan) dan **wali kamar** untuk santri kamarnya (dari Kamar saya) |
+| OD-DA-11 | Jadwal     | Jadwal kunjungan **opsional per asrama** (hari + jam); kunjungan di luar jadwal **tetap bisa dicatat** dengan tanda **Di luar jadwal**   |
+| OD-DA-12 | Portal     | Orang tua melihat **riwayat kunjungan** anaknya di portal Anak saya                                                                      |
+
+### 6.1 Data & aturan [ASUMSI disetujui owner 2026-12-02]
+
+- Tabel `dm_visits`: asrama, kamar & penempatan santri saat dicatat, santri, pengunjung tercatat (keanggotaan orang tua/wali, opsional), **nama pengunjung** (≤ 100), **hubungan** (`AYAH`/`IBU`/`WALI`/`KELUARGA`/`LAINNYA`), **jumlah orang** 1–20, **jam datang**, **jam pulang**, tanda **di luar jadwal**, catatan ≤ 200, pencatat datang & pulang. Tanpa nomor KTP/HP pengunjung.
+- Pengunjung dari data wali: nama & hubungan diambil dari data orang tua/wali santri (kontrak Academic baru `ActiveStudents::guardiansOf`, hanya nama + hubungan, tanpa HP); tamu lain diketik.
+- Alur: **Datang** (jam sekarang) → **Pulang** (jam sekarang). Hanya santri Aktif. **Satu kunjungan berlangsung per santri** (indeks unik parsial). Kunjungan yang belum dicatat pulang sampai berganti hari tetap di tab Berlangsung dengan tanda **Belum dicatat pulang**. Tidak ada ubah/hapus [ASUMSI MVP].
+- **Jadwal kunjungan** (`dm_visit_schedules`): per asrama, baris hari (Senin–Ahad) + jam mulai–selesai, maks. 14 baris; diatur di Detail asrama → Pengaturan (`dormitory.facilities.manage`). Asrama tanpa jadwal = kapan saja. Pop-up Catat kunjungan menampilkan jadwal dan peringatan bila sekarang di luar jadwal.
+- Hak: `dormitory.visits.manage` (Pengurus Asrama, Admin Yayasan) → catat & pulang di semua kamar asrama dalam cakupan; wali kamar aktif → santri kamarnya. Melihat halaman Kunjungan: `visits.manage` atau `residents.view`.
+- Audit `dormitory.visit_recorded|ended` (santri, kamar, jumlah orang, di luar jadwal) — **tanpa** nama pengunjung & catatan. Audit `dormitory.visit_schedule_changed`.
+
+### 6.2 Halaman
+
+- Menu **Asrama → Kunjungan** (`/asrama/kunjungan`): tab **Berlangsung** dan **Riwayat** (50 per halaman); saringan asrama; tombol **Catat kunjungan** (pop-up: cari santri, pilih orang tua/wali tercatat atau **Tamu lain**, jumlah orang, catatan). Aksi **Pulang** lewat pop-up konfirmasi.
+- **Kamar saya**: tombol **Catat kunjungan** per santri; kunjungan berlangsung tampil di santri itu dengan tombol **Pulang**.
+- **Portal orang tua**: tombol **Kunjungan** di detail anak (bila anak pernah tinggal di asrama) → riwayat kunjungan: tanggal, jam datang–pulang, pengunjung, hubungan, jumlah orang. Tanpa catatan petugas.
+
+### 6.3 Hasil pembangunan DM-10 (2026-12-02)
+
+- Migrasi `2026_12_02_400010_create_dm_visit_tables` (`dm_visit_schedules`, `dm_visits`; indeks unik parsial satu kunjungan berlangsung per santri; CHECK hubungan, jumlah 1–20, nama ≥ 2 huruf, pulang ≥ datang).
+- Izin baru `dormitory.visits.manage` (Pengurus Asrama, Admin Yayasan) → wajib `php artisan educore:sync-access`.
+- `Domain/Visit/{Visit, VisitRelation, VisitException}`; `Application/Visit/{ManageVisits, VisitDirectory, VisitSchedules}`; `VisitController` (`GET asrama/kunjungan`, `GET asrama/kunjungan/calon`, `POST asrama/kunjungan`, `POST asrama/kunjungan/{kunjungan}/pulang`, `POST|DELETE asrama/{asrama}/jadwal-kunjungan`), `ChildVisitController` (`GET anak-saya/{siswa}/kunjungan`).
+- Kontrak Academic baru `ActiveStudents::guardiansOf` (nama + hubungan); `GuardianChildren::child` kini juga mengirim `membership_id`. Registri Core `GuardianPortalLinks::register` menerima syarat tampil per anak (`for()`); tombol **Kunjungan** hanya untuk anak yang pernah tinggal di asrama.
+- Halaman `pages/dormitory/visits.tsx`, `pages/dormitory/child-visits.tsx`; komponen `components/dormitory/visit-forms.tsx`, `visit-schedules.tsx`; Kamar saya & tab Pengaturan detail asrama diperbarui; menu **Kunjungan**.
+- Keadaan jadwal (dalam/di luar) untuk peringatan pop-up dihitung server saat halaman dimuat; tanda tersimpan ditentukan server saat mencatat.
+- Uji: `tests/Feature/Dormitory/VisitTest.php` (awalan `dmw`, 4 test); `AccessCatalogTest` (+1 permission).
+
+## 7. Pertanyaan terbuka
 
 | ID       | Topik                                 | Status                                         |
 | -------- | ------------------------------------- | ---------------------------------------------- |

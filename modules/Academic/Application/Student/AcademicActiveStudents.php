@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\ActiveStudents;
+use Modules\Academic\Domain\Student\GuardianRelation;
 
 /**
  * Isi kontrak ActiveStudents (PRD-008 §16.2). Kelas = keanggotaan kelas yang masih terbuka pada pendaftaran itu
@@ -79,6 +80,37 @@ final class AcademicActiveStudents implements ActiveStudents
     public function describe(string $tenantId, array $membershipIds): array
     {
         return $this->rows($tenantId, self::uuids($membershipIds), null);
+    }
+
+    public function guardiansOf(string $tenantId, array $membershipIds): array
+    {
+        $membershipIds = self::uuids($membershipIds);
+
+        if ($membershipIds === []) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach (DB::table('ac_student_guardians as g')
+            ->join('ac_students as s', 's.id', '=', 'g.student_id')
+            ->join('memberships as m', 'm.id', '=', 'g.guardian_membership_id')
+            ->join('persons as p', 'p.id', '=', 'm.person_id')
+            ->where('g.tenant_id', $tenantId)
+            ->whereIn('s.membership_id', $membershipIds)
+            ->orderByDesc('g.is_primary_contact')
+            ->orderBy('p.name')
+            ->get(['s.membership_id as student', 'g.guardian_membership_id', 'g.relation', 'p.name']) as $row) {
+            $relation = GuardianRelation::from((string) $row->relation);
+            $result[(string) $row->student][] = [
+                'membership_id' => (string) $row->guardian_membership_id,
+                'name' => (string) $row->name,
+                'relation' => $relation->value,
+                'relation_label' => $relation->label(),
+            ];
+        }
+
+        return $result;
     }
 
     /**

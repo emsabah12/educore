@@ -49,6 +49,8 @@ final class MyChildrenController
             abort(404);
         }
 
+        $membershipId = (string) DB::table('ac_students')->where('tenant_id', $context->tenantId)->where('id', $student)->value('membership_id');
+
         return Inertia::render('academic/my-children/show', [
             ...$detail,
             // Pilihan anak lain (pindah cepat antar-anak).
@@ -56,11 +58,11 @@ final class MyChildrenController
             'days' => MyClasses::days(),
             'today' => BusinessClock::todayString(),
             // Tombol dari modul lain (mis. Keuangan: Tagihan, PRD-003 FN-5) lewat registri Core.
-            'links' => $links->all(),
+            'links' => $links->for($context->tenantId, $membershipId),
             // Bagian dari modul lain, mis. Asrama: kamar & wali kamar (PRD-010 DM-8). Anak sudah dipastikan milik pengguna.
             'profileSections' => app(ProfileSections::class)->for(
                 $context->tenantId,
-                (string) DB::table('ac_students')->where('tenant_id', $context->tenantId)->where('id', $student)->value('membership_id'),
+                $membershipId,
                 ProfileSections::VIEWER_GUARDIAN,
             ),
         ]);

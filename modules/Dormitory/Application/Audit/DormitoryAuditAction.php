@@ -92,6 +92,14 @@ final class DormitoryAuditAction
 
     public const SUBJECT_PERMIT = 'dm_permit';
 
+    public const VISIT_RECORDED = 'dormitory.visit_recorded';
+
+    public const VISIT_ENDED = 'dormitory.visit_ended';
+
+    public const VISIT_SCHEDULE_CHANGED = 'dormitory.visit_schedule_changed';
+
+    public const SUBJECT_VISIT = 'dm_visit';
+
     public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     public const SUBJECT_BUILDING = 'dm_building';
@@ -154,6 +162,9 @@ final class DormitoryAuditAction
             self::PERMIT_CANCELLED => 'Izin santri dibatalkan',
             self::PERMIT_DEPARTED => 'Santri berangkat (izin)',
             self::PERMIT_RETURNED => 'Santri kembali dari izin',
+            self::VISIT_RECORDED => 'Kunjungan wali santri dicatat',
+            self::VISIT_ENDED => 'Kunjungan wali santri selesai',
+            self::VISIT_SCHEDULE_CHANGED => 'Jadwal kunjungan diubah',
         ];
     }
 }

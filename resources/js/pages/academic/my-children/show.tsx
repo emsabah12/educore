@@ -9,6 +9,7 @@ import {
     Link2,
     PiggyBank,
     Receipt,
+    Users,
 } from 'lucide-react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -71,6 +72,7 @@ type PortalLink = { key: string; label: string; suffix: string; icon: string };
 const linkIcons: Record<string, LucideIcon> = {
     receipt: Receipt,
     'piggy-bank': PiggyBank,
+    users: Users,
 };
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });

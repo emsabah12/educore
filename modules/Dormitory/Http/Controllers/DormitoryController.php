@@ -20,6 +20,7 @@ use Modules\Dormitory\Application\Facility\ManageDormitories;
 use Modules\Dormitory\Application\Facility\ManageRooms;
 use Modules\Dormitory\Application\Placement\PlacementDirectory;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
+use Modules\Dormitory\Application\Visit\VisitSchedules;
 use Modules\Dormitory\Application\YearEnd\YearEndProcess;
 use Modules\Dormitory\Domain\Facility\CapacityBasis;
 use Modules\Dormitory\Domain\Facility\Dormitory;
@@ -117,6 +118,9 @@ final class DormitoryController
             // Proses akhir tahun (DM-5a): tombol & ringkasan di tab Pengaturan.
             'canRunYearEnd' => $this->authorization->allows(DormitoryAccess::RESIDENTS_MANAGE, $target->organization_id),
             'yearEndRuns' => $yearEnd->history($target->id),
+            // Jadwal kunjungan (PRD-010 DM-10) di tab Pengaturan.
+            'visitSchedules' => app(VisitSchedules::class)->forDormitory($this->tenantId(), $target->id),
+            'visitDays' => VisitSchedules::dayOptions(),
             // Jenis absen (DM-7) di tab Pengaturan.
             'attendanceKinds' => $kinds->forDormitory($target->id),
             // Kios presensi asrama (PRD-009 KR-3), hanya bagi pengelola fasilitas.

@@ -45,6 +45,9 @@ final class DormitoryAccess
     /** Setujui/tolak izin keluar/pulang santri (PRD-010 DM-9, OD-DA-02). */
     public const PERMITS_APPROVE = 'dormitory.permits.approve';
 
+    /** Catat kunjungan wali santri, Datang & Pulang (PRD-010 DM-10, OD-DA-10). Wali kamar dari data penugasan. */
+    public const VISITS_MANAGE = 'dormitory.visits.manage';
+
     /** Staf operasional asrama (persona "Admin Asrama" di Fase 1), dipasang pada penugasan lewat Kelola akses. */
     public const ROLE_PENGURUS_ASRAMA = 'pengurus-asrama';
 
@@ -64,6 +67,7 @@ final class DormitoryAccess
             self::ATTENDANCE_MANAGE,
             self::PERMITS_MANAGE,
             self::PERMITS_APPROVE,
+            self::VISITS_MANAGE,
         ];
         $view = [self::FACILITIES_VIEW, self::RESIDENTS_VIEW];
 
@@ -77,7 +81,8 @@ final class DormitoryAccess
             ->permission(self::MUTATIONS_EMERGENCY, 'Mutasi kamar darurat')
             ->permission(self::ATTENDANCE_MANAGE, 'Isi absen asrama')
             ->permission(self::PERMITS_MANAGE, 'Catat izin keluar/pulang santri')
-            ->permission(self::PERMITS_APPROVE, 'Setujui izin keluar/pulang santri');
+            ->permission(self::PERMITS_APPROVE, 'Setujui izin keluar/pulang santri')
+            ->permission(self::VISITS_MANAGE, 'Catat kunjungan wali santri');
 
         // Matriks Fase 1 owner (PRD-008 §7): pengurus mengajukan & mengeksekusi darurat; kepala asrama menyetujui
         // dan tidak punya izin darurat.
@@ -91,6 +96,7 @@ final class DormitoryAccess
                 self::MUTATIONS_EMERGENCY,
                 self::ATTENDANCE_MANAGE,
                 self::PERMITS_MANAGE,
+                self::VISITS_MANAGE,
             ])
             ->role(self::ROLE_KEPALA_ASRAMA, 'Kepala Asrama', [self::FACILITIES_VIEW, self::RESIDENTS_VIEW, self::MUTATIONS_APPROVE, self::PERMITS_APPROVE])
             ->grant(CoreAccess::ROLE_ADMIN_YAYASAN, $all)

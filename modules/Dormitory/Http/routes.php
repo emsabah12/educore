@@ -5,6 +5,7 @@ use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Dormitory\Http\Controllers\AttendanceController;
 use Modules\Dormitory\Http\Controllers\AttendanceKindController;
 use Modules\Dormitory\Http\Controllers\BuildingController;
+use Modules\Dormitory\Http\Controllers\ChildVisitController;
 use Modules\Dormitory\Http\Controllers\DormitoryController;
 use Modules\Dormitory\Http\Controllers\DormitoryKioskController;
 use Modules\Dormitory\Http\Controllers\MutationController;
@@ -18,6 +19,7 @@ use Modules\Dormitory\Http\Controllers\ResidentController;
 use Modules\Dormitory\Http\Controllers\RoomController;
 use Modules\Dormitory\Http\Controllers\RoomResourceController;
 use Modules\Dormitory\Http\Controllers\SupervisorController;
+use Modules\Dormitory\Http\Controllers\VisitController;
 use Modules\Dormitory\Http\Controllers\YearEndController;
 
 /*
@@ -55,6 +57,16 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('asrama/izin/{permit}/kembali', [PermitController::class, 'returned'])->whereUuid('permit')->name('dormitory.permits.return');
     // Surat izin ber-QR (DM-9b): yang boleh melihat izin itu; hanya izin yang sudah disetujui.
     Route::get('asrama/izin/{permit}/surat', [PermitController::class, 'letter'])->whereUuid('permit')->name('dormitory.permits.letter');
+
+    // Kunjungan wali santri (PRD-010 DM-10).
+    Route::get('asrama/kunjungan', [VisitController::class, 'index'])->name('dormitory.visits.index');
+    Route::get('asrama/kunjungan/calon', [VisitController::class, 'candidates'])->middleware('throttle:60,1')->name('dormitory.visits.candidates');
+    Route::post('asrama/kunjungan', [VisitController::class, 'store'])->name('dormitory.visits.store');
+    Route::post('asrama/kunjungan/{visit}/pulang', [VisitController::class, 'end'])->whereUuid('visit')->name('dormitory.visits.end');
+    Route::post('asrama/{dormitory}/jadwal-kunjungan', [VisitController::class, 'storeSchedule'])->whereUuid('dormitory')->name('dormitory.visit-schedules.store');
+    Route::delete('asrama/{dormitory}/jadwal-kunjungan/{schedule}', [VisitController::class, 'destroySchedule'])->whereUuid(['dormitory', 'schedule'])->name('dormitory.visit-schedules.destroy');
+    // Portal orang tua: riwayat kunjungan anak (OD-DA-12); akses dari tautan orang tua/wali, tanpa role.
+    Route::get('anak-saya/{student}/kunjungan', [ChildVisitController::class, 'index'])->whereUuid('student')->name('dormitory.child-visits.index');
     // Kios presensi asrama (PRD-009 KR-3).
     Route::post('asrama/{dormitory}/kios', [DormitoryKioskController::class, 'store'])->whereUuid('dormitory')->name('dormitory.kiosks.store');
     Route::post('asrama/kios/{kiosk}/kode-baru', [DormitoryKioskController::class, 'reissue'])->whereUuid('kiosk')->name('dormitory.kiosks.reissue');

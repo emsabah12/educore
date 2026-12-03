@@ -1,8 +1,8 @@
 # Status Proyek EduCore
 
-- **Diperbarui:** 2026-12-01
-- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Presensi kartu siswa/santri (PRD-009, disetujui 2026-12-01): KR-1 SELESAI (`1122000`)**; **KR-2 tap kelas harian SELESAI (`387e9be`)**; **KR-3 tap asrama SELESAI (`cac798b`)** — PRD-009 selesai. **Asrama lanjutan (PRD-010)**: **DM-8 bagian Asrama di profil & portal SELESAI (`f746613`)**; **DM-9a perizinan santri uji owner lancar (belum ada di origin)**; **DM-9b surat izin ber-QR & kembali lewat kios dibangun, menunggu uji owner**. Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
-- **Commit terakhir:** `f746613` — DM-8 bagian Asrama di detail siswa/pegawai & portal orang tua; uji owner lancar
+- **Diperbarui:** 2026-12-02
+- **Tahap aktif:** **Asrama (PRD-008, disetujui 2026-11-15)**: **DM-1 s.d. DM-7 SELESAI** (commit `13e6156`, `5eb5d69`, `7c09e0c`, `8e8e3ee`, `10640cb`, `9ccac5b`, `ca4fb10`, `cc8592a`) — semua tahap PRD-008 selesai; perapian teks pop-up Nonaktifkan SELESAI (`a18cf3a`); biaya asrama FN-6 SELESAI (`3707717`). setoran tabungan online MG-4 SELESAI (`3b4b859`). UX-4a QR cek keaslian SELESAI (`79c9d47`); HR-11 presensi kartu SELESAI (`20c0fd6`, `0830da7`). UX-4 kuitansi & Kasir SELESAI (UX-4a `79c9d47`, UX-4b `3d21e58`, UX-4c `b6d8d45`). **Presensi kartu siswa/santri (PRD-009, disetujui 2026-12-01): KR-1 SELESAI (`1122000`)**; **KR-2 tap kelas harian SELESAI (`387e9be`)**; **KR-3 tap asrama SELESAI (`cac798b`)** — PRD-009 selesai. **Asrama lanjutan (PRD-010)**: **DM-8 bagian Asrama di profil & portal SELESAI (`f746613`)**; **DM-9 perizinan santri SELESAI (`7b52a04`: DM-9a alur izin + DM-9b surat izin ber-QR & kembali lewat kios)** → **DM-10 kunjungan wali santri dibangun, menunggu uji owner**. Semua tahap sebelumnya selesai: Platform, HR-1 s.d. HR-10, AC-1 s.d. AC-8, Keuangan PRD-003 s.d. PRD-007, perapian tampilan UI-1, UI-2, UX-2, UX-3
+- **Commit terakhir:** `7b52a04` — DM-9a perizinan santri + DM-9b surat izin ber-QR & kembali lewat kios; uji owner lancar
 
 ## Keputusan penting
 
@@ -735,14 +735,21 @@
 - Perlu menjalankan seeder katalog HR sesudah migrate agar item offboarding bawaan terisi.
 - Uji manual owner lancar.
 
-**DM-9b — Surat izin ber-QR & kembali lewat kios: DIBANGUN (menunggu uji owner)** — PRD-010 §5.5 (OD-DA-08)
+**DM-10 — Kunjungan wali santri: DIBANGUN (menunggu uji owner)** — PRD-010 §6 (OD-DA-09 s.d. OD-DA-12)
+
+- Buku tamu: santri Aktif, pengunjung dipilih dari orang tua/wali tercatat atau tamu lain (nama + hubungan), jumlah orang, catatan; **Datang** → **Pulang** (jam sekarang); satu kunjungan berlangsung per santri; belum dicatat pulang sampai besok bertanda. Dicatat Pengurus Asrama (izin baru `dormitory.visits.manage`) atau wali kamar dari Kamar saya.
+- Jadwal kunjungan opsional per asrama (tab Pengaturan detail asrama); di luar jadwal tetap dicatat dengan tanda. Portal orang tua: tombol **Kunjungan** (hanya anak yang pernah tinggal di asrama) → riwayat tanpa catatan petugas.
+- **Migrasi baru** `2026_12_02_400010`; **1 izin baru** → wajib `php artisan educore:sync-access`. Kontrak Academic `ActiveStudents::guardiansOf`, `GuardianChildren::child` + `membership_id`; Core `GuardianPortalLinks` mendukung syarat tampil.
+- Test baru `tests/Feature/Dormitory/VisitTest.php` (4 test, awalan `dmw`); `AccessCatalogTest` disesuaikan. **906 test + 10 arsitektur lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji Playwright (tambah jadwal di Pengaturan, catat kunjungan tamu lain di HP dengan peringatan di luar jadwal, Pulang → Riwayat, tanpa geser samping) lulus.
+
+**DM-9b — Surat izin ber-QR & kembali lewat kios: SELESAI (`7b52a04`, uji owner lancar)** — PRD-010 §5.5 (OD-DA-08)
 
 - Surat izin A5 / struk 58/80 mm (hanya izin Disetujui/Keluar/Kembali) dengan QR ke halaman publik **Cek surat izin** `/cek/izin/{kode}` (isi minimal, nama disamarkan; keadaan berlaku/lewat jam kembali/selesai/tidak berlaku).
 - Kios asrama: santri yang sedang Keluar menempel kartu → izin otomatis **Kembali** (juga di luar jam absen), lalu absen berjalan biasa; status Izin hari itu berganti Hadir.
 - **Migrasi baru** `2026_12_02_400009` (`dm_permits.verify_token`). Helper Core `VerificationLinks` (dipakai juga kuitansi Keuangan; perilaku kuitansi tidak berubah). Tanpa izin akses baru.
 - Test baru `tests/Feature/Dormitory/PermitLetterTest.php` (4 test, awalan `dmy`). **902 test + 10 arsitektur lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji Playwright (surat A5 di HP & desktop, PDF A5 = 1 halaman, struk 58 mm tanpa elemen keluar batas, halaman cek di HP tanpa geser samping, kode tak dikenal 404) lulus.
 
-**DM-9a — Perizinan keluar/pulang santri: uji owner lancar (2026-12-02; commit menyusul)** — PRD-010 §5 (OD-DA-02, OD-DA-06 s.d. OD-DA-08)
+**DM-9a — Perizinan keluar/pulang santri: SELESAI (`7b52a04`, uji owner lancar; satu commit dengan DM-9b)** — PRD-010 §5 (OD-DA-02, OD-DA-06 s.d. OD-DA-08)
 
 - Izin keluar (hari yang sama) & pulang (≤ 30 hari, penjemput opsional): dicatat Pengurus Asrama / wali kamar → disetujui Kepala Asrama (bukan pencatatnya) → Berangkat → Kembali; terlambat kembali ditandai + kartu Beranda; satu izin terbuka per santri. Selama izin berjalan, absen asrama santri bawaannya **Izin** (memperhitungkan jam buka jenis absen).
 - Migrasi `2026_12_02_400008` (`dm_permits`); `ManagePermits`, `PermitDirectory`, `PermitController`; menu **Asrama → Perizinan**, Kamar saya (Catat izin + aksi), tanda di lembar absen. **2 izin baru** (`dormitory.permits.manage`, `dormitory.permits.approve`) → wajib `php artisan educore:sync-access`.
@@ -1295,4 +1302,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 6. AC-9 (ekspor Dapodik/EMIS, PPDB) — dirinci dulu.
 7. **HR-11 presensi kartu** (PRD-001 §22): SELESAI (HR-11a, HR-11b); kartu & kios dipindah ke Core di KR-1. UX-4b struk termal (selesai) → UX-4c pintasan keyboard Kasir (selesai). Usulan mockup UX-3 yang tersisa: cetak buku tabungan dot-matrix (belum dirinci).
 8. **Presensi kartu siswa/santri (PRD-009)**: KR-1 SELESAI (`1122000`) → **KR-2** tap kelas harian SELESAI (`387e9be`) → **KR-3** tap asrama SELESAI (`cac798b`). **PRD-009 selesai.**
-9. **Asrama lanjutan (PRD-010)**: DM-8 SELESAI (`f746613`) → DM-9a perizinan (uji lancar) → DM-9b surat izin & kios (dibangun, menunggu uji) → DM-10 kunjungan → DM-11 pelanggaran & poin → DM-12 inventaris → DM-13 kelebihan muatan darurat → DM-14 pindah asrama → DM-15 notifikasi email.
+9. **Asrama lanjutan (PRD-010)**: DM-8 SELESAI (`f746613`) → DM-9 perizinan SELESAI (`7b52a04`) → DM-10 kunjungan (dibangun, menunggu uji) → DM-11 pelanggaran & poin → DM-12 inventaris → DM-13 kelebihan muatan darurat → DM-14 pindah asrama → DM-15 notifikasi email.

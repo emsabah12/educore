@@ -4,6 +4,7 @@ import {
     ClipboardCheck,
     DoorOpen,
     TriangleAlert,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Empty } from '@/components/dormitory/facility-forms';
@@ -19,6 +20,17 @@ import {
     PermitDetails,
     PermitRequestDialog,
 } from '@/components/dormitory/permit-forms';
+import type {
+    GuardianOption,
+    ScheduleRow,
+    VisitOptions,
+    VisitRow,
+} from '@/components/dormitory/visit-forms';
+import {
+    VisitEndButton,
+    VisitRecordDialog,
+    VisitSummary,
+} from '@/components/dormitory/visit-forms';
 import {
     PlacementStatusBadge,
     ResourceWarning,
@@ -40,9 +52,17 @@ type Props = {
     /** Izin terbuka per santri (keanggotaan), PRD-010 DM-9. */
     permits: Record<string, PermitRow>;
     permitOptions: PermitOptions;
+    /** Kunjungan berlangsung per santri (keanggotaan), PRD-010 DM-10. */
+    visits: Record<string, VisitRow>;
+    /** Orang tua/wali tercatat per santri (keanggotaan). */
+    guardians: Record<string, GuardianOption[]>;
+    visitSchedules: Record<string, ScheduleRow[]>;
+    visitScheduleOpen: Record<string, boolean | null>;
+    visitOptions: VisitOptions;
 };
 
 type MyRoom = {
+    dormitory_id: string;
     room: {
         id: string;
         code: string;
@@ -63,7 +83,23 @@ type MyRoom = {
  * Kamar saya (PRD-008 §17.3, OD-DM-09): kamar yang diawasi pengguna sebagai wali kamar, dengan daftar penghuni dan
  * rencananya, Ajukan mutasi (DM-4, ke asrama dengan pemilik yang sama), serta Absen & Rekap absen (DM-7).
  */
-export default function MyRooms({ rooms, permits, permitOptions }: Props) {
+export default function MyRooms({
+    rooms,
+    permits,
+    permitOptions,
+    visits,
+    guardians,
+    visitSchedules,
+    visitScheduleOpen,
+    visitOptions,
+}: Props) {
+    const [visitFor, setVisitFor] = useState<{
+        placement_id: string;
+        name: string;
+        room: string;
+        dormitory_id: string;
+        guardians: GuardianOption[];
+    } | null>(null);
     const [moving, setMoving] = useState<PlacementRow | null>(null);
     const [permitFor, setPermitFor] = useState<{
         placement_id: string;
@@ -83,6 +119,7 @@ export default function MyRooms({ rooms, permits, permitOptions }: Props) {
 
                 {rooms.map(
                     ({
+                        dormitory_id: dormitoryId,
                         room,
                         capacity,
                         occupancy,
@@ -233,6 +270,58 @@ export default function MyRooms({ rooms, permits, permitOptions }: Props) {
                                                         </Button>
                                                     )
                                                 )}
+                                                {visits[row.membership_id] ? (
+                                                    <div className="space-y-1.5 rounded-lg border p-2">
+                                                        <p className="text-xs font-medium text-muted-foreground">
+                                                            Sedang dikunjungi
+                                                        </p>
+                                                        <VisitSummary
+                                                            row={
+                                                                visits[
+                                                                    row
+                                                                        .membership_id
+                                                                ]
+                                                            }
+                                                        />
+                                                        <VisitEndButton
+                                                            row={
+                                                                visits[
+                                                                    row
+                                                                        .membership_id
+                                                                ]
+                                                            }
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    row.status === 'AKTIF' &&
+                                                    row.category ===
+                                                        'PENGHUNI' && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="mt-1 mr-2"
+                                                            onClick={() =>
+                                                                setVisitFor({
+                                                                    placement_id:
+                                                                        row.id,
+                                                                    name: row.name,
+                                                                    room: room.code,
+                                                                    dormitory_id:
+                                                                        dormitoryId,
+                                                                    guardians:
+                                                                        guardians[
+                                                                            row
+                                                                                .membership_id
+                                                                        ] ?? [],
+                                                                })
+                                                            }
+                                                        >
+                                                            <Users />
+                                                            Catat kunjungan
+                                                        </Button>
+                                                    )
+                                                )}
                                                 {openMutations[row.id] ? (
                                                     <p className="flex items-center gap-1 text-xs text-primary dark:text-accent-foreground">
                                                         <ArrowRightLeft className="size-3.5" />
@@ -278,6 +367,17 @@ export default function MyRooms({ rooms, permits, permitOptions }: Props) {
                     onOpenChange={(open) => !open && setPermitFor(null)}
                     options={permitOptions}
                     preset={permitFor}
+                />
+            )}
+
+            {visitFor && (
+                <VisitRecordDialog
+                    open
+                    onOpenChange={(open) => !open && setVisitFor(null)}
+                    options={visitOptions}
+                    schedules={visitSchedules}
+                    scheduleOpen={visitScheduleOpen}
+                    preset={visitFor}
                 />
             )}
 

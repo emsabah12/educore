@@ -5,6 +5,8 @@ import { ArrowLeft, ChevronRight, FileUp, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { AttendanceKindRow } from '@/components/dormitory/attendance-kinds';
 import { AttendanceKindSettings } from '@/components/dormitory/attendance-kinds';
+import type { ScheduleRow } from '@/components/dormitory/visit-forms';
+import { VisitScheduleSettings } from '@/components/dormitory/visit-schedules';
 import {
     CodeNameFields,
     Empty,
@@ -65,6 +67,9 @@ type Props = {
     canRunYearEnd: boolean;
     yearEndRuns: YearEndRun[];
     attendanceKinds: AttendanceKindRow[];
+    /** Jadwal kunjungan (PRD-010 DM-10). */
+    visitSchedules: ScheduleRow[];
+    visitDays: Option[];
     /** Kios presensi asrama (PRD-009 KR-3); null bila tidak boleh mengelola. */
     kiosks: DormitoryKiosks | null;
     options: RoomOptions & { genders: Option[]; categories: Option[] };
@@ -94,6 +99,8 @@ export default function DormitoryShow({
     canRunYearEnd,
     yearEndRuns,
     attendanceKinds,
+    visitSchedules,
+    visitDays,
     kiosks,
     options,
 }: Props) {
@@ -340,6 +347,15 @@ export default function DormitoryShow({
                     <AttendanceKindSettings
                         dormitoryId={dormitory.id}
                         kinds={attendanceKinds}
+                        canManage={canManage}
+                    />
+                )}
+
+                {tab === 'pengaturan' && (
+                    <VisitScheduleSettings
+                        dormitoryId={dormitory.id}
+                        rows={visitSchedules}
+                        days={visitDays}
                         canManage={canManage}
                     />
                 )}

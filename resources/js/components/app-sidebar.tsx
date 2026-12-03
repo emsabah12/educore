@@ -102,6 +102,12 @@ const permitsNavItem: NavItem = {
     icon: DoorOpen,
 };
 
+const visitsNavItem: NavItem = {
+    title: 'Kunjungan',
+    href: '/asrama/kunjungan',
+    icon: Users,
+};
+
 const residentsNavItem: NavItem = {
     title: 'Penghuni',
     href: '/asrama/penghuni',
@@ -488,6 +494,11 @@ export function AppSidebar() {
                         'dormitory.residents.view',
                     ].some((key) => permissions.includes(key)),
                     [permitsNavItem],
+                ),
+                ...when(
+                    permissions.includes('dormitory.visits.manage') ||
+                        permissions.includes('dormitory.residents.view'),
+                    [visitsNavItem],
                 ),
                 ...when(
                     permissions.includes('dormitory.attendance.manage') ||

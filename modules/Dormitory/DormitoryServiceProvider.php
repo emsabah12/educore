@@ -10,6 +10,7 @@ use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
+use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
@@ -23,6 +24,7 @@ use Modules\Dormitory\Application\Placement\PlacementDormitoryResidents;
 use Modules\Dormitory\Application\Placement\ResidentReview;
 use Modules\Dormitory\Application\Profile\DormitoryProfileSection;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
+use Modules\Dormitory\Application\Visit\VisitDirectory;
 use Modules\Dormitory\Console\PrunePlacementImportsCommand;
 use Modules\Dormitory\Contracts\DormitoryResidents;
 
@@ -52,6 +54,14 @@ class DormitoryServiceProvider extends ModuleServiceProvider
         DormitoryAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(DormitoryAuditAction::labels());
         // Bagian Asrama di detail siswa/pegawai & portal orang tua (PRD-010 DM-8).
+        // Portal orang tua: tombol "Kunjungan" bagi anak yang pernah tinggal di asrama (PRD-010 DM-10, OD-DA-12).
+        $this->app->make(GuardianPortalLinks::class)->register(
+            'dormitory.visits',
+            'Kunjungan',
+            'kunjungan',
+            'users',
+            fn (string $tenantId, string $membershipId): bool => $this->app->make(VisitDirectory::class)->everResident($tenantId, $membershipId),
+        );
         $this->app->make(ProfileSections::class)->register('dormitory', fn (string $tenantId, string $membershipId, string $viewer): ?array => $this->app->make(DormitoryProfileSection::class)($tenantId, $membershipId, $viewer));
         // Tap kartu di kios asrama (PRD-009 KR-3).
         $this->app->make(KioskTapHandlers::class)->register('dormitory.resident', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(DormitoryKioskTap::class)($kiosk, $membershipId, $name));

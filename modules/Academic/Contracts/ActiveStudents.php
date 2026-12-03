@@ -11,6 +11,7 @@ namespace Modules\Academic\Contracts;
  *
  * @phpstan-type OpenEnrollment array{organization_id: string, organization: string, student_number: string|null, class: string|null}
  * @phpstan-type ActiveStudent array{membership_id: string, name: string, nisn: string|null, enrollments: list<OpenEnrollment>}
+ * @phpstan-type StudentGuardianName array{membership_id: string, name: string, relation: string, relation_label: string}
  */
 interface ActiveStudents
 {
@@ -52,4 +53,13 @@ interface ActiveStudents
      * @return array{nisn: array<string, list<string>>, nis: array<string, list<string>>} nilai → membership_id
      */
     public function findByIdentifiers(string $tenantId, array $organizationIds, array $nisns, array $studentNumbers): array;
+
+    /**
+     * Orang tua/wali tercatat per siswa (kunjungan asrama, PRD-010 DM-10): hanya nama dan hubungan
+     * (AYAH/IBU/WALI/LAINNYA) — tanpa HP, NIK, atau alamat. Kontak utama dulu, lalu nama.
+     *
+     * @param  list<string>  $membershipIds  membership siswa
+     * @return array<string, list<StudentGuardianName>> membership siswa → orang tua/wali
+     */
+    public function guardiansOf(string $tenantId, array $membershipIds): array;
 }

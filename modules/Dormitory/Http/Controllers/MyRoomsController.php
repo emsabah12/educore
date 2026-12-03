@@ -2,6 +2,7 @@
 
 namespace Modules\Dormitory\Http\Controllers;
 
+use Carbon\CarbonImmutable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
@@ -10,6 +11,8 @@ use Modules\Dormitory\Application\Permit\ManagePermits;
 use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Application\Placement\PlacementDirectory;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
+use Modules\Dormitory\Application\Visit\VisitDirectory;
+use Modules\Dormitory\Application\Visit\VisitSchedules;
 use Modules\Dormitory\Domain\Facility\Room;
 use Modules\Dormitory\Http\Controllers\Concerns\HandlesFacilityActions;
 
@@ -22,7 +25,7 @@ final class MyRoomsController
 {
     use HandlesFacilityActions;
 
-    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess): Response
+    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules): Response
     {
         $tenantId = $this->tenantId();
         $roomIds = $supervisors->roomIdsOf($tenantId, $this->actorId());
@@ -39,6 +42,8 @@ final class MyRoomsController
         }
 
         $rooms = [];
+        $residents = [];
+        $dormitoryIds = [];
 
         foreach (Room::query()->whereKey($roomIds)->orderBy('code')->get() as $room) {
             $detail = $directory->room($room);
@@ -48,14 +53,27 @@ final class MyRoomsController
                 'occupancy' => $detail['occupancy'],
                 'over_capacity' => $detail['over_capacity'],
                 'holders' => $holders = $placements->holders($tenantId, $room->id),
+                'dormitory_id' => $dormitoryIds[] = $room->dormitory_id,
                 'openMutations' => $mutations->openForPlacements($tenantId, array_map(fn (array $row): string => $row['id'], $holders)),
                 'supervisors' => $supervisors->forRoom($tenantId, $room->id),
             ];
         }
 
+        foreach ($rooms as $room) {
+            foreach ($room['holders'] as $holder) {
+                $residents[] = $holder['membership_id'];
+            }
+        }
+
         return Inertia::render('dormitory/my-rooms', [
             'rooms' => $rooms,
             'permits' => (object) $permits,
+            // Kunjungan wali santri (PRD-010 DM-10): kunjungan berlangsung, orang tua/wali tercatat, jadwal asrama.
+            'visits' => (object) $visitDirectory->ongoingByMember($tenantId, $roomIds),
+            'guardians' => (object) $visitDirectory->guardiansOf($tenantId, $residents),
+            'visitSchedules' => (object) ($schedules = $visitSchedules->many($tenantId, $dormitoryIds = array_values(array_unique($dormitoryIds)))),
+            'visitScheduleOpen' => (object) $visitSchedules->openStates($tenantId, $schedules, $dormitoryIds, CarbonImmutable::now()),
+            'visitOptions' => VisitController::options(),
             'permitOptions' => ['purposeMax' => ManagePermits::PURPOSE_MAX, 'destinationMax' => ManagePermits::DESTINATION_MAX, 'noteMax' => ManagePermits::NOTE_MAX, 'homeMaxDays' => ManagePermits::HOME_MAX_DAYS],
         ]);
     }

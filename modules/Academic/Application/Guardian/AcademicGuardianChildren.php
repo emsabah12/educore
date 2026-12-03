@@ -44,6 +44,8 @@ final class AcademicGuardianChildren implements GuardianChildren
             ];
         }
 
-        return ['id' => $studentId, 'name' => $name, 'enrollments' => $enrollments];
+        $membershipId = (string) DB::table('ac_students')->where('tenant_id', $tenantId)->where('id', $studentId)->value('membership_id');
+
+        return ['id' => $studentId, 'membership_id' => $membershipId, 'name' => $name, 'enrollments' => $enrollments];
     }
 }
