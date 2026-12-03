@@ -122,6 +122,16 @@ final class DormitoryAuditAction
 
     public const SUBJECT_INVENTORY_ITEM = 'dm_inventory_item';
 
+    public const OVERFLOW_REQUESTED = 'dormitory.overflow_requested';
+
+    public const OVERFLOW_APPROVED = 'dormitory.overflow_approved';
+
+    public const OVERFLOW_REJECTED = 'dormitory.overflow_rejected';
+
+    public const OVERFLOW_CANCELLED = 'dormitory.overflow_cancelled';
+
+    public const SUBJECT_OVERFLOW = 'dm_overflow_request';
+
     public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     public const SUBJECT_BUILDING = 'dm_building';
@@ -195,6 +205,10 @@ final class DormitoryAuditAction
             self::INVENTORY_ITEM_UPDATED => 'Barang inventaris kamar diubah',
             self::INVENTORY_ITEM_REMOVED => 'Barang inventaris kamar dihapus dari daftar',
             self::INVENTORY_CHECKED => 'Inventaris kamar dicek',
+            self::OVERFLOW_REQUESTED => 'Kelebihan muatan darurat diajukan',
+            self::OVERFLOW_APPROVED => 'Kelebihan muatan darurat disetujui & dilaksanakan',
+            self::OVERFLOW_REJECTED => 'Kelebihan muatan darurat ditolak',
+            self::OVERFLOW_CANCELLED => 'Pengajuan kelebihan muatan darurat dibatalkan',
         ];
     }
 }

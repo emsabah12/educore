@@ -54,9 +54,10 @@ test('sinkronisasi mengisi katalog bawaan Core, HR, dan Academic dan aman diulan
     // Perizinan santri (PRD-010 DM-9): +2 permission — Admin Yayasan +2, Pengurus Asrama +1 (catat), Kepala Asrama +1 (setujui).
     // Kunjungan wali santri (PRD-010 DM-10): +1 permission — Admin Yayasan +1, Pengurus Asrama +1.
     // Pelanggaran asrama (PRD-010 DM-11): +2 permission — Admin Yayasan +2, Pengurus Asrama +2, Kepala Asrama +1 (batal).
-    expect(Permission::query()->count())->toBe(50)
+    // Kelebihan muatan darurat (PRD-010 DM-13): +1 permission — Admin Yayasan +1, Kepala Asrama +1.
+    expect(Permission::query()->count())->toBe(51)
         ->and(Role::query()->count())->toBe(12)
-        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5);
+        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2);
 
     $kepala = Role::query()->where('key', CoreAccess::ROLE_KEPALA_LEMBAGA)->with('permissions')->sole();
 

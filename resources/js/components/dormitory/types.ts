@@ -65,6 +65,9 @@ export type PlacementRow = {
     resource_problem: boolean;
     /** Santri sudah tidak terdaftar di lembaga milik asrama (DM-5a). */
     needs_review: boolean;
+    /** Kelebihan muatan darurat s.d. tanggal ini (PRD-010 DM-13): tanpa bed/loker. */
+    overflow_until: string | null;
+    overflow_overdue: boolean;
     dormitory: string;
     dormitory_id: string;
     building: string;

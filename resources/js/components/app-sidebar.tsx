@@ -46,6 +46,7 @@ import {
     SlidersHorizontal,
     Smartphone,
     Tags,
+    TriangleAlert,
     UserCheck,
     UserMinus,
     UserSearch,
@@ -118,6 +119,12 @@ const inventoryNavItem: NavItem = {
     title: 'Inventaris',
     href: '/asrama/inventaris',
     icon: ClipboardList,
+};
+
+const overflowNavItem: NavItem = {
+    title: 'Kelebihan muatan',
+    href: '/asrama/kelebihan-muatan',
+    icon: TriangleAlert,
 };
 
 const residentsNavItem: NavItem = {
@@ -521,6 +528,11 @@ export function AppSidebar() {
                 ...when(permissions.includes('dormitory.facilities.view'), [
                     inventoryNavItem,
                 ]),
+                ...when(
+                    permissions.includes('dormitory.residents.manage') ||
+                        permissions.includes('dormitory.overflow.approve'),
+                    [overflowNavItem],
+                ),
                 ...when(
                     permissions.includes('dormitory.attendance.manage') ||
                         permissions.includes('dormitory.residents.view'),

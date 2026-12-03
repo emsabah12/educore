@@ -254,7 +254,7 @@ Pengaju (Pengurus Asrama / wali kamar)          Kepala Asrama                 Si
 
 - Hanya pemilik `dormitory.mutations.emergency` [DOCX].
 - Pop-up wajib berisi **kategori** (Kesehatan, Keamanan/keselamatan, Konflik, Fasilitas rusak, Lainnya) [ASUMSI, saran reviewer docx] **dan** **alasan** minimal 10 karakter. Tombol simpan baru aktif bila keduanya terisi [DOCX].
-- Langsung dieksekusi dengan validasi keras yang sama: jenis kelamin, komposisi, kapasitas, bed/loker, status fasilitas. **Darurat bukan jalan pintas kapasitas** [LAMA 11.19]. Kelebihan muatan darurat di luar tahap ini.
+- Langsung dieksekusi dengan validasi keras yang sama: jenis kelamin, komposisi, kapasitas, bed/loker, status fasilitas. **Darurat bukan jalan pintas kapasitas** [LAMA 11.19]. Satu-satunya pengecualian: **kelebihan muatan darurat dengan izin khusus** (diajukan pengurus, disetujui Kepala Asrama, maks. +2 per kamar, ≤ 30 hari, tanpa bed/loker) — PRD-010 §9 (DM-13).
 - Tercatat di `audit_logs` dengan aksi `dormitory.mutation_emergency` (pelaku, waktu, santri, kamar asal & tujuan, kategori; isi alasan disimpan di data mutasi, tidak di audit) [DOCX].
 - **Tinjauan**: kartu Beranda **bendera merah** "Mutasi darurat belum ditinjau" bagi pemilik `mutations.approve`; yang terjadi dalam 24 jam terakhir ditonjolkan [DOCX reviewer]. Kepala Asrama menandai **Sudah ditinjau** (catatan opsional). Mutasi darurat tidak bisa dibatalkan; bila keliru, lakukan mutasi baru [DOCX reviewer, ASUMSI].
 

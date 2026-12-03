@@ -59,6 +59,9 @@ final class ManagePlacements
     /** Rencana tanggal masuk paling jauh ke depan (hari). */
     public const PLAN_AHEAD_DAYS = 365;
 
+    /** Santri kelebihan muatan darurat paling banyak per kamar (PRD-010 DM-13, OD-DA-20). */
+    public const OVERFLOW_MAX = 2;
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly ResidentEligibility $eligibility,
@@ -385,6 +388,107 @@ final class ManagePlacements
     }
 
     /**
+     * Kelebihan muatan darurat dengan izin khusus (PRD-010 DM-13): tempatkan santri ($fromPlacementId null) atau
+     * pindahkan santri yang sedang tinggal ke kamar $roomId MELEBIHI kapasitas, tanpa bed/loker, s.d. $until.
+     *
+     * Hanya kapasitas yang dikecualikan. Tetap diperiksa: kamar/gedung/asrama aktif, jenis kelamin, kelayakan santri,
+     * tidak ada penempatan Aktif/Direncanakan yang bertabrakan, dan santri kelebihan muatan di kamar itu < OVERFLOW_MAX.
+     * Kamar dikunci (urut id bila dua kamar), sama dengan move().
+     *
+     * $requestId null + $dryRun true = hanya memeriksa (saat diajukan).
+     *
+     * @throws PlacementException
+     */
+    public function placeOverflow(string $tenantId, string $roomId, string $membershipId, ?string $fromPlacementId, CarbonImmutable $until, ?string $requestId, string $actorId, bool $dryRun = false): ?Placement
+    {
+        return $this->guarded(fn (): ?Placement => DB::transaction(function () use ($tenantId, $roomId, $membershipId, $fromPlacementId, $until, $requestId, $actorId, $dryRun): ?Placement {
+            $from = null;
+
+            if ($fromPlacementId !== null) {
+                $fromRoomId = Placement::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($fromPlacementId)->value('room_id');
+
+                if (! is_string($fromRoomId)) {
+                    throw PlacementException::make('form', 'Penempatan asal tidak ditemukan.');
+                }
+
+                if ($fromRoomId === $roomId) {
+                    throw PlacementException::make('room_id', 'Kamar tujuan sama dengan kamar sekarang.');
+                }
+
+                $roomIds = [$fromRoomId, $roomId];
+                sort($roomIds);
+
+                foreach ($roomIds as $id) {
+                    Room::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($id)->lockForUpdate()->first();
+                }
+
+                $from = Placement::query()->withoutGlobalScope('tenant')->whereKey($fromPlacementId)->lockForUpdate()->firstOrFail();
+
+                if ($from->status !== PlacementStatus::Active || $from->category !== PlacementCategory::Resident || $from->membership_id !== $membershipId) {
+                    throw PlacementException::make('form', 'Santri ini sudah tidak tinggal di kamar asalnya. Tolak pengajuan ini.');
+                }
+            }
+
+            [$room, $building, $dormitory] = $this->lockRoom($tenantId, $roomId);
+            $name = $this->assertPersonFits($tenantId, $dormitory, $building, $room, $membershipId, PlacementCategory::Resident);
+
+            if ($from === null) {
+                $this->assertNoConflict($tenantId, $membershipId, $name, false, $room->id);
+                $this->assertCheckInDate($tenantId, $membershipId, self::today());
+            } elseif (($planned = $this->holdingOf($tenantId, $membershipId, PlacementStatus::Planned, null)) !== null) {
+                throw PlacementException::make('membership_id', "{$name} punya rencana di {$planned}. Batalkan dulu rencana itu.");
+            }
+
+            $overflow = Placement::query()->withoutGlobalScope('tenant')->where('room_id', $room->id)
+                ->whereIn('status', PlacementStatus::holdingValues())->whereNotNull('overflow_until')->count();
+
+            if ($overflow >= self::OVERFLOW_MAX) {
+                throw PlacementException::make('room_id', "Kamar {$room->code} sudah menampung {$overflow} santri kelebihan muatan darurat (maks. ".self::OVERFLOW_MAX.').');
+            }
+
+            if ($dryRun || $requestId === null) {
+                return null;
+            }
+
+            $today = self::today();
+
+            if ($from !== null) {
+                $from->fill(['status' => PlacementStatus::Ended, 'check_out_on' => $today, 'end_reason' => EndReason::Mutation, 'ended_by' => $actorId]);
+                $from->save();
+                OpenMutations::lapse($tenantId, $from->id, 'Gugur otomatis: santri dipindah lewat kelebihan muatan darurat.');
+            }
+
+            $placement = new Placement;
+            $placement->fill([
+                'tenant_id' => $tenantId,
+                'organization_id' => $room->organization_id,
+                'dormitory_id' => $room->dormitory_id,
+                'room_id' => $room->id,
+                'membership_id' => $membershipId,
+                'category' => PlacementCategory::Resident,
+                'status' => PlacementStatus::Active,
+                'check_in_on' => $today,
+                'created_by' => $actorId,
+                'checked_in_by' => $actorId,
+                'overflow_request_id' => $requestId,
+                'overflow_until' => $until,
+            ]);
+            $placement->save();
+
+            $this->record(DormitoryAuditAction::PLACEMENT_CHECKED_IN, $placement, $room, null, null, [
+                'tanggal' => $today->toDateString(), 'langsung' => true, 'kelebihan_muatan_sampai' => $until->toDateString(),
+            ]);
+
+            if ($from !== null) {
+                // Sesudah penempatan baru tersimpan, sama dengan move().
+                event(new ResidencyEnded($tenantId, $membershipId, $today->toDateString()));
+            }
+
+            return $placement;
+        }));
+    }
+
+    /**
      * Ganti bed/loker penempatan Aktif/Direncanakan di kamar yang sama (mis. bed rusak). Bukan mutasi.
      *
      * @throws PlacementException
@@ -398,10 +502,27 @@ final class ManagePlacements
                 throw PlacementException::make('form', 'Penempatan ini sudah selesai atau dibatalkan.');
             }
 
-            [$bed, $locker] = $this->resolveResources($room, $bedId, $lockerId, RoomOccupancy::forRoom($room->id, $placement->id));
+            $occupancy = RoomOccupancy::forRoom($room->id, $placement->id);
+            $overflow = $placement->overflow_until !== null;
+
+            if ($overflow) {
+                // Keluar dari kelebihan muatan darurat (PRD-010 DM-13): hanya bila sudah ada slot biasa.
+                $capacity = RoomCapacity::forRoom($room);
+                $taken = $occupancy['active'] + $occupancy['planned'];
+
+                if ($occupancy['residents'] >= $capacity['resident_slots'] || $taken >= $capacity['effective']) {
+                    throw PlacementException::make('form', "Kamar {$room->code} masih penuh ({$taken} dari {$capacity['effective']}). Santri ini tetap kelebihan muatan darurat sampai ada slot kosong.");
+                }
+            }
+
+            [$bed, $locker] = $this->resolveResources($room, $bedId, $lockerId, $occupancy);
             $before = ['bed' => $placement->bed_id, 'locker' => $placement->locker_id];
 
             $placement->fill(['bed_id' => $bed?->id, 'locker_id' => $locker?->id]);
+
+            if ($overflow && ($bed !== null || $locker !== null)) {
+                $placement->overflow_until = null;
+            }
 
             if (! $placement->isDirty()) {
                 return $placement;

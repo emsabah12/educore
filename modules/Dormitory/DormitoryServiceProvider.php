@@ -19,6 +19,7 @@ use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
+use Modules\Dormitory\Application\Overflow\OverflowDirectory;
 use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Application\Placement\PlacementDormitoryResidents;
 use Modules\Dormitory\Application\Placement\ResidentReview;
@@ -98,7 +99,48 @@ class DormitoryServiceProvider extends ModuleServiceProvider
             ->register('dormitory.permits_pending', fn (): ?array => $this->permitCard(false))
             ->register('dormitory.permits_overdue', fn (): ?array => $this->permitCard(true))
             // Pelanggaran & poin (PRD-010 DM-11).
-            ->register('dormitory.violations_sanction', fn (): ?array => $this->violationCard());
+            ->register('dormitory.violations_sanction', fn (): ?array => $this->violationCard())
+            // Kelebihan muatan darurat (PRD-010 DM-13).
+            ->register('dormitory.overflow_pending', fn (): ?array => $this->overflowCard(false))
+            ->register('dormitory.overflow_overdue', fn (): ?array => $this->overflowCard(true));
+    }
+
+    /**
+     * Pengajuan kelebihan muatan menunggu (penyetuju) atau santri kelebihan muatan yang lewat batas (pengelola penghuni).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function overflowCard(bool $overdue): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds($overdue ? DormitoryAccess::RESIDENTS_MANAGE : DormitoryAccess::OVERFLOW_APPROVE);
+
+        if ($context === null || $nodes === []) {
+            return null;
+        }
+
+        $directory = $this->app->make(OverflowDirectory::class);
+        $count = $overdue ? $directory->overdueCount($context->tenantId, $nodes) : $directory->pendingCount($context->tenantId, $nodes);
+
+        if ($count === 0) {
+            return null;
+        }
+
+        return $overdue ? [
+            'key' => 'dormitory.overflow_overdue',
+            'title' => 'Kelebihan muatan darurat lewat batas',
+            'value' => $count,
+            'description' => 'Santri tanpa bed/loker yang sudah lewat tanggal batasnya. Pindahkan atau beri bed/loker.',
+            'href' => '/asrama/kelebihan-muatan?tab=berjalan',
+            'tone' => 'danger',
+        ] : [
+            'key' => 'dormitory.overflow_pending',
+            'title' => 'Pengajuan kelebihan muatan menunggu',
+            'value' => $count,
+            'description' => 'Perlu persetujuan Kepala Asrama.',
+            'href' => '/asrama/kelebihan-muatan',
+            'tone' => 'warning',
+        ];
     }
 
     /**

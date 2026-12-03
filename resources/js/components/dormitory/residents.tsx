@@ -62,8 +62,32 @@ export function ResourceWarning({ row }: { row: PlacementRow }) {
                 </p>
             )}
             <ResourceProblem row={row} />
+            {row.overflow_until && (
+                <p
+                    className={`flex items-center gap-1 text-xs font-medium ${row.overflow_overdue ? 'text-destructive' : 'text-amber-700 dark:text-amber-400'}`}
+                >
+                    <TriangleAlert className="size-3.5" />
+                    Kelebihan muatan darurat s.d.{' '}
+                    {overflowDate(row.overflow_until)}
+                    {row.overflow_overdue ? ' — lewat batas' : ''}: belum punya
+                    bed/loker. Beri lewat Ganti bed/loker saat ada slot kosong.
+                </p>
+            )}
         </>
     );
+}
+
+const overflowFormat = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
+
+/** "2026-12-20" → "20 Des 2026" (tanggal tanpa zona waktu). */
+export function overflowDate(value: string): string {
+    const [year, month, day] = value.split('-').map(Number);
+
+    return overflowFormat.format(new Date(year, month - 1, day));
 }
 
 function ResourceProblem({ row }: { row: PlacementRow }) {

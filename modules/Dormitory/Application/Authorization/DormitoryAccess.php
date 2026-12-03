@@ -54,6 +54,9 @@ final class DormitoryAccess
     /** Batalkan catatan pelanggaran (bukan pencatatnya), OD-DA-14. */
     public const VIOLATIONS_CANCEL = 'dormitory.violations.cancel';
 
+    /** Setujui kelebihan muatan darurat (PRD-010 DM-13, OD-DA-19); bukan pengajunya. Mengajukan = residents.manage. */
+    public const OVERFLOW_APPROVE = 'dormitory.overflow.approve';
+
     /** Staf operasional asrama (persona "Admin Asrama" di Fase 1), dipasang pada penugasan lewat Kelola akses. */
     public const ROLE_PENGURUS_ASRAMA = 'pengurus-asrama';
 
@@ -76,6 +79,7 @@ final class DormitoryAccess
             self::VISITS_MANAGE,
             self::VIOLATIONS_MANAGE,
             self::VIOLATIONS_CANCEL,
+            self::OVERFLOW_APPROVE,
         ];
         $view = [self::FACILITIES_VIEW, self::RESIDENTS_VIEW];
 
@@ -92,7 +96,8 @@ final class DormitoryAccess
             ->permission(self::PERMITS_APPROVE, 'Setujui izin keluar/pulang santri')
             ->permission(self::VISITS_MANAGE, 'Catat kunjungan wali santri')
             ->permission(self::VIOLATIONS_MANAGE, 'Catat pelanggaran santri')
-            ->permission(self::VIOLATIONS_CANCEL, 'Batalkan catatan pelanggaran santri');
+            ->permission(self::VIOLATIONS_CANCEL, 'Batalkan catatan pelanggaran santri')
+            ->permission(self::OVERFLOW_APPROVE, 'Setujui kelebihan muatan darurat kamar');
 
         // Matriks Fase 1 owner (PRD-008 §7): pengurus mengajukan & mengeksekusi darurat; kepala asrama menyetujui
         // dan tidak punya izin darurat.
@@ -110,7 +115,7 @@ final class DormitoryAccess
                 self::VIOLATIONS_MANAGE,
                 self::VIOLATIONS_CANCEL,
             ])
-            ->role(self::ROLE_KEPALA_ASRAMA, 'Kepala Asrama', [self::FACILITIES_VIEW, self::RESIDENTS_VIEW, self::MUTATIONS_APPROVE, self::PERMITS_APPROVE, self::VIOLATIONS_CANCEL])
+            ->role(self::ROLE_KEPALA_ASRAMA, 'Kepala Asrama', [self::FACILITIES_VIEW, self::RESIDENTS_VIEW, self::MUTATIONS_APPROVE, self::PERMITS_APPROVE, self::VIOLATIONS_CANCEL, self::OVERFLOW_APPROVE])
             ->grant(CoreAccess::ROLE_ADMIN_YAYASAN, $all)
             ->grant(CoreAccess::ROLE_PIMPINAN, $view)
             ->grant(CoreAccess::ROLE_KEPALA_LEMBAGA, $view)

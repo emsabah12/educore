@@ -37,6 +37,8 @@ use Modules\Dormitory\Domain\Facility\Room;
  * @property string|null $created_by
  * @property string|null $checked_in_by
  * @property string|null $ended_by
+ * @property string|null $overflow_request_id
+ * @property CarbonImmutable|null $overflow_until terisi = kelebihan muatan darurat (PRD-010 DM-13)
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property-read Room $room
@@ -67,6 +69,8 @@ class Placement extends Model implements OwnedByOrganization
         'created_by',
         'checked_in_by',
         'ended_by',
+        'overflow_request_id',
+        'overflow_until',
     ];
 
     /**
@@ -81,6 +85,7 @@ class Placement extends Model implements OwnedByOrganization
             'planned_on' => 'immutable_date',
             'check_in_on' => 'immutable_date',
             'check_out_on' => 'immutable_date',
+            'overflow_until' => 'immutable_date',
         ];
     }
 

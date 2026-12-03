@@ -13,6 +13,7 @@ use Modules\Dormitory\Http\Controllers\InventoryController;
 use Modules\Dormitory\Http\Controllers\MutationController;
 use Modules\Dormitory\Http\Controllers\MyRoomsController;
 use Modules\Dormitory\Http\Controllers\OccupancyReportController;
+use Modules\Dormitory\Http\Controllers\OverflowController;
 use Modules\Dormitory\Http\Controllers\PermitController;
 use Modules\Dormitory\Http\Controllers\PermitVerificationController;
 use Modules\Dormitory\Http\Controllers\PlacementController;
@@ -68,6 +69,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('asrama/kunjungan/{visit}/pulang', [VisitController::class, 'end'])->whereUuid('visit')->name('dormitory.visits.end');
     Route::post('asrama/{dormitory}/jadwal-kunjungan', [VisitController::class, 'storeSchedule'])->whereUuid('dormitory')->name('dormitory.visit-schedules.store');
     Route::delete('asrama/{dormitory}/jadwal-kunjungan/{schedule}', [VisitController::class, 'destroySchedule'])->whereUuid(['dormitory', 'schedule'])->name('dormitory.visit-schedules.destroy');
+    // Kelebihan muatan darurat dengan izin khusus (PRD-010 DM-13).
+    Route::get('asrama/kelebihan-muatan', [OverflowController::class, 'index'])->name('dormitory.overflow.index');
+    Route::get('asrama/kelebihan-muatan/calon', [OverflowController::class, 'candidates'])->middleware('throttle:60,1')->name('dormitory.overflow.candidates');
+    Route::post('asrama/kelebihan-muatan', [OverflowController::class, 'store'])->name('dormitory.overflow.store');
+    Route::post('asrama/kelebihan-muatan/{overflow}/setujui', [OverflowController::class, 'approve'])->whereUuid('overflow')->name('dormitory.overflow.approve');
+    Route::post('asrama/kelebihan-muatan/{overflow}/tolak', [OverflowController::class, 'reject'])->whereUuid('overflow')->name('dormitory.overflow.reject');
+    Route::post('asrama/kelebihan-muatan/{overflow}/batalkan', [OverflowController::class, 'cancel'])->whereUuid('overflow')->name('dormitory.overflow.cancel');
+
     // Inventaris aset kamar (PRD-010 DM-12).
     Route::get('asrama/inventaris', [InventoryController::class, 'index'])->name('dormitory.inventory.index');
     Route::get('asrama/inventaris/unduh', [InventoryController::class, 'export'])->middleware('throttle:20,1')->name('dormitory.inventory.export');

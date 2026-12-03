@@ -5,6 +5,7 @@ namespace Modules\Dormitory\Application\Placement;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Domain\Placement\EndReason;
 use Modules\Dormitory\Domain\Placement\PlacementCategory;
 use Modules\Dormitory\Domain\Placement\PlacementStatus;
@@ -14,7 +15,7 @@ use stdClass;
  * Data halaman penghuni asrama (PRD-008 §16.6). Penyaringan cakupan dilakukan di query (node pemilik asrama yang
  * terlihat); nama dari Person, lembaga/kelas santri dari kontrak Academic.
  *
- * @phpstan-type PlacementRow array{id: string, membership_id: string, name: string, detail: string, category: string, category_label: string, status: string, status_label: string, planned_on: string|null, check_in_on: string|null, check_out_on: string|null, end_reason_label: string|null, cancel_reason: string|null, note: string|null, bed: string|null, bed_id: string|null, locker: string|null, locker_id: string|null, resource_problem: bool, needs_review: bool, dormitory: string, dormitory_id: string, building: string, room: string, room_id: string}
+ * @phpstan-type PlacementRow array{id: string, membership_id: string, name: string, detail: string, category: string, category_label: string, status: string, status_label: string, planned_on: string|null, check_in_on: string|null, check_out_on: string|null, end_reason_label: string|null, cancel_reason: string|null, note: string|null, bed: string|null, bed_id: string|null, locker: string|null, locker_id: string|null, resource_problem: bool, needs_review: bool, overflow_until: string|null, overflow_overdue: bool, dormitory: string, dormitory_id: string, building: string, room: string, room_id: string}
  * @phpstan-type PlacementPage array{data: list<PlacementRow>, total: int, from: int|null, to: int|null, last_page: int, prev_page_url: string|null, next_page_url: string|null}
  */
 final class PlacementDirectory
@@ -293,6 +294,9 @@ final class PlacementDirectory
                 'locker_id' => $row->locker_id === null ? null : (string) $row->locker_id,
                 'resource_problem' => in_array($status, [PlacementStatus::Planned, PlacementStatus::Active], true) && (bool) $row->resource_problem,
                 'needs_review' => isset($review[(string) $row->id]),
+                // Kelebihan muatan darurat (PRD-010 DM-13): tanpa bed/loker s.d. tanggal batas.
+                'overflow_until' => $status === PlacementStatus::Active ? self::day($row->overflow_until) : null,
+                'overflow_overdue' => $status === PlacementStatus::Active && $row->overflow_until !== null && self::day($row->overflow_until) < BusinessClock::todayString(),
                 'dormitory' => (string) $row->dormitory_name,
                 'dormitory_id' => (string) $row->dormitory_id,
                 'building' => (string) $row->building_name,
