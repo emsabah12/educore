@@ -10,6 +10,7 @@ use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
+use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Tenancy\TenantContext;
@@ -19,6 +20,7 @@ use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
+use Modules\Dormitory\Application\Notification\DormitoryEmails;
 use Modules\Dormitory\Application\Overflow\OverflowDirectory;
 use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Application\Placement\PlacementDormitoryResidents;
@@ -27,6 +29,7 @@ use Modules\Dormitory\Application\Profile\DormitoryProfileSection;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
 use Modules\Dormitory\Application\Violation\ViolationDirectory;
 use Modules\Dormitory\Application\Visit\VisitDirectory;
+use Modules\Dormitory\Console\NotifyLateReturnsCommand;
 use Modules\Dormitory\Console\PrunePlacementImportsCommand;
 use Modules\Dormitory\Contracts\DormitoryResidents;
 
@@ -79,13 +82,17 @@ class DormitoryServiceProvider extends ModuleServiceProvider
         // Menu Untuk saya → Kamar saya (DM-3): hanya bagi pegawai aktif yang punya penugasan wali kamar aktif.
         Inertia::share('dormitory', fn (): array => ['myRooms' => $this->hasMyRooms()]);
 
+        // Notifikasi email (PRD-010 DM-15).
+        DormitoryEmails::register($this->app->make(EmailNotificationKinds::class));
+
         if ($this->app->runningInConsole()) {
-            $this->commands([PrunePlacementImportsCommand::class]);
+            $this->commands([PrunePlacementImportsCommand::class, NotifyLateReturnsCommand::class]);
         }
 
         // File impor penempatan sementara tidak boleh tertinggal lebih dari 24 jam (DM-5b).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('dormitory:prune-imports')->hourly()->withoutOverlapping();
+            $schedule->command('dormitory:notify-late')->everyFiveMinutes()->withoutOverlapping();
         });
 
         // Kartu Beranda penyetuju mutasi (DM-4, PRD-008 §18.3).

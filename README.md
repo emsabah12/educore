@@ -182,6 +182,16 @@ CACHE_STORE=database
 QUEUE_CONNECTION=database
 AUDIT_RETENTION_DAYS=365
 EDUCORE_TIMEZONE=Asia/Jakarta
+
+# Notifikasi email (PRD-010 DM-15) — lihat §7.8
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=smtp.example.id
+MAIL_PORT=465
+MAIL_USERNAME=notifikasi@example.id
+MAIL_PASSWORD="sandi-smtp"
+MAIL_FROM_ADDRESS=notifikasi@example.id
+MAIL_FROM_NAME="${APP_NAME}"
 ```
 
 Lalu:
@@ -323,4 +333,20 @@ docker restart educore-app
 
 Cek tanpa lewat Cloudflare: nama `assets/app-…` di `public/build/manifest.json` harus sama dengan yang muncul di `curl -s http://localhost:3002/login`.
 
+**Tugas terjadwal di Docker**: tanpa ini jurnal otomatis, pembersihan, dan notifikasi email tidak berjalan. Tambahkan cron di host (`crontab -e`):
+
+```cron
+* * * * * docker exec educore-app php artisan schedule:run >> /dev/null 2>&1
+```
+
 Bila `php artisan optimize` terlanjur dijalankan di host: `rm -f bootstrap/cache/config.php bootstrap/cache/routes-v7.php bootstrap/cache/events.php`, lalu jalankan ulang lewat `docker exec`.
+
+### 7.8 Notifikasi email (SMTP)
+
+Sejak DM-15 aplikasi mengirim email pemberitahuan (izin, mutasi, kelebihan muatan, terlambat kembali, pelanggaran anak). Penerima mengatur jenis email yang diterimanya di **Pengaturan → Notifikasi email**.
+
+1. Isi `MAIL_*` di `.env` server (contoh di §7.3). Kredensial **hanya** di `.env`, tidak pernah di kode atau commit. Port 465 memakai `MAIL_SCHEME=smtps`; port 587 memakai `MAIL_SCHEME=smtp` (STARTTLS otomatis).
+2. `APP_URL` wajib alamat publik https, karena tombol di email memakai nilai itu.
+3. Email masuk antrean database dan dikirim oleh `schedule:run` tiap menit (`queue:work --stop-when-empty`), jadi **cron scheduler wajib berjalan** (§7.5, Docker §7.7). Queue worker systemd boleh tetap dipakai; keduanya tidak bentrok.
+4. Uji: `php artisan config:clear`, lalu lakukan aksi yang memicu email (mis. catat izin santri) dan tunggu ±1 menit. Email gagal tercatat di tabel `failed_jobs`; kirim ulang dengan `php artisan queue:retry all`.
+5. Di laptop pengembangan biarkan `MAIL_MAILER=log`: email ditulis ke `storage/logs/laravel.log`, tidak terkirim.

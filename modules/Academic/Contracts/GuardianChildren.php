@@ -19,4 +19,17 @@ interface GuardianChildren
      * @return array{id: string, membership_id: string, name: string, enrollments: list<ChildEnrollment>}|null
      */
     public function child(string $tenantId, string $guardianMembershipId, string $studentId): ?array;
+
+    /**
+     * Orang tua/wali tercatat seorang siswa, dari keanggotaan siswa itu (mis. penerima notifikasi email asrama,
+     * PRD-010 DM-15). `student_id` dipakai untuk tautan portal; null bila keanggotaan ini bukan siswa.
+     *
+     * @return array{student_id: string|null, guardian_membership_ids: list<string>}
+     */
+    public function guardiansOfMember(string $tenantId, string $studentMembershipId): array;
+
+    /**
+     * Apakah keanggotaan ini orang tua/wali tercatat dari setidaknya satu siswa.
+     */
+    public function isGuardian(string $tenantId, string $membershipId): bool;
 }

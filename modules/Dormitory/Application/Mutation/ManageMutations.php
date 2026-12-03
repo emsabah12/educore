@@ -6,6 +6,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
+use Modules\Dormitory\Application\Notification\DormitoryEmails;
 use Modules\Dormitory\Application\Placement\ManagePlacements;
 use Modules\Dormitory\Domain\Facility\Room;
 use Modules\Dormitory\Domain\Mutation\EmergencyCategory;
@@ -58,6 +59,7 @@ final class ManageMutations
 
                 $mutation = $this->newMutation($tenantId, $placement, $toRoomId, MutationType::Regular, MutationStatus::Requested, null, $reason, $actorId);
                 $this->record(DormitoryAuditAction::MUTATION_REQUESTED, $mutation);
+                app(DormitoryEmails::class)->mutationRequested($mutation->id, $actorId);
 
                 return $mutation;
             });

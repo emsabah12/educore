@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
+use Modules\Dormitory\Application\Notification\DormitoryEmails;
 use Modules\Dormitory\Application\Placement\ManagePlacements;
 use Modules\Dormitory\Domain\Facility\Room;
 use Modules\Dormitory\Domain\Mutation\EmergencyCategory;
@@ -85,6 +86,7 @@ final class ManageOverflow
                     'requested_by' => $actorId, 'created_at' => CarbonImmutable::now(), 'updated_at' => CarbonImmutable::now(),
                 ]);
                 $this->log(DormitoryAuditAction::OVERFLOW_REQUESTED, $id);
+                app(DormitoryEmails::class)->overflowRequested($id, $actorId);
 
                 return $id;
             });

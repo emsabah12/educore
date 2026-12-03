@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Http\Controllers\AuditLogController;
+use Modules\Core\Http\Controllers\EmailNotificationSettingsController;
 use Modules\Core\Http\Controllers\KioskController;
 use Modules\Core\Http\Controllers\LoginAccountController;
 use Modules\Core\Http\Controllers\MemberAccessController;
@@ -37,6 +38,10 @@ Route::middleware(['auth'])->group(function () {
 
 // Halaman kerja di dalam yayasan: pohon lembaga (PRD-000 §4.6) dan log audit (OD-17).
 Route::middleware(['auth', 'work.context'])->group(function () {
+    // Notifikasi email (PRD-010 DM-15), di kelompok Pengaturan akun.
+    Route::get('settings/notifikasi', [EmailNotificationSettingsController::class, 'edit'])->name('email-notifications.edit');
+    Route::post('settings/notifikasi', [EmailNotificationSettingsController::class, 'update'])->name('email-notifications.update');
+
     Route::get('lembaga', [OrganizationController::class, 'index'])->name('organizations.index');
     Route::post('lembaga', [OrganizationController::class, 'store'])->name('organizations.store');
     Route::patch('lembaga/{organization}', [OrganizationController::class, 'update'])->name('organizations.update');

@@ -1,8 +1,8 @@
 # PRD-010 — Asrama Lanjutan: Profil, Portal, Perizinan, Kunjungan, Pelanggaran, Inventaris, Notifikasi
 
-- **Versi:** 0.15 (2026-12-04: rincian DM-14 disetujui, OD-DA-23 s.d. OD-DA-26)
-- **Versi sebelumnya:** 0.14 (DM-13 SELESAI `6a221cc`), 0.13 (rincian DM-13 disetujui & dibangun), 0.12 (DM-12 SELESAI `9745d36`), 0.11 (rincian DM-12 disetujui & dibangun), 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
-- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 SELESAI (`9745d36`); DM-13 SELESAI (`6a221cc`); tahap lain dirinci dan disetujui sebelum dibangun
+- **Versi:** 0.17 (2026-12-04: rincian DM-15 disetujui, OD-DA-27 s.d. OD-DA-30)
+- **Versi sebelumnya:** 0.16 (DM-14 SELESAI `f1c09fa`), 0.15 (rincian DM-14 disetujui & dibangun), 0.14 (DM-13 SELESAI `6a221cc`), 0.13 (rincian DM-13 disetujui & dibangun), 0.12 (DM-12 SELESAI `9745d36`), 0.11 (rincian DM-12 disetujui & dibangun), 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
+- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 SELESAI (`9745d36`); DM-13 SELESAI (`6a221cc`); DM-14 SELESAI (`f1c09fa`); tahap lain dirinci dan disetujui sebelum dibangun
 - **Bergantung pada:** PRD-000 (akses, registri Core, audit), PRD-002 §21 (portal orang tua), PRD-008 (Asrama DM-1 s.d. DM-7), PRD-009 (kios), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -32,8 +32,8 @@ PRD-008 §14 mencatat fitur asrama yang di luar tahap DM-1 s.d. DM-7. Owner memi
 | DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                      | **SELESAI `aabf235` (§7)**    |
 | DM-12    | Inventaris barang kamar (OD-DA-16 s.d. OD-DA-18)                                                                                                  | **SELESAI `9745d36` (§8)**    |
 | DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2), OD-DA-19 s.d. OD-DA-22                                  | **SELESAI `6a221cc` (§9)**    |
-| DM-14    | Pindah asrama ke lembaga pemilik lain (pengecualian PRD-008 OD-DM-01), OD-DA-23 s.d. OD-DA-26                                                     | **Disetujui, dibangun (§10)** |
-| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian              |
+| DM-14    | Pindah asrama ke lembaga pemilik lain (pengecualian PRD-008 OD-DM-01), OD-DA-23 s.d. OD-DA-26                                                     | **SELESAI `f1c09fa` (§10)**   |
+| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | **Disetujui, dibangun (§11)** |
 
 ## 4. DM-8 Bagian Asrama di detail siswa/pegawai & portal orang tua [ASUMSI disetujui owner 2026-12-01] — SELESAI (commit `f746613`)
 
@@ -254,7 +254,7 @@ Pengecualian **terbatas** dari aturan kapasitas PRD-008 (§1 tujuan, §5.3, §8.
 - Halaman `pages/dormitory/overflow.tsx`; tanda "Kelebihan muatan darurat s.d. …" di daftar penghuni kamar; menu **Kelebihan muatan**.
 - Uji: `tests/Feature/Dormitory/OverflowTest.php` (awalan `dmc`, 2 test); `AccessCatalogTest` (+1 permission).
 
-## 10. DM-14 Pindah asrama ke lembaga pemilik lain [OWNER 2026-12-04 — rincian disetujui]
+## 10. DM-14 Pindah asrama ke lembaga pemilik lain [OWNER 2026-12-04 — rincian disetujui] — SELESAI (commit `f1c09fa`)
 
 Mencabut sebagian OD-DM-01 PRD-008 ("pemilik tidak bisa dipindah"): pemilik **bisa** dipindah lewat jalur ini saja; aturan LEMBAGA/UNIT aktif tetap.
 
@@ -287,7 +287,32 @@ Mencabut sebagian OD-DM-01 PRD-008 ("pemilik tidak bisa dipindah"): pemilik **bi
 - Pratinjau "akan Perlu ditinjau" menghitung santri **Aktif dan Direncanakan**, jadi bisa lebih besar dari jumlah penghuni aktif.
 - Uji: `tests/Feature/Dormitory/OwnerMoveTest.php` (awalan `dmt`, 1 test skenario lengkap, termasuk pemeriksaan bahwa database tetap menolak pemilik asrama yang diubah tanpa turunannya).
 
-## 11. Pertanyaan terbuka
+## 11. DM-15 Notifikasi email [OWNER 2026-12-04 — rincian disetujui]
+
+| ID       | Topik      | Keputusan                                                                                                                                                                                                                          |
+| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-DA-27 | Penerima   | **Petugas + orang tua/wali**. Petugas: izin, mutasi, dan kelebihan muatan yang menunggu persetujuan; santri terlambat kembali. Orang tua: izin anak disetujui/berangkat/kembali; pelanggaran anak dicatat. Hanya ke akun ber-email |
+| OD-DA-28 | Pengiriman | **Antrean database, diproses scheduler tiap menit** (`queue:work --stop-when-empty`); tanpa queue worker terpisah; aksi pengguna tidak melambat walau SMTP bermasalah                                                              |
+| OD-DA-29 | Pengaturan | Pengguna mematikan email **per jenis** di **Pengaturan → Notifikasi email** (bawaan semua aktif); tiap email memuat tautan ke halaman itu                                                                                          |
+| OD-DA-30 | Waktu      | **Satu email per kejadian**; isi tanpa data pribadi sensitif (keperluan, tujuan, penjemput, alasan, kronologi), cukup ringkasan + tombol ke aplikasi                                                                               |
+
+### 11.1 Aturan [ASUMSI disetujui owner 2026-12-04]
+
+- **Core (dipakai modul lain)**: registri jenis email (`EmailNotificationKinds`, kelompok Untuk petugas / Untuk orang tua/wali, tampil sesuai peran), pencari penerima pemegang izin di satu lembaga (`EmailRecipients`: role tingkat Yayasan, atau penugasan aktif di lembaga itu/induknya; penugasan berfilter jenjang tidak ikut), pengirim (`SendEmailNotification`) dan email antrean (`EmailNotice`, dikirim sesudah transaksi selesai). Akun tanpa email atau nonaktif dilewati; satu email per alamat; **pelaku aksi tidak dikirimi** email tentang aksinya sendiri.
+- **Penerima Asrama**: izin dicatat → `permits.approve` di pemilik asrama; mutasi biasa → `mutations.approve` di pemilik asal **dan** tujuan; kelebihan muatan → `overflow.approve`; terlambat kembali → `permits.manage`, pencatat izin, dan wali kamar aktif kamar itu (**sekali per izin**, perintah terjadwal `dormitory:notify-late` tiap 5 menit, kolom `dm_permits.late_notified_at`); izin & pelanggaran anak → orang tua/wali tercatat (kontrak Academic `GuardianChildren::guardiansOfMember`).
+- Isi email pelanggaran: tanggal, jenis, poin, dan **total poin tahun ajaran**. Tombol ke Perizinan/Mutasi/Kelebihan muatan (petugas) atau Anak saya/Pelanggaran (orang tua).
+- Kredensial SMTP hanya di `.env` (README §7.8). Kartu Beranda tetap ada; email hanya tambahan.
+- WhatsApp: tahap terpisah (OD-DA-04), belum dirinci.
+
+### 11.2 Hasil pembangunan DM-15 (2026-12-04)
+
+- Migrasi Core `2026_12_04_000016_create_email_notification_opt_outs_table`; Dormitory `2026_12_04_400015_add_late_notified_at_to_dm_permits`. **Tanpa izin akses baru.**
+- Core `Application/Notification/{EmailNotificationKinds, EmailRecipients, SendEmailNotification, EmailMessage, EmailNotice}`, `EmailNotificationSettingsController` (`GET|POST settings/notifikasi`), jadwal `queue:work --stop-when-empty --max-time=50 --tries=3` tiap menit. Kontrak Academic `GuardianChildren::guardiansOfMember`, `isGuardian`.
+- Dormitory `Application/Notification/DormitoryEmails` (6 jenis), dipanggil dari `ManagePermits` (catat, setujui, berangkat, kembali — termasuk kembali lewat kios), `ManageMutations::request`, `ManageOverflow::request`, `ManageViolations::record`; perintah `dormitory:notify-late`.
+- Halaman `pages/settings/notifications.tsx` + menu **Notifikasi email** di Pengaturan akun (peringatan bila akun belum punya email). README §7.3 (contoh `MAIL_*`), §7.7 (cron scheduler Docker), §7.8 (panduan SMTP).
+- Uji: `tests/Feature/Dormitory/EmailNotificationTest.php` (awalan `dme`, 3 test).
+
+## 12. Pertanyaan terbuka
 
 | ID       | Topik                                 | Status                                         |
 | -------- | ------------------------------------- | ---------------------------------------------- |

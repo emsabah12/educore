@@ -17,6 +17,7 @@ use Modules\Core\Application\Authorization\AccessScope;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Dashboard\DashboardCards;
+use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Application\Settings\SettingRegistry;
@@ -59,6 +60,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         // Penangan tap kartu kios dari modul (PRD-009).
         $this->app->singleton(KioskTapHandlers::class);
         $this->app->singleton(ProfileSections::class);
+        $this->app->singleton(EmailNotificationKinds::class);
     }
 
     public function boot(): void
@@ -96,6 +98,9 @@ class CoreServiceProvider extends ModuleServiceProvider
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('educore:prune-audit')->dailyAt('02:00')->withoutOverlapping();
+            // Notifikasi email (PRD-010 DM-15): antrean database diproses tiap menit, tanpa queue worker terpisah.
+            // Bila server menjalankan worker sendiri (README §7.5), perintah ini hanya menemukan antrean kosong.
+            $schedule->command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
         });
     }
 

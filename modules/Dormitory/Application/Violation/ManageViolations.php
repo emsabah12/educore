@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
+use Modules\Dormitory\Application\Notification\DormitoryEmails;
 use Modules\Dormitory\Domain\Placement\Placement;
 use Modules\Dormitory\Domain\Placement\PlacementCategory;
 use Modules\Dormitory\Domain\Placement\PlacementStatus;
@@ -108,6 +109,7 @@ final class ManageViolations
             ]);
 
             $this->log(DormitoryAuditAction::VIOLATION_RECORDED, $id);
+            app(DormitoryEmails::class)->violationRecorded($id, $actorId);
 
             return $id;
         });

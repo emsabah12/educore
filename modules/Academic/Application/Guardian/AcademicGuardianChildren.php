@@ -48,4 +48,26 @@ final class AcademicGuardianChildren implements GuardianChildren
 
         return ['id' => $studentId, 'membership_id' => $membershipId, 'name' => $name, 'enrollments' => $enrollments];
     }
+
+    public function guardiansOfMember(string $tenantId, string $studentMembershipId): array
+    {
+        $studentId = DB::table('ac_students')->where('tenant_id', $tenantId)->where('membership_id', $studentMembershipId)->value('id');
+
+        if ($studentId === null) {
+            return ['student_id' => null, 'guardian_membership_ids' => []];
+        }
+
+        $guardians = [];
+
+        foreach (DB::table('ac_student_guardians')->where('tenant_id', $tenantId)->where('student_id', $studentId)->orderBy('id')->pluck('guardian_membership_id') as $id) {
+            $guardians[] = (string) $id;
+        }
+
+        return ['student_id' => (string) $studentId, 'guardian_membership_ids' => $guardians];
+    }
+
+    public function isGuardian(string $tenantId, string $membershipId): bool
+    {
+        return DB::table('ac_student_guardians')->where('tenant_id', $tenantId)->where('guardian_membership_id', $membershipId)->exists();
+    }
 }

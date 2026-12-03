@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
+use Modules\Dormitory\Application\Notification\DormitoryEmails;
 use Modules\Dormitory\Domain\Permit\Permit;
 use Modules\Dormitory\Domain\Permit\PermitException;
 use Modules\Dormitory\Domain\Permit\PermitKind;
@@ -39,6 +40,7 @@ final class ManagePermits
 
     public function __construct(
         private readonly AuditLogger $audit,
+        private readonly DormitoryEmails $emails,
     ) {}
 
     /**
@@ -103,6 +105,7 @@ final class ManagePermits
                 $permit->save();
 
                 $this->record(DormitoryAuditAction::PERMIT_REQUESTED, $permit);
+                $this->emails->permitRequested($permit->id, $actorId);
 
                 return $permit;
             });
@@ -128,6 +131,7 @@ final class ManagePermits
 
             return DormitoryAuditAction::PERMIT_APPROVED;
         });
+        $this->emails->childPermit($permitId, $actorId);
     }
 
     /**
@@ -182,6 +186,7 @@ final class ManagePermits
 
             return DormitoryAuditAction::PERMIT_DEPARTED;
         });
+        $this->emails->childPermit($permitId, $actorId);
     }
 
     /**
@@ -198,6 +203,7 @@ final class ManagePermits
 
             return DormitoryAuditAction::PERMIT_RETURNED;
         });
+        $this->emails->childPermit($permitId, $actorId);
     }
 
     /**
