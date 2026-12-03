@@ -9,6 +9,7 @@ import {
     Link2,
     PiggyBank,
     Receipt,
+    ShieldAlert,
     Users,
 } from 'lucide-react';
 import Heading from '@/components/heading';
@@ -73,6 +74,7 @@ const linkIcons: Record<string, LucideIcon> = {
     receipt: Receipt,
     'piggy-bank': PiggyBank,
     users: Users,
+    'shield-alert': ShieldAlert,
 };
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });

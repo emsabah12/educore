@@ -5,6 +5,7 @@ use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Dormitory\Http\Controllers\AttendanceController;
 use Modules\Dormitory\Http\Controllers\AttendanceKindController;
 use Modules\Dormitory\Http\Controllers\BuildingController;
+use Modules\Dormitory\Http\Controllers\ChildViolationController;
 use Modules\Dormitory\Http\Controllers\ChildVisitController;
 use Modules\Dormitory\Http\Controllers\DormitoryController;
 use Modules\Dormitory\Http\Controllers\DormitoryKioskController;
@@ -19,6 +20,7 @@ use Modules\Dormitory\Http\Controllers\ResidentController;
 use Modules\Dormitory\Http\Controllers\RoomController;
 use Modules\Dormitory\Http\Controllers\RoomResourceController;
 use Modules\Dormitory\Http\Controllers\SupervisorController;
+use Modules\Dormitory\Http\Controllers\ViolationController;
 use Modules\Dormitory\Http\Controllers\VisitController;
 use Modules\Dormitory\Http\Controllers\YearEndController;
 
@@ -65,6 +67,17 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('asrama/kunjungan/{visit}/pulang', [VisitController::class, 'end'])->whereUuid('visit')->name('dormitory.visits.end');
     Route::post('asrama/{dormitory}/jadwal-kunjungan', [VisitController::class, 'storeSchedule'])->whereUuid('dormitory')->name('dormitory.visit-schedules.store');
     Route::delete('asrama/{dormitory}/jadwal-kunjungan/{schedule}', [VisitController::class, 'destroySchedule'])->whereUuid(['dormitory', 'schedule'])->name('dormitory.visit-schedules.destroy');
+    // Pelanggaran & poin asrama (PRD-010 DM-11).
+    Route::get('asrama/pelanggaran', [ViolationController::class, 'index'])->name('dormitory.violations.index');
+    Route::get('asrama/pelanggaran/calon', [ViolationController::class, 'candidates'])->middleware('throttle:60,1')->name('dormitory.violations.candidates');
+    Route::post('asrama/pelanggaran', [ViolationController::class, 'store'])->name('dormitory.violations.store');
+    Route::post('asrama/pelanggaran/{violation}/batalkan', [ViolationController::class, 'cancel'])->whereUuid('violation')->name('dormitory.violations.cancel');
+    Route::post('asrama/pelanggaran/lembaga/{organization}/jenis', [ViolationController::class, 'storeType'])->whereUuid('organization')->name('dormitory.violation-types.store');
+    Route::post('asrama/pelanggaran/lembaga/{organization}/jenis/contoh', [ViolationController::class, 'samples'])->whereUuid('organization')->name('dormitory.violation-types.samples');
+    Route::patch('asrama/pelanggaran/lembaga/{organization}/jenis/{type}', [ViolationController::class, 'updateType'])->whereUuid(['organization', 'type'])->name('dormitory.violation-types.update');
+    Route::post('asrama/pelanggaran/lembaga/{organization}/sanksi', [ViolationController::class, 'storeLevel'])->whereUuid('organization')->name('dormitory.sanction-levels.store');
+    Route::delete('asrama/pelanggaran/lembaga/{organization}/sanksi/{level}', [ViolationController::class, 'destroyLevel'])->whereUuid(['organization', 'level'])->name('dormitory.sanction-levels.destroy');
+    Route::get('anak-saya/{student}/pelanggaran', [ChildViolationController::class, 'index'])->whereUuid('student')->name('dormitory.child-violations.index');
     // Portal orang tua: riwayat kunjungan anak (OD-DA-12); akses dari tautan orang tua/wali, tanpa role.
     Route::get('anak-saya/{student}/kunjungan', [ChildVisitController::class, 'index'])->whereUuid('student')->name('dormitory.child-visits.index');
     // Kios presensi asrama (PRD-009 KR-3).

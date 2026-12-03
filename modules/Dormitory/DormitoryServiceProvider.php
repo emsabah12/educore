@@ -24,6 +24,7 @@ use Modules\Dormitory\Application\Placement\PlacementDormitoryResidents;
 use Modules\Dormitory\Application\Placement\ResidentReview;
 use Modules\Dormitory\Application\Profile\DormitoryProfileSection;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
+use Modules\Dormitory\Application\Violation\ViolationDirectory;
 use Modules\Dormitory\Application\Visit\VisitDirectory;
 use Modules\Dormitory\Console\PrunePlacementImportsCommand;
 use Modules\Dormitory\Contracts\DormitoryResidents;
@@ -62,6 +63,14 @@ class DormitoryServiceProvider extends ModuleServiceProvider
             'users',
             fn (string $tenantId, string $membershipId): bool => $this->app->make(VisitDirectory::class)->everResident($tenantId, $membershipId),
         );
+        // Portal orang tua: tombol "Pelanggaran" (PRD-010 DM-11, OD-DA-15).
+        $this->app->make(GuardianPortalLinks::class)->register(
+            'dormitory.violations',
+            'Pelanggaran',
+            'pelanggaran',
+            'shield-alert',
+            fn (string $tenantId, string $membershipId): bool => $this->app->make(VisitDirectory::class)->everResident($tenantId, $membershipId),
+        );
         $this->app->make(ProfileSections::class)->register('dormitory', fn (string $tenantId, string $membershipId, string $viewer): ?array => $this->app->make(DormitoryProfileSection::class)($tenantId, $membershipId, $viewer));
         // Tap kartu di kios asrama (PRD-009 KR-3).
         $this->app->make(KioskTapHandlers::class)->register('dormitory.resident', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(DormitoryKioskTap::class)($kiosk, $membershipId, $name));
@@ -87,7 +96,35 @@ class DormitoryServiceProvider extends ModuleServiceProvider
             ->register('dormitory.rooms_over_capacity', fn (): ?array => $this->residentsCard(true))
             // Perizinan santri (PRD-010 DM-9).
             ->register('dormitory.permits_pending', fn (): ?array => $this->permitCard(false))
-            ->register('dormitory.permits_overdue', fn (): ?array => $this->permitCard(true));
+            ->register('dormitory.permits_overdue', fn (): ?array => $this->permitCard(true))
+            // Pelanggaran & poin (PRD-010 DM-11).
+            ->register('dormitory.violations_sanction', fn (): ?array => $this->violationCard());
+    }
+
+    /**
+     * Santri yang mencapai batas sanksi terendah di tahun ajaran berjalan (pencatat pelanggaran).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function violationCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds(DormitoryAccess::VIOLATIONS_MANAGE);
+
+        if ($context === null || $nodes === []) {
+            return null;
+        }
+
+        $count = $this->app->make(ViolationDirectory::class)->reachedCount($context->tenantId, $nodes);
+
+        return [
+            'key' => 'dormitory.violations_sanction',
+            'title' => 'Santri mencapai batas sanksi',
+            'value' => $count,
+            'description' => $count === 0 ? 'Belum ada santri yang mencapai batas sanksi tahun ajaran ini.' : 'Tinjau rekap poin dan tindak lanjuti sesuai aturan asrama.',
+            'href' => '/asrama/pelanggaran?tab=rekap',
+            'tone' => $count > 0 ? 'warning' : 'default',
+        ];
     }
 
     /**

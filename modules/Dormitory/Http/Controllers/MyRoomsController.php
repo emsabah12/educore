@@ -11,6 +11,8 @@ use Modules\Dormitory\Application\Permit\ManagePermits;
 use Modules\Dormitory\Application\Permit\PermitDirectory;
 use Modules\Dormitory\Application\Placement\PlacementDirectory;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
+use Modules\Dormitory\Application\Violation\ViolationCatalog;
+use Modules\Dormitory\Application\Violation\ViolationDirectory;
 use Modules\Dormitory\Application\Visit\VisitDirectory;
 use Modules\Dormitory\Application\Visit\VisitSchedules;
 use Modules\Dormitory\Domain\Facility\Room;
@@ -25,7 +27,7 @@ final class MyRoomsController
 {
     use HandlesFacilityActions;
 
-    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules): Response
+    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules, ViolationDirectory $violationDirectory, ViolationCatalog $violationCatalog): Response
     {
         $tenantId = $this->tenantId();
         $roomIds = $supervisors->roomIdsOf($tenantId, $this->actorId());
@@ -54,14 +56,19 @@ final class MyRoomsController
                 'over_capacity' => $detail['over_capacity'],
                 'holders' => $holders = $placements->holders($tenantId, $room->id),
                 'dormitory_id' => $dormitoryIds[] = $room->dormitory_id,
+                'organization_id' => $room->organization_id,
                 'openMutations' => $mutations->openForPlacements($tenantId, array_map(fn (array $row): string => $row['id'], $holders)),
                 'supervisors' => $supervisors->forRoom($tenantId, $room->id),
             ];
         }
 
+        // Lembaga pemilik asrama per santri (katalog & poin pelanggaran, PRD-010 DM-11).
+        $ownerByMember = [];
+
         foreach ($rooms as $room) {
             foreach ($room['holders'] as $holder) {
                 $residents[] = $holder['membership_id'];
+                $ownerByMember[$holder['membership_id']] = $room['organization_id'];
             }
         }
 
@@ -74,7 +81,28 @@ final class MyRoomsController
             'visitSchedules' => (object) ($schedules = $visitSchedules->many($tenantId, $dormitoryIds = array_values(array_unique($dormitoryIds)))),
             'visitScheduleOpen' => (object) $visitSchedules->openStates($tenantId, $schedules, $dormitoryIds, CarbonImmutable::now()),
             'visitOptions' => VisitController::options(),
+            // Pelanggaran & poin (PRD-010 DM-11): poin tahun ajaran berjalan per santri, jenis aktif per lembaga pemilik.
+            'violationStandings' => (object) $violationDirectory->standings($tenantId, $ownerByMember),
+            'violationCatalogs' => (object) $this->catalogs($violationCatalog, $tenantId, array_values(array_unique($ownerByMember))),
+            'violationOptions' => ViolationController::options(),
             'permitOptions' => ['purposeMax' => ManagePermits::PURPOSE_MAX, 'destinationMax' => ManagePermits::DESTINATION_MAX, 'noteMax' => ManagePermits::NOTE_MAX, 'homeMaxDays' => ManagePermits::HOME_MAX_DAYS],
         ]);
+    }
+
+    /**
+     * Jenis pelanggaran aktif per lembaga pemilik asrama.
+     *
+     * @param  list<string>  $owners
+     * @return array<string, list<array{id: string, name: string, category: string, category_label: string, points: int, is_active: bool, used: bool}>>
+     */
+    private function catalogs(ViolationCatalog $catalog, string $tenantId, array $owners): array
+    {
+        $result = [];
+
+        foreach ($owners as $owner) {
+            $result[$owner] = $catalog->types($tenantId, $owner, true);
+        }
+
+        return $result;
     }
 }

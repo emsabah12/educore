@@ -1,8 +1,8 @@
 # PRD-010 — Asrama Lanjutan: Profil, Portal, Perizinan, Kunjungan, Pelanggaran, Inventaris, Notifikasi
 
-- **Versi:** 0.7 (2026-12-02: rincian DM-10 disetujui, OD-DA-09 s.d. OD-DA-12; DM-10 dibangun)
-- **Versi sebelumnya:** 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
-- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 dibangun (menunggu uji owner); tahap lain dirinci dan disetujui sebelum dibangun
+- **Versi:** 0.9 (2026-12-03: rincian DM-11 disetujui, OD-DA-13 s.d. OD-DA-15; DM-11 dibangun)
+- **Versi sebelumnya:** 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
+- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 dibangun (menunggu uji owner); tahap lain dirinci dan disetujui sebelum dibangun
 - **Bergantung pada:** PRD-000 (akses, registri Core, audit), PRD-002 §21 (portal orang tua), PRD-008 (Asrama DM-1 s.d. DM-7), PRD-009 (kios), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -24,16 +24,16 @@ PRD-008 §14 mencatat fitur asrama yang di luar tahap DM-1 s.d. DM-7. Owner memi
 
 ## 3. Tahapan
 
-| Tahap    | Isi                                                                                                                                               | Status                     |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)** |
-| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **SELESAI `7b52a04` (§5)** |
-| DM-10    | Kunjungan wali santri (buku tamu kunjungan)                                                                                                       | Dirinci kemudian           |
-| DM-11    | Pelanggaran & poin asrama (OD-DA-03)                                                                                                              | Dirinci kemudian           |
-| DM-12    | Inventaris barang kamar                                                                                                                           | Dirinci kemudian           |
-| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2)                                                          | Dirinci kemudian           |
-| DM-14    | Pindah asrama ke lembaga pemilik lain (PRD-008 OD-DM-01: saat ini tidak bisa)                                                                     | Dirinci kemudian           |
-| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian           |
+| Tahap    | Isi                                                                                                                                               | Status                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)**      |
+| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **SELESAI `7b52a04` (§5)**      |
+| DM-10    | Kunjungan wali santri (buku tamu kunjungan), OD-DA-09 s.d. OD-DA-12                                                                               | **SELESAI `fc83642` (§6)**      |
+| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                      | **Dibangun, menunggu uji (§7)** |
+| DM-12    | Inventaris barang kamar                                                                                                                           | Dirinci kemudian                |
+| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2)                                                          | Dirinci kemudian                |
+| DM-14    | Pindah asrama ke lembaga pemilik lain (PRD-008 OD-DM-01: saat ini tidak bisa)                                                                     | Dirinci kemudian                |
+| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian                |
 
 ## 4. DM-8 Bagian Asrama di detail siswa/pegawai & portal orang tua [ASUMSI disetujui owner 2026-12-01] — SELESAI (commit `f746613`)
 
@@ -123,7 +123,7 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Teknis: migrasi `2026_12_02_400009_add_verify_token_to_dm_permits`; helper Core baru `Application/Verification/VerificationLinks` (tautan APP_URL, QR, penyamaran nama — kini juga dipakai kuitansi Keuangan); `Application/Permit/PermitLetters`; `PermitController::letter`; `PermitVerificationController`; `ManagePermits::returnFromKiosk`; `PermitDirectory::returnedOn`; `DormitoryKioskTap` & `ManageDormitoryAttendance::kioskTap($backFromLeave)`. Halaman `pages/print/permit-letter.tsx`, `pages/public/verify-permit.tsx`; `PaperToolbar` menerima `sheetLabel` (A5).
 - Uji: `tests/Feature/Dormitory/PermitLetterTest.php` (awalan `dmy`, 4 test). Tanpa izin akses baru.
 
-## 6. DM-10 Kunjungan wali santri [OWNER 2026-12-02 — rincian disetujui]
+## 6. DM-10 Kunjungan wali santri [OWNER 2026-12-02 — rincian disetujui] — SELESAI (commit `fc83642`)
 
 | ID       | Topik      | Keputusan                                                                                                                                |
 | -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
@@ -157,7 +157,40 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Keadaan jadwal (dalam/di luar) untuk peringatan pop-up dihitung server saat halaman dimuat; tanda tersimpan ditentukan server saat mencatat.
 - Uji: `tests/Feature/Dormitory/VisitTest.php` (awalan `dmw`, 4 test); `AccessCatalogTest` (+1 permission).
 
-## 7. Pertanyaan terbuka
+## 7. DM-11 Pelanggaran & poin asrama [OWNER 2026-12-03 — rincian disetujui]
+
+| ID       | Topik           | Keputusan                                                                                                                                                                                                                                                              |
+| -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-DA-13 | Cakupan katalog | Katalog jenis pelanggaran & batas sanksi **per lembaga pemilik asrama** (semua asrama milik lembaga itu memakai aturan yang sama)                                                                                                                                      |
+| OD-DA-14 | Pencatat        | Dicatat **Pengurus Asrama** (izin baru `dormitory.violations.manage`, juga Admin Yayasan) dan **wali kamar** (santri kamarnya), langsung berlaku. **Batal** dengan alasan oleh Pengurus/Kepala Asrama (izin baru `dormitory.violations.cancel`), **bukan pencatatnya** |
+| OD-DA-15 | Portal          | Orang tua melihat **total poin tahun ajaran, tanda sanksi, dan daftar pelanggaran** (tanggal, jenis, poin) — tanpa kronologi & nama pencatat                                                                                                                           |
+
+### 7.1 Data & aturan [ASUMSI disetujui owner 2026-12-03]
+
+- **Katalog** `dm_violation_types` per lembaga pemilik: nama (≤ 100, unik per lembaga tanpa beda huruf besar/kecil), kategori **Ringan/Sedang/Berat**, poin **1–100**, aktif/nonaktif. Jenis yang sudah dipakai tidak bisa dihapus, hanya dinonaktifkan. Tombol **Isi contoh** mengisi beberapa jenis umum bila katalog masih kosong. Diatur pemilik `dormitory.facilities.manage` di lembaga itu.
+- **Batas sanksi** `dm_sanction_levels` per lembaga pemilik: maks. **5** baris, poin minimal (1–1.000, unik) + nama sanksi (≤ 60). Tanda sanksi santri = batas tertinggi yang poinnya sudah tercapai. **Tidak ada tindakan otomatis** (OD-DA-03).
+- **Catatan pelanggaran** `dm_violations`: santri **Aktif** (kategori Penghuni), jenis aktif dari katalog lembaga pemilik asramanya, **tanggal kejadian** hari ini s.d. 30 hari ke belakang, **kronologi** opsional ≤ 300. Nama jenis, kategori, dan **poin disalin** saat dicatat, sehingga perubahan katalog tidak mengubah riwayat. **Tahun ajaran** = tahun ajaran kalender lembaga pemilik (atau lembaga di bawahnya) yang memuat tanggal kejadian; tanpa tahun ajaran → ditolak.
+- **Batal**: alasan wajib (5–300); catatan batal tidak dihitung tetapi tetap di riwayat. Pembatal bukan pencatatnya.
+- **Total poin** = jumlah poin catatan tidak batal per santri per lembaga pemilik per tahun ajaran. Tahun ajaran baru mulai dari 0.
+- Audit `dormitory.violation_recorded|cancelled` (santri, jenis, poin, tahun ajaran) **tanpa** kronologi & alasan; `dormitory.violation_type_saved`, `dormitory.sanction_levels_changed`.
+
+### 7.2 Halaman
+
+- Menu **Asrama → Pelanggaran** (`/asrama/pelanggaran`), saringan lembaga pemilik: tab **Catatan** (50 per halaman, terbaru dulu; Batalkan lewat pop-up alasan), **Rekap poin** (tahun ajaran; santri dengan poin, urut poin tertinggi, jumlah catatan, tanda sanksi), **Pengaturan** (katalog & batas sanksi; pemilik `facilities.manage`). Tombol **Catat pelanggaran** (pop-up: cari santri, jenis, tanggal, kronologi).
+- **Kamar saya**: poin tahun ini + tanda sanksi per santri, tombol **Catat pelanggaran**.
+- Kartu Beranda **Santri mencapai batas sanksi** (tahun ajaran berjalan) bagi pemilik `violations.manage`.
+- **Portal orang tua**: tombol **Pelanggaran** (anak yang pernah tinggal di asrama) → per tahun ajaran: total poin, tanda sanksi, daftar tanggal/jenis/poin.
+
+### 7.3 Hasil pembangunan DM-11 (2026-12-03)
+
+- Migrasi `2026_12_03_400011_create_dm_violation_tables` (`dm_violation_types` nama unik per lembaga tanpa beda huruf besar/kecil; `dm_sanction_levels` poin unik per lembaga; `dm_violations` dengan FK gabungan ke kamar & jenis lembaga yang sama, CHECK kategori/poin/batal).
+- Izin baru `dormitory.violations.manage` (Pengurus Asrama, Admin Yayasan) dan `dormitory.violations.cancel` (Pengurus Asrama, Kepala Asrama, Admin Yayasan) → wajib `php artisan educore:sync-access`.
+- `Domain/Violation/{ViolationCategory, ViolationException}`; `Application/Violation/{ViolationCatalog, ViolationYears, ManageViolations, ViolationDirectory}`; `ViolationController` (`GET asrama/pelanggaran`, `/calon`, `POST asrama/pelanggaran`, `POST /{catatan}/batalkan`, `POST|PATCH asrama/pelanggaran/lembaga/{lembaga}/jenis…`, `/jenis/contoh`, `POST|DELETE …/sanksi`), `ChildViolationController` (`GET anak-saya/{siswa}/pelanggaran`); kartu Beranda `dormitory.violations_sanction`; tombol portal `dormitory.violations`.
+- Isi contoh katalog: 7 jenis (Terlambat kembali 5, Tidak ikut kegiatan wajib 5, Kebersihan kamar 3, Keluar tanpa izin 15, Barang terlarang 20, Berkelahi 40, Mencuri 50) [ASUMSI, bisa diubah].
+- Halaman `pages/dormitory/violations.tsx`, `pages/dormitory/child-violations.tsx`; komponen `components/dormitory/violation-forms.tsx`; Kamar saya (poin + Catat pelanggaran); menu **Pelanggaran**.
+- Uji: `tests/Feature/Dormitory/ViolationTest.php` (awalan `dmo`, 4 test); `AccessCatalogTest` (+2 permission).
+
+## 8. Pertanyaan terbuka
 
 | ID       | Topik                                 | Status                                         |
 | -------- | ------------------------------------- | ---------------------------------------------- |

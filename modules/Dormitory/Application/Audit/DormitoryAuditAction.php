@@ -100,6 +100,18 @@ final class DormitoryAuditAction
 
     public const SUBJECT_VISIT = 'dm_visit';
 
+    public const VIOLATION_RECORDED = 'dormitory.violation_recorded';
+
+    public const VIOLATION_CANCELLED = 'dormitory.violation_cancelled';
+
+    public const VIOLATION_TYPE_SAVED = 'dormitory.violation_type_saved';
+
+    public const SANCTION_LEVELS_CHANGED = 'dormitory.sanction_levels_changed';
+
+    public const SUBJECT_VIOLATION = 'dm_violation';
+
+    public const SUBJECT_VIOLATION_TYPE = 'dm_violation_type';
+
     public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     public const SUBJECT_BUILDING = 'dm_building';
@@ -165,6 +177,10 @@ final class DormitoryAuditAction
             self::VISIT_RECORDED => 'Kunjungan wali santri dicatat',
             self::VISIT_ENDED => 'Kunjungan wali santri selesai',
             self::VISIT_SCHEDULE_CHANGED => 'Jadwal kunjungan diubah',
+            self::VIOLATION_RECORDED => 'Pelanggaran santri dicatat',
+            self::VIOLATION_CANCELLED => 'Catatan pelanggaran dibatalkan',
+            self::VIOLATION_TYPE_SAVED => 'Jenis pelanggaran disimpan',
+            self::SANCTION_LEVELS_CHANGED => 'Batas sanksi pelanggaran diubah',
         ];
     }
 }

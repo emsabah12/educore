@@ -48,6 +48,12 @@ final class DormitoryAccess
     /** Catat kunjungan wali santri, Datang & Pulang (PRD-010 DM-10, OD-DA-10). Wali kamar dari data penugasan. */
     public const VISITS_MANAGE = 'dormitory.visits.manage';
 
+    /** Catat pelanggaran santri (PRD-010 DM-11, OD-DA-14). Wali kamar dari data penugasan. */
+    public const VIOLATIONS_MANAGE = 'dormitory.violations.manage';
+
+    /** Batalkan catatan pelanggaran (bukan pencatatnya), OD-DA-14. */
+    public const VIOLATIONS_CANCEL = 'dormitory.violations.cancel';
+
     /** Staf operasional asrama (persona "Admin Asrama" di Fase 1), dipasang pada penugasan lewat Kelola akses. */
     public const ROLE_PENGURUS_ASRAMA = 'pengurus-asrama';
 
@@ -68,6 +74,8 @@ final class DormitoryAccess
             self::PERMITS_MANAGE,
             self::PERMITS_APPROVE,
             self::VISITS_MANAGE,
+            self::VIOLATIONS_MANAGE,
+            self::VIOLATIONS_CANCEL,
         ];
         $view = [self::FACILITIES_VIEW, self::RESIDENTS_VIEW];
 
@@ -82,7 +90,9 @@ final class DormitoryAccess
             ->permission(self::ATTENDANCE_MANAGE, 'Isi absen asrama')
             ->permission(self::PERMITS_MANAGE, 'Catat izin keluar/pulang santri')
             ->permission(self::PERMITS_APPROVE, 'Setujui izin keluar/pulang santri')
-            ->permission(self::VISITS_MANAGE, 'Catat kunjungan wali santri');
+            ->permission(self::VISITS_MANAGE, 'Catat kunjungan wali santri')
+            ->permission(self::VIOLATIONS_MANAGE, 'Catat pelanggaran santri')
+            ->permission(self::VIOLATIONS_CANCEL, 'Batalkan catatan pelanggaran santri');
 
         // Matriks Fase 1 owner (PRD-008 §7): pengurus mengajukan & mengeksekusi darurat; kepala asrama menyetujui
         // dan tidak punya izin darurat.
@@ -97,8 +107,10 @@ final class DormitoryAccess
                 self::ATTENDANCE_MANAGE,
                 self::PERMITS_MANAGE,
                 self::VISITS_MANAGE,
+                self::VIOLATIONS_MANAGE,
+                self::VIOLATIONS_CANCEL,
             ])
-            ->role(self::ROLE_KEPALA_ASRAMA, 'Kepala Asrama', [self::FACILITIES_VIEW, self::RESIDENTS_VIEW, self::MUTATIONS_APPROVE, self::PERMITS_APPROVE])
+            ->role(self::ROLE_KEPALA_ASRAMA, 'Kepala Asrama', [self::FACILITIES_VIEW, self::RESIDENTS_VIEW, self::MUTATIONS_APPROVE, self::PERMITS_APPROVE, self::VIOLATIONS_CANCEL])
             ->grant(CoreAccess::ROLE_ADMIN_YAYASAN, $all)
             ->grant(CoreAccess::ROLE_PIMPINAN, $view)
             ->grant(CoreAccess::ROLE_KEPALA_LEMBAGA, $view)

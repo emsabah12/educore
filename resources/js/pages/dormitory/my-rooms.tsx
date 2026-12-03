@@ -3,6 +3,7 @@ import {
     ArrowRightLeft,
     ClipboardCheck,
     DoorOpen,
+    ShieldAlert,
     TriangleAlert,
     Users,
 } from 'lucide-react';
@@ -20,6 +21,14 @@ import {
     PermitDetails,
     PermitRequestDialog,
 } from '@/components/dormitory/permit-forms';
+import type {
+    ViolationOptions,
+    ViolationType,
+} from '@/components/dormitory/violation-forms';
+import {
+    PointsBadge,
+    ViolationRecordDialog,
+} from '@/components/dormitory/violation-forms';
 import type {
     GuardianOption,
     ScheduleRow,
@@ -59,10 +68,19 @@ type Props = {
     visitSchedules: Record<string, ScheduleRow[]>;
     visitScheduleOpen: Record<string, boolean | null>;
     visitOptions: VisitOptions;
+    /** Poin pelanggaran tahun ajaran berjalan per santri (PRD-010 DM-11). */
+    violationStandings: Record<
+        string,
+        { points: number; sanction: string | null; year: string | null }
+    >;
+    violationCatalogs: Record<string, ViolationType[]>;
+    violationOptions: ViolationOptions;
 };
 
 type MyRoom = {
     dormitory_id: string;
+    /** Lembaga pemilik asrama (katalog pelanggaran). */
+    organization_id: string;
     room: {
         id: string;
         code: string;
@@ -92,7 +110,16 @@ export default function MyRooms({
     visitSchedules,
     visitScheduleOpen,
     visitOptions,
+    violationStandings,
+    violationCatalogs,
+    violationOptions,
 }: Props) {
+    const [violationFor, setViolationFor] = useState<{
+        placement_id: string;
+        organization_id: string;
+        name: string;
+        room: string;
+    } | null>(null);
     const [visitFor, setVisitFor] = useState<{
         placement_id: string;
         name: string;
@@ -120,6 +147,7 @@ export default function MyRooms({
                 {rooms.map(
                     ({
                         dormitory_id: dormitoryId,
+                        organization_id: organizationId,
                         room,
                         capacity,
                         occupancy,
@@ -322,6 +350,50 @@ export default function MyRooms({
                                                         </Button>
                                                     )
                                                 )}
+                                                {row.status === 'AKTIF' &&
+                                                    row.category ===
+                                                        'PENGHUNI' && (
+                                                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                                                            <PointsBadge
+                                                                points={
+                                                                    violationStandings[
+                                                                        row
+                                                                            .membership_id
+                                                                    ]?.points ??
+                                                                    0
+                                                                }
+                                                                sanction={
+                                                                    violationStandings[
+                                                                        row
+                                                                            .membership_id
+                                                                    ]
+                                                                        ?.sanction ??
+                                                                    null
+                                                                }
+                                                            />
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    setViolationFor(
+                                                                        {
+                                                                            placement_id:
+                                                                                row.id,
+                                                                            organization_id:
+                                                                                organizationId,
+                                                                            name: row.name,
+                                                                            room: room.code,
+                                                                        },
+                                                                    )
+                                                                }
+                                                            >
+                                                                <ShieldAlert />
+                                                                Catat
+                                                                pelanggaran
+                                                            </Button>
+                                                        </div>
+                                                    )}
                                                 {openMutations[row.id] ? (
                                                     <p className="flex items-center gap-1 text-xs text-primary dark:text-accent-foreground">
                                                         <ArrowRightLeft className="size-3.5" />
@@ -367,6 +439,16 @@ export default function MyRooms({
                     onOpenChange={(open) => !open && setPermitFor(null)}
                     options={permitOptions}
                     preset={permitFor}
+                />
+            )}
+
+            {violationFor && (
+                <ViolationRecordDialog
+                    open
+                    onOpenChange={(open) => !open && setViolationFor(null)}
+                    options={violationOptions}
+                    catalogs={violationCatalogs}
+                    preset={violationFor}
                 />
             )}
 
