@@ -1,8 +1,8 @@
 # PRD-010 — Asrama Lanjutan: Profil, Portal, Perizinan, Kunjungan, Pelanggaran, Inventaris, Notifikasi
 
-- **Versi:** 0.13 (2026-12-04: rincian DM-13 disetujui, OD-DA-19 s.d. OD-DA-22)
-- **Versi sebelumnya:** 0.12 (DM-12 SELESAI `9745d36`), 0.11 (rincian DM-12 disetujui & dibangun), 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
-- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 SELESAI (`9745d36`); tahap lain dirinci dan disetujui sebelum dibangun
+- **Versi:** 0.15 (2026-12-04: rincian DM-14 disetujui, OD-DA-23 s.d. OD-DA-26)
+- **Versi sebelumnya:** 0.14 (DM-13 SELESAI `6a221cc`), 0.13 (rincian DM-13 disetujui & dibangun), 0.12 (DM-12 SELESAI `9745d36`), 0.11 (rincian DM-12 disetujui & dibangun), 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
+- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 SELESAI (`9745d36`); DM-13 SELESAI (`6a221cc`); tahap lain dirinci dan disetujui sebelum dibangun
 - **Bergantung pada:** PRD-000 (akses, registri Core, audit), PRD-002 §21 (portal orang tua), PRD-008 (Asrama DM-1 s.d. DM-7), PRD-009 (kios), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -24,16 +24,16 @@ PRD-008 §14 mencatat fitur asrama yang di luar tahap DM-1 s.d. DM-7. Owner memi
 
 ## 3. Tahapan
 
-| Tahap    | Isi                                                                                                                                               | Status                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
-| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)**   |
-| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **SELESAI `7b52a04` (§5)**   |
-| DM-10    | Kunjungan wali santri (buku tamu kunjungan), OD-DA-09 s.d. OD-DA-12                                                                               | **SELESAI `fc83642` (§6)**   |
-| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                      | **SELESAI `aabf235` (§7)**   |
-| DM-12    | Inventaris barang kamar (OD-DA-16 s.d. OD-DA-18)                                                                                                  | **SELESAI `9745d36` (§8)**   |
-| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2), OD-DA-19 s.d. OD-DA-22                                  | **Disetujui, dibangun (§9)** |
-| DM-14    | Pindah asrama ke lembaga pemilik lain (PRD-008 OD-DM-01: saat ini tidak bisa)                                                                     | Dirinci kemudian             |
-| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian             |
+| Tahap    | Isi                                                                                                                                               | Status                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                         | **SELESAI `f746613` (§4)**    |
+| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios | **SELESAI `7b52a04` (§5)**    |
+| DM-10    | Kunjungan wali santri (buku tamu kunjungan), OD-DA-09 s.d. OD-DA-12                                                                               | **SELESAI `fc83642` (§6)**    |
+| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                      | **SELESAI `aabf235` (§7)**    |
+| DM-12    | Inventaris barang kamar (OD-DA-16 s.d. OD-DA-18)                                                                                                  | **SELESAI `9745d36` (§8)**    |
+| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2), OD-DA-19 s.d. OD-DA-22                                  | **SELESAI `6a221cc` (§9)**    |
+| DM-14    | Pindah asrama ke lembaga pemilik lain (pengecualian PRD-008 OD-DM-01), OD-DA-23 s.d. OD-DA-26                                                     | **Disetujui, dibangun (§10)** |
+| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                         | Dirinci kemudian              |
 
 ## 4. DM-8 Bagian Asrama di detail siswa/pegawai & portal orang tua [ASUMSI disetujui owner 2026-12-01] — SELESAI (commit `f746613`)
 
@@ -221,7 +221,7 @@ Dipecah [ASUMSI, alur kerja bertahap]: **DM-9a** (§5.1–§5.4) dan **DM-9b** (
 - Halaman `pages/dormitory/inventory.tsx`, `pages/dormitory/inventory-check.tsx`; komponen `components/dormitory/inventory-forms.tsx`; tab **Inventaris** di halaman kamar (juga bagi pengguna yang hanya melihat fasilitas); Kamar saya (ringkasan + Cek inventaris); menu **Inventaris**.
 - Uji: `tests/Feature/Dormitory/InventoryTest.php` (awalan `dmb`, 3 test).
 
-## 9. DM-13 Kelebihan muatan darurat dengan izin khusus [OWNER 2026-12-04 — rincian disetujui] — dibangun, menunggu uji owner
+## 9. DM-13 Kelebihan muatan darurat dengan izin khusus [OWNER 2026-12-04 — rincian disetujui] — SELESAI (commit `6a221cc`)
 
 Pengecualian **terbatas** dari aturan kapasitas PRD-008 (§1 tujuan, §5.3, §8.2 "darurat bukan jalan pintas kapasitas"). Di luar jalur ini aturan kapasitas tetap 100%.
 
@@ -254,7 +254,40 @@ Pengecualian **terbatas** dari aturan kapasitas PRD-008 (§1 tujuan, §5.3, §8.
 - Halaman `pages/dormitory/overflow.tsx`; tanda "Kelebihan muatan darurat s.d. …" di daftar penghuni kamar; menu **Kelebihan muatan**.
 - Uji: `tests/Feature/Dormitory/OverflowTest.php` (awalan `dmc`, 2 test); `AccessCatalogTest` (+1 permission).
 
-## 10. Pertanyaan terbuka
+## 10. DM-14 Pindah asrama ke lembaga pemilik lain [OWNER 2026-12-04 — rincian disetujui]
+
+Mencabut sebagian OD-DM-01 PRD-008 ("pemilik tidak bisa dipindah"): pemilik **bisa** dipindah lewat jalur ini saja; aturan LEMBAGA/UNIT aktif tetap.
+
+| ID       | Topik        | Keputusan                                                                                                                                                                                                    |
+| -------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-DA-23 | Riwayat      | **Seluruh data asrama ikut pindah** ke pemilik baru dalam satu transaksi (gedung s.d. inventaris). Pemilik lama tidak lagi melihatnya; perpindahan tercatat di riwayat pemilik + log audit                   |
+| OD-DA-24 | Penghuni     | Santri yang tidak terdaftar di lembaga di bawah pemilik baru (OD-DM-02) **tetap tinggal** dan otomatis bertanda **Perlu ditinjau**; jumlahnya tampil di pratinjau; tidak ada yang dikeluarkan                |
+| OD-DA-25 | Pelanggaran  | Jenis pelanggaran yang dipakai catatan asrama ini **disalin** ke katalog pemilik baru: dicocokkan menurut nama, bila tidak ada dibuat baru **nonaktif**. Poin & riwayat utuh; batas sanksi ikut pemilik baru |
+| OD-DA-26 | Hak & syarat | Butuh `dormitory.facilities.manage` di pemilik **lama dan baru** (praktisnya Admin Yayasan). Ditolak bila masih ada mutasi, kelebihan muatan, atau izin santri yang **menunggu persetujuan**                 |
+
+### 10.1 Data & aturan [ASUMSI disetujui owner 2026-12-04]
+
+- Tabel `dm_dormitory_owner_changes`: asrama, pemilik lama & baru, alasan (5–300, wajib), ringkasan jumlah (gedung, kamar, penghuni Aktif, Perlu ditinjau, jenis pelanggaran dicocokkan/dibuat), pelaku, waktu. Tidak bisa diubah/dihapus.
+- Pemilik baru: LEMBAGA/UNIT **aktif**, bukan pemilik sekarang, dalam cakupan `facilities.manage` pengguna. Asrama nonaktif juga boleh dipindah.
+- **Satu transaksi**, kunci baris asrama: semua tabel ber-`organization_id` milik asrama ini diperbarui (gedung, kamar, bed, loker, penempatan, wali kamar, mutasi — sisi asal & sisi tujuan, absen, jenis absen, izin, kunjungan & jadwal, pelanggaran, inventaris & pemeriksaan, kelebihan muatan, proses akhir tahun) beserta **kios asrama** (Core). FK pemilik dibuat DEFERRABLE; pemeriksaan ditunda selama pembaruan lalu dipaksa di akhir (`SET CONSTRAINTS ALL IMMEDIATE`), sehingga database tetap menjamin rantai pemilik konsisten.
+- **Pengajuan terbuka** yang memblokir: mutasi Diajukan dari/ke asrama ini, kelebihan muatan Diajukan, izin santri Menunggu. Pesan menyebut jumlah dan arah ke halaman masing-masing.
+- **Biaya asrama** (PRD-003 §20): tagihan yang sudah terbit tetap di lembaga lamanya; tagihan bulan berikutnya mengikuti jenis biaya lembaga pemilik baru. **Tahun ajaran** pelanggaran yang sudah tercatat tetap; catatan baru memakai kalender pemilik baru.
+- Audit `dormitory.owner_changed` (kode asrama, pemilik lama & baru, ringkasan jumlah) tanpa isi alasan.
+
+### 10.2 Halaman
+
+- Detail asrama → tab **Pengaturan** → kotak pemilik: tombol **Pindahkan ke lembaga lain** (bila boleh) → pop-up: pilih lembaga pemilik baru → **pratinjau** dimuat otomatis (jumlah gedung, kamar, penghuni, santri yang akan Perlu ditinjau, jenis pelanggaran dicocokkan/dibuat, catatan biaya asrama, dan alasan bila diblokir) → alasan → **Pindahkan** (konfirmasi). Sesudah pindah, halaman tetap terbuka bila pengguna masih berhak melihat.
+- Riwayat pemilik (tanggal, dari → ke, pelaku, alasan) di kotak yang sama.
+
+### 10.3 Hasil pembangunan DM-14 (2026-12-04)
+
+- Migrasi `2026_12_04_400014_create_dm_dormitory_owner_changes_table`: tabel riwayat pemilik + **22 FK berantai pemilik** antar-tabel Dormitory diubah menjadi `DEFERRABLE INITIALLY IMMEDIATE` (perilaku sehari-hari tetap diperiksa per perintah). **Tanpa izin akses baru.**
+- `Application/Facility/MoveDormitoryOwner` (`preview`, `move`, `history`): pemetaan jenis pelanggaran, hitung santri yang akan Perlu ditinjau, pengajuan yang memblokir; Core `AttendanceKiosks::moveDormitoryKiosks`. `DormitoryController::movePreview` (`GET asrama/{asrama}/pindah-pemilik?lembaga=`, JSON, 60/menit) & `move` (`POST asrama/{asrama}/pindah-pemilik`); prop `ownerMove` & `ownerHistory` di detail asrama. Audit `dormitory.owner_changed`.
+- Komponen `components/dormitory/owner-move.tsx` (kotak Lembaga pemilik + pop-up pindah dengan pratinjau) di tab Pengaturan.
+- Pratinjau "akan Perlu ditinjau" menghitung santri **Aktif dan Direncanakan**, jadi bisa lebih besar dari jumlah penghuni aktif.
+- Uji: `tests/Feature/Dormitory/OwnerMoveTest.php` (awalan `dmt`, 1 test skenario lengkap, termasuk pemeriksaan bahwa database tetap menolak pemilik asrama yang diubah tanpa turunannya).
+
+## 11. Pertanyaan terbuka
 
 | ID       | Topik                                 | Status                                         |
 | -------- | ------------------------------------- | ---------------------------------------------- |

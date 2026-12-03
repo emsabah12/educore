@@ -86,7 +86,7 @@ Node pohon lembaga (pemilik)    mis. "Pondok Pesantren" (LEMBAGA) atau "Unit 1" 
 - Gedung, kamar, bed, dan loker **mewarisi** pemilik asrama dan tidak bisa memilih pemilik lain. Kamar tidak bisa dipindah ke asrama lain [LAMA 9.13].
 - Asrama, gedung, dan kamar **bukan** node pohon lembaga dan bukan cakupan otorisasi. Hak akses tetap dari node pemilik (PRD-000 §7) [LAMA 9.14].
 - Kode unik per induknya (kode asrama unik per yayasan; kode gedung per asrama; kode kamar per gedung; kode bed/loker per kamar). Huruf besar, angka, `-`, maks. 30 karakter [ASUMSI].
-- Pindah asrama ke node pemilik lain **belum didukung** (OD-DM-01).
+- Pindah asrama ke node pemilik lain lewat jalur khusus **Pindahkan ke lembaga lain** (seluruh data ikut pindah) — PRD-010 §10 (DM-14).
 
 ### 4.2 Jenis kelamin [DOCX BR-1, LAMA 9.7]
 
@@ -329,7 +329,7 @@ Semua **DIPUTUSKAN sesuai usulan** [OWNER, 2026-11-15].
 
 | ID       | Topik                                         | Keputusan                                                                                                                                                                                                                                                                                                                  |
 | -------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OD-DM-01 | Node pemilik asrama                           | LEMBAGA atau UNIT (bukan BIRO); pemilik tidak bisa dipindah setelah dibuat                                                                                                                                                                                                                                                 |
+| OD-DM-01 | Node pemilik asrama                           | LEMBAGA atau UNIT (bukan BIRO); pemilik hanya bisa dipindah lewat PRD-010 §10 (DM-14, 2026-12-04)                                                                                                                                                                                                                          |
 | OD-DM-02 | Kelayakan santri                              | Santri harus punya pendaftaran terbuka di lembaga **di bawah node pemilik asrama** (asrama Unit 1 hanya untuk santri lembaga Unit 1). Alternatif: lembaga mana pun di yayasan                                                                                                                                              |
 | OD-DM-03 | Kelayakan pengawas                            | Pegawai aktif mana pun di yayasan. Alternatif: hanya yang berpenempatan di bawah node pemilik                                                                                                                                                                                                                              |
 | OD-DM-04 | Rencana (Direncanakan) memesan bed/loker?     | **Ya**, rencana mengurangi slot tersedia supaya tidak terjadi pemesanan ganda saat penempatan awal tahun                                                                                                                                                                                                                   |

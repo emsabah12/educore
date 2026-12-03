@@ -132,6 +132,8 @@ final class DormitoryAuditAction
 
     public const SUBJECT_OVERFLOW = 'dm_overflow_request';
 
+    public const OWNER_CHANGED = 'dormitory.owner_changed';
+
     public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     public const SUBJECT_BUILDING = 'dm_building';
@@ -209,6 +211,7 @@ final class DormitoryAuditAction
             self::OVERFLOW_APPROVED => 'Kelebihan muatan darurat disetujui & dilaksanakan',
             self::OVERFLOW_REJECTED => 'Kelebihan muatan darurat ditolak',
             self::OVERFLOW_CANCELLED => 'Pengajuan kelebihan muatan darurat dibatalkan',
+            self::OWNER_CHANGED => 'Asrama dipindah ke lembaga pemilik lain',
         ];
     }
 }

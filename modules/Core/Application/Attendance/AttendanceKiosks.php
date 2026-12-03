@@ -264,6 +264,19 @@ final class AttendanceKiosks
     }
 
     /**
+     * Kios mode ASRAMA ikut pindah lembaga saat asrama berganti pemilik (PRD-010 DM-14). Dipanggil di dalam transaksi
+     * pemindahan asrama; mengembalikan jumlah kios yang dipindah.
+     */
+    public function moveDormitoryKiosks(string $tenantId, string $dormitoryId, string $organizationId): int
+    {
+        return DB::table('attendance_kiosks')
+            ->where('tenant_id', $tenantId)
+            ->where('mode', self::MODE_DORMITORY)
+            ->where('dormitory_id', $dormitoryId)
+            ->update(['organization_id' => $organizationId, 'updated_at' => now()]);
+    }
+
+    /**
      * Data dasar satu kios untuk pemeriksaan hak kelola, atau null.
      *
      * @return array{id: string, organization_id: string, mode: string, dormitory_id: string|null, name: string}|null

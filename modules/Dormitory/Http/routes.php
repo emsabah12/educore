@@ -161,6 +161,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('asrama/{dormitory}', [DormitoryController::class, 'show'])->whereUuid('dormitory')->name('dormitory.dormitories.show');
     Route::patch('asrama/{dormitory}', [DormitoryController::class, 'update'])->whereUuid('dormitory')->name('dormitory.dormitories.update');
     Route::post('asrama/{dormitory}/status', [DormitoryController::class, 'status'])->whereUuid('dormitory')->name('dormitory.dormitories.status');
+    Route::get('asrama/{dormitory}/pindah-pemilik', [DormitoryController::class, 'movePreview'])->whereUuid('dormitory')->middleware('throttle:60,1')->name('dormitory.dormitories.move-preview');
+    Route::post('asrama/{dormitory}/pindah-pemilik', [DormitoryController::class, 'move'])->whereUuid('dormitory')->name('dormitory.dormitories.move');
     Route::post('asrama/{dormitory}/gedung', [BuildingController::class, 'store'])->whereUuid('dormitory')->name('dormitory.buildings.store');
 });
 

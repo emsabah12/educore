@@ -1,3 +1,5 @@
+import type { OwnerChange, OwnerMove } from '@/components/dormitory/owner-move';
+import { OwnerMoveSection } from '@/components/dormitory/owner-move';
 import { Head, Link, router } from '@inertiajs/react';
 import type { DormitoryKiosks } from '@/components/dormitory/dormitory-kiosks';
 import { DormitoryKioskSettings } from '@/components/dormitory/dormitory-kiosks';
@@ -72,6 +74,9 @@ type Props = {
     visitDays: Option[];
     /** Kios presensi asrama (PRD-009 KR-3); null bila tidak boleh mengelola. */
     kiosks: DormitoryKiosks | null;
+    /** Pindah pemilik (PRD-010 DM-14); null bila tidak boleh. */
+    ownerMove: OwnerMove | null;
+    ownerHistory: OwnerChange[];
     options: RoomOptions & { genders: Option[]; categories: Option[] };
 };
 
@@ -102,6 +107,8 @@ export default function DormitoryShow({
     visitSchedules,
     visitDays,
     kiosks,
+    ownerMove,
+    ownerHistory,
     options,
 }: Props) {
     const tabs = canViewResidents
@@ -341,6 +348,16 @@ export default function DormitoryShow({
                             </Button>
                         )}
                     </section>
+                )}
+
+                {tab === 'pengaturan' && (
+                    <OwnerMoveSection
+                        dormitoryId={dormitory.id}
+                        dormitoryName={dormitory.name}
+                        owner={dormitory.organization}
+                        move={ownerMove}
+                        history={ownerHistory}
+                    />
                 )}
 
                 {tab === 'pengaturan' && (

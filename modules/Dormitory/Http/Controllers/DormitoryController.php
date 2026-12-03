@@ -2,11 +2,13 @@
 
 namespace Modules\Dormitory\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Attendance\AttendanceKiosks;
@@ -18,12 +20,14 @@ use Modules\Dormitory\Application\Facility\FacilityCode;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
 use Modules\Dormitory\Application\Facility\ManageDormitories;
 use Modules\Dormitory\Application\Facility\ManageRooms;
+use Modules\Dormitory\Application\Facility\MoveDormitoryOwner;
 use Modules\Dormitory\Application\Placement\PlacementDirectory;
 use Modules\Dormitory\Application\Supervision\SupervisorDirectory;
 use Modules\Dormitory\Application\Visit\VisitSchedules;
 use Modules\Dormitory\Application\YearEnd\YearEndProcess;
 use Modules\Dormitory\Domain\Facility\CapacityBasis;
 use Modules\Dormitory\Domain\Facility\Dormitory;
+use Modules\Dormitory\Domain\Facility\Exceptions\FacilityException;
 use Modules\Dormitory\Domain\Facility\Room;
 use Modules\Dormitory\Domain\Facility\RoomComposition;
 use Modules\Dormitory\Domain\Facility\YearEndPolicy;
@@ -97,10 +101,11 @@ final class DormitoryController
         return redirect()->route('dormitory.dormitories.show', ['dormitory' => $dormitory->id]);
     }
 
-    public function show(Request $request, string $dormitory, FacilityDirectory $directory, PlacementDirectory $placements, SupervisorDirectory $supervisors, YearEndProcess $yearEnd, ManageAttendanceKinds $kinds, AttendanceKiosks $kiosks): Response
+    public function show(Request $request, string $dormitory, FacilityDirectory $directory, PlacementDirectory $placements, SupervisorDirectory $supervisors, YearEndProcess $yearEnd, ManageAttendanceKinds $kinds, AttendanceKiosks $kiosks, MoveDormitoryOwner $ownerMove): Response
     {
         $target = $this->find($dormitory, DormitoryAccess::FACILITIES_VIEW);
         $canManage = $this->authorization->allows(DormitoryAccess::FACILITIES_MANAGE, $target->organization_id);
+        $moveTargets = $canManage ? $this->moveTargets($directory, $target) : [];
         $canViewResidents = $this->authorization->allows(DormitoryAccess::RESIDENTS_VIEW, $target->organization_id);
         $filters = ResidentController::filters($request, [$target->id], $target->id);
 
@@ -130,6 +135,9 @@ final class DormitoryController
                 'nameMax' => AttendanceKiosks::NAME_MAX,
                 'codeHours' => AttendanceKiosks::CODE_HOURS,
             ] : null,
+            // Pindah pemilik (PRD-010 DM-14): pilihan pemilik baru (kelola di pemilik lama & baru) + riwayat pemilik.
+            'ownerMove' => $moveTargets === [] ? null : ['targets' => $moveTargets, 'reasonMax' => MoveDormitoryOwner::REASON_MAX],
+            'ownerHistory' => $ownerMove->history($target->id),
             'options' => [
                 'genders' => FacilityDirectory::genderOptions(),
                 'bases' => CapacityBasis::options(),
@@ -171,7 +179,76 @@ final class DormitoryController
             : "Asrama {$updated->name} dinonaktifkan. Gedung dan kamarnya tidak menerima penghuni baru.");
     }
 
+    /**
+     * Pratinjau pindah pemilik (JSON) untuk pop-up.
+     */
+    public function movePreview(Request $request, string $dormitory, MoveDormitoryOwner $move): JsonResponse
+    {
+        $target = $this->find($dormitory, DormitoryAccess::FACILITIES_MANAGE);
+        $owner = $this->manageableOwner($request->string('lembaga')->value());
+
+        try {
+            return response()->json($move->preview($target, $owner->id));
+        } catch (FacilityException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+    }
+
+    public function move(Request $request, string $dormitory, MoveDormitoryOwner $move): RedirectResponse
+    {
+        $target = $this->find($dormitory, DormitoryAccess::FACILITIES_MANAGE);
+        $request->validate([
+            'organization_id' => ['required', 'uuid'],
+            'reason' => ['required', 'string', 'max:'.MoveDormitoryOwner::REASON_MAX],
+        ], [
+            'organization_id.required' => 'Pilih lembaga pemilik baru.',
+            'reason.required' => 'Tulis alasan pemindahan (5–300 karakter).',
+            'reason.max' => 'Tulis alasan pemindahan (5–300 karakter).',
+        ]);
+        $owner = $this->manageableOwner($request->string('organization_id')->value());
+
+        $this->attempt(fn (): Organization => $move->move($target, $owner->id, $request->string('reason')->value(), $this->actorId()));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Asrama {$target->name} kini milik {$owner->name}."]);
+
+        return $this->authorization->allows(DormitoryAccess::FACILITIES_VIEW, $owner->id)
+            ? redirect()->route('dormitory.dormitories.show', ['dormitory' => $target->id, 'tab' => 'pengaturan'])
+            : redirect()->route('dormitory.dormitories.index');
+    }
+
     // ── Bantuan ───────────────────────────────────────────────────────────────
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function moveTargets(FacilityDirectory $directory, Dormitory $dormitory): array
+    {
+        $result = [];
+
+        foreach ($directory->ownerOptions($this->tenantId(), $this->authorization->visibleNodeIds(DormitoryAccess::FACILITIES_MANAGE)) as $option) {
+            if ($option['value'] !== $dormitory->organization_id) {
+                $result[] = $option;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Lembaga pemilik baru wajib dalam cakupan kelola fasilitas pengguna (di luar cakupan 404, tanpa izin 403).
+     */
+    private function manageableOwner(string $organizationId): Organization
+    {
+        $organization = Str::isUuid($organizationId) ? Organization::query()->find($organizationId) : null;
+
+        if (! $organization instanceof Organization) {
+            throw ValidationException::withMessages(['organization_id' => 'Pilih lembaga pemilik baru.']);
+        }
+
+        Gate::authorize(DormitoryAccess::FACILITIES_MANAGE, $organization);
+
+        return $organization;
+    }
 
     private function find(string $dormitoryId, string $permission): Dormitory
     {
