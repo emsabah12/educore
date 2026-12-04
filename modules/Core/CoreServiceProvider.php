@@ -18,12 +18,15 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
+use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
+use Modules\Core\Application\Notification\WhatsAppGateway;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Console\CreateAdminCommand;
 use Modules\Core\Console\CreateSuperadminCommand;
 use Modules\Core\Console\PruneAuditCommand;
+use Modules\Core\Console\PruneWhatsAppMessagesCommand;
 use Modules\Core\Console\SyncAccessCommand;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Tenancy\TenantContext;
@@ -61,6 +64,8 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(KioskTapHandlers::class);
         $this->app->singleton(ProfileSections::class);
         $this->app->singleton(EmailNotificationKinds::class);
+        // Penyedia WhatsApp (PRD-010 DM-16): Kapso; di test diganti penyedia tiruan.
+        $this->app->bind(WhatsAppGateway::class, KapsoWhatsAppGateway::class);
     }
 
     public function boot(): void
@@ -83,6 +88,7 @@ class CoreServiceProvider extends ModuleServiceProvider
                 PruneAuditCommand::class,
                 CreateSuperadminCommand::class,
                 CreateAdminCommand::class,
+                PruneWhatsAppMessagesCommand::class,
             ]);
         }
     }
@@ -101,6 +107,7 @@ class CoreServiceProvider extends ModuleServiceProvider
             // Notifikasi email (PRD-010 DM-15): antrean database diproses tiap menit, tanpa queue worker terpisah.
             // Bila server menjalankan worker sendiri (README §7.5), perintah ini hanya menemukan antrean kosong.
             $schedule->command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
+            $schedule->command('notifications:prune-whatsapp')->dailyAt('02:15')->withoutOverlapping();
         });
     }
 

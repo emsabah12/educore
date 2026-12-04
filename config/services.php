@@ -35,6 +35,15 @@ return [
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
     ],
 
+    // Notifikasi WhatsApp lewat Kapso (PRD-010 DM-16). Kosong = WhatsApp nonaktif (pesan dicatat NONAKTIF).
+    'kapso' => [
+        'api_key' => env('KAPSO_API_KEY'),
+        'phone_number_id' => env('KAPSO_PHONE_NUMBER_ID'),
+        'webhook_secret' => env('KAPSO_WEBHOOK_SECRET'),
+        'base_url' => env('KAPSO_BASE_URL', 'https://api.kapso.ai/meta/whatsapp/v24.0'),
+        'language' => env('KAPSO_TEMPLATE_LANGUAGE', 'id'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

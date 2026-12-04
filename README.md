@@ -192,6 +192,11 @@ MAIL_USERNAME=notifikasi@example.id
 MAIL_PASSWORD="sandi-smtp"
 MAIL_FROM_ADDRESS=notifikasi@example.id
 MAIL_FROM_NAME="${APP_NAME}"
+
+# Notifikasi WhatsApp lewat Kapso (PRD-010 DM-16) — panduan: docs/operations/WHATSAPP-KAPSO.md
+KAPSO_API_KEY=
+KAPSO_PHONE_NUMBER_ID=
+KAPSO_WEBHOOK_SECRET=
 ```
 
 Lalu:
@@ -350,3 +355,7 @@ Sejak DM-15 aplikasi mengirim email pemberitahuan (izin, mutasi, kelebihan muata
 3. Email masuk antrean database dan dikirim oleh `schedule:run` tiap menit (`queue:work --stop-when-empty`), jadi **cron scheduler wajib berjalan** (§7.5, Docker §7.7). Queue worker systemd boleh tetap dipakai; keduanya tidak bentrok.
 4. Uji: `php artisan config:clear`, lalu lakukan aksi yang memicu email (mis. catat izin santri) dan tunggu ±1 menit. Email gagal tercatat di tabel `failed_jobs`; kirim ulang dengan `php artisan queue:retry all`.
 5. Di laptop pengembangan biarkan `MAIL_MAILER=log`: email ditulis ke `storage/logs/laravel.log`, tidak terkirim.
+
+### 7.9 Notifikasi WhatsApp (Kapso)
+
+Sejak DM-16 notifikasi juga bisa dikirim lewat WhatsApp ke penerima yang menyetujui. Penyiapan akun Kapso/Meta, 8 template yang harus diajukan, kunci `.env`, dan webhook `https://<domain>/webhook/kapso`: lihat `docs/operations/WHATSAPP-KAPSO.md`. Tanpa kunci, WhatsApp nonaktif dan aplikasi tetap berjalan normal. Pesan WhatsApp memakai antrean yang sama dengan email, jadi cron scheduler wajib berjalan.

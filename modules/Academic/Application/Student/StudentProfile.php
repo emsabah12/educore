@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Academic\Domain\Student\EnrollmentEndReason;
 use Modules\Academic\Domain\Student\EntryType;
 use Modules\Academic\Domain\Student\GuardianRelation;
+use Modules\Core\Application\Notification\WhatsAppConsents;
 use Modules\Core\Application\Person\PersonNik;
 use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Support\BusinessClock;
@@ -20,13 +21,14 @@ use Modules\Core\Support\BusinessClock;
  *
  * @phpstan-type EnrollmentRow array{id: string, organization_id: string, organization: string, organization_code: string, student_number: string|null, entry_type: string, entry_type_code: string, start_date: string, end_date: string|null, end_reason: string|null, end_note: string|null, open: bool}
  * @phpstan-type ClassRow array{id: string, class_id: string, class_name: string, organization_id: string, organization: string, academic_year_id: string, year: string, start_date: string, end_date: string|null, open: bool, past: bool, future: bool}
- * @phpstan-type GuardianRow array{id: string, name: string, relation: string, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int}
+ * @phpstan-type GuardianRow array{id: string, name: string, relation: string, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int, whatsapp_since: string|null}
  */
 final class StudentProfile
 {
     public function __construct(
         private readonly ManageGuardians $guardians,
         private readonly PersonNik $personNik,
+        private readonly WhatsAppConsents $whatsapp,
     ) {}
 
     /**
@@ -242,6 +244,8 @@ final class StudentProfile
         }
 
         $locked = array_flip($this->guardians->lockedMembershipIds($tenantId, $membershipIds));
+        // Persetujuan WhatsApp (PRD-010 DM-16).
+        $whatsapp = $this->whatsapp->activeAmong($tenantId, $membershipIds);
         $guardians = [];
 
         foreach ($rows as $row) {
@@ -260,6 +264,7 @@ final class StudentProfile
                 'is_primary' => (bool) $row->is_primary_contact,
                 'locked' => isset($locked[(string) $row->guardian_membership_id]),
                 'other_students' => (int) $row->other_students,
+                'whatsapp_since' => $whatsapp[(string) $row->guardian_membership_id] ?? null,
             ];
         }
 

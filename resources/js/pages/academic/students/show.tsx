@@ -1,3 +1,4 @@
+import { GuardianWhatsApp } from '@/components/academic/guardian-whatsapp';
 import { Head, Link } from '@inertiajs/react';
 import type { ProfileSection } from '@/components/profile-sections';
 import { ProfileSections } from '@/components/profile-sections';
@@ -752,6 +753,11 @@ function GuardianList({
                                     {guardian.is_primary && (
                                         <Badge>Kontak utama</Badge>
                                     )}
+                                    {guardian.whatsapp_since && (
+                                        <Badge variant="secondary">
+                                            WhatsApp aktif
+                                        </Badge>
+                                    )}
                                 </div>
                             </div>
 
@@ -803,6 +809,13 @@ function GuardianList({
                                         Lepas
                                     </Button>
                                 </div>
+                            )}
+
+                            {manage && (
+                                <GuardianWhatsApp
+                                    studentId={studentId}
+                                    guardian={guardian}
+                                />
                             )}
 
                             {manage && (

@@ -31,6 +31,8 @@ export type GuardianRow = {
     is_primary: boolean;
     locked: boolean;
     other_students: number;
+    /** Persetujuan notifikasi WhatsApp aktif sejak (PRD-010 DM-16), null = belum. */
+    whatsapp_since: string | null;
 };
 
 const checkboxClass = 'size-4 rounded border-input accent-foreground';

@@ -78,6 +78,11 @@ final class AuditAction
 
     public const KIOSK_REVOKED = 'kiosk.revoked';
 
+    /** PRD-010 DM-16 — persetujuan menerima notifikasi WhatsApp. */
+    public const WHATSAPP_CONSENT_GRANTED = 'whatsapp.consent_granted';
+
+    public const WHATSAPP_CONSENT_REVOKED = 'whatsapp.consent_revoked';
+
     public const SUBJECT_MEMBERSHIP = 'membership';
 
     public const SUBJECT_KIOSK = 'attendance_kiosk';
@@ -132,6 +137,8 @@ final class AuditAction
             self::AUDIT_PRUNED => 'Log audit lama dihapus',
             self::CARD_REGISTERED => 'Kartu presensi didaftarkan',
             self::CARD_REVOKED => 'Kartu presensi dicabut',
+            self::WHATSAPP_CONSENT_GRANTED => 'Persetujuan notifikasi WhatsApp dicatat',
+            self::WHATSAPP_CONSENT_REVOKED => 'Persetujuan notifikasi WhatsApp dicabut',
             self::KIOSK_CREATED => 'Perangkat kios presensi didaftarkan',
             self::KIOSK_CODE_ISSUED => 'Kode aktivasi kios presensi dibuat ulang',
             self::KIOSK_ACTIVATED => 'Perangkat kios presensi diaktifkan',

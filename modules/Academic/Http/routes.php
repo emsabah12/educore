@@ -85,6 +85,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
         ->whereUuid(['student', 'guardian'])->name('academic.guardians.destroy');
     Route::post('siswa/{student}/orang-tua/{guardian}/kontak-utama', [StudentGuardianController::class, 'makePrimary'])
         ->whereUuid(['student', 'guardian'])->name('academic.guardians.primary');
+    // Persetujuan notifikasi WhatsApp orang tua/wali (PRD-010 DM-16).
+    Route::post('siswa/{student}/orang-tua/{guardian}/whatsapp', [StudentGuardianController::class, 'whatsapp'])
+        ->whereUuid(['student', 'guardian'])->name('academic.guardians.whatsapp');
     // Akun login orang tua/wali (AC-7a, PRD-002 §21.1). Hak akses sama dengan kelola orang tua/wali.
     Route::post('siswa/{student}/orang-tua/{guardian}/akun', [GuardianAccountController::class, 'store'])
         ->whereUuid(['student', 'guardian'])->name('academic.guardian-accounts.store');

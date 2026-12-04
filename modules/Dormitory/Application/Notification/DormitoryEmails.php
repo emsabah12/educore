@@ -9,6 +9,7 @@ use Modules\Core\Application\Notification\EmailMessage;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\EmailRecipients;
 use Modules\Core\Application\Notification\SendEmailNotification;
+use Modules\Core\Application\Notification\WhatsAppTemplate;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Dormitory\Domain\Permit\PermitKind;
@@ -26,6 +27,9 @@ use Modules\Dormitory\Domain\Permit\PermitStatus;
  * Orang tua/wali tercatat (lewat kontrak Academic):
  * - izin anak disetujui / berangkat / kembali;
  * - pelanggaran anak dicatat (jenis, poin, total poin tahun ajaran).
+ *
+ * WhatsApp (DM-16): setiap kejadian juga punya template WhatsApp (teks di docs/operations/WHATSAPP-KAPSO.md); dikirim
+ * hanya ke penerima yang menyetujui. Parameter = nilai {{1}}, {{2}}, … berurutan.
  *
  * Pelaku aksi tidak dikirimi email tentang aksinya sendiri. Isi email tanpa keperluan, tujuan, penjemput, alasan, atau
  * kronologi; rinciannya dibuka di aplikasi.
@@ -86,7 +90,9 @@ final class DormitoryEmails
             ],
             'Buka Perizinan',
             '/asrama/izin?tab=menunggu',
-        ), $actorId);
+        ), $actorId, new WhatsAppTemplate('educore_izin_menunggu', [
+            $permit->kind_label, $permit->name, $permit->dormitory, $permit->room, self::moment($permit->planned_out_at), self::moment($permit->planned_return_at),
+        ]));
     }
 
     /**
@@ -100,6 +106,12 @@ final class DormitoryEmails
             return;
         }
 
+        $whatsapp = match ($permit->status) {
+            PermitStatus::Approved->value => new WhatsAppTemplate('educore_izin_anak_disetujui', [$permit->kind_label, $permit->name, $permit->dormitory, self::moment($permit->planned_out_at), self::moment($permit->planned_return_at)]),
+            PermitStatus::Out->value => new WhatsAppTemplate('educore_izin_anak_berangkat', [$permit->name, $permit->dormitory, self::moment($permit->out_at), $permit->kind_label_lower, self::moment($permit->planned_return_at)]),
+            PermitStatus::Returned->value => new WhatsAppTemplate('educore_izin_anak_kembali', [$permit->name, $permit->dormitory, self::moment($permit->returned_at)]),
+            default => null,
+        };
         [$subject, $line] = match ($permit->status) {
             PermitStatus::Approved->value => ["{$permit->kind_label} {$permit->name} disetujui", "{$permit->kind_label} {$permit->name} dari {$permit->dormitory} sudah disetujui. Rencana keluar ".self::moment($permit->planned_out_at).', wajib kembali '.self::moment($permit->planned_return_at).'.'],
             PermitStatus::Out->value => ["{$permit->name} berangkat dari asrama", "{$permit->name} berangkat dari {$permit->dormitory} pada ".self::moment($permit->out_at)." ({$permit->kind_label}). Wajib kembali ".self::moment($permit->planned_return_at).'.'],
@@ -122,7 +134,7 @@ final class DormitoryEmails
             [$line],
             'Lihat anak saya',
             '/anak-saya/'.$family['student_id'],
-        ), $actorId);
+        ), $actorId, $whatsapp);
     }
 
     public function mutationRequested(string $mutationId, string $actorId): void
@@ -151,7 +163,7 @@ final class DormitoryEmails
             ["{$row->name} diajukan pindah dari kamar {$row->from_room} ke {$row->to_dormitory}, kamar {$row->to_room}. Pengajuan ini menunggu persetujuan Anda."],
             'Buka Mutasi',
             '/asrama/mutasi',
-        ), $actorId);
+        ), $actorId, new WhatsAppTemplate('educore_mutasi_menunggu', [(string) $row->name, (string) $row->from_room, (string) $row->to_dormitory, (string) $row->to_room]));
     }
 
     public function overflowRequested(string $requestId, string $actorId): void
@@ -173,7 +185,7 @@ final class DormitoryEmails
             ["{$row->name} diajukan tinggal melebihi kapasitas di {$row->dormitory}, kamar {$row->room}, sampai ".self::date((string) $row->until_date).'. Pengajuan ini menunggu persetujuan Anda.'],
             'Buka Kelebihan muatan',
             '/asrama/kelebihan-muatan',
-        ), $actorId);
+        ), $actorId, new WhatsAppTemplate('educore_kelebihan_muatan_menunggu', [(string) $row->name, (string) $row->dormitory, (string) $row->room, self::date((string) $row->until_date)]));
     }
 
     public function violationRecorded(string $violationId, string $actorId): void
@@ -209,7 +221,9 @@ final class DormitoryEmails
             ],
             'Lihat pelanggaran',
             '/anak-saya/'.$family['student_id'].'/pelanggaran',
-        ), $actorId);
+        ), $actorId, new WhatsAppTemplate('educore_pelanggaran_anak', [
+            self::date((string) $row->occurred_on), (string) $row->name, (string) $row->dormitory, (string) $row->type_name, (string) $row->points, (string) $row->academic_year_name, (string) $total,
+        ]));
     }
 
     /**
@@ -254,7 +268,7 @@ final class DormitoryEmails
                 ["{$permit->name} ({$permit->dormitory}, kamar {$permit->room}) belum kembali dari {$permit->kind_label_lower}. Wajib kembali ".self::moment($permit->planned_return_at).'.'],
                 'Buka Perizinan',
                 '/asrama/izin',
-            ));
+            ), null, new WhatsAppTemplate('educore_santri_terlambat', [$permit->name, $permit->dormitory, $permit->room, $permit->kind_label_lower, self::moment($permit->planned_return_at)]));
             $count++;
         }
 

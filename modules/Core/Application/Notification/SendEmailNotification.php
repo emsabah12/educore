@@ -4,25 +4,34 @@ namespace Modules\Core\Application\Notification;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
- * Kirim notifikasi email ke sekumpulan keanggotaan (PRD-010 DM-15).
+ * Kirim notifikasi ke sekumpulan keanggotaan lewat email (PRD-010 DM-15) dan, bila diberi template, WhatsApp (DM-16).
  *
+ * Email:
  * - Hanya akun login aktif dengan email; akun tanpa email dilewati diam-diam (banyak orang tua memakai nomor HP).
- * - Pengguna yang mematikan jenis ini (email_notification_opt_outs) dilewati.
- * - Satu email per orang (alamat ganda digabung); pelaku aksi bisa dikecualikan.
- * - Masuk antrean dan baru dikirim sesudah transaksi selesai (EmailNotice::afterCommit). Antrean diproses scheduler.
+ * - Pengguna yang mematikan jenis ini untuk email dilewati; satu email per alamat.
+ * WhatsApp:
+ * - Hanya keanggotaan aktif dengan **persetujuan aktif** (whatsapp_consents) dan nomor HP yang sah di data orang;
+ *   tidak perlu akun login. Pengguna berakun yang mematikan jenis ini untuk WhatsApp dilewati; satu pesan per nomor.
+ * - Dicatat ANTRE di whatsapp_messages lalu dikirim job antrean sesudah transaksi selesai.
+ * Keduanya: pelaku aksi bisa dikecualikan.
  */
 final class SendEmailNotification
 {
+    public const CHANNEL_EMAIL = 'EMAIL';
+
+    public const CHANNEL_WHATSAPP = 'WHATSAPP';
+
     public function __construct(private readonly EmailNotificationKinds $kinds) {}
 
     /**
      * @param  list<string>  $membershipIds
      * @return int jumlah email yang diantrekan
      */
-    public function send(string $tenantId, string $kind, array $membershipIds, EmailMessage $message, ?string $exceptMembershipId = null): int
+    public function send(string $tenantId, string $kind, array $membershipIds, EmailMessage $message, ?string $exceptMembershipId = null, ?WhatsAppTemplate $whatsapp = null): int
     {
         if (! $this->kinds->has($kind)) {
             throw new InvalidArgumentException("Jenis notifikasi email {$kind} belum terdaftar.");
@@ -34,6 +43,10 @@ final class SendEmailNotification
             return 0;
         }
 
+        if ($whatsapp !== null) {
+            $this->queueWhatsApp($tenantId, $kind, $membershipIds, $whatsapp);
+        }
+
         $rows = DB::table('memberships as m')
             ->join('users as u', 'u.person_id', '=', 'm.person_id')
             ->join('persons as p', 'p.id', '=', 'm.person_id')
@@ -43,7 +56,7 @@ final class SendEmailNotification
             ->where('u.status', 'ACTIVE')
             ->whereNotNull('u.email')
             ->whereNotExists(fn ($query) => $query->from('email_notification_opt_outs as o')
-                ->whereColumn('o.user_id', 'u.id')->where('o.kind', $kind))
+                ->whereColumn('o.user_id', 'u.id')->where('o.kind', $kind)->where('o.channel', self::CHANNEL_EMAIL))
             ->orderBy('u.email')
             ->get(['u.email', 'p.name']);
 
@@ -61,5 +74,45 @@ final class SendEmailNotification
         }
 
         return count($sent);
+    }
+
+    /**
+     * @param  list<string>  $membershipIds
+     */
+    private function queueWhatsApp(string $tenantId, string $kind, array $membershipIds, WhatsAppTemplate $template): void
+    {
+        $rows = DB::table('memberships as m')
+            ->join('persons as p', 'p.id', '=', 'm.person_id')
+            ->join('whatsapp_consents as c', function ($join): void {
+                $join->on('c.membership_id', '=', 'm.id')->whereNull('c.revoked_at');
+            })
+            ->leftJoin('users as u', 'u.person_id', '=', 'm.person_id')
+            ->where('m.tenant_id', $tenantId)
+            ->whereIn('m.id', $membershipIds)
+            ->where('m.status', 'ACTIVE')
+            ->whereNotNull('p.phone')
+            ->where(fn ($query) => $query->whereNull('u.id')->orWhereNotExists(fn ($inner) => $inner->from('email_notification_opt_outs as o')
+                ->whereColumn('o.user_id', 'u.id')->where('o.kind', $kind)->where('o.channel', self::CHANNEL_WHATSAPP)))
+            ->orderBy('m.id')
+            ->get(['m.id', 'p.phone']);
+
+        $queued = [];
+
+        foreach ($rows as $row) {
+            $phone = WhatsAppPhone::normalize((string) $row->phone);
+
+            if ($phone === null || isset($queued[$phone])) {
+                continue;
+            }
+
+            $queued[$phone] = true;
+            $id = (string) Str::uuid7();
+            DB::table('whatsapp_messages')->insert([
+                'id' => $id, 'tenant_id' => $tenantId, 'membership_id' => (string) $row->id, 'phone' => $phone, 'kind' => $kind,
+                'template' => $template->name, 'parameters' => json_encode($template->parameters, JSON_THROW_ON_ERROR),
+                'status' => 'ANTRE', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+            SendWhatsAppMessage::dispatch($id);
+        }
     }
 }

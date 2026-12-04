@@ -4,6 +4,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Http\Controllers\AuditLogController;
 use Modules\Core\Http\Controllers\EmailNotificationSettingsController;
+use Modules\Core\Http\Controllers\KapsoWebhookController;
 use Modules\Core\Http\Controllers\KioskController;
 use Modules\Core\Http\Controllers\LoginAccountController;
 use Modules\Core\Http\Controllers\MemberAccessController;
@@ -41,6 +42,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // Notifikasi email (PRD-010 DM-15), di kelompok Pengaturan akun.
     Route::get('settings/notifikasi', [EmailNotificationSettingsController::class, 'edit'])->name('email-notifications.edit');
     Route::post('settings/notifikasi', [EmailNotificationSettingsController::class, 'update'])->name('email-notifications.update');
+    Route::post('settings/notifikasi/whatsapp', [EmailNotificationSettingsController::class, 'whatsapp'])->name('email-notifications.whatsapp');
 
     Route::get('lembaga', [OrganizationController::class, 'index'])->name('organizations.index');
     Route::post('lembaga', [OrganizationController::class, 'store'])->name('organizations.store');
@@ -82,3 +84,9 @@ Route::post('kios-presensi/tap', [KioskController::class, 'tap'])
     ->withoutMiddleware([PreventRequestForgery::class])
     ->middleware('throttle:120,1')
     ->name('kiosk.tap');
+
+// Webhook Kapso (PRD-010 DM-16): status pesan WhatsApp & balasan BERHENTI. Tanpa login & CSRF; tanda tangan HMAC.
+Route::post('webhook/kapso', KapsoWebhookController::class)
+    ->withoutMiddleware([PreventRequestForgery::class])
+    ->middleware('throttle:300,1')
+    ->name('core.kapso.webhook');

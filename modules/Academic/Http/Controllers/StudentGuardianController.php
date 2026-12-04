@@ -5,6 +5,7 @@ namespace Modules\Academic\Http\Controllers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -18,6 +19,8 @@ use Modules\Academic\Application\Student\StudentVisibility;
 use Modules\Academic\Domain\Student\Exceptions\StudentException;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Academic\Domain\Student\StudentGuardian;
+use Modules\Core\Application\Notification\WhatsAppConsents;
+use Modules\Core\Application\Notification\WhatsAppPhone;
 use Modules\Core\Application\Person\PersonNik;
 use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Domain\Tenancy\TenantContext;
@@ -161,6 +164,34 @@ final class StudentGuardianController
         $this->attempt(fn (): bool => $this->primary($guardians, $student, $guardian));
 
         return $this->done('Kontak utama diganti.');
+    }
+
+    /**
+     * Persetujuan menerima notifikasi WhatsApp dicatat/dicabut petugas (PRD-010 DM-16, OD-DA-33).
+     */
+    public function whatsapp(Request $request, string $student, string $guardian, WhatsAppConsents $consents): RedirectResponse
+    {
+        $this->authorize($student);
+        $membershipId = DB::table('ac_student_guardians')->where('tenant_id', $this->tenantId())->where('student_id', $student)->where('id', $guardian)->value('guardian_membership_id');
+
+        abort_if($membershipId === null, 404);
+
+        $on = $request->boolean('aktif');
+        $actor = app(TenantContext::class)->require()->membershipId;
+
+        if ($on) {
+            $phone = DB::table('memberships as m')->join('persons as p', 'p.id', '=', 'm.person_id')->where('m.id', $membershipId)->value('p.phone');
+
+            if (WhatsAppPhone::normalize(is_string($phone) ? $phone : null) === null) {
+                return back()->withErrors(['whatsapp' => 'Isi nomor HP orang tua/wali ini dulu.'], "whatsapp-{$guardian}");
+            }
+
+            $consents->grant($this->tenantId(), (string) $membershipId, WhatsAppConsents::SOURCE_STAFF, $actor);
+        } else {
+            $consents->revoke($this->tenantId(), (string) $membershipId, WhatsAppConsents::SOURCE_STAFF, $actor);
+        }
+
+        return $this->done($on ? 'Persetujuan WhatsApp dicatat.' : 'Persetujuan WhatsApp dicabut.');
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────────────

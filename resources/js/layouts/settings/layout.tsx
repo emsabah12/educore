@@ -27,7 +27,7 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
-        title: 'Notifikasi email',
+        title: 'Notifikasi',
         href: '/settings/notifikasi',
         icon: null,
     },
