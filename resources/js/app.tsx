@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
+import AuthSplitLayout from '@/layouts/auth/auth-split-layout';
 import KioskLayout from '@/layouts/kiosk-layout';
 import PrintLayout from '@/layouts/print-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -14,8 +15,10 @@ void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name) => {
         switch (true) {
-            // Halaman pemilihan konteks kerja memakai tampilan kartu yang sama dengan login.
+            // Halaman akun (masuk, kata sandi, 2FA): panel identitas + form; di HP panel jadi kepala ringkas.
             case name.startsWith('auth/'):
+                return AuthSplitLayout;
+            // Pemilihan konteks kerja memakai tampilan kartu sederhana.
             case name.startsWith('context/'):
             // Halaman publik tanpa login (mis. cek keaslian kuitansi dari QR, UX-4a).
             case name.startsWith('public/'):
