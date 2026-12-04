@@ -14,6 +14,7 @@ use Modules\Core\Application\Notification\SendWhatsAppMessage;
 use Modules\Core\Application\Notification\WhatsAppException;
 use Modules\Core\Application\Notification\WhatsAppGateway;
 use Modules\Core\Application\Notification\WhatsAppTemplate;
+use Modules\Core\Application\Notification\WhatsAppTemplates;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
@@ -296,4 +297,76 @@ test('penyedia Kapso: format permintaan Cloud API, galat tetap vs sementara, tan
 
     expect($gateway->verifyWebhook('{"a":1}', hash_hmac('sha256', '{"a":1}', 'rahasia')))->toBeTrue()
         ->and($gateway->verifyWebhook('{"a":1}', 'palsu'))->toBeFalse();
+});
+
+test('batas bulanan: lewat batas dicatat BATAS, kartu Beranda, kirim ulang setelah batas dinaikkan; hanya Admin Yayasan', function () {
+    $this->actingAs($this->pengurus)->get(route('core.whatsapp.index'))->assertForbidden();
+    $this->actingAs($this->admin)->post(route('core.whatsapp.limit'), ['limit' => '0'])->assertSessionHasErrors(['limit' => 'Batas minimal 1 pesan, atau kosongkan untuk tanpa batas.']);
+    $this->actingAs($this->admin)->post(route('core.whatsapp.limit'), ['limit' => '1'])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->admin)->post(route('academic.guardians.whatsapp', ['student' => $this->studentId, 'guardian' => ($this->link)($this->ayah)]), ['aktif' => '1'])->assertSessionHasNoErrors();
+    $permit = dwaPermit($this, 'Ahmad');
+    $this->actingAs($this->kepala)->post(route('dormitory.permits.approve', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $this->actingAs($this->pengurus)->post(route('dormitory.permits.depart', ['permit' => $permit]))->assertSessionHasNoErrors();
+
+    expect(DB::table('whatsapp_messages')->orderBy('created_at')->orderBy('id')->pluck('status')->all())->toBe(['TERKIRIM', 'BATAS'])
+        ->and(count($this->wa->sent))->toBe(1);
+    $this->actingAs($this->admin)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'core.whatsapp_quota')['tone'] === 'danger'));
+
+    $this->actingAs($this->admin)->get(route('core.whatsapp.index'))
+        ->assertInertia(fn (Assert $page) => $page->component('core/whatsapp-monitor')
+            ->where('used', 1)->where('limit', 1)->where('billed', 1)->where('cost', 357)
+            ->where('statuses.BATAS', 1)->where('byKind.0.label', 'Izin anak di asrama')
+            ->where('problems.0.status', 'BATAS')->where('problems.0.phone', '0812••••0001')->where('problems.0.can_resend', true));
+
+    $blocked = (string) DB::table('whatsapp_messages')->where('status', 'BATAS')->value('id');
+    $this->actingAs($this->admin)->post(route('core.whatsapp.resend', ['message' => $blocked]))
+        ->assertSessionHasErrorsIn("whatsapp-resend-{$blocked}", ['form' => 'Batas pesan WhatsApp bulan ini sudah tercapai. Naikkan batas dulu.']);
+    $this->actingAs($this->admin)->post(route('core.whatsapp.limit'), ['limit' => '5'])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post(route('core.whatsapp.resend', ['message' => $blocked]))->assertSessionHasNoErrors();
+
+    expect(DB::table('whatsapp_messages')->where('id', $blocked)->value('status'))->toBe('TERKIRIM')
+        ->and($this->wa->sent[1]['template'])->toBe('educore_izin_anak_berangkat')
+        ->and(DB::table('audit_logs')->where('action', 'whatsapp.limit_changed')->count())->toBe(2)
+        ->and(DB::table('audit_logs')->where('action', 'whatsapp.resent')->exists())->toBeTrue();
+    $this->actingAs($this->admin)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'core.whatsapp_quota') === null));
+});
+
+test('perintah whatsapp:templates & whatsapp:test; penyedia Kapso menolak jelas bila kunci kosong', function () {
+    $this->artisan('whatsapp:templates')
+        ->expectsTable(['Template', 'Status'], collect(app(WhatsAppTemplates::class)->all())->map(fn ($t) => [$t['name'], 'BELUM ADA'])->all())
+        ->expectsOutput('Ajukan yang belum ada: php artisan whatsapp:templates --ajukan')
+        ->assertSuccessful();
+    $this->artisan('whatsapp:templates --ajukan')->assertSuccessful();
+    expect($this->wa->templates)->toHaveCount(8)->each->toBe('PENDING');
+
+    $this->artisan('whatsapp:test 12')->expectsOutput('Nomor tidak sah. Contoh: 081234567890 atau 6281234567890.')->assertFailed();
+    $this->artisan('whatsapp:test 081234560001 --template=tidak_ada')->assertFailed();
+    $this->artisan('whatsapp:test 081234560001')->expectsOutput('Terkirim ke 6281234560001 (educore_izin_anak_kembali). Kode pesan: wamid.tiruan1')->assertSuccessful();
+    expect($this->wa->sent[0]['parameters'])->toBe(['Ahmad', 'Asrama Putra Unit 1', '1 Desember 2026 12.15']);
+
+    $this->wa->failNext = new WhatsAppException('Kapso: (#132001) Template name does not exist in the translation', false);
+    $this->artisan('whatsapp:test 081234560001')
+        ->expectsOutput('Template belum ada/belum disetujui dalam bahasa ini. Cek: php artisan whatsapp:templates')->assertFailed();
+
+    config(['services.kapso.api_key' => '', 'services.kapso.phone_number_id' => '']);
+    expect(fn () => (new KapsoWhatsAppGateway)->sendTemplate('6281234560001', new WhatsAppTemplate('x', [])))
+        ->toThrow(WhatsAppException::class, 'KAPSO_API_KEY atau KAPSO_PHONE_NUMBER_ID belum diisi');
+
+    config(['services.kapso.api_key' => 'kunci-uji', 'services.kapso.business_account_id' => '999']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'api.kapso.ai/meta/whatsapp/v24.0/999/message_templates?*' => Http::response(['data' => [
+            ['name' => 'educore_izin_anak_kembali', 'language' => 'id', 'status' => 'APPROVED'],
+            ['name' => 'educore_izin_anak_kembali', 'language' => 'en_US', 'status' => 'REJECTED'],
+        ]]),
+        'api.kapso.ai/meta/whatsapp/v24.0/999/message_templates' => Http::response(['id' => '1', 'status' => 'PENDING']),
+    ]);
+    $gateway = new KapsoWhatsAppGateway;
+    expect($gateway->templateStatuses(['educore_izin_anak_kembali']))->toBe(['educore_izin_anak_kembali' => 'APPROVED'])
+        ->and($gateway->createTemplate('educore_x', 'Teks {{1}} akhir.', ['A']))->toBe('PENDING');
+    Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['category'] === 'UTILITY' && $request['language'] === 'id'
+        && $request['components'][0]['example']['body_text'] === [['A']] && $request->hasHeader('X-API-Key', 'kunci-uji'));
 });

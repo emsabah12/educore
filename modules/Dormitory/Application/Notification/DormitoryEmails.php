@@ -10,6 +10,7 @@ use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\EmailRecipients;
 use Modules\Core\Application\Notification\SendEmailNotification;
 use Modules\Core\Application\Notification\WhatsAppTemplate;
+use Modules\Core\Application\Notification\WhatsAppTemplates;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Dormitory\Domain\Permit\PermitKind;
@@ -55,6 +56,31 @@ final class DormitoryEmails
         private readonly EmailRecipients $recipients,
         private readonly GuardianChildren $guardians,
     ) {}
+
+    /**
+     * Template WhatsApp Asrama (DM-16b): teks body yang diajukan ke Meta + contoh nilai. Harus sama dengan
+     * docs/operations/WHATSAPP-KAPSO.md §2 dan urutan parameter di pemanggil.
+     */
+    public static function registerTemplates(WhatsAppTemplates $templates): void
+    {
+        $stop = ' Balas BERHENTI bila tidak ingin menerima pesan ini.';
+        $templates->register('educore_izin_menunggu', 'Pemberitahuan asrama: {{1}} untuk {{2}} ({{3}}, kamar {{4}}) menunggu persetujuan Anda. Rencana keluar {{5}}, wajib kembali {{6}}. Silakan buka menu Asrama → Perizinan di EduCore.',
+            ['Izin keluar', 'Ahmad', 'Asrama Putra Unit 1', 'A-101', '1 Desember 2026 10.00', '1 Desember 2026 13.00']);
+        $templates->register('educore_mutasi_menunggu', 'Pemberitahuan asrama: {{1}} diajukan pindah dari kamar {{2}} ke {{3}}, kamar {{4}}. Silakan buka menu Asrama → Mutasi di EduCore.',
+            ['Ahmad', 'A-101', 'Asrama Putra Unit 1', 'A-102']);
+        $templates->register('educore_kelebihan_muatan_menunggu', 'Pemberitahuan asrama: {{1}} diajukan tinggal melebihi kapasitas di {{2}}, kamar {{3}}, sampai {{4}}. Silakan buka menu Asrama → Kelebihan muatan di EduCore.',
+            ['Ahmad', 'Asrama Putra Unit 1', 'A-102', '15 Desember 2026']);
+        $templates->register('educore_santri_terlambat', 'Pemberitahuan asrama: {{1}} ({{2}}, kamar {{3}}) belum kembali dari {{4}}. Wajib kembali {{5}}. Silakan cek menu Asrama → Perizinan di EduCore.',
+            ['Ahmad', 'Asrama Putra Unit 1', 'A-101', 'izin keluar', '1 Desember 2026 13.00']);
+        $templates->register('educore_izin_anak_disetujui', 'Kabar dari asrama: {{1}} untuk {{2}} dari {{3}} sudah disetujui. Rencana keluar {{4}}, wajib kembali {{5}}.'.$stop,
+            ['Izin pulang', 'Ahmad', 'Asrama Putra Unit 1', '1 Desember 2026 10.00', '3 Desember 2026 17.00']);
+        $templates->register('educore_izin_anak_berangkat', 'Kabar dari asrama: {{1}} berangkat dari {{2}} pada {{3}} ({{4}}). Wajib kembali {{5}}.'.$stop,
+            ['Ahmad', 'Asrama Putra Unit 1', '1 Desember 2026 10.05', 'izin keluar', '1 Desember 2026 13.00']);
+        $templates->register('educore_izin_anak_kembali', 'Kabar dari asrama: {{1}} sudah kembali ke {{2}} pada {{3}}.'.$stop,
+            ['Ahmad', 'Asrama Putra Unit 1', '1 Desember 2026 12.15']);
+        $templates->register('educore_pelanggaran_anak', 'Kabar dari asrama: pada {{1}}, {{2}} tercatat melanggar aturan {{3}}: {{4}} ({{5}} poin). Total poin tahun ajaran {{6}}: {{7}}.'.$stop,
+            ['1 Desember 2026', 'Ahmad', 'Asrama Putra Unit 1', 'Terlambat kembali', '5', '2026/2027', '15']);
+    }
 
     /**
      * Jenis email Asrama di Pengaturan → Notifikasi email.

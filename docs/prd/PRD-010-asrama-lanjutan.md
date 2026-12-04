@@ -1,8 +1,8 @@
 # PRD-010 — Asrama Lanjutan: Profil, Portal, Perizinan, Kunjungan, Pelanggaran, Inventaris, Notifikasi
 
-- **Versi:** 0.19 (2026-12-04: rincian DM-16 notifikasi WhatsApp disetujui, OD-DA-31 s.d. OD-DA-34)
-- **Versi sebelumnya:** 0.18 (DM-15 SELESAI `df84df4`), 0.17 (rincian DM-15 disetujui & dibangun), 0.16 (DM-14 SELESAI `f1c09fa`), 0.15 (rincian DM-14 disetujui & dibangun), 0.14 (DM-13 SELESAI `6a221cc`), 0.13 (rincian DM-13 disetujui & dibangun), 0.12 (DM-12 SELESAI `9745d36`), 0.11 (rincian DM-12 disetujui & dibangun), 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
-- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 SELESAI (`9745d36`); DM-13 SELESAI (`6a221cc`); DM-14 SELESAI (`f1c09fa`); DM-15 SELESAI (`df84df4`); tahap lain dirinci dan disetujui sebelum dibangun
+- **Versi:** 0.21 (2026-12-04: rincian DM-16b disetujui, OD-DA-35 s.d. OD-DA-38)
+- **Versi sebelumnya:** 0.20 (DM-16a SELESAI `ac2a92c`), 0.19 (rincian DM-16 disetujui; DM-16a dibangun), 0.18 (DM-15 SELESAI `df84df4`), 0.17 (rincian DM-15 disetujui & dibangun), 0.16 (DM-14 SELESAI `f1c09fa`), 0.15 (rincian DM-14 disetujui & dibangun), 0.14 (DM-13 SELESAI `6a221cc`), 0.13 (rincian DM-13 disetujui & dibangun), 0.12 (DM-12 SELESAI `9745d36`), 0.11 (rincian DM-12 disetujui & dibangun), 0.10 (DM-11 SELESAI `aabf235`), 0.9 (rincian DM-11 disetujui & dibangun), 0.8 (DM-10 SELESAI `fc83642`), 0.7 (rincian DM-10 disetujui & dibangun), 0.6 (DM-9 SELESAI `7b52a04`), 0.5 (DM-9a uji lancar; DM-9b dibangun), 0.4 (rincian DM-9 disetujui, OD-DA-06 s.d. OD-DA-08; DM-9a dibangun), 0.3 (DM-8 SELESAI `f746613`), 0.2 (OD-DA-05; DM-8 dibangun), 0.1 (urutan & keputusan awal owner; rincian DM-8 diusulkan)
+- **Status:** **DISETUJUI bertahap** — urutan dan OD-DA-01 s.d. OD-DA-05 diputuskan owner; DM-8 SELESAI (`f746613`); DM-9 SELESAI (`7b52a04`); DM-10 SELESAI (`fc83642`); DM-11 SELESAI (`aabf235`); DM-12 SELESAI (`9745d36`); DM-13 SELESAI (`6a221cc`); DM-14 SELESAI (`f1c09fa`); DM-15 SELESAI (`df84df4`); DM-16a SELESAI (`ac2a92c`); tahap lain dirinci dan disetujui sebelum dibangun
 - **Bergantung pada:** PRD-000 (akses, registri Core, audit), PRD-002 §21 (portal orang tua), PRD-008 (Asrama DM-1 s.d. DM-7), PRD-009 (kios), ADR-001
 
 Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan rincian, perlu konfirmasi bila berbeda dengan kebutuhan.
@@ -24,17 +24,17 @@ PRD-008 §14 mencatat fitur asrama yang di luar tahap DM-1 s.d. DM-7. Owner memi
 
 ## 3. Tahapan
 
-| Tahap    | Isi                                                                                                                                                                | Status                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                                          | **SELESAI `f746613` (§4)**           |
-| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios                  | **SELESAI `7b52a04` (§5)**           |
-| DM-10    | Kunjungan wali santri (buku tamu kunjungan), OD-DA-09 s.d. OD-DA-12                                                                                                | **SELESAI `fc83642` (§6)**           |
-| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                                       | **SELESAI `aabf235` (§7)**           |
-| DM-12    | Inventaris barang kamar (OD-DA-16 s.d. OD-DA-18)                                                                                                                   | **SELESAI `9745d36` (§8)**           |
-| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2), OD-DA-19 s.d. OD-DA-22                                                   | **SELESAI `6a221cc` (§9)**           |
-| DM-14    | Pindah asrama ke lembaga pemilik lain (pengecualian PRD-008 OD-DM-01), OD-DA-23 s.d. OD-DA-26                                                                      | **SELESAI `f1c09fa` (§10)**          |
-| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                                          | **SELESAI `df84df4` (§11)**          |
-| DM-16    | Notifikasi WhatsApp lewat Kapso (OD-DA-04, OD-DA-31 s.d. OD-DA-34): **DM-16a** saluran, persetujuan, webhook, template asrama; **DM-16b** pemantauan & batas biaya | **Disetujui; DM-16a dibangun (§12)** |
+| Tahap    | Isi                                                                                                                                                                | Status                                                                    |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| **DM-8** | Bagian Asrama di detail siswa & detail pegawai; portal orang tua: kamar & wali kamar anak                                                                          | **SELESAI `f746613` (§4)**                                                |
+| DM-9     | Perizinan keluar/pulang santri (OD-DA-02, OD-DA-06 s.d. OD-DA-08): **DM-9a** alur izin & absen; **DM-9b** surat izin + QR, kembali lewat tap kios                  | **SELESAI `7b52a04` (§5)**                                                |
+| DM-10    | Kunjungan wali santri (buku tamu kunjungan), OD-DA-09 s.d. OD-DA-12                                                                                                | **SELESAI `fc83642` (§6)**                                                |
+| DM-11    | Pelanggaran & poin asrama (OD-DA-03, OD-DA-13 s.d. OD-DA-15)                                                                                                       | **SELESAI `aabf235` (§7)**                                                |
+| DM-12    | Inventaris barang kamar (OD-DA-16 s.d. OD-DA-18)                                                                                                                   | **SELESAI `9745d36` (§8)**                                                |
+| DM-13    | Kelebihan muatan darurat dengan izin khusus (pengecualian aturan kapasitas PRD-008 §8.2), OD-DA-19 s.d. OD-DA-22                                                   | **SELESAI `6a221cc` (§9)**                                                |
+| DM-14    | Pindah asrama ke lembaga pemilik lain (pengecualian PRD-008 OD-DM-01), OD-DA-23 s.d. OD-DA-26                                                                      | **SELESAI `f1c09fa` (§10)**                                               |
+| DM-15    | Notifikasi email (Core, dipakai modul lain), WhatsApp menyusul (OD-DA-04)                                                                                          | **SELESAI `df84df4` (§11)**                                               |
+| DM-16    | Notifikasi WhatsApp lewat Kapso (OD-DA-04, OD-DA-31 s.d. OD-DA-34): **DM-16a** saluran, persetujuan, webhook, template asrama; **DM-16b** pemantauan & batas biaya | **DM-16a SELESAI `ac2a92c`**; DM-16b dibangun, menunggu uji (§12.4–§12.5) |
 
 ## 4. DM-8 Bagian Asrama di detail siswa/pegawai & portal orang tua [ASUMSI disetujui owner 2026-12-01] — SELESAI (commit `f746613`)
 
@@ -313,7 +313,7 @@ Mencabut sebagian OD-DM-01 PRD-008 ("pemilik tidak bisa dipindah"): pemilik **bi
 - Halaman `pages/settings/notifications.tsx` + menu **Notifikasi email** di Pengaturan akun (peringatan bila akun belum punya email). README §7.3 (contoh `MAIL_*`), §7.7 (cron scheduler Docker), §7.8 (panduan SMTP).
 - Uji: `tests/Feature/Dormitory/EmailNotificationTest.php` (awalan `dme`, 3 test).
 
-## 12. DM-16 Notifikasi WhatsApp [OWNER 2026-12-04 — rincian disetujui]
+## 12. DM-16 Notifikasi WhatsApp [OWNER 2026-12-04 — rincian disetujui] — DM-16a SELESAI (commit `ac2a92c`)
 
 | ID       | Topik       | Keputusan                                                                                                                                                                                                                                    |
 | -------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -336,7 +336,9 @@ Mencabut sebagian OD-DM-01 PRD-008 ("pemilik tidak bisa dipindah"): pemilik **bi
 - **Pengaturan → Notifikasi**: kolom **Email** dan **WhatsApp** per jenis; sakelar utama "Terima WhatsApp di 0812…" (persetujuan mandiri). Bila nomor HP kosong: arahan melengkapi data.
 - **Detail siswa → Orang tua/wali**: tanda "WhatsApp: bersedia sejak … / belum" dan aksi **Catat persetujuan WhatsApp** / **Cabut** (pop-up konfirmasi) bagi pengelola data siswa.
 
-### 12.3 Hasil pembangunan DM-16a (2026-12-04)
+### 12.3 Hasil pembangunan DM-16a (2026-12-04) — SELESAI (`ac2a92c`)
+
+- Uji owner di server Debian (Docker): 8 template diajukan lewat API Kapso (`POST /{waba_id}/message_templates`) dengan skrip sekali pakai, lalu pengiriman template sungguhan berhasil. Pelajaran: sesudah mengubah `.env` di server wajib `php artisan config:clear`/`optimize:clear` — galat Kapso "Authorization header missing" ternyata karena config lama ter-cache.
 
 - Migrasi Core `2026_12_04_000017_create_whatsapp_notification_tables` (`whatsapp_consents` dengan indeks unik satu persetujuan aktif per keanggotaan; `whatsapp_messages` dengan CHECK status & format nomor; `email_notification_opt_outs.channel` EMAIL/WHATSAPP). **Tanpa izin akses baru.**
 - Core `Application/Notification/{WhatsAppGateway, KapsoWhatsAppGateway, WhatsAppTemplate, WhatsAppException, WhatsAppPhone, WhatsAppConsents, SendWhatsAppMessage}`; `SendEmailNotification::send(..., ?WhatsAppTemplate)` mengantrekan WhatsApp; `KapsoWebhookController` (`POST /webhook/kapso`); `EmailNotificationSettingsController::whatsapp` (`POST settings/notifikasi/whatsapp`); perintah `notifications:prune-whatsapp` (harian 02.15); audit `whatsapp.consent_granted|revoked`. Konfigurasi `services.kapso` + `KAPSO_*` di `.env.example`.
@@ -344,6 +346,31 @@ Mencabut sebagian OD-DM-01 PRD-008 ("pemilik tidak bisa dipindah"): pemilik **bi
 - Dormitory: `DormitoryEmails` mengirim 8 template (nama & teks di `docs/operations/WHATSAPP-KAPSO.md`).
 - Halaman **Pengaturan → Notifikasi** (dulu "Notifikasi email"): kolom Email & WhatsApp per jenis, kotak persetujuan WhatsApp.
 - Uji: `tests/Feature/Dormitory/WhatsAppNotificationTest.php` (awalan `dwa`, 4 test) dengan `tests/Support/FakeWhatsAppGateway.php`; format permintaan Kapso diuji dengan `Http::fake`.
+
+### 12.4 DM-16b Pemantauan, batas, dan alat bantu [OWNER 2026-12-04 — rincian disetujui]
+
+| ID       | Topik      | Keputusan                                                                                                                                                                      |
+| -------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-DA-35 | Akses      | Halaman **Pemantauan WhatsApp** hanya **Admin Yayasan** (`core.settings.manage` di tingkat Yayasan), menu Pengaturan; tanpa izin baru                                          |
+| OD-DA-36 | Batas      | **Batas pesan per bulan diatur di halaman** (tersimpan di database, diaudit; kosong = tanpa batas). Lewat batas: pesan dicatat **BATAS** (tidak dikirim), email tetap terkirim |
+| OD-DA-37 | Biaya      | Perkiraan biaya bulan berjalan = pesan terkirim (TERKIRIM/DITERIMA/DIBACA) × `WHATSAPP_PRICE_PER_MESSAGE` di `.env` (bawaan Rp 357); ditandai "perkiraan"                      |
+| OD-DA-38 | Alat bantu | `whatsapp:test {nomor}`, `whatsapp:templates` (cek status & ajukan template yang belum ada), tombol **Kirim ulang** untuk pesan GAGAL/BATAS, galat jelas bila kunci kosong     |
+
+Aturan [ASUMSI disetujui owner 2026-12-04]:
+
+- **Bulan** dihitung menurut zona waktu yayasan. **Terpakai** = pesan ANTRE + TERKIRIM + DITERIMA + DIBACA bulan itu (GAGAL, NONAKTIF, BATAS tidak dihitung). Pemeriksaan batas di dalam kunci per yayasan agar dua aksi bersamaan tidak melewati batas.
+- **Kartu Beranda** Admin Yayasan: pemakaian ≥ 80% batas (kuning) dan batas tercapai (merah).
+- **Kirim ulang**: pesan GAGAL/BATAS kembali ANTRE (tetap memeriksa batas); hanya pesan bulan berjalan.
+- **Registri template** di Core: modul mendaftarkan nama, teks, dan contoh nilai template; dipakai `whatsapp:templates` (cek/ajukan lewat API Kapso, butuh `KAPSO_BUSINESS_ACCOUNT_ID`) dan `whatsapp:test` (kirim contoh). Teks di kode = teks di `docs/operations/WHATSAPP-KAPSO.md`.
+- Halaman: status konfigurasi (aktif/nonaktif), pilihan bulan (12 bulan), pemakaian vs batas, perkiraan biaya, jumlah per status dan per jenis, daftar pesan gagal/terkena batas (waktu, penerima, nomor tersamar, jenis, galat) dengan Kirim ulang. Tanpa isi parameter pesan.
+
+### 12.5 Hasil pembangunan DM-16b (2026-12-04)
+
+- Migrasi Core `2026_12_04_000018_create_whatsapp_settings_table` (batas per yayasan 1–1.000.000 atau kosong; status pesan **BATAS**). **Tanpa izin akses baru.**
+- Core `Application/Notification/{WhatsAppUsage, WhatsAppTemplates}`; `WhatsAppGateway::templateStatuses|createTemplate` (Kapso `GET|POST /{waba_id}/message_templates`); `KapsoWhatsAppGateway::sendTemplate` menolak jelas bila kunci kosong; `SendEmailNotification` memeriksa batas di bawah kunci per yayasan; `WhatsAppMonitorController` (`GET pemantauan-whatsapp`, `POST …/batas`, `POST …/{pesan}/kirim-ulang`); kartu Beranda `core.whatsapp_quota`; perintah `whatsapp:test {nomor} {--template=}` dan `whatsapp:templates {--ajukan}`; audit `whatsapp.limit_changed`, `whatsapp.resent`. Konfigurasi baru `KAPSO_BUSINESS_ACCOUNT_ID`, `WHATSAPP_PRICE_PER_MESSAGE`.
+- Dormitory: `DormitoryEmails::registerTemplates` (teks 8 template di kode, sama dengan panduan) — menggantikan skrip sekali pakai `ajukan-template-whatsapp.php`.
+- Halaman `pages/core/whatsapp-monitor.tsx`, menu **Pengaturan → Pemantauan WhatsApp** (Admin Yayasan, lembaga kerja Seluruh Yayasan).
+- Uji: `WhatsAppNotificationTest` +2 test (batas & kirim ulang & kartu Beranda; perintah & API template).
 
 ## 13. Pertanyaan terbuka
 

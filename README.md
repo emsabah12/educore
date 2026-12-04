@@ -197,6 +197,8 @@ MAIL_FROM_NAME="${APP_NAME}"
 KAPSO_API_KEY=
 KAPSO_PHONE_NUMBER_ID=
 KAPSO_WEBHOOK_SECRET=
+KAPSO_BUSINESS_ACCOUNT_ID=
+WHATSAPP_PRICE_PER_MESSAGE=357
 ```
 
 Lalu:
@@ -338,6 +340,8 @@ docker restart educore-app
 
 Cek tanpa lewat Cloudflare: nama `assets/app-…` di `public/build/manifest.json` harus sama dengan yang muncul di `curl -s http://localhost:3002/login`.
 
+**Setiap kali `.env` diubah**: `docker exec educore-app php artisan config:clear` — tanpa ini nilai baru tidak terbaca bila config ter-cache (mis. kunci Kapso/Midtrans/SMTP).
+
 **Tugas terjadwal di Docker**: tanpa ini jurnal otomatis, pembersihan, dan notifikasi email tidak berjalan. Tambahkan cron di host (`crontab -e`):
 
 ```cron
@@ -358,4 +362,4 @@ Sejak DM-15 aplikasi mengirim email pemberitahuan (izin, mutasi, kelebihan muata
 
 ### 7.9 Notifikasi WhatsApp (Kapso)
 
-Sejak DM-16 notifikasi juga bisa dikirim lewat WhatsApp ke penerima yang menyetujui. Penyiapan akun Kapso/Meta, 8 template yang harus diajukan, kunci `.env`, dan webhook `https://<domain>/webhook/kapso`: lihat `docs/operations/WHATSAPP-KAPSO.md`. Tanpa kunci, WhatsApp nonaktif dan aplikasi tetap berjalan normal. Pesan WhatsApp memakai antrean yang sama dengan email, jadi cron scheduler wajib berjalan.
+Sejak DM-16 notifikasi juga bisa dikirim lewat WhatsApp ke penerima yang menyetujui. Penyiapan akun Kapso/Meta, 8 template yang harus diajukan, kunci `.env`, dan webhook `https://<domain>/webhook/kapso`: lihat `docs/operations/WHATSAPP-KAPSO.md`. Tanpa kunci, WhatsApp nonaktif dan aplikasi tetap berjalan normal. Uji cepat: `php artisan whatsapp:test 08xxxxxxxxxx`; cek/ajukan template: `php artisan whatsapp:templates [--ajukan]`; pantau pemakaian & atur batas: menu **Pengaturan → Pemantauan WhatsApp**. Pesan WhatsApp memakai antrean yang sama dengan email, jadi cron scheduler wajib berjalan.

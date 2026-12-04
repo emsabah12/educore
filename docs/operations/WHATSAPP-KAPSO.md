@@ -16,6 +16,15 @@ Langkah di dashboard Kapso/Meta bisa berubah tampilannya. Bila berbeda, ikuti do
 
 ## 2. Template (ajukan 8 template ini)
 
+**Cara tercepat (DM-16b):** isi `KAPSO_BUSINESS_ACCOUNT_ID` (WABA ID) di `.env`, `config:clear`, lalu:
+
+```bash
+php artisan whatsapp:templates            # cek status 8 template di Meta
+php artisan whatsapp:templates --ajukan   # ajukan yang belum ada (teks persis seperti tabel di bawah)
+```
+
+Atau ajukan manual di dashboard Kapso/WhatsApp Manager dengan teks berikut.
+
 Semua: kategori **UTILITY**, bahasa **Indonesian (`id`)**, parameter **berurutan** `{{1}}`, `{{2}}`, …. Nama template harus **persis** seperti di bawah (huruf kecil, garis bawah). Contoh nilai diisi saat pengajuan agar Meta cepat menyetujui.
 
 | Nama                                | Isi (body)                                                                                                                                                                          | Contoh nilai                                                                                      |
@@ -39,6 +48,8 @@ Semua: kategori **UTILITY**, bahasa **Indonesian (`id`)**, parameter **berurutan
 KAPSO_API_KEY=        # Project → API keys
 KAPSO_PHONE_NUMBER_ID= # ID nomor WhatsApp yang terhubung (bukan nomor HP-nya)
 KAPSO_WEBHOOK_SECRET= # kunci rahasia webhook (langkah 4)
+KAPSO_BUSINESS_ACCOUNT_ID= # WABA ID, hanya untuk whatsapp:templates
+WHATSAPP_PRICE_PER_MESSAGE=357 # perkiraan biaya per pesan di halaman Pemantauan WhatsApp
 ```
 
 Lalu `php artisan config:clear` (Docker: `docker exec educore-app php artisan config:clear`). **Jangan pernah commit kunci ini.** Kosong = WhatsApp nonaktif (pesan tercatat NONAKTIF, aplikasi tetap jalan).
@@ -62,9 +73,16 @@ Tanpa webhook, pesan tetap terkirim, tetapi status berhenti di TERKIRIM dan bala
 
 ## 6. Uji
 
+0. Uji kirim cepat tanpa alur aplikasi: `php artisan whatsapp:test 08xxxxxxxxxx` (template bawaan `educore_izin_anak_kembali`, pilih lain dengan `--template=`). Galat dari Kapso ditampilkan apa adanya.
 1. Pastikan cron `schedule:run` berjalan (README §7.5, Docker §7.7) — pesan WhatsApp dikirim lewat antrean yang sama dengan email.
 2. Catat persetujuan untuk nomor Anda sendiri (sebagai orang tua uji atau lewat Pengaturan).
 3. Lakukan aksi pemicu (mis. setujui izin santri), tunggu ±1 menit.
 4. Cek tabel `whatsapp_messages` (status ANTRE → TERKIRIM → DITERIMA/DIBACA, atau GAGAL + galat). Pesan gagal karena antrean bermasalah: `php artisan queue:retry all`.
 
-Catatan pesan dihapus otomatis setelah 180 hari (`notifications:prune-whatsapp`). Halaman pemantauan & perkiraan biaya menyusul di DM-16b.
+## 7. Pemantauan & batas biaya (DM-16b)
+
+- **Pengaturan → Pemantauan WhatsApp** (Admin Yayasan): pemakaian bulan ini vs batas, perkiraan biaya, jumlah per status & jenis, pesan gagal/terkena batas + **Kirim ulang**.
+- **Batas pesan per bulan** diatur di halaman itu (kosong = tanpa batas). Lewat batas: pesan WhatsApp dicatat "Terkena batas" dan tidak dikirim; email tetap. Kartu Beranda muncul saat pemakaian ≥ 80% dan saat batas tercapai.
+- Catatan pesan dihapus otomatis setelah 180 hari (`notifications:prune-whatsapp`).
+
+**Ingat:** setiap mengubah `.env` di server, jalankan `php artisan config:clear` (Docker: `docker exec educore-app php artisan config:clear`). Galat Kapso "Authorization header missing" biasanya berarti config lama masih ter-cache.

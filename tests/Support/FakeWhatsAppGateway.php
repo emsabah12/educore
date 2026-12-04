@@ -41,6 +41,21 @@ final class FakeWhatsAppGateway implements WhatsAppGateway
         return $id;
     }
 
+    /** @var array<string, string> status template di "Meta" tiruan */
+    public array $templates = [];
+
+    public function templateStatuses(array $names): array
+    {
+        return array_intersect_key($this->templates, array_flip($names));
+    }
+
+    public function createTemplate(string $name, string $text, array $example): string
+    {
+        $this->templates[$name] = 'PENDING';
+
+        return 'PENDING';
+    }
+
     public function verifyWebhook(string $rawBody, ?string $signature): bool
     {
         return $signature !== null && hash_equals(self::sign($rawBody), $signature);

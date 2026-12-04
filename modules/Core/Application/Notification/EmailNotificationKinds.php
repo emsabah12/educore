@@ -30,6 +30,11 @@ final class EmailNotificationKinds
         ];
     }
 
+    public function label(string $key): string
+    {
+        return $this->kinds[$key]['kind']['label'] ?? $key;
+    }
+
     public function has(string $key): bool
     {
         return isset($this->kinds[$key]);

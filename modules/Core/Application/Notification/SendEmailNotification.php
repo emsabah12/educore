@@ -25,7 +25,10 @@ final class SendEmailNotification
 
     public const CHANNEL_WHATSAPP = 'WHATSAPP';
 
-    public function __construct(private readonly EmailNotificationKinds $kinds) {}
+    public function __construct(
+        private readonly EmailNotificationKinds $kinds,
+        private readonly WhatsAppUsage $usage,
+    ) {}
 
     /**
      * @param  list<string>  $membershipIds
@@ -98,21 +101,29 @@ final class SendEmailNotification
 
         $queued = [];
 
-        foreach ($rows as $row) {
-            $phone = WhatsAppPhone::normalize((string) $row->phone);
+        // Batas bulanan (DM-16b): diperiksa di bawah kunci per yayasan; lewat batas dicatat BATAS dan tidak dikirim.
+        DB::transaction(function () use ($rows, $tenantId, $kind, $template, &$queued): void {
+            foreach ($rows as $row) {
+                $phone = WhatsAppPhone::normalize((string) $row->phone);
 
-            if ($phone === null || isset($queued[$phone])) {
-                continue;
+                if ($phone === null || isset($queued[$phone])) {
+                    continue;
+                }
+
+                $allowed = $this->usage->lockAndCheck($tenantId);
+                $queued[$phone] = $allowed;
+                $id = (string) Str::uuid7();
+                DB::table('whatsapp_messages')->insert([
+                    'id' => $id, 'tenant_id' => $tenantId, 'membership_id' => (string) $row->id, 'phone' => $phone, 'kind' => $kind,
+                    'template' => $template->name, 'parameters' => json_encode($template->parameters, JSON_THROW_ON_ERROR),
+                    'status' => $allowed ? 'ANTRE' : 'BATAS', 'error' => $allowed ? null : 'Batas pesan WhatsApp bulan ini tercapai.',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+
+                if ($allowed) {
+                    SendWhatsAppMessage::dispatch($id);
+                }
             }
-
-            $queued[$phone] = true;
-            $id = (string) Str::uuid7();
-            DB::table('whatsapp_messages')->insert([
-                'id' => $id, 'tenant_id' => $tenantId, 'membership_id' => (string) $row->id, 'phone' => $phone, 'kind' => $kind,
-                'template' => $template->name, 'parameters' => json_encode($template->parameters, JSON_THROW_ON_ERROR),
-                'status' => 'ANTRE', 'created_at' => now(), 'updated_at' => now(),
-            ]);
-            SendWhatsAppMessage::dispatch($id);
-        }
+        });
     }
 }

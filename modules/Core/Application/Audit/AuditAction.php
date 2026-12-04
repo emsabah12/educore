@@ -83,6 +83,11 @@ final class AuditAction
 
     public const WHATSAPP_CONSENT_REVOKED = 'whatsapp.consent_revoked';
 
+    /** PRD-010 DM-16b — batas pesan bulanan & kirim ulang. */
+    public const WHATSAPP_LIMIT_CHANGED = 'whatsapp.limit_changed';
+
+    public const WHATSAPP_RESENT = 'whatsapp.resent';
+
     public const SUBJECT_MEMBERSHIP = 'membership';
 
     public const SUBJECT_KIOSK = 'attendance_kiosk';
@@ -139,6 +144,8 @@ final class AuditAction
             self::CARD_REVOKED => 'Kartu presensi dicabut',
             self::WHATSAPP_CONSENT_GRANTED => 'Persetujuan notifikasi WhatsApp dicatat',
             self::WHATSAPP_CONSENT_REVOKED => 'Persetujuan notifikasi WhatsApp dicabut',
+            self::WHATSAPP_LIMIT_CHANGED => 'Batas pesan WhatsApp bulanan diubah',
+            self::WHATSAPP_RESENT => 'Pesan WhatsApp dikirim ulang',
             self::KIOSK_CREATED => 'Perangkat kios presensi didaftarkan',
             self::KIOSK_CODE_ISSUED => 'Kode aktivasi kios presensi dibuat ulang',
             self::KIOSK_ACTIVATED => 'Perangkat kios presensi diaktifkan',

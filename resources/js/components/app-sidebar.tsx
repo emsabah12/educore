@@ -32,6 +32,7 @@ import {
     Landmark,
     LayoutGrid,
     ListChecks,
+    MessageCircle,
     Network,
     Percent,
     PiggyBank,
@@ -143,6 +144,12 @@ const occupancyReportNavItem: NavItem = {
     title: 'Laporan hunian',
     href: '/asrama/laporan',
     icon: ChartColumn,
+};
+
+const whatsappMonitorNavItem: NavItem = {
+    title: 'Pemantauan WhatsApp',
+    href: '/pemantauan-whatsapp',
+    icon: MessageCircle,
 };
 
 const auditNavItem: NavItem = {
@@ -661,6 +668,11 @@ export function AppSidebar() {
                     atTenantLevel &&
                         permissions.includes('academic.calendar.manage'),
                     [academicCalendarNavItem],
+                ),
+                ...when(
+                    atTenantLevel &&
+                        permissions.includes('core.settings.manage'),
+                    [whatsappMonitorNavItem],
                 ),
                 ...when(
                     atTenantLevel && permissions.includes('core.audit.view'),

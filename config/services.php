@@ -39,6 +39,10 @@ return [
     'kapso' => [
         'api_key' => env('KAPSO_API_KEY'),
         'phone_number_id' => env('KAPSO_PHONE_NUMBER_ID'),
+        // WhatsApp Business Account ID: hanya untuk whatsapp:templates (cek/ajukan template).
+        'business_account_id' => env('KAPSO_BUSINESS_ACCOUNT_ID'),
+        // Perkiraan biaya per pesan terkirim (Rupiah) di halaman Pemantauan WhatsApp (DM-16b).
+        'price_per_message' => (float) env('WHATSAPP_PRICE_PER_MESSAGE', 357),
         'webhook_secret' => env('KAPSO_WEBHOOK_SECRET'),
         'base_url' => env('KAPSO_BASE_URL', 'https://api.kapso.ai/meta/whatsapp/v24.0'),
         'language' => env('KAPSO_TEMPLATE_LANGUAGE', 'id'),

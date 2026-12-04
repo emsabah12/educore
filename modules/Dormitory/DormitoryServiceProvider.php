@@ -11,6 +11,7 @@ use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
+use Modules\Core\Application\Notification\WhatsAppTemplates;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Tenancy\TenantContext;
@@ -84,6 +85,7 @@ class DormitoryServiceProvider extends ModuleServiceProvider
 
         // Notifikasi email (PRD-010 DM-15).
         DormitoryEmails::register($this->app->make(EmailNotificationKinds::class));
+        DormitoryEmails::registerTemplates($this->app->make(WhatsAppTemplates::class));
 
         if ($this->app->runningInConsole()) {
             $this->commands([PrunePlacementImportsCommand::class, NotifyLateReturnsCommand::class]);

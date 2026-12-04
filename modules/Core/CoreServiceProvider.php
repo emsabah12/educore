@@ -20,6 +20,8 @@ use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
 use Modules\Core\Application\Notification\WhatsAppGateway;
+use Modules\Core\Application\Notification\WhatsAppTemplates;
+use Modules\Core\Application\Notification\WhatsAppUsage;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Application\Settings\SettingRegistry;
@@ -28,6 +30,8 @@ use Modules\Core\Console\CreateSuperadminCommand;
 use Modules\Core\Console\PruneAuditCommand;
 use Modules\Core\Console\PruneWhatsAppMessagesCommand;
 use Modules\Core\Console\SyncAccessCommand;
+use Modules\Core\Console\WhatsAppTemplatesCommand;
+use Modules\Core\Console\WhatsAppTestCommand;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Http\Middleware\EnsureWorkContext;
@@ -64,6 +68,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(KioskTapHandlers::class);
         $this->app->singleton(ProfileSections::class);
         $this->app->singleton(EmailNotificationKinds::class);
+        $this->app->singleton(WhatsAppTemplates::class);
         // Penyedia WhatsApp (PRD-010 DM-16): Kapso; di test diganti penyedia tiruan.
         $this->app->bind(WhatsAppGateway::class, KapsoWhatsAppGateway::class);
     }
@@ -75,6 +80,8 @@ class CoreServiceProvider extends ModuleServiceProvider
         /** @var Router $router */
         $router = $this->app->make(Router::class);
         $router->aliasMiddleware('work.context', EnsureWorkContext::class);
+
+        $this->app->make(DashboardCards::class)->register('core.whatsapp_quota', fn (): ?array => $this->whatsappQuotaCard());
 
         CoreAccess::register($this->app->make(AccessCatalog::class));
 
@@ -89,6 +96,8 @@ class CoreServiceProvider extends ModuleServiceProvider
                 CreateSuperadminCommand::class,
                 CreateAdminCommand::class,
                 PruneWhatsAppMessagesCommand::class,
+                WhatsAppTestCommand::class,
+                WhatsAppTemplatesCommand::class,
             ]);
         }
     }
@@ -109,6 +118,38 @@ class CoreServiceProvider extends ModuleServiceProvider
             $schedule->command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
             $schedule->command('notifications:prune-whatsapp')->dailyAt('02:15')->withoutOverlapping();
         });
+    }
+
+    /**
+     * Kartu Beranda kuota WhatsApp (PRD-010 DM-16b): Admin Yayasan, saat pemakaian bulan ini >= 80% batas.
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function whatsappQuotaCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+
+        if ($context === null || ! $this->app->make(AuthorizationService::class)->inspectTarget(CoreAccess::SETTINGS_MANAGE, null, null)->allowed()) {
+            return null;
+        }
+
+        $usage = $this->app->make(WhatsAppUsage::class);
+        $percent = $usage->percent($context->tenantId);
+
+        if ($percent === null || $percent < 80) {
+            return null;
+        }
+
+        return [
+            'key' => 'core.whatsapp_quota',
+            'title' => $percent >= 100 ? 'Batas WhatsApp bulan ini tercapai' : 'Kuota WhatsApp hampir habis',
+            'value' => $percent,
+            'description' => $percent >= 100
+                ? 'Pesan WhatsApp baru tidak dikirim (email tetap). Naikkan batas di Pemantauan WhatsApp.'
+                : 'Persen dari batas pesan bulan ini sudah terpakai.',
+            'href' => '/pemantauan-whatsapp',
+            'tone' => $percent >= 100 ? 'danger' : 'warning',
+        ];
     }
 
     /**

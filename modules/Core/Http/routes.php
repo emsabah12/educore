@@ -11,6 +11,7 @@ use Modules\Core\Http\Controllers\MemberAccessController;
 use Modules\Core\Http\Controllers\OrganizationController;
 use Modules\Core\Http\Controllers\PasswordChangeController;
 use Modules\Core\Http\Controllers\PlatformController;
+use Modules\Core\Http\Controllers\WhatsAppMonitorController;
 use Modules\Core\Http\Controllers\WorkContextController;
 
 /*
@@ -43,6 +44,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('settings/notifikasi', [EmailNotificationSettingsController::class, 'edit'])->name('email-notifications.edit');
     Route::post('settings/notifikasi', [EmailNotificationSettingsController::class, 'update'])->name('email-notifications.update');
     Route::post('settings/notifikasi/whatsapp', [EmailNotificationSettingsController::class, 'whatsapp'])->name('email-notifications.whatsapp');
+    // Pemantauan WhatsApp (PRD-010 DM-16b), Admin Yayasan.
+    Route::get('pemantauan-whatsapp', [WhatsAppMonitorController::class, 'index'])->name('core.whatsapp.index');
+    Route::post('pemantauan-whatsapp/batas', [WhatsAppMonitorController::class, 'updateLimit'])->name('core.whatsapp.limit');
+    Route::post('pemantauan-whatsapp/{message}/kirim-ulang', [WhatsAppMonitorController::class, 'resend'])->whereUuid('message')->name('core.whatsapp.resend');
 
     Route::get('lembaga', [OrganizationController::class, 'index'])->name('organizations.index');
     Route::post('lembaga', [OrganizationController::class, 'store'])->name('organizations.store');

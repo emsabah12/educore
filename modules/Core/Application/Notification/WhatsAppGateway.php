@@ -19,6 +19,25 @@ interface WhatsAppGateway
      */
     public function sendTemplate(string $phone, WhatsAppTemplate $template): string;
 
+    /**
+     * Status template di Meta menurut nama (APPROVED, PENDING, REJECTED, …); nama yang belum ada tidak muncul.
+     *
+     * @param  list<string>  $names
+     * @return array<string, string>
+     *
+     * @throws WhatsAppException
+     */
+    public function templateStatuses(array $names): array;
+
+    /**
+     * Ajukan satu template UTILITY ke Meta. Mengembalikan statusnya (biasanya PENDING).
+     *
+     * @param  list<string>  $example
+     *
+     * @throws WhatsAppException
+     */
+    public function createTemplate(string $name, string $text, array $example): string;
+
     /** Tanda tangan webhook dari penyedia sah? */
     public function verifyWebhook(string $rawBody, ?string $signature): bool;
 }
