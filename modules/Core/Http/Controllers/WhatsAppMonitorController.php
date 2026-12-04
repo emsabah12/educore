@@ -18,13 +18,16 @@ use Modules\Core\Application\Notification\SendWhatsAppMessage;
 use Modules\Core\Application\Notification\WhatsAppGateway;
 use Modules\Core\Application\Notification\WhatsAppPhone;
 use Modules\Core\Application\Notification\WhatsAppUsage;
+use Modules\Core\Application\Notification\WhatsAppWebGateway;
+use Modules\Core\Application\Notification\WhatsAppWebPacer;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 
 /**
- * Pengaturan → Pemantauan WhatsApp (PRD-010 DM-16b): pemakaian vs batas bulanan, perkiraan biaya, jumlah per status
- * dan per jenis, daftar pesan gagal/terkena batas dengan Kirim ulang. Hanya Admin Yayasan (`core.settings.manage` di
- * tingkat Yayasan). Isi parameter pesan tidak ditampilkan.
+ * Pengaturan → Pemantauan WhatsApp (PRD-010 DM-16b, DM-17): pemakaian vs batas bulanan (semua saluran), perkiraan
+ * biaya (hanya Kapso), status sesi & batas harian WA Web, jumlah per status, saluran, dan jenis, daftar pesan
+ * gagal/terkena batas dengan Kirim ulang. Hanya Admin Yayasan (`core.settings.manage` di tingkat Yayasan). Isi
+ * parameter pesan tidak ditampilkan.
  */
 final class WhatsAppMonitorController
 {
@@ -35,9 +38,10 @@ final class WhatsAppMonitorController
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly WhatsAppUsage $usage,
+        private readonly WhatsAppWebPacer $pacer,
     ) {}
 
-    public function index(Request $request, EmailNotificationKinds $kinds, WhatsAppGateway $gateway): Response
+    public function index(Request $request, EmailNotificationKinds $kinds, WhatsAppGateway $gateway, WhatsAppWebGateway $web): Response
     {
         $tenantId = $this->authorize();
         $months = $this->months();
@@ -58,6 +62,12 @@ final class WhatsAppMonitorController
             $byKind[] = ['label' => $kinds->label((string) $kind), 'total' => (int) $total];
         }
 
+        $channels = ['WAWEB' => 0, 'KAPSO' => 0];
+
+        foreach ($base()->whereIn('status', WhatsAppUsage::BILLED)->whereNotNull('channel')->selectRaw('channel, count(*) as total')->groupBy('channel')->pluck('total', 'channel') as $channel => $total) {
+            $channels[(string) $channel] = (int) $total;
+        }
+
         $isCurrent = $month === WhatsAppUsage::currentMonth();
         $problems = [];
 
@@ -67,7 +77,7 @@ final class WhatsAppMonitorController
             ->leftJoin('memberships as m', 'm.id', '=', 'w.membership_id')
             ->leftJoin('persons as p', 'p.id', '=', 'm.person_id')
             ->orderByDesc('w.created_at')->limit(100)
-            ->get(['w.id', 'w.created_at', 'w.kind', 'w.phone', 'w.status', 'w.error', 'p.name']) as $row) {
+            ->get(['w.id', 'w.created_at', 'w.kind', 'w.phone', 'w.status', 'w.error', 'w.fallback_reason', 'p.name']) as $row) {
             $problems[] = [
                 'id' => (string) $row->id,
                 'at' => CarbonImmutable::parse((string) $row->created_at, 'UTC')->toIso8601String(),
@@ -76,16 +86,13 @@ final class WhatsAppMonitorController
                 'kind' => $kinds->label((string) $row->kind),
                 'status' => (string) $row->status,
                 'error' => $row->error === null ? null : (string) $row->error,
+                'fallback_reason' => $row->fallback_reason === null ? null : (string) $row->fallback_reason,
                 'can_resend' => $isCurrent,
             ];
         }
 
-        $billed = 0;
-
-        foreach (WhatsAppUsage::BILLED as $status) {
-            $billed += $statuses[$status];
-        }
-
+        // Biaya hanya pesan yang terkirim lewat Kapso (OD-DA-42); WA Web tidak ditagih Meta.
+        $billed = $channels['KAPSO'];
         $price = (float) config('services.kapso.price_per_message', 357);
 
         return Inertia::render('core/whatsapp-monitor', [
@@ -93,6 +100,15 @@ final class WhatsAppMonitorController
             'months' => $months,
             'isCurrent' => $isCurrent,
             'configured' => $gateway->isConfigured(),
+            'web' => $web->isConfigured() ? [
+                'session' => $web->sessionStatus(fresh: true),
+                'dailyLimit' => $this->pacer->dailyLimit($tenantId),
+                'dailyUsed' => $this->pacer->usedToday($tenantId),
+            ] : null,
+            'dailyDefault' => WhatsAppWebPacer::DAILY_DEFAULT,
+            'dailyMax' => WhatsAppWebPacer::DAILY_MAX,
+            'channels' => $channels,
+            'diverted' => $base()->whereNotNull('fallback_reason')->count(),
             'limit' => $this->usage->limit($tenantId),
             'limitMax' => WhatsAppUsage::LIMIT_MAX,
             'used' => $this->usage->used($tenantId, $month),
@@ -121,6 +137,23 @@ final class WhatsAppMonitorController
         return back();
     }
 
+    public function updateDailyLimit(Request $request): RedirectResponse
+    {
+        $tenantId = $this->authorize();
+        $request->validate(['daily_limit' => ['required', 'integer', 'min:1', 'max:'.WhatsAppWebPacer::DAILY_MAX]], [
+            'daily_limit.required' => 'Isi batas harian WA Web.',
+            'daily_limit.integer' => 'Isi angka bulat.',
+            'daily_limit.min' => 'Batas harian minimal 1 pesan.',
+            'daily_limit.max' => 'Batas harian maksimal 5.000 pesan.',
+        ]);
+        $limit = $request->integer('daily_limit');
+        $this->pacer->setDailyLimit($tenantId, $limit, $this->actorId());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Batas harian WA Web disimpan: '.number_format($limit, 0, ',', '.').' pesan per hari.']);
+
+        return back();
+    }
+
     public function resend(string $message, AuditLogger $audit): RedirectResponse
     {
         $tenantId = $this->authorize();
@@ -144,7 +177,8 @@ final class WhatsAppMonitorController
                 return 'Batas pesan WhatsApp bulan ini sudah tercapai. Naikkan batas dulu.';
             }
 
-            DB::table('whatsapp_messages')->where('id', $message)->update(['status' => 'ANTRE', 'error' => null, 'updated_at' => now()]);
+            // Mulai dari awal: WA Web dicoba lagi (bila diatur), lalu Kapso.
+            DB::table('whatsapp_messages')->where('id', $message)->update(['status' => 'ANTRE', 'error' => null, 'channel' => null, 'fallback_reason' => null, 'updated_at' => now()]);
             SendWhatsAppMessage::dispatch($message);
             $audit->record(AuditAction::WHATSAPP_RESENT, 'whatsapp_message', $message, ['jenis' => (string) $row->kind], tenantId: $tenantId);
 

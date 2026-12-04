@@ -1,5 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
-import { Pencil, TriangleAlert } from 'lucide-react';
+import { Pencil, Smartphone, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
@@ -19,7 +19,14 @@ type Problem = {
     kind: string;
     status: 'GAGAL' | 'BATAS';
     error: string | null;
+    fallback_reason: string | null;
     can_resend: boolean;
+};
+
+type WebSession = {
+    session: string;
+    dailyLimit: number;
+    dailyUsed: number;
 };
 
 type Props = {
@@ -27,6 +34,11 @@ type Props = {
     months: { value: string; label: string }[];
     isCurrent: boolean;
     configured: boolean;
+    web: WebSession | null;
+    dailyDefault: number;
+    dailyMax: number;
+    channels: { WAWEB: number; KAPSO: number };
+    diverted: number;
     limit: number | null;
     limitMax: number;
     used: number;
@@ -48,6 +60,15 @@ const STATUS_LABELS: Record<string, string> = {
     NONAKTIF: 'Nonaktif (kunci kosong)',
 };
 
+const SESSION_LABELS: Record<string, string> = {
+    WORKING: 'Tersambung',
+    SCAN_QR_CODE: 'Perlu scan QR ulang',
+    STARTING: 'Sedang menyala',
+    STOPPED: 'Berhenti',
+    FAILED: 'Gagal',
+    TIDAK_TERJANGKAU: 'Server WAHA tidak terjangkau',
+};
+
 const number = new Intl.NumberFormat('id-ID');
 const rupiah = new Intl.NumberFormat('id-ID', {
     style: 'currency',
@@ -62,11 +83,15 @@ const stamp = new Intl.DateTimeFormat('id-ID', {
 });
 
 /**
- * Pengaturan → Pemantauan WhatsApp (PRD-010 DM-16b): pemakaian vs batas bulanan, perkiraan biaya, rincian status &
- * jenis, pesan gagal/terkena batas dengan Kirim ulang. Hanya Admin Yayasan.
+ * Pengaturan → Pemantauan WhatsApp (PRD-010 DM-16b, DM-17): pemakaian vs batas bulanan (semua saluran), sesi & batas
+ * harian WA Web, perkiraan biaya (hanya Kapso), rincian status, saluran & jenis, pesan gagal/terkena batas dengan
+ * Kirim ulang. Hanya Admin Yayasan.
  */
 export default function WhatsAppMonitor(props: Props) {
     const [editing, setEditing] = useState(false);
+    const [editingDaily, setEditingDaily] = useState(false);
+    const web = props.web;
+    const sessionOk = web?.session === 'WORKING';
     const percent =
         props.limit === null
             ? null
@@ -102,12 +127,59 @@ export default function WhatsAppMonitor(props: Props) {
                     </select>
                 </div>
 
-                {!props.configured && (
+                {web === null && !props.configured && (
                     <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
                         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-                        WhatsApp belum aktif: kunci Kapso di .env server masih
-                        kosong. Pesan dicatat Nonaktif dan tidak dikirim.
+                        WhatsApp belum aktif: WA Web (WAHA) dan Kapso di .env
+                        server masih kosong. Pesan dicatat Nonaktif dan tidak
+                        dikirim.
                     </p>
+                )}
+                {web !== null && !props.configured && (
+                    <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                        <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+                        Cadangan Kapso belum diatur: bila WA Web gagal, pesan
+                        dicatat Gagal.
+                    </p>
+                )}
+
+                {web !== null && (
+                    <section className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                            <Smartphone className="mt-0.5 size-5 shrink-0 text-primary" />
+                            <div className="space-y-1">
+                                <p className="flex flex-wrap items-center gap-2 font-medium">
+                                    WA Web (WAHA)
+                                    <Badge
+                                        variant={
+                                            sessionOk
+                                                ? 'secondary'
+                                                : 'destructive'
+                                        }
+                                    >
+                                        {SESSION_LABELS[web.session] ??
+                                            web.session}
+                                    </Badge>
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    Hari ini {number.format(web.dailyUsed)} dari{' '}
+                                    {number.format(web.dailyLimit)} pesan.{' '}
+                                    {sessionOk
+                                        ? 'Lewat batas harian, pesan dikirim lewat Kapso.'
+                                        : 'Pesan sementara dikirim lewat Kapso. Periksa sesi di dashboard WAHA.'}
+                                </p>
+                            </div>
+                        </div>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="self-start sm:self-center"
+                            onClick={() => setEditingDaily(true)}
+                        >
+                            <Pencil />
+                            Batas harian
+                        </Button>
+                    </section>
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -165,9 +237,9 @@ export default function WhatsAppMonitor(props: Props) {
                             {rupiah.format(props.cost)}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                            {number.format(props.billed)} pesan terkirim ×{' '}
-                            {rupiah.format(props.price)}. Perkiraan; tagihan
-                            resmi dari Meta.
+                            {number.format(props.billed)} pesan Kapso ×{' '}
+                            {rupiah.format(props.price)}. WA Web tidak ditagih.
+                            Perkiraan; tagihan resmi dari Meta.
                         </p>
                     </section>
                     <section className="space-y-1 rounded-xl border p-4">
@@ -183,7 +255,33 @@ export default function WhatsAppMonitor(props: Props) {
                     </section>
                 </div>
 
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 md:grid-cols-3">
+                    <section className="rounded-xl border p-4 text-sm">
+                        <h2 className="mb-2 font-medium">
+                            Terkirim menurut saluran
+                        </h2>
+                        <dl className="divide-y">
+                            {(
+                                [
+                                    ['WA Web', props.channels.WAWEB],
+                                    ['Kapso', props.channels.KAPSO],
+                                    ['Dialihkan ke Kapso', props.diverted],
+                                ] as const
+                            ).map(([label, total]) => (
+                                <div
+                                    key={label}
+                                    className="flex justify-between py-1.5"
+                                >
+                                    <dt className="text-muted-foreground">
+                                        {label}
+                                    </dt>
+                                    <dd className="font-medium">
+                                        {number.format(total)}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
                     <section className="rounded-xl border p-4 text-sm">
                         <h2 className="mb-2 font-medium">Menurut status</h2>
                         <dl className="divide-y">
@@ -263,6 +361,15 @@ export default function WhatsAppMonitor(props: Props) {
                                                 {row.error}
                                             </p>
                                         )}
+                                        {row.fallback_reason &&
+                                            !row.error?.startsWith(
+                                                row.fallback_reason,
+                                            ) && (
+                                                <p className="break-words text-muted-foreground">
+                                                    Dialihkan dari WA Web:{' '}
+                                                    {row.fallback_reason}
+                                                </p>
+                                            )}
                                     </div>
                                     <div className="flex shrink-0 items-center gap-2">
                                         <Badge
@@ -285,7 +392,7 @@ export default function WhatsAppMonitor(props: Props) {
                                                     </Button>
                                                 }
                                                 title="Kirim ulang pesan ini?"
-                                                description="Pesan masuk antrean lagi dan dihitung ke batas bulan ini."
+                                                description="Pesan masuk antrean lagi (WA Web dulu bila diatur, lalu Kapso) dan dihitung ke batas bulan ini."
                                                 action={`/pemantauan-whatsapp/${row.id}/kirim-ulang`}
                                                 confirmLabel="Kirim ulang"
                                                 destructive={false}
@@ -330,6 +437,46 @@ export default function WhatsAppMonitor(props: Props) {
                                     placeholder="Tanpa batas"
                                 />
                                 <InputError message={errors.limit} />
+                            </div>
+                            <Button type="submit" disabled={processing}>
+                                Simpan
+                            </Button>
+                        </>
+                    )}
+                </Form>
+            </FormDialog>
+
+            <FormDialog
+                open={editingDaily}
+                onOpenChange={setEditingDaily}
+                title="Batas harian WA Web"
+                description={`Sesudah tercapai, pesan hari itu dikirim lewat Kapso. Bawaan ${number.format(props.dailyDefault)} pesan; makin kecil makin aman untuk nomor WA Web.`}
+            >
+                <Form
+                    action="/pemantauan-whatsapp/batas-harian"
+                    method="post"
+                    onSuccess={() => setEditingDaily(false)}
+                    className="space-y-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid gap-2">
+                                <Label htmlFor="whatsapp-daily-limit">
+                                    Batas (pesan per hari)
+                                </Label>
+                                <Input
+                                    id="whatsapp-daily-limit"
+                                    name="daily_limit"
+                                    type="number"
+                                    inputMode="numeric"
+                                    required
+                                    min={1}
+                                    max={props.dailyMax}
+                                    defaultValue={
+                                        web?.dailyLimit ?? props.dailyDefault
+                                    }
+                                />
+                                <InputError message={errors.daily_limit} />
                             </div>
                             <Button type="submit" disabled={processing}>
                                 Simpan

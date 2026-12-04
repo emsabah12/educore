@@ -48,6 +48,15 @@ return [
         'language' => env('KAPSO_TEMPLATE_LANGUAGE', 'id'),
     ],
 
+    // WA Web lewat WAHA self-host (PRD-010 DM-17): jalur utama, Kapso cadangan. Kosong = semua pesan lewat Kapso.
+    'waha' => [
+        'base_url' => env('WAHA_BASE_URL'),
+        'api_key' => env('WAHA_API_KEY'),
+        'session' => env('WAHA_SESSION', 'default'),
+        // Kunci HMAC webhook (sama dengan hmac.key di pengaturan webhook sesi WAHA).
+        'webhook_secret' => env('WAHA_WEBHOOK_SECRET'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

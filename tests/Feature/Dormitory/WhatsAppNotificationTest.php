@@ -11,10 +11,13 @@ use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Core\Application\Notification\EmailNotice;
 use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
 use Modules\Core\Application\Notification\SendWhatsAppMessage;
+use Modules\Core\Application\Notification\WahaWhatsAppWebGateway;
 use Modules\Core\Application\Notification\WhatsAppException;
 use Modules\Core\Application\Notification\WhatsAppGateway;
 use Modules\Core\Application\Notification\WhatsAppTemplate;
 use Modules\Core\Application\Notification\WhatsAppTemplates;
+use Modules\Core\Application\Notification\WhatsAppWebGateway;
+use Modules\Core\Application\Notification\WhatsAppWebPacer;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
@@ -33,6 +36,7 @@ use Modules\HR\Domain\Catalog\CatalogKind;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 use Tests\Support\FakeWhatsAppGateway;
+use Tests\Support\FakeWhatsAppWebGateway;
 
 /*
  * Notifikasi WhatsApp lewat Kapso (PRD-010 DM-16a), dengan penyedia tiruan. Selasa 1 Des 2026 09.00; asrama Unit 1 seperti PermitTest. Pengurus mencatat,
@@ -236,7 +240,7 @@ test('petugas menyalakan sendiri, bisa mematikan per jenis; galat penyedia', fun
     DB::table('whatsapp_messages')->insert(['id' => $id, 'tenant_id' => $this->tenant->id, 'phone' => '6281234560009', 'kind' => 'dormitory.permit_pending',
         'template' => 'educore_izin_menunggu', 'parameters' => '[]', 'status' => 'ANTRE', 'created_at' => now(), 'updated_at' => now()]);
     $this->wa->failNext = new WhatsAppException('Kapso: Template tidak ditemukan', false);
-    (new SendWhatsAppMessage($id))->handle($this->wa);
+    (new SendWhatsAppMessage($id))->handle($this->wa, app(WhatsAppWebGateway::class), app(WhatsAppWebPacer::class), app(WhatsAppTemplates::class));
     expect(DB::table('whatsapp_messages')->where('id', $id)->first(['status', 'error']))->toEqual((object) ['status' => 'GAGAL', 'error' => 'Kapso: Template tidak ditemukan']);
 });
 
@@ -369,4 +373,210 @@ test('perintah whatsapp:templates & whatsapp:test; penyedia Kapso menolak jelas 
         ->and($gateway->createTemplate('educore_x', 'Teks {{1}} akhir.', ['A']))->toBe('PENDING');
     Http::assertSent(fn ($request) => $request->method() === 'POST' && $request['category'] === 'UTILITY' && $request['language'] === 'id'
         && $request['components'][0]['example']['body_text'] === [['A']] && $request->hasHeader('X-API-Key', 'kunci-uji'));
+});
+
+/*
+ * DM-17: WA Web (WAHA) jalur utama, Kapso cadangan.
+ */
+
+function dwaWeb(mixed $test): FakeWhatsAppWebGateway
+{
+    $web = new FakeWhatsAppWebGateway;
+    app()->instance(WhatsAppWebGateway::class, $web);
+    $test->actingAs($test->admin)->post(route('academic.guardians.whatsapp', ['student' => $test->studentId, 'guardian' => ($test->link)($test->ayah)]), ['aktif' => '1'])->assertSessionHasNoErrors();
+
+    return $web;
+}
+
+function dwaWaha(mixed $test, array $body, ?string $signature = null): mixed
+{
+    $raw = json_encode($body, JSON_THROW_ON_ERROR);
+
+    return $test->call('POST', route('core.waha.webhook'), [], [], [], [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_X_WEBHOOK_HMAC' => $signature ?? FakeWhatsAppWebGateway::sign($raw),
+        'HTTP_X_WEBHOOK_HMAC_ALGORITHM' => 'sha512',
+    ], $raw);
+}
+
+test('WA Web dulu (teks template + BERHENTI), gagal → Kapso dengan alasan; tanpa cadangan → GAGAL; keduanya kosong → NONAKTIF', function () {
+    $web = dwaWeb($this);
+    $this->actingAs($this->kepala)->post(route('email-notifications.whatsapp'), ['aktif' => '1'])->assertSessionHasNoErrors();
+
+    $permit = dwaPermit($this, 'Ahmad');
+    expect($web->sent)->toHaveCount(1)->and($this->wa->sent)->toBe([])
+        ->and($web->sent[0]['phone'])->toBe('6281234560009')
+        ->and($web->sent[0]['text'])->toBe('Pemberitahuan asrama: Izin keluar untuk Ahmad (Asrama Putra Unit 1, kamar A-101) menunggu persetujuan Anda. Rencana keluar 1 Desember 2026 10.00, wajib kembali 1 Desember 2026 13.00. Silakan buka menu Asrama → Perizinan di EduCore. Balas BERHENTI bila tidak ingin menerima pesan ini.')
+        ->and(DB::table('whatsapp_messages')->first(['status', 'channel', 'provider_message_id', 'fallback_reason']))
+        ->toEqual((object) ['status' => 'TERKIRIM', 'channel' => 'WAWEB', 'provider_message_id' => 'true_6281234560009@c.us_3EB0TIRUAN1', 'fallback_reason' => null]);
+
+    // Template orang tua sudah memuat BERHENTI: tidak digandakan.
+    $web->failWith = new WhatsAppException('WA Web: Session status is not as expected', false);
+    $this->actingAs($this->kepala)->post(route('dormitory.permits.approve', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $row = DB::table('whatsapp_messages')->where('template', 'educore_izin_anak_disetujui')->first(['status', 'channel', 'fallback_reason', 'provider_message_id']);
+    expect($row)->toEqual((object) ['status' => 'TERKIRIM', 'channel' => 'KAPSO', 'fallback_reason' => 'WA Web: Session status is not as expected', 'provider_message_id' => 'wamid.tiruan1'])
+        ->and(app(WhatsAppTemplates::class)->webText('educore_izin_anak_kembali', ['Ahmad', 'Asrama', '1 Des']))
+        ->toBe('Kabar dari asrama: Ahmad sudah kembali ke Asrama pada 1 Des. Balas BERHENTI bila tidak ingin menerima pesan ini.');
+
+    // Kapso tidak diatur: GAGAL dengan alasan WA Web. Keduanya tidak diatur: NONAKTIF.
+    $this->wa->configured = false;
+    $this->actingAs($this->pengurus)->post(route('dormitory.permits.depart', ['permit' => $permit]))->assertSessionHasNoErrors();
+    expect(DB::table('whatsapp_messages')->where('template', 'educore_izin_anak_berangkat')->first(['status', 'error', 'channel']))
+        ->toEqual((object) ['status' => 'GAGAL', 'error' => 'WA Web: Session status is not as expected Cadangan Kapso belum diatur.', 'channel' => null]);
+    $web->configured = false;
+    $this->actingAs($this->pengurus)->post(route('dormitory.permits.return', ['permit' => $permit]))->assertSessionHasNoErrors();
+    expect(DB::table('whatsapp_messages')->where('template', 'educore_izin_anak_kembali')->value('status'))->toBe('NONAKTIF');
+});
+
+test('batas harian WA Web diatur di halaman; sesudah tercapai lewat Kapso; batas bulanan menghitung semua saluran; biaya hanya Kapso', function () {
+    $web = dwaWeb($this);
+    $this->actingAs($this->pengurus)->post(route('core.whatsapp.daily-limit'), ['daily_limit' => '5'])->assertForbidden();
+    $this->actingAs($this->admin)->post(route('core.whatsapp.daily-limit'), ['daily_limit' => '0'])->assertSessionHasErrors(['daily_limit' => 'Batas harian minimal 1 pesan.']);
+    $this->actingAs($this->admin)->post(route('core.whatsapp.daily-limit'), ['daily_limit' => '1'])->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post(route('core.whatsapp.limit'), ['limit' => '2'])->assertSessionHasNoErrors();
+
+    $permit = dwaPermit($this, 'Ahmad');
+    $this->actingAs($this->kepala)->post(route('dormitory.permits.approve', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $this->actingAs($this->pengurus)->post(route('dormitory.permits.depart', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $this->actingAs($this->pengurus)->post(route('dormitory.permits.return', ['permit' => $permit]))->assertSessionHasNoErrors();
+
+    expect(DB::table('whatsapp_messages')->orderBy('created_at')->orderBy('id')->get(['status', 'channel', 'fallback_reason'])->map(fn ($r) => (array) $r)->all())->toBe([
+        ['status' => 'TERKIRIM', 'channel' => 'WAWEB', 'fallback_reason' => null],
+        ['status' => 'TERKIRIM', 'channel' => 'KAPSO', 'fallback_reason' => 'Batas harian WA Web tercapai.'],
+        ['status' => 'BATAS', 'channel' => null, 'fallback_reason' => null],
+    ])->and(DB::table('audit_logs')->where('action', 'whatsapp.daily_limit_changed')->value('changes'))->toContain('"batas_baru": 1');
+
+    $this->actingAs($this->admin)->get(route('core.whatsapp.index'))
+        ->assertInertia(fn (Assert $page) => $page->where('used', 2)->where('billed', 1)->where('cost', 357)
+            ->where('channels', ['WAWEB' => 1, 'KAPSO' => 1])->where('diverted', 1)
+            ->where('web', ['session' => 'WORKING', 'dailyLimit' => 1, 'dailyUsed' => 1])->where('dailyDefault', 150));
+
+    // Besok kuota harian kembali.
+    dwaAt($this, '2026-12-02 08:00');
+    expect(app(WhatsAppWebPacer::class)->usedToday($this->tenant->id))->toBe(0);
+});
+
+test('jeda acak antar pesan WA Web dipesan per yayasan', function () {
+    $pacer = app(WhatsAppWebPacer::class);
+    $ids = [];
+
+    foreach ([1, 2, 3] as $n) {
+        $ids[$n] = (string) Str::uuid7();
+        DB::table('whatsapp_messages')->insert(['id' => $ids[$n], 'tenant_id' => $this->tenant->id, 'phone' => '6281234560001', 'kind' => 'dormitory.child_permit',
+            'template' => 'educore_izin_anak_kembali', 'parameters' => '[]', 'status' => 'ANTRE', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    $first = $pacer->reserve($this->tenant->id, $ids[1]);
+    $second = $pacer->reserve($this->tenant->id, $ids[2]);
+    $third = $pacer->reserve($this->tenant->id, $ids[3]);
+
+    expect($first)->toBe(0)
+        ->and($second)->toBeGreaterThanOrEqual(5)->toBeLessThanOrEqual(15)
+        ->and($third - $second)->toBeGreaterThanOrEqual(5)->toBeLessThanOrEqual(15)
+        ->and(DB::table('whatsapp_messages')->where('channel', 'WAWEB')->count())->toBe(3);
+
+    // Lewat jauh dari slot terakhir: tidak perlu menunggu lagi.
+    $this->travel(5)->minutes();
+    DB::table('whatsapp_messages')->update(['status' => 'TERKIRIM', 'sent_at' => now()]);
+    $ids[4] = (string) Str::uuid7();
+    DB::table('whatsapp_messages')->insert(['id' => $ids[4], 'tenant_id' => $this->tenant->id, 'phone' => '6281234560001', 'kind' => 'dormitory.child_permit',
+        'template' => 'educore_izin_anak_kembali', 'parameters' => '[]', 'status' => 'ANTRE', 'created_at' => now(), 'updated_at' => now()]);
+    expect($pacer->reserve($this->tenant->id, $ids[4]))->toBe(0);
+});
+
+test('webhook WAHA: tanda tangan, ack berurutan & alamat LID, ERROR dialihkan ke Kapso, BERHENTI dari LID', function () {
+    $web = dwaWeb($this);
+    $permit = dwaPermit($this, 'Ahmad');
+    $this->actingAs($this->kepala)->post(route('dormitory.permits.approve', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $this->actingAs($this->pengurus)->post(route('dormitory.permits.depart', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $status = fn (string $template): string => (string) DB::table('whatsapp_messages')->where('template', $template)->value('status');
+    $this->app['auth']->forgetGuards();
+
+    dwaWaha($this, ['event' => 'message.ack', 'payload' => ['id' => 'true_6281234560001@c.us_3EB0TIRUAN1', 'ackName' => 'DEVICE']], 'salah')->assertStatus(401);
+    // Alamat berbeda (LID) tetapi kode akhir sama.
+    dwaWaha($this, ['event' => 'message.ack', 'payload' => ['id' => 'true_27823335071793@lid_3EB0TIRUAN1', 'ack' => 3]])->assertOk();
+    dwaWaha($this, ['event' => 'message.ack', 'payload' => ['id' => 'true_6281234560001@c.us_3EB0TIRUAN1', 'ackName' => 'DEVICE']])->assertOk();
+    dwaWaha($this, ['event' => 'message.ack', 'payload' => ['id' => 'true_6281234560001@c.us_3EB0TIRUAN1', 'ackName' => 'ERROR']])->assertOk();
+    expect($status('educore_izin_anak_disetujui'))->toBe('DIBACA');
+
+    // Pesan kedua masih TERKIRIM: ERROR → dialihkan ke Kapso.
+    dwaWaha($this, ['event' => 'message.ack', 'payload' => ['id' => 'true_6281234560001@c.us_3EB0TIRUAN2', 'ackName' => 'ERROR']])->assertOk();
+    expect(DB::table('whatsapp_messages')->where('template', 'educore_izin_anak_berangkat')->first(['status', 'channel', 'fallback_reason']))
+        ->toEqual((object) ['status' => 'TERKIRIM', 'channel' => 'KAPSO', 'fallback_reason' => 'WA Web: WhatsApp melaporkan pesan gagal terkirim.'])
+        ->and(dwaSent($this->wa))->toBe([['6281234560001', 'educore_izin_anak_berangkat']]);
+
+    // BERHENTI: pesan sendiri & grup diabaikan; LID diterjemahkan lewat WAHA.
+    dwaWaha($this, ['event' => 'message', 'payload' => ['from' => '6281234560001@c.us', 'fromMe' => true, 'body' => 'BERHENTI']])->assertOk();
+    dwaWaha($this, ['event' => 'message', 'payload' => ['from' => '120363@g.us', 'body' => 'BERHENTI']])->assertOk();
+    dwaWaha($this, ['event' => 'message', 'payload' => ['from' => '999@lid', 'body' => 'berhenti']])->assertOk();
+    expect(DB::table('whatsapp_consents')->whereNull('revoked_at')->exists())->toBeTrue();
+    $web->lids['555@lid'] = '6281234560001';
+    dwaWaha($this, ['event' => 'message', 'payload' => ['from' => '555@lid', 'body' => ' Berhenti ']])->assertOk();
+    expect(DB::table('whatsapp_consents')->whereNull('revoked_at')->exists())->toBeFalse()
+        ->and(DB::table('whatsapp_consents')->value('revoke_source'))->toBe('BALASAN');
+});
+
+test('kartu Beranda sesi WA Web terputus; kirim ulang mencoba WA Web lagi', function () {
+    $web = dwaWeb($this);
+    $web->session = 'SCAN_QR_CODE';
+    $web->failWith = new WhatsAppException('WA Web: Session status is not as expected', false);
+    $this->wa->configured = false;
+    $permit = dwaPermit($this, 'Ahmad');
+    $this->actingAs($this->kepala)->post(route('dormitory.permits.approve', ['permit' => $permit]))->assertSessionHasNoErrors();
+    $failed = (string) DB::table('whatsapp_messages')->where('status', 'GAGAL')->value('id');
+
+    $card = fn () => $this->actingAs($this->admin)->get(route('dashboard'))->viewData('page')['props']['cards'];
+    expect(collect($card())->firstWhere('key', 'core.whatsapp_web_session'))->toMatchArray([
+        'title' => 'Sesi WA Web terputus', 'value' => 1, 'tone' => 'danger',
+        'description' => 'Pesan hari ini dialihkan ke Kapso. Status sesi: perlu scan QR ulang. Periksa dashboard WAHA.',
+    ]);
+    $this->actingAs($this->pengurus)->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'core.whatsapp_web_session') === null));
+
+    $web->session = 'WORKING';
+    $web->failWith = null;
+    expect(collect($card())->firstWhere('key', 'core.whatsapp_web_session'))->toBeNull();
+    $this->actingAs($this->admin)->post(route('core.whatsapp.resend', ['message' => $failed]))->assertSessionHasNoErrors();
+    expect(DB::table('whatsapp_messages')->where('id', $failed)->first(['status', 'channel', 'fallback_reason']))
+        ->toEqual((object) ['status' => 'TERKIRIM', 'channel' => 'WAWEB', 'fallback_reason' => null]);
+});
+
+test('penyedia WAHA: format permintaan, kode pesan per engine, galat, status sesi, LID, tanda tangan; whatsapp:test --saluran', function () {
+    config(['services.waha.base_url' => 'http://waha-educore:3000/', 'services.waha.api_key' => 'kunci-waha', 'services.waha.session' => 'educore', 'services.waha.webhook_secret' => 'rahasia']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'waha-educore:3000/api/sendText' => Http::sequence()
+            ->push(['id' => ['fromMe' => true, '_serialized' => 'true_27823335071793@lid_3EB0ASLI']])
+            ->push(['id' => 'false_628@c.us_ABC'])
+            ->push(['statusCode' => 422, 'message' => 'Session status is not as expected'], 422),
+        'waha-educore:3000/api/sessions/educore' => Http::response(['name' => 'educore', 'status' => 'WORKING']),
+        'waha-educore:3000/api/educore/lids/*' => Http::response(['lid' => '555@lid', 'pn' => '6281234560001@c.us']),
+    ]);
+    $gateway = new WahaWhatsAppWebGateway;
+
+    expect($gateway->isConfigured())->toBeTrue()
+        ->and($gateway->sendText('6281234560001', 'Halo'))->toBe('true_27823335071793@lid_3EB0ASLI')
+        ->and($gateway->sendText('6281234560001', 'Halo'))->toBe('false_628@c.us_ABC');
+    Http::assertSent(fn ($request) => $request->url() === 'http://waha-educore:3000/api/sendText' && $request->hasHeader('X-Api-Key', 'kunci-waha')
+        && $request['session'] === 'educore' && $request['chatId'] === '6281234560001@c.us' && $request['text'] === 'Halo');
+    expect(fn () => $gateway->sendText('6281234560001', 'Halo'))->toThrow(WhatsAppException::class, 'WA Web: Session status is not as expected')
+        ->and($gateway->sessionStatus(fresh: true))->toBe('WORKING')
+        ->and($gateway->phoneForLid('555@lid'))->toBe('6281234560001')
+        ->and($gateway->phoneForLid('6281@c.us'))->toBeNull()
+        ->and($gateway->verifyWebhook('{"a":1}', hash_hmac('sha512', '{"a":1}', 'rahasia')))->toBeTrue()
+        ->and($gateway->verifyWebhook('{"a":1}', hash_hmac('sha256', '{"a":1}', 'rahasia')))->toBeFalse();
+
+    config(['services.waha.base_url' => '']);
+    expect((new WahaWhatsAppWebGateway)->isConfigured())->toBeFalse()
+        ->and(fn () => (new WahaWhatsAppWebGateway)->sendText('6281', 'x'))->toThrow(WhatsAppException::class, 'WAHA_BASE_URL, WAHA_API_KEY, atau WAHA_SESSION belum diisi');
+
+    // Perintah uji: otomatis → WA Web; WA Web gagal → Kapso; paksa saluran.
+    $web = new FakeWhatsAppWebGateway;
+    app()->instance(WhatsAppWebGateway::class, $web);
+    $this->artisan('whatsapp:test 081234560001')->expectsOutput('Terkirim lewat WA Web ke 6281234560001 (educore_izin_anak_kembali). Kode pesan: true_6281234560001@c.us_3EB0TIRUAN1')->assertSuccessful();
+    $this->artisan('whatsapp:test 081234560001 --saluran=kapso')->expectsOutput('Terkirim ke 6281234560001 (educore_izin_anak_kembali). Kode pesan: wamid.tiruan1')->assertSuccessful();
+    $web->failWith = new WhatsAppException('WA Web: server WAHA tidak bisa dihubungi.', true);
+    $this->artisan('whatsapp:test 081234560001')->expectsOutput('Beralih ke cadangan Kapso…')->assertSuccessful();
+    $this->artisan('whatsapp:test 081234560001 --saluran=waweb')->assertFailed();
+    $this->artisan('whatsapp:test 081234560001 --saluran=sms')->expectsOutput('Saluran tidak dikenal. Pilihan: otomatis, waweb, kapso.')->assertFailed();
 });

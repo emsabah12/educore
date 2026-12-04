@@ -88,6 +88,8 @@ final class AuditAction
 
     public const WHATSAPP_RESENT = 'whatsapp.resent';
 
+    public const WHATSAPP_DAILY_LIMIT_CHANGED = 'whatsapp.daily_limit_changed';
+
     public const SUBJECT_MEMBERSHIP = 'membership';
 
     public const SUBJECT_KIOSK = 'attendance_kiosk';
@@ -146,6 +148,7 @@ final class AuditAction
             self::WHATSAPP_CONSENT_REVOKED => 'Persetujuan notifikasi WhatsApp dicabut',
             self::WHATSAPP_LIMIT_CHANGED => 'Batas pesan WhatsApp bulanan diubah',
             self::WHATSAPP_RESENT => 'Pesan WhatsApp dikirim ulang',
+            self::WHATSAPP_DAILY_LIMIT_CHANGED => 'Batas harian WA Web diubah',
             self::KIOSK_CREATED => 'Perangkat kios presensi didaftarkan',
             self::KIOSK_CODE_ISSUED => 'Kode aktivasi kios presensi dibuat ulang',
             self::KIOSK_ACTIVATED => 'Perangkat kios presensi diaktifkan',

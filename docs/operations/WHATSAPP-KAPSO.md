@@ -1,6 +1,6 @@
 # Notifikasi WhatsApp lewat Kapso — panduan penyiapan
 
-- **Untuk:** PRD-010 §12 (DM-16). Aplikasi sudah siap; pengiriman sungguhan menyala setelah langkah di bawah selesai.
+- **Untuk:** PRD-010 §12 (DM-16) dan §13 (DM-17: WA Web lewat WAHA sebagai jalur utama, Kapso cadangan — lihat §8). Aplikasi sudah siap; pengiriman sungguhan menyala setelah langkah di bawah selesai.
 - **Penyedia:** Kapso (mitra resmi Meta). API-nya berformat WhatsApp Cloud API, jadi bisa pindah ke Meta langsung dengan mengganti `KAPSO_BASE_URL` dan kunci.
 - **Biaya:** paket Kapso (Free: 2.000 pesan/bulan; Pro: $25/bulan untuk 100.000 pesan) **ditambah** tarif template Meta per pesan yang ditagih Meta langsung ke akun Meta Business. Utility ke nomor Indonesia ±Rp 357/pesan (tarif 1 Okt 2026, bisa berubah tiap kuartal). Cek harga terbaru di situs Kapso dan Meta sebelum memilih paket.
 
@@ -86,3 +86,32 @@ Tanpa webhook, pesan tetap terkirim, tetapi status berhenti di TERKIRIM dan bala
 - Catatan pesan dihapus otomatis setelah 180 hari (`notifications:prune-whatsapp`).
 
 **Ingat:** setiap mengubah `.env` di server, jalankan `php artisan config:clear` (Docker: `docker exec educore-app php artisan config:clear`). Galat Kapso "Authorization header missing" biasanya berarti config lama masih ter-cache.
+
+## 8. WA Web lewat WAHA sebagai jalur utama (DM-17)
+
+Sejak DM-17 setiap pesan dikirim lewat **WA Web (WAHA)** dulu. Bila WA Web gagal (sesi terputus, galat kirim, WhatsApp melaporkan ERROR, atau batas harian tercapai), pesan otomatis dikirim lewat **Kapso** dengan template yang sama. Kosongkan `WAHA_BASE_URL` untuk kembali ke Kapso saja.
+
+**Risiko:** WA Web tidak resmi dan nomornya bisa diblokir permanen. Pakai **nomor khusus EduCore** yang siap hilang, ganti nama profilnya menjadi nama yayasan, dan biarkan HP-nya sesekali online.
+
+1. **Container WAHA terpisah** di network Docker yang sama dengan EduCore (mis. `waha-educore`, port host `127.0.0.1:3001`, network `educore_default`), sesi bernama `educore` berstatus **WORKING**. Jangan buka port WAHA ke internet; dashboard WAHA lewat Cloudflare Zero Trust wajib dilindungi Access.
+2. **`.env` EduCore** (lalu `docker exec educore-app php artisan config:clear`):
+    ```
+    WAHA_BASE_URL=http://waha-educore:3000
+    WAHA_API_KEY=<WAHA_API_KEY dari .env container WAHA>
+    WAHA_SESSION=educore
+    WAHA_WEBHOOK_SECRET=<string acak panjang, mis. openssl rand -hex 32>
+    ```
+3. **Webhook sesi WAHA** (dashboard WAHA → sesi `educore` → Configuration → Webhooks, lalu restart sesi):
+    - URL: `http://educore-web/webhook/waha` (nama container nginx EduCore; lewat network Docker, tidak lewat internet).
+    - Events: `message`, `message.ack`.
+    - HMAC key: sama persis dengan `WAHA_WEBHOOK_SECRET`.
+    - Cek jalur: `docker exec educore-app curl -s -o /dev/null -w "%{http_code}\n" -X POST http://educore-web/webhook/waha` harus menjawab **401** (tanpa tanda tangan ditolak — berarti alamatnya benar).
+4. **Uji:** `docker exec educore-app php artisan whatsapp:test 08xxxxxxxxxx` (otomatis: WA Web dulu, Kapso bila gagal). Paksa saluran dengan `--saluran=waweb` atau `--saluran=kapso`.
+5. **Pemantauan WhatsApp** menampilkan status sesi WA Web, pemakaian harian, jumlah per saluran, dan pesan yang dialihkan ke Kapso. Kartu Beranda **Sesi WA Web terputus** muncul bila sesi tidak WORKING.
+
+Aturan pengaman (PRD-010 OD-DA-42 s.d. OD-DA-44):
+
+- **Batas harian WA Web** bawaan 150 pesan, diubah di Pemantauan WhatsApp (tombol **Batas harian**). Sesudah tercapai, pesan hari itu lewat Kapso.
+- **Jeda acak 5–15 detik** antar pesan WA Web (otomatis; antrean scheduler tetap tiap menit).
+- **Batas bulanan** (§7) menghitung semua pesan, WA Web maupun Kapso. Perkiraan biaya hanya menghitung pesan Kapso.
+- Balasan **BERHENTI** ke nomor WA Web juga mencabut persetujuan; pengirim beralamat `…@lid` diterjemahkan ke nomor HP lewat WAHA.

@@ -2,6 +2,7 @@
 
 namespace Modules\Core;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Events\DiagnosingHealth;
@@ -19,9 +20,11 @@ use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
+use Modules\Core\Application\Notification\WahaWhatsAppWebGateway;
 use Modules\Core\Application\Notification\WhatsAppGateway;
 use Modules\Core\Application\Notification\WhatsAppTemplates;
 use Modules\Core\Application\Notification\WhatsAppUsage;
+use Modules\Core\Application\Notification\WhatsAppWebGateway;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Application\Settings\SettingRegistry;
@@ -35,6 +38,7 @@ use Modules\Core\Console\WhatsAppTestCommand;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Http\Middleware\EnsureWorkContext;
+use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\ModuleServiceProvider;
 use RuntimeException;
 use Throwable;
@@ -71,6 +75,8 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(WhatsAppTemplates::class);
         // Penyedia WhatsApp (PRD-010 DM-16): Kapso; di test diganti penyedia tiruan.
         $this->app->bind(WhatsAppGateway::class, KapsoWhatsAppGateway::class);
+        // Jalur utama WA Web lewat WAHA (PRD-010 DM-17); Kapso jadi cadangan.
+        $this->app->bind(WhatsAppWebGateway::class, WahaWhatsAppWebGateway::class);
     }
 
     public function boot(): void
@@ -82,6 +88,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $router->aliasMiddleware('work.context', EnsureWorkContext::class);
 
         $this->app->make(DashboardCards::class)->register('core.whatsapp_quota', fn (): ?array => $this->whatsappQuotaCard());
+        $this->app->make(DashboardCards::class)->register('core.whatsapp_web_session', fn (): ?array => $this->whatsappWebSessionCard());
 
         CoreAccess::register($this->app->make(AccessCatalog::class));
 
@@ -150,6 +157,53 @@ class CoreServiceProvider extends ModuleServiceProvider
             'href' => '/pemantauan-whatsapp',
             'tone' => $percent >= 100 ? 'danger' : 'warning',
         ];
+    }
+
+    /**
+     * Kartu Beranda sesi WA Web (PRD-010 DM-17): Admin Yayasan, bila WAHA diatur tetapi sesinya tidak WORKING.
+     * Nilai = pesan hari ini yang dialihkan ke Kapso.
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function whatsappWebSessionCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $web = $this->app->make(WhatsAppWebGateway::class);
+
+        if ($context === null || ! $web->isConfigured() || ! $this->app->make(AuthorizationService::class)->inspectTarget(CoreAccess::SETTINGS_MANAGE, null, null)->allowed()) {
+            return null;
+        }
+
+        $status = $web->sessionStatus();
+
+        if ($status === WhatsAppWebGateway::SESSION_WORKING) {
+            return null;
+        }
+
+        $start = CarbonImmutable::now(BusinessClock::timezone())->startOfDay()->utc();
+        $diverted = DB::table('whatsapp_messages')->where('tenant_id', $context->tenantId)->whereNotNull('fallback_reason')->where('created_at', '>=', $start)->count();
+
+        return [
+            'key' => 'core.whatsapp_web_session',
+            'title' => 'Sesi WA Web terputus',
+            'value' => $diverted,
+            'description' => 'Pesan hari ini dialihkan ke Kapso. Status sesi: '.self::webSessionLabel($status).'. Periksa dashboard WAHA.',
+            'href' => '/pemantauan-whatsapp',
+            'tone' => 'danger',
+        ];
+    }
+
+    private static function webSessionLabel(string $status): string
+    {
+        return match ($status) {
+            WhatsAppWebGateway::SESSION_WORKING => 'tersambung',
+            'SCAN_QR_CODE' => 'perlu scan QR ulang',
+            'STARTING' => 'sedang menyala',
+            'STOPPED' => 'berhenti',
+            'FAILED' => 'gagal',
+            WhatsAppWebGateway::SESSION_UNREACHABLE => 'server WAHA tidak terjangkau',
+            default => strtolower($status),
+        };
     }
 
     /**
