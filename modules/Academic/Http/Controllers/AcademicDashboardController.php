@@ -17,7 +17,7 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 
 /**
- * Dashboard Akademik (PRD-002 §23, AC-10a). Terbuka bagi pemilik izin lihat siswa; angka hanya dari
+ * Dashboard Akademik (PRD-002 §23, AC-10a/10b). Terbuka bagi pemilik izin lihat siswa; angka hanya dari
  * lembaga yang terlihat di lembaga kerja aktif (cakupan sama dengan daftar siswa, §5.3).
  */
 final class AcademicDashboardController
@@ -53,6 +53,7 @@ final class AcademicDashboardController
             'today' => $today,
             'rows' => $data['rows'],
             'summary' => $data['summary'],
+            'followUps' => $data['follow_ups'],
             'canCreate' => $this->authorization->allows(AcademicAccess::STUDENTS_MANAGE),
         ]);
     }

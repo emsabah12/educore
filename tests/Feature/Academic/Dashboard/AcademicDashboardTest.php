@@ -179,3 +179,43 @@ test('Koordinator MDA hanya melihat lembaga MDA, tanpa tombol Tambah siswa', fun
         ->get(route('academic.dashboard', ['lembaga' => $this->smp]))
         ->assertInertia(fn (Assert $page) => $page->where('filters.lembaga', null));
 });
+
+// ── Perlu tindak lanjut (AC-10b) ─────────────────────────────────────────────
+
+test('Perlu tindak lanjut: kelas tanpa wali, nilai belum Final menjelang akhir semester, siswa belum masuk kelas', function () {
+    $this->actingAs($this->admin)
+        ->get(route('academic.dashboard'))
+        ->assertInertia(function (Assert $page) {
+            $items = $page->toArray()['props']['followUps'];
+            $titles = array_column($items, 'title');
+            $class = SchoolClass::query()->withoutGlobalScope('tenant')->where('name', 'VII-A')->sole();
+
+            // Urutan jenis tetap: wali kelas → nilai → pengganti → belum masuk kelas.
+            expect(array_column($items, 'kind'))->toBe(['WALI_KELAS', 'NILAI', 'BELUM_KELAS', 'BELUM_KELAS', 'BELUM_KELAS'])
+                ->and($items[0]['title'])->toBe('Kelas VII-A belum punya wali kelas aktif')
+                ->and($items[0]['href'])->toBe("/kelas/{$class->id}")
+                // Semester Ganjil berakhir 31 Des: 23 hari lagi (≤ 30) → ditandai, belum mendesak.
+                ->and($items[1]['title'])->toBe('Kelas VII-A: 1 mapel belum Final')
+                ->and($items[1]['detail'])->toBe('SMP Unit 3 · Semester Ganjil berakhir 23 hari lagi.')
+                ->and($items[1]['urgent'])->toBeFalse()
+                ->and($titles)->toContain('SMP Unit 3: 1 siswa aktif belum masuk kelas', 'MTs Unit 1: 1 siswa aktif belum masuk kelas');
+        });
+});
+
+test('nilai belum Final tidak ditandai lebih dari 30 hari sebelum akhir semester; siswa yang sudah masuk kelas tidak dihitung', function () {
+    $this->travelTo(new DateTimeImmutable('2026-11-20 08:00:00', new DateTimeZone('Asia/Jakarta')));
+
+    $class = SchoolClass::query()->withoutGlobalScope('tenant')->where('name', 'VII-A')->sole();
+    $enrollment = DB::table('ac_enrollments')->where('organization_id', $this->smp)->sole();
+    $this->actingAs($this->admin)->post(route('academic.class-members.store', ['class' => $class->id]), [
+        'enrollment_ids' => [$enrollment->id],
+        'start_date' => '2026-11-20',
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->admin)
+        ->get(route('academic.dashboard', ['lembaga' => $this->smp]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('followUps', 1)
+            ->where('followUps.0.kind', 'WALI_KELAS'),
+        );
+});
