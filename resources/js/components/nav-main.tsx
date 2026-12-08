@@ -120,7 +120,8 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                         }
                         className="group/collapsible"
                     >
-                        <SidebarGroup className="px-2 py-0">
+                        {/* Mode ikon: garis tipis pemisah antarkelompok sebagai pengganti judul. */}
+                        <SidebarGroup className="px-2 py-0 group-data-[collapsible=icon]:mt-1 group-data-[collapsible=icon]:border-t group-data-[collapsible=icon]:border-sidebar-border group-data-[collapsible=icon]:pt-1">
                             <SidebarGroupLabel asChild>
                                 <CollapsibleTrigger className="flex w-full items-center justify-between gap-2">
                                     <span className="flex items-center gap-1.5">

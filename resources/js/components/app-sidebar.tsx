@@ -743,7 +743,8 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
-            <SidebarContent>
+            {/* UX-8: di mode ikon semua ikon menu tampil, jadi isi harus tetap bisa digulir (bawaan shadcn: overflow-hidden). */}
+            <SidebarContent className="[scrollbar-width:thin] group-data-[collapsible=icon]:overflow-auto group-data-[collapsible=icon]:overflow-x-hidden">
                 <ContextSwitcher />
                 <NavMain groups={groups} />
             </SidebarContent>

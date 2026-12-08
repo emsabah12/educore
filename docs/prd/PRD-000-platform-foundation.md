@@ -455,7 +455,7 @@ Permintaan owner: menu samping bisa menutup otomatis, dan tab di setiap fitur le
 - Membuka kelompok lain menutup kelompok sebelumnya; kelompok aktif pun boleh ditutup.
 - Pindah ke halaman di kelompok lain → kelompok itu terbuka otomatis.
 - Kelompok tertutup menampilkan jumlah menunya; titik ungu menandai kelompok halaman aktif saat tertutup.
-- Sidebar mode ikon: semua ikon tetap tampil (tanpa judul kelompok). Di HP (menu samping sebagai laci) aturannya sama.
+- Sidebar mode ikon: semua ikon tetap tampil (tanpa judul kelompok), dipisah garis tipis per kelompok, dan **bisa digulir** sampai menu terakhir (perbaikan: bawaan komponen memotong ikon yang melewati tinggi layar). Di HP (menu samping sebagai laci) aturannya sama.
 - Pilihan buka/tutup tidak disimpan lagi di peramban (diganti aturan di atas).
 
 ### 14.2 Tab halaman (`PageTabs`)
