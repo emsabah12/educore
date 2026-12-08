@@ -3,6 +3,9 @@
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
+use Modules\Academic\Domain\Calendar\AcademicYear;
+use Modules\Academic\Domain\Classroom\SchoolClass;
+use Modules\Academic\Domain\Student\Enrollment;
 use Modules\Academic\Domain\Student\Student;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
@@ -10,6 +13,7 @@ use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Organization\Jenjang;
 use Modules\Core\Domain\Tenancy\Membership;
 use Modules\Core\Domain\Tenancy\Tenant;
+use Modules\Core\Support\BusinessClock;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 use Tests\TestCase;
@@ -242,4 +246,38 @@ test('tamu diarahkan ke login; tanpa izin lihat siswa: 403; siswa yayasan lain a
 
     $this->actingAs($this->admin)->get(route('academic.students.show', ['student' => $siswaLain->id]))->assertNotFound();
     $this->actingAs($this->admin)->get(route('academic.students.show', ['student' => '01900000-0000-7000-8000-000000000000']))->assertNotFound();
+});
+
+// ── Tampilan daftar (UX-6a) ──────────────────────────────────────────────────
+
+test('daftar memuat label jenis kelamin dan kelas yang sedang diikuti per lembaga', function () {
+    $smp = CoreFixtures::node($this->tenant, 'U3-SMP')->id;
+    $year = AcademicYear::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->where('is_current', true)->sole();
+
+    $this->actingAs($this->admin)->post(route('academic.classes.store'), [
+        'organization_id' => $smp, 'academic_year_id' => $year->id, 'grade' => 7, 'name' => 'VII-A',
+    ])->assertSessionHasNoErrors();
+    $class = SchoolClass::query()->withoutGlobalScope('tenant')->where('name', 'VII-A')->sole();
+    $enrollment = Enrollment::query()->withoutGlobalScope('tenant')
+        ->where('student_id', dirStudent($this->tenant, 'Ahmad Fauzi')->id)
+        ->where('organization_id', $smp)
+        ->sole();
+
+    $this->actingAs($this->admin)->post(route('academic.class-members.store', ['class' => $class->id]), [
+        'enrollment_ids' => [$enrollment->id],
+        'start_date' => BusinessClock::todayString(),
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->admin)
+        ->get(route('academic.students.index', ['status' => 'semua']))
+        ->assertInertia(fn (Assert $page) => $page
+            // Ahmad: MDA Unit 3 (tanpa kelas) lalu SMP Unit 3 (VII-A).
+            ->where('students.data.0.gender', 'Laki-laki')
+            ->where('students.data.0.enrollments.0.class_name', null)
+            ->where('students.data.0.enrollments.1.organization', 'SMP Unit 3')
+            ->where('students.data.0.enrollments.1.class_name', 'VII-A')
+            // Citra: perempuan, sudah lulus → tidak ada kelas.
+            ->where('students.data.2.gender', 'Perempuan')
+            ->where('students.data.2.enrollments.0.class_name', null),
+        );
 });

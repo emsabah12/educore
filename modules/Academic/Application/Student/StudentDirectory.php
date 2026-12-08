@@ -7,14 +7,15 @@ use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Domain\Student\EnrollmentEndReason;
+use Modules\Core\Domain\Person\Gender;
 use stdClass;
 
 /**
  * Daftar siswa dengan pencarian & saringan (PRD-002 §6, AC-1c-a). Semua saringan, termasuk hak
  * lihat (StudentVisibility), dijalankan di database sebelum paginasi.
  *
- * @phpstan-type EnrollmentSummary array{organization: string, student_number: string|null, open: bool, end_reason: string|null}
- * @phpstan-type StudentRow array{id: string, name: string, nisn: string|null, status: string, status_label: string, enrollments: list<EnrollmentSummary>, other_active: int}
+ * @phpstan-type EnrollmentSummary array{organization: string, student_number: string|null, open: bool, end_reason: string|null, class_name: string|null}
+ * @phpstan-type StudentRow array{id: string, name: string, gender: string|null, nisn: string|null, status: string, status_label: string, enrollments: list<EnrollmentSummary>, other_active: int}
  */
 final class StudentDirectory
 {
@@ -42,7 +43,7 @@ final class StudentDirectory
         $page = $query
             ->orderBy('p.name')
             ->orderBy('s.id')
-            ->select(['s.id', 's.nisn', 'p.name'])
+            ->select(['s.id', 's.nisn', 'p.name', 'p.gender'])
             ->paginate($filters->perPage);
 
         return $page->withQueryString();
@@ -76,7 +77,15 @@ final class StudentDirectory
             ->orderByRaw('e.end_date IS NOT NULL')
             ->orderBy('o.name')
             ->orderByDesc('e.start_date')
-            ->get(['e.student_id', 'e.organization_id', 'e.student_number', 'e.end_date', 'e.end_reason', 'o.name as organization']);
+            ->get(['e.id', 'e.student_id', 'e.organization_id', 'e.student_number', 'e.end_date', 'e.end_reason', 'o.name as organization']);
+
+        // Kelas berjalan per pendaftaran terbuka (UX-6a): keanggotaan kelas yang belum berakhir.
+        $classes = DB::table('ac_class_members as cm')
+            ->join('ac_classes as c', 'c.id', '=', 'cm.class_id')
+            ->whereIn('cm.enrollment_id', $enrollments->pluck('id')->all())
+            ->whereNull('cm.end_date')
+            ->orderBy('cm.start_date')
+            ->pluck('c.name', 'cm.enrollment_id');
 
         $visible = [];
         $otherActive = [];
@@ -98,6 +107,7 @@ final class StudentDirectory
                 'student_number' => $enrollment->student_number === null ? null : (string) $enrollment->student_number,
                 'open' => $open,
                 'end_reason' => $reason?->label(),
+                'class_name' => $open && isset($classes[(string) $enrollment->id]) ? (string) $classes[(string) $enrollment->id] : null,
             ];
         }
 
@@ -115,6 +125,7 @@ final class StudentDirectory
             $result[] = [
                 'id' => $id,
                 'name' => (string) $row->name,
+                'gender' => $row->gender === null ? null : Gender::tryFrom((string) $row->gender)?->label(),
                 'nisn' => $row->nisn === null ? null : (string) $row->nisn,
                 'status' => $active ? self::STATUS_ACTIVE : self::STATUS_ENDED,
                 'status_label' => $active ? 'Aktif' : 'Keluar/lulus',
