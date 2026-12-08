@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.18 (2026-12-08: UX-7 Menu bawah di HP disetujui & dibangun — §13)
-- **Versi sebelumnya:** 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.19 (2026-12-08: UX-8 menu samping buka-tutup otomatis & tab modern — §14)
+- **Versi sebelumnya:** 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -444,3 +444,27 @@ Asal: prototipe Stitch (bilah 4 ikon di bawah layar HP). Warna & ikon tetap BRAN
 ### 13.5 Di luar UX-7
 
 Pengguna memilih pintasan sendiri, lencana angka (mis. jumlah persetujuan menunggu) di tombol, gerakan geser antar-tab, aplikasi PWA/pemasangan ke layar utama.
+
+## 14. UX-8 Menu samping buka-tutup otomatis & tab modern [OWNER, 2026-12-08]
+
+Permintaan owner: menu samping bisa menutup otomatis, dan tab di setiap fitur lebih modern serta mudah dibaca (contoh: tab Detail pegawai yang terpotong dengan batang gulir terlihat).
+
+### 14.1 Menu samping
+
+- Hanya **satu kelompok** terbuka dalam satu waktu. Bawaannya kelompok yang memuat halaman aktif.
+- Membuka kelompok lain menutup kelompok sebelumnya; kelompok aktif pun boleh ditutup.
+- Pindah ke halaman di kelompok lain → kelompok itu terbuka otomatis.
+- Kelompok tertutup menampilkan jumlah menunya; titik ungu menandai kelompok halaman aktif saat tertutup.
+- Sidebar mode ikon: semua ikon tetap tampil (tanpa judul kelompok). Di HP (menu samping sebagai laci) aturannya sama.
+- Pilihan buka/tutup tidak disimpan lagi di peramban (diganti aturan di atas).
+
+### 14.2 Tab halaman (`PageTabs`)
+
+- Gaya _segmented_: wadah putih membulat berbingkai tipis; tab aktif berupa pil ungu dengan teks putih; tab lain abu, berlatar abu saat disorot. Lencana angka: putih transparan di tab aktif, ungu muda di tab lain.
+- Tab yang tidak muat: deret bisa digeser (sentuh/trackpad) **tanpa batang gulir terlihat**; tepi yang masih menyimpan tab memudar; tombol panah kiri/kanan di layar ≥ 640 px; tab aktif selalu digeser ke dalam layar (juga saat dibuka lewat `?tab=`).
+- Aksesibilitas: `role="tablist"/"tab"`, `aria-selected`, keyboard panah kiri/kanan, Home, End.
+- Berlaku otomatis di semua halaman yang memakai `PageTabs`; tanpa perubahan server.
+
+### 14.3 Di luar UX-8
+
+Ikon di tiap tab, tab bertingkat, gerakan geser konten untuk berganti tab.

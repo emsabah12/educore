@@ -19,30 +19,6 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import { toUrl } from '@/lib/utils';
 import type { NavGroup, NavItem } from '@/types';
 
-const STORAGE_KEY = 'educore.nav.closed';
-
-function readClosed(): string[] {
-    try {
-        const value = JSON.parse(
-            window.localStorage.getItem(STORAGE_KEY) ?? '[]',
-        );
-
-        return Array.isArray(value)
-            ? value.filter((key) => typeof key === 'string')
-            : [];
-    } catch {
-        return [];
-    }
-}
-
-function writeClosed(keys: string[]): void {
-    try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
-    } catch {
-        // Penyimpanan browser tidak tersedia: kelompok tetap bisa dibuka/tutup selama halaman terbuka.
-    }
-}
-
 export function pathOf(href: NavItem['href']): string {
     const url = toUrl(href);
 
@@ -54,16 +30,14 @@ export function pathOf(href: NavItem['href']): string {
 }
 
 /**
- * Menu samping berkelompok (pedoman tampilan UI-1): tiap kelompok bisa dibuka/tutup; kelompok yang memuat halaman
- * aktif selalu terbuka. Pilihan tutup diingat di browser ini. Hanya satu menu yang ditandai aktif: yang alamatnya
+ * Menu samping berkelompok (pedoman tampilan UI-1) dengan **buka-tutup otomatis** (UX-8): hanya satu kelompok
+ * terbuka; bawaannya kelompok yang memuat halaman aktif. Membuka kelompok lain menutup yang sebelumnya; pindah
+ * ke halaman di kelompok lain otomatis membuka kelompok itu. Hanya satu menu yang ditandai aktif: yang alamatnya
  * paling cocok dengan halaman sekarang (mis. /pegawai/123 → "Pegawai").
  */
 export function NavMain({ groups }: { groups: NavGroup[] }) {
     const { currentUrl } = useCurrentUrl();
     const { state, isMobile } = useSidebar();
-    const [closed, setClosed] = useState<string[]>(() =>
-        typeof window === 'undefined' ? [] : readClosed(),
-    );
 
     let activeHref: string | null = null;
 
@@ -82,13 +56,25 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
         }
     }
 
-    const toggle = (key: string, open: boolean) => {
-        const next = open
-            ? closed.filter((closedKey) => closedKey !== key)
-            : [...closed.filter((closedKey) => closedKey !== key), key];
-        setClosed(next);
-        writeClosed(next);
-    };
+    const activeKey =
+        groups.find(
+            (group) =>
+                group.title &&
+                group.items.some((item) => pathOf(item.href) === activeHref),
+        )?.key ?? null;
+    const [openKey, setOpenKey] = useState<string | null>(activeKey);
+    const [seenActiveKey, setSeenActiveKey] = useState<string | null>(
+        activeKey,
+    );
+
+    // Pindah ke halaman di kelompok lain → kelompok itu terbuka, yang lain menutup.
+    if (activeKey !== seenActiveKey) {
+        setSeenActiveKey(activeKey);
+
+        if (activeKey !== null) {
+            setOpenKey(activeKey);
+        }
+    }
 
     // Sidebar diciutkan jadi ikon: tampilkan semua ikon tanpa judul kelompok.
     const iconOnly = state === 'collapsed' && !isMobile;
@@ -96,14 +82,8 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
     return (
         <>
             {groups.map((group) => {
-                const hasActive = group.items.some(
-                    (item) => pathOf(item.href) === activeHref,
-                );
-                const open =
-                    iconOnly ||
-                    !group.title ||
-                    hasActive ||
-                    !closed.includes(group.key);
+                const hasActive = group.key === activeKey;
+                const open = iconOnly || !group.title || openKey === group.key;
                 const menu = (
                     <SidebarMenu>
                         {group.items.map((item) => (
@@ -135,20 +115,35 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
                     <Collapsible
                         key={group.key}
                         open={open}
-                        onOpenChange={(value) => toggle(group.key, value)}
+                        onOpenChange={(value) =>
+                            setOpenKey(value ? group.key : null)
+                        }
                         className="group/collapsible"
                     >
                         <SidebarGroup className="px-2 py-0">
                             <SidebarGroupLabel asChild>
-                                <CollapsibleTrigger
-                                    className="flex w-full items-center justify-between"
-                                    disabled={hasActive}
-                                >
-                                    {group.title}
-                                    <ChevronRight className="size-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
+                                <CollapsibleTrigger className="flex w-full items-center justify-between gap-2">
+                                    <span className="flex items-center gap-1.5">
+                                        {group.title}
+                                        {/* Penanda kelompok halaman aktif saat tertutup. */}
+                                        {hasActive && !open && (
+                                            <span
+                                                aria-hidden
+                                                className="size-1.5 rounded-full bg-primary"
+                                            />
+                                        )}
+                                    </span>
+                                    <span className="flex items-center gap-1.5">
+                                        {!open && (
+                                            <span className="rounded-full bg-sidebar-accent px-1.5 text-[10px] font-medium text-sidebar-foreground/70 tabular-nums">
+                                                {group.items.length}
+                                            </span>
+                                        )}
+                                        <ChevronRight className="size-4 transition-transform group-data-[state=open]/collapsible:rotate-90" />
+                                    </span>
                                 </CollapsibleTrigger>
                             </SidebarGroupLabel>
-                            <CollapsibleContent>
+                            <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
                                 <SidebarGroupContent>
                                     {menu}
                                 </SidebarGroupContent>
