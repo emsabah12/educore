@@ -5,6 +5,7 @@ import {
     Plus,
     Power,
     PowerOff,
+    Search,
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -18,10 +19,12 @@ import {
 import Heading from '@/components/heading';
 import { ConfirmAction } from '@/components/confirm-action';
 import InputError from '@/components/input-error';
+import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 type SubjectRow = {
     id: string;
@@ -70,6 +73,8 @@ type OpenAction =
 
 const BASE_URL = '/akademik/mapel';
 
+const TABS = ['mapel', 'kelompok'] as const;
+
 const GRADE_OPTIONS: Option[] = Array.from({ length: 12 }, (_, index) => ({
     value: String(index + 1),
     label: String(index + 1),
@@ -89,6 +94,9 @@ export default function Subjects({
     groups,
 }: Props) {
     const [action, setAction] = useState<OpenAction | null>(null);
+    const [tab, setTab] = usePageTab(TABS, 'mapel');
+    const [query, setQuery] = useState('');
+    const [groupFilter, setGroupFilter] = useState('');
     const close = () => setAction(null);
     const isOpen = (kind: OpenAction['kind'], id?: string) =>
         action !== null &&
@@ -105,22 +113,92 @@ export default function Subjects({
         );
 
     const active = subjects.filter((subject) => subject.is_active).length;
+    const keyword = query.trim().toLowerCase();
+    // Saringan cari & kelompok hanya menyaring daftar yang sudah dimuat (tanpa permintaan baru).
+    const shown = subjects.filter(
+        (subject) =>
+            (keyword === '' ||
+                subject.name.toLowerCase().includes(keyword) ||
+                (subject.code ?? '').toLowerCase().includes(keyword)) &&
+            (groupFilter === '' ||
+                (groupFilter === '-'
+                    ? subject.group_id === null
+                    : subject.group_id === groupFilter)),
+    );
+    const selected =
+        action && 'id' in action
+            ? subjects.find((subject) => subject.id === action.id)
+            : undefined;
+    const aspectText = (subject: SubjectRow) =>
+        aspects
+            .filter(
+                (aspect) =>
+                    subject.grading_aspects === null ||
+                    subject.grading_aspects.includes(aspect.code),
+            )
+            .map((aspect) => aspect.name)
+            .join(' · ');
 
     return (
         <>
             <Head title="Mata pelajaran" />
 
-            <div className="flex flex-1 flex-col gap-4 p-4">
-                <Heading
-                    title="Mata pelajaran"
-                    description="Mata pelajaran per lembaga beserta tingkat yang memakainya."
-                />
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <Heading
+                        title="Mata pelajaran"
+                        description="Daftar mata pelajaran per lembaga, tingkat yang memakainya, kelompok rapor, dan aspek yang dinilai."
+                    />
+                    {canManage && options.organizations.length > 0 && (
+                        <Button
+                            type="button"
+                            onClick={() => {
+                                setTab('mapel');
+                                toggle({ kind: 'create' });
+                            }}
+                            className="w-full sm:w-auto"
+                        >
+                            <Plus />
+                            Tambah mata pelajaran
+                        </Button>
+                    )}
+                </div>
 
                 {options.organizations.length === 0 ? (
                     <EmptyState text="Belum ada lembaga yang bisa Anda lihat dari lembaga kerja ini." />
                 ) : (
                     <>
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-3 rounded-xl border p-4">
+                        {isOpen('create') && (
+                            <SubjectForm
+                                organizationId={filters.lembaga ?? ''}
+                                aspects={aspects}
+                                groups={groups}
+                                onDone={close}
+                            />
+                        )}
+
+                        {/* Kartu saringan: lembaga (server), cari & kelompok (di layar). */}
+                        <div className="grid gap-3 rounded-xl border p-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-cari">Cari</Label>
+                                <div className="relative">
+                                    <Search
+                                        aria-hidden
+                                        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    />
+                                    <Input
+                                        id="f-cari"
+                                        type="search"
+                                        value={query}
+                                        onChange={(event) =>
+                                            setQuery(event.target.value)
+                                        }
+                                        placeholder="Kode atau nama mapel"
+                                        maxLength={100}
+                                        className="pl-9"
+                                    />
+                                </div>
+                            </div>
                             <div className="grid gap-1.5">
                                 <Label htmlFor="f-lembaga">Lembaga</Label>
                                 <select
@@ -129,6 +207,7 @@ export default function Subjects({
                                     value={filters.lembaga ?? ''}
                                     onChange={(event) => {
                                         setAction(null);
+                                        setGroupFilter('');
                                         router.get(
                                             BASE_URL,
                                             { lembaga: event.target.value },
@@ -149,207 +228,344 @@ export default function Subjects({
                                     ))}
                                 </select>
                             </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-kelompok">Kelompok</Label>
+                                <select
+                                    id="f-kelompok"
+                                    className={selectClass}
+                                    value={groupFilter}
+                                    onChange={(event) =>
+                                        setGroupFilter(event.target.value)
+                                    }
+                                >
+                                    <option value="">Semua kelompok</option>
+                                    {groups.map((group) => (
+                                        <option key={group.id} value={group.id}>
+                                            {group.name}
+                                        </option>
+                                    ))}
+                                    <option value="-">Tanpa kelompok</option>
+                                </select>
+                            </div>
                         </div>
 
-                        {canManage && (
-                            <div className="space-y-3">
-                                <Button
-                                    type="button"
-                                    variant={
-                                        isOpen('create') ? 'default' : 'outline'
-                                    }
-                                    onClick={() => toggle({ kind: 'create' })}
-                                    className="w-full sm:w-auto"
-                                >
-                                    <Plus />
-                                    Tambah mata pelajaran
-                                </Button>
-                                {isOpen('create') && (
-                                    <SubjectForm
-                                        organizationId={filters.lembaga ?? ''}
-                                        aspects={aspects}
-                                        groups={groups}
-                                        onDone={close}
-                                    />
-                                )}
-                            </div>
-                        )}
-
-                        <GroupSection
-                            groups={groups}
-                            organizationId={filters.lembaga ?? ''}
-                            canManage={canManage}
-                            isOpen={isOpen}
-                            toggle={toggle}
-                            close={close}
+                        <PageTabs
+                            label="Bagian mata pelajaran"
+                            tabs={[
+                                {
+                                    value: 'mapel',
+                                    label: 'Mata pelajaran',
+                                    badge: subjects.length,
+                                },
+                                {
+                                    value: 'kelompok',
+                                    label: 'Kelompok mapel',
+                                    badge: groups.length,
+                                },
+                            ]}
+                            value={tab}
+                            onChange={setTab}
                         />
 
-                        {subjects.length === 0 ? (
-                            <EmptyState text="Belum ada mata pelajaran di lembaga ini." />
-                        ) : (
-                            <section className="rounded-xl border">
-                                <div className="hidden grid-cols-[3fr_1fr_2fr] gap-3 border-b px-4 py-2 text-xs font-medium text-muted-foreground sm:grid">
-                                    <span>Mata pelajaran</span>
-                                    <span>Kode</span>
-                                    <span>Tingkat</span>
-                                </div>
-                                <ul className="divide-y">
-                                    {subjects.map((subject) => (
-                                        <li
-                                            key={subject.id}
-                                            className="space-y-3 px-4 py-3"
-                                        >
-                                            <div className="grid gap-1 sm:grid-cols-[3fr_1fr_2fr] sm:items-center sm:gap-3">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <span className="font-medium break-words">
-                                                        {subject.name}
-                                                    </span>
-                                                    {!subject.is_active && (
-                                                        <Badge variant="outline">
-                                                            Nonaktif
-                                                        </Badge>
-                                                    )}
-                                                    {subject.grade_type ===
-                                                        'LETTER' && (
-                                                        <Badge variant="secondary">
-                                                            Nilai huruf
-                                                        </Badge>
-                                                    )}
-                                                    {subject.group && (
-                                                        <span className="w-full text-xs text-muted-foreground">
-                                                            {subject.group}
-                                                            {subject.sort_order !==
-                                                                null &&
-                                                                ` · urutan ${subject.sort_order}`}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <span className="text-sm">
-                                                    <span className="text-muted-foreground sm:hidden">
-                                                        Kode:{' '}
-                                                    </span>
-                                                    {subject.code ?? (
-                                                        <span className="text-muted-foreground">
-                                                            —
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                <span className="text-sm">
-                                                    {subject.grades}
-                                                    {aspects.length > 1 && (
-                                                        <span className="block text-xs text-muted-foreground">
-                                                            Dinilai:{' '}
-                                                            {aspects
-                                                                .filter(
-                                                                    (aspect) =>
-                                                                        subject.grading_aspects ===
-                                                                            null ||
-                                                                        subject.grading_aspects.includes(
-                                                                            aspect.code,
-                                                                        ),
-                                                                )
-                                                                .map(
-                                                                    (aspect) =>
-                                                                        aspect.name,
-                                                                )
-                                                                .join(', ')}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            </div>
-
-                                            {canManage && (
-                                                <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant={
-                                                            isOpen(
-                                                                'edit',
-                                                                subject.id,
-                                                            )
-                                                                ? 'default'
-                                                                : 'outline'
-                                                        }
-                                                        onClick={() =>
-                                                            toggle({
-                                                                kind: 'edit',
-                                                                id: subject.id,
-                                                            })
-                                                        }
-                                                    >
-                                                        <Pencil />
-                                                        Ubah
-                                                    </Button>
-                                                    <StatusButton
-                                                        subject={subject}
-                                                    />
-                                                    {subject.deletable && (
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant={
-                                                                isOpen(
-                                                                    'delete',
-                                                                    subject.id,
-                                                                )
-                                                                    ? 'destructive'
-                                                                    : 'outline'
-                                                            }
-                                                            onClick={() =>
-                                                                toggle({
-                                                                    kind: 'delete',
-                                                                    id: subject.id,
-                                                                })
-                                                            }
-                                                        >
-                                                            <Trash2 />
-                                                            Hapus
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            )}
-
-                                            {canManage &&
-                                                isOpen('edit', subject.id) && (
-                                                    <SubjectForm
-                                                        subject={subject}
-                                                        aspects={aspects}
-                                                        groups={groups}
-                                                        onDone={close}
-                                                    />
-                                                )}
-                                            {canManage &&
-                                                isOpen(
-                                                    'delete',
-                                                    subject.id,
-                                                ) && (
-                                                    <ActionForm
-                                                        title={`Hapus ${subject.name}`}
-                                                        action={`${BASE_URL}/${subject.id}`}
-                                                        method="delete"
-                                                        errorBag="deleteSubject"
-                                                        submitLabel="Hapus mata pelajaran"
-                                                        destructive
-                                                        onDone={close}
-                                                        note="Mata pelajaran ini belum dipakai di kelas, jadi boleh dihapus. Tindakan ini tidak bisa dibatalkan."
-                                                    >
-                                                        {() => null}
-                                                    </ActionForm>
-                                                )}
-                                        </li>
-                                    ))}
-                                </ul>
-                                <p className="border-t px-4 py-2 text-sm text-muted-foreground">
-                                    {subjects.length} mata pelajaran · {active}{' '}
-                                    aktif
-                                </p>
-                            </section>
+                        {tab === 'kelompok' && (
+                            <GroupSection
+                                groups={groups}
+                                organizationId={filters.lembaga ?? ''}
+                                canManage={canManage}
+                                isOpen={isOpen}
+                                toggle={toggle}
+                                close={close}
+                            />
                         )}
+
+                        {tab === 'mapel' &&
+                            (subjects.length === 0 ? (
+                                <EmptyState text="Belum ada mata pelajaran di lembaga ini." />
+                            ) : shown.length === 0 ? (
+                                <EmptyState text="Tidak ada mata pelajaran yang cocok dengan saringan ini." />
+                            ) : (
+                                <>
+                                    {/* Desktop: tabel. */}
+                                    <div className="hidden overflow-x-auto rounded-xl border md:block">
+                                        <table className="w-full text-sm">
+                                            <thead className="border-b bg-muted/50 text-left text-xs tracking-wide text-muted-foreground uppercase">
+                                                <tr>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Kode & mata pelajaran
+                                                    </th>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Tingkat
+                                                    </th>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Kelompok rapor
+                                                    </th>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Penilaian
+                                                    </th>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Status
+                                                    </th>
+                                                    {canManage && (
+                                                        <th className="px-4 py-3 text-right font-medium">
+                                                            <span className="sr-only">
+                                                                Aksi
+                                                            </span>
+                                                        </th>
+                                                    )}
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y">
+                                                {shown.map((subject) => (
+                                                    <tr
+                                                        key={subject.id}
+                                                        className={cn(
+                                                            'hover:bg-muted/30',
+                                                            !subject.is_active &&
+                                                                'text-muted-foreground',
+                                                        )}
+                                                    >
+                                                        <td className="px-4 py-3">
+                                                            {subject.code && (
+                                                                <p className="font-mono text-xs text-muted-foreground">
+                                                                    {
+                                                                        subject.code
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                            <p className="font-semibold break-words">
+                                                                {subject.name}
+                                                            </p>
+                                                        </td>
+                                                        <td className="px-4 py-3 whitespace-nowrap">
+                                                            {subject.grades}
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <GroupBadge
+                                                                subject={
+                                                                    subject
+                                                                }
+                                                            />
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <GradingText
+                                                                subject={
+                                                                    subject
+                                                                }
+                                                                aspects={aspectText(
+                                                                    subject,
+                                                                )}
+                                                            />
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <ActiveBadge
+                                                                active={
+                                                                    subject.is_active
+                                                                }
+                                                            />
+                                                        </td>
+                                                        {canManage && (
+                                                            <td className="px-4 py-3">
+                                                                <SubjectActions
+                                                                    subject={
+                                                                        subject
+                                                                    }
+                                                                    toggle={
+                                                                        toggle
+                                                                    }
+                                                                />
+                                                            </td>
+                                                        )}
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    {/* HP: kartu. */}
+                                    <ul className="grid gap-3 md:hidden">
+                                        {shown.map((subject) => (
+                                            <li
+                                                key={subject.id}
+                                                className="space-y-3 rounded-xl border p-4"
+                                            >
+                                                <div className="flex items-start justify-between gap-2">
+                                                    <div className="min-w-0">
+                                                        <p className="font-mono text-xs text-muted-foreground">
+                                                            {[
+                                                                subject.code,
+                                                                subject.grades,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
+                                                        </p>
+                                                        <p className="font-semibold break-words">
+                                                            {subject.name}
+                                                        </p>
+                                                    </div>
+                                                    <div className="flex flex-col items-end gap-1">
+                                                        <GroupBadge
+                                                            subject={subject}
+                                                        />
+                                                        {!subject.is_active && (
+                                                            <ActiveBadge
+                                                                active={false}
+                                                            />
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="border-t pt-3">
+                                                    <GradingText
+                                                        subject={subject}
+                                                        aspects={aspectText(
+                                                            subject,
+                                                        )}
+                                                    />
+                                                </div>
+                                                {canManage && (
+                                                    <SubjectActions
+                                                        subject={subject}
+                                                        toggle={toggle}
+                                                    />
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+
+                                    <p className="text-sm text-muted-foreground">
+                                        {shown.length === subjects.length
+                                            ? `${subjects.length} mata pelajaran · ${active} aktif`
+                                            : `Menampilkan ${shown.length} dari ${subjects.length} mata pelajaran`}
+                                    </p>
+                                </>
+                            ))}
+
+                        {/* Pop-up ubah/hapus dipasang di luar tabel. */}
+                        {canManage &&
+                            selected &&
+                            isOpen('edit', selected.id) && (
+                                <SubjectForm
+                                    subject={selected}
+                                    aspects={aspects}
+                                    groups={groups}
+                                    onDone={close}
+                                />
+                            )}
+                        {canManage &&
+                            selected &&
+                            isOpen('delete', selected.id) && (
+                                <ActionForm
+                                    title={`Hapus ${selected.name}`}
+                                    action={`${BASE_URL}/${selected.id}`}
+                                    method="delete"
+                                    errorBag="deleteSubject"
+                                    submitLabel="Hapus mata pelajaran"
+                                    destructive
+                                    onDone={close}
+                                    note="Mata pelajaran ini belum dipakai di kelas, jadi boleh dihapus. Tindakan ini tidak bisa dibatalkan."
+                                >
+                                    {() => null}
+                                </ActionForm>
+                            )}
                     </>
                 )}
             </div>
         </>
+    );
+}
+
+function GroupBadge({ subject }: { subject: SubjectRow }) {
+    if (!subject.group) {
+        return <span className="text-sm text-muted-foreground">—</span>;
+    }
+
+    return (
+        <span className="inline-flex flex-col items-start gap-0.5 text-left">
+            <Badge variant="secondary" className="max-w-full whitespace-normal">
+                {subject.group}
+            </Badge>
+            {subject.sort_order !== null && (
+                <span className="text-xs text-muted-foreground">
+                    Urutan {subject.sort_order}
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** Jenis nilai + aspek yang dinilai (bila lembaga beraspek). */
+function GradingText({
+    subject,
+    aspects,
+}: {
+    subject: SubjectRow;
+    aspects: string;
+}) {
+    return (
+        <div className="space-y-0.5 text-sm">
+            <p>
+                {subject.grade_type === 'LETTER'
+                    ? 'Nilai huruf'
+                    : 'Angka 0–100'}
+            </p>
+            {aspects !== '' && (
+                <p className="text-xs text-muted-foreground">
+                    Dinilai: {aspects}
+                </p>
+            )}
+        </div>
+    );
+}
+
+function ActiveBadge({ active }: { active: boolean }) {
+    return (
+        <Badge variant={active ? 'default' : 'outline'}>
+            <span
+                aria-hidden
+                className={cn(
+                    'size-1.5 rounded-full',
+                    active ? 'bg-primary' : 'bg-muted-foreground',
+                )}
+            />
+            {active ? 'Aktif' : 'Nonaktif'}
+        </Badge>
+    );
+}
+
+/** Aksi per mapel: Ubah bertulisan, status & hapus berupa tombol ikon berlabel (hemat tempat). */
+function SubjectActions({
+    subject,
+    toggle,
+}: {
+    subject: SubjectRow;
+    toggle: (next: OpenAction) => void;
+}) {
+    return (
+        <div className="flex items-center gap-2 md:justify-end">
+            <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="flex-1 md:flex-none"
+                onClick={() => toggle({ kind: 'edit', id: subject.id })}
+            >
+                <Pencil />
+                Ubah
+            </Button>
+            <StatusButton subject={subject} />
+            {subject.deletable && (
+                <Button
+                    type="button"
+                    size="icon"
+                    variant="outline"
+                    className="size-8"
+                    title={`Hapus ${subject.name}`}
+                    aria-label={`Hapus ${subject.name}`}
+                    onClick={() => toggle({ kind: 'delete', id: subject.id })}
+                >
+                    <Trash2 />
+                </Button>
+            )}
+        </div>
     );
 }
 
@@ -784,12 +1000,13 @@ function StatusButton({ subject }: { subject: SubjectRow }) {
             trigger={
                 <Button
                     type="button"
-                    size="sm"
+                    size="icon"
                     variant="outline"
-                    className="w-full"
+                    className="size-8"
+                    title={`${subject.is_active ? 'Nonaktifkan' : 'Aktifkan kembali'} ${subject.name}`}
+                    aria-label={`${subject.is_active ? 'Nonaktifkan' : 'Aktifkan kembali'} ${subject.name}`}
                 >
                     {subject.is_active ? <PowerOff /> : <Power />}
-                    {subject.is_active ? 'Nonaktifkan' : 'Aktifkan kembali'}
                 </Button>
             }
             title={
