@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Collapsible,
     CollapsibleContent,
@@ -78,9 +78,31 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
 
     // Sidebar diciutkan jadi ikon: tampilkan semua ikon tanpa judul kelompok.
     const iconOnly = state === 'collapsed' && !isMobile;
+    const anchorRef = useRef<HTMLSpanElement>(null);
+
+    // Mode ikon: deret ikon panjang dan bisa digulir — geser supaya ikon halaman aktif terlihat.
+    useEffect(() => {
+        if (!iconOnly) {
+            return;
+        }
+
+        // Tunggu animasi buka kelompok selesai, baru posisi ikon aktif bisa dihitung.
+        const timer = window.setTimeout(() => {
+            const content = anchorRef.current?.closest(
+                '[data-sidebar="content"]',
+            );
+            const active = content?.querySelector<HTMLElement>(
+                '[data-sidebar="menu-button"][data-active="true"]',
+            );
+            active?.scrollIntoView({ block: 'center' });
+        }, 300);
+
+        return () => window.clearTimeout(timer);
+    }, [iconOnly, activeHref]);
 
     return (
         <>
+            <span ref={anchorRef} hidden />
             {groups.map((group) => {
                 const hasActive = group.key === activeKey;
                 const open = iconOnly || !group.title || openKey === group.key;

@@ -27,7 +27,8 @@ const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
-const SIDEBAR_WIDTH_ICON = "3rem"
+// UX-8: mode ikon dilebarkan (semula 3rem) agar ikon lega dan batang gulir tidak menutupi ikon.
+const SIDEBAR_WIDTH_ICON = "4rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
 
 type SidebarContext = {
@@ -467,7 +468,7 @@ function SidebarMenuItem({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  "peer/menu-button flex w-[calc(100%+0.5rem)] -ml-2 items-center gap-3 overflow-hidden rounded-r-full py-2 pr-3 pl-4 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-[linear-gradient(270deg,var(--brand-soft),var(--brand))] data-[active=true]:font-medium data-[active=true]:text-white data-[active=true]:shadow-primary data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:ml-0! group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:rounded-md! group-data-[collapsible=icon]:p-2! [&>span:last-child]:truncate [&>svg]:size-[1.15rem] [&>svg]:shrink-0",
+  "peer/menu-button flex w-[calc(100%+0.5rem)] -ml-2 items-center gap-3 overflow-hidden rounded-r-full py-2 pr-3 pl-4 text-left text-sm outline-hidden ring-sidebar-ring transition-[width,height,padding] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 group-has-data-[sidebar=menu-action]/menu-item:pr-8 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[active=true]:bg-[linear-gradient(270deg,var(--brand-soft),var(--brand))] data-[active=true]:font-medium data-[active=true]:text-white data-[active=true]:shadow-primary data-[state=open]:hover:bg-sidebar-accent data-[state=open]:hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:mx-auto! group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:rounded-lg! group-data-[collapsible=icon]:p-2.5! [&>span:last-child]:truncate [&>svg]:size-[1.15rem] [&>svg]:shrink-0",
   {
     variants: {
       variant: {
@@ -478,7 +479,7 @@ const sidebarMenuButtonVariants = cva(
       size: {
         default: "h-10 text-[0.9375rem]",
         sm: "h-8 text-xs",
-        lg: "h-12 text-sm group-data-[collapsible=icon]:p-0!",
+        lg: "h-12 text-sm group-data-[collapsible=icon]:p-1!",
       },
     },
     defaultVariants: {
