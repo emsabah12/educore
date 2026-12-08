@@ -31,6 +31,9 @@ final class AcademicAccess
     /** Kalender, tahun ajaran, semester — hanya di tingkat Yayasan. */
     public const CALENDAR_MANAGE = 'academic.calendar.manage';
 
+    /** Agenda kalender akademik (PRD-002 §24 AC-11): Admin Yayasan semua, Operator Akademik lembaganya. */
+    public const AGENDA_MANAGE = 'academic.agenda.manage';
+
     /** Operator/TU lembaga yang mengelola data siswa & kelas di lembaganya (OD-AC-04). */
     public const ROLE_OPERATOR_AKADEMIK = 'operator-akademik';
 
@@ -42,7 +45,8 @@ final class AcademicAccess
             ->permission(self::STUDENTS_MANAGE, 'Kelola data siswa')
             ->permission(self::CLASSES_MANAGE, 'Kelola kelas')
             ->permission(self::TEACHING_MANAGE, 'Kelola presensi mengajar & jadwal piket')
-            ->permission(self::CALENDAR_MANAGE, 'Kelola kalender akademik');
+            ->permission(self::CALENDAR_MANAGE, 'Kelola kalender akademik')
+            ->permission(self::AGENDA_MANAGE, 'Kelola agenda akademik');
 
         $view = [self::STUDENTS_VIEW, self::STUDENTS_VIEW_PERSONAL];
 
@@ -52,6 +56,7 @@ final class AcademicAccess
                 self::STUDENTS_MANAGE,
                 self::CLASSES_MANAGE,
                 self::TEACHING_MANAGE,
+                self::AGENDA_MANAGE,
             ])
             ->grant(CoreAccess::ROLE_ADMIN_YAYASAN, [
                 ...$view,
@@ -59,6 +64,7 @@ final class AcademicAccess
                 self::CLASSES_MANAGE,
                 self::TEACHING_MANAGE,
                 self::CALENDAR_MANAGE,
+                self::AGENDA_MANAGE,
             ])
             ->grant(CoreAccess::ROLE_PIMPINAN, $view)
             ->grant(CoreAccess::ROLE_KEPALA_LEMBAGA, [...$view, self::TEACHING_MANAGE])

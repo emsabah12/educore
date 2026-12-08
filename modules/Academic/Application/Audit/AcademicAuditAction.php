@@ -98,6 +98,12 @@ final class AcademicAuditAction
 
     public const HOLIDAY_REMOVED = 'academic.holiday_removed';
 
+    public const AGENDA_ADDED = 'academic.agenda_added';
+
+    public const AGENDA_UPDATED = 'academic.agenda_updated';
+
+    public const AGENDA_REMOVED = 'academic.agenda_removed';
+
     public const GRADES_SAVED = 'academic.grades_saved';
 
     public const GRADE_SHEET_FINALIZED = 'academic.grade_sheet_finalized';
@@ -123,6 +129,8 @@ final class AcademicAuditAction
     public const SUBJECT_CALENDAR = 'ac_calendar';
 
     public const SUBJECT_YEAR = 'ac_academic_year';
+
+    public const SUBJECT_AGENDA = 'ac_agenda_event';
 
     public const SUBJECT_STUDENT = 'ac_student';
 
@@ -186,6 +194,9 @@ final class AcademicAuditAction
             self::HOLIDAY_ADDED => 'Hari libur ditambahkan',
             self::HOLIDAY_UPDATED => 'Hari libur diubah',
             self::HOLIDAY_REMOVED => 'Hari libur dihapus',
+            self::AGENDA_ADDED => 'Agenda akademik ditambahkan',
+            self::AGENDA_UPDATED => 'Agenda akademik diubah',
+            self::AGENDA_REMOVED => 'Agenda akademik dihapus',
             self::GRADES_SAVED => 'Nilai siswa disimpan',
             self::GRADE_SHEET_FINALIZED => 'Nilai mapel difinalkan',
             self::GRADE_SHEET_REOPENED => 'Nilai mapel dibuka kembali',

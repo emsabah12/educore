@@ -1,7 +1,7 @@
 # PRD-002 — Modul Academic (Akademik)
 
-- **Versi:** 3.6 (2026-12-08: AC-10a SELESAI `8d5486e`, AC-10b panel Perlu tindak lanjut dibangun — §23)
-- **Versi sebelumnya:** 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
+- **Versi:** 3.8 (2026-12-08: AC-11 disetujui, AC-11a dibangun — §24)
+- **Versi sebelumnya:** 3.7 (usulan rincian AC-11), 3.6 (AC-10 Dashboard Akademik SELESAI — AC-10a `8d5486e`, AC-10b `b002fef`), 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
 - **Status:** **AC-1 SELESAI (2026-10-20)** — AC-1a `ccc183b`, AC-1b & AC-1c-a `759ac3d`, AC-1c-b1 `1b572e8`, AC-1c-b2 `dd5744d`, AC-1d-a `0fb2643`, AC-1d-b `c7f7dd8`, AC-1e `e09a3f3` + `1938694`; **AC-2 SELESAI (2026-10-21, commit `ece7aa6`)**; **AC-3 SELESAI (2026-10-21)** — AC-3a `9a0b128`, AC-3b `26d3594`, AC-3c `2e58909`, AC-3d `6878d84` (§16); **AC-4 SELESAI (2026-10-21)** — AC-4a `5fceb18`, AC-4b `887a384`, AC-4c `98a3aac` (§17); **Penyempurnaan P1–P4 SELESAI (2026-10-22, §18)** — P1 `3027bb4`, P2 `1d076ba`, P3 `84a5053`, P4a `b7683df`, P4b `e00cad0`; **AC-5 SELESAI (2026-10-22, §19)** — AC-5a `eb9a8a8`, AC-5b `1842b9a`, AC-5c `8f7c63e`, AC-5d `d233839`; **AC-6 dirinci & disetujui (§20, 2026-10-23)**: AC-6a SELESAI (`a69c50a`), AC-6b-1 SELESAI (`443a98d`), AC-6b-2 & AC-6c dibangun 2026-10-24; **AC-1g SELESAI (2026-10-24, commit `6360f6a`)**; **AC-7 dirinci & disetujui (§21, 2026-10-28)**: **AC-7 SELESAI (2026-10-28)** — AC-7a `db7f755` + `1e17de5`, AC-7b `b51efe5`; **AC-8 dirinci (§22, 2026-11-10)**: AC-8a–AC-8c selesai (2026-11-11), rincian AC-8d menunggu persetujuan; ekspor Dapodik/EMIS, PPDB, asrama hanya digariskan
 - **Bergantung pada:** PRD-000 (pondasi, F5 Kelola akses SELESAI), PRD-001 (HR-1 SELESAI — sumber data wali kelas), ADR-001
 - **Referensi domain lama:** `architecture/current-architecture.md` §9–§11 (Student, Guardian, Teacher), ADR-013 (identitas manusia) di `docs.zip`
@@ -935,8 +935,66 @@ Kosong → "Tidak ada yang perlu ditindaklanjuti." dengan ikon centang.
 ### 23.5 Tahapan
 
 - **AC-10a**: kartu angka + tabel per lembaga — **SELESAI (`8d5486e`, uji owner lancar)**. Catatan tampilan: lembaga diurut siswa terbanyak; lembaga tanpa siswa & kelas disembunyikan di balik tombol "Tampilkan n lembaga…".
-- **AC-10b**: panel Perlu tindak lanjut — **dibangun 2026-12-08, menunggu uji owner**. Catatan: butir nilai = mendesak (merah) bila semester tinggal ≤ 7 hari atau sudah lewat; butir pengganti = mendesak bila mulai hari ini; kelas tanpa wali selalu mendesak. Pengganti dihitung bila pengampu cuti dan pertemuan belum berstatus Digantikan.
+- **AC-10b**: panel Perlu tindak lanjut — **SELESAI (`b002fef`, uji owner lancar)**. Catatan: butir nilai = mendesak (merah) bila semester tinggal ≤ 7 hari atau sudah lewat; butir pengganti = mendesak bila mulai hari ini; kelas tanpa wali selalu mendesak. Pengganti dihitung bila pengampu cuti dan pertemuan belum berstatus Digantikan.
 
 ### 23.6 Di luar AC-10
 
 Grafik tren (presensi/nilai per bulan), agenda kalender (menunggu fitur **Agenda di kalender akademik**), ekspor dashboard, dashboard untuk guru/wali kelas (sudah ada **Kelas saya**), angka keuangan/asrama (ada di Beranda masing-masing modul).
+
+## 24. AC-11 Agenda kalender akademik [OWNER, 2026-12-08 — 3 keputusan + rincian disetujui]
+
+Asal: prototipe Stitch "Kalender Akademik" (kalender bulanan + daftar agenda semester). Tata letak diambil, warna & huruf tetap BRAND-001.
+
+### 24.1 Keputusan owner
+
+| No       | Keputusan                                                                                                                                                                                                                                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-AC-35 | Agenda dikelola **Admin Yayasan** (semua agenda) dan **Operator Akademik** (hanya agenda lembaganya sendiri).                                                                                                                                                      |
+| OD-AC-36 | Agenda berlaku untuk **seluruh lembaga pemakai kalender** atau **lembaga tertentu** (boleh beberapa sekaligus).                                                                                                                                                    |
+| OD-AC-37 | Agenda tampil di halaman kalender/agenda, **Dashboard akademik**, **Kelas saya** (guru & wali kelas), dan **portal orang tua (Anak saya)**. (Pilihan "hanya halaman kalender" ikut dicentang bersama yang lain; dibaca sebagai: halaman agenda + tiga tempat itu.) |
+
+### 24.2 Data agenda [ASUMSI]
+
+| Isian                      | Aturan                                                                                                                                               |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Judul                      | wajib, maks. 100 karakter                                                                                                                            |
+| Jenis                      | daftar tetap: **Ujian**, **Praktik**, **Kegiatan**, **Batas waktu**, **Rapor**, **Lainnya** — menentukan warna penanda                               |
+| Tanggal mulai – selesai    | wajib; selesai ≥ mulai; maks. **31 hari**; harus di dalam satu tahun ajaran kalender itu (agenda ikut tahun ajaran, seperti hari libur §18 P4)       |
+| Keterangan                 | opsional, maks. 300 karakter                                                                                                                         |
+| Berlaku untuk              | **Semua lembaga pemakai kalender ini** (hanya Admin Yayasan) **atau** daftar lembaga (centang; Operator hanya bisa memilih lembaga dalam cakupannya) |
+| Tampil di portal orang tua | ya/tidak, bawaan **tidak** — agenda internal (mis. "Batas input nilai") tidak terlihat orang tua kecuali dicentang                                   |
+
+- Tabel baru `ac_agenda_events` (tenant, kalender, tahun ajaran, judul, jenis, mulai, selesai, keterangan, semua lembaga ya/tidak, tampil ke orang tua, dibuat oleh) + `ac_agenda_event_organizations` (agenda × lembaga). Audit `academic.agenda_added|updated|removed` (judul, tanggal, lembaga; tanpa keterangan).
+- **Ubah/hapus**: Admin Yayasan semua agenda; Operator Akademik hanya agenda yang **semua** lembaganya ada di cakupannya (agenda seluruh kalender tidak bisa diubah Operator).
+- Hari libur & libur mingguan (§18 P4) **tidak** dipindah ke agenda; keduanya tetap di Kalender akademik dan hanya **ikut ditampilkan** (abu-abu) di tampilan bulan.
+
+### 24.3 Halaman Agenda akademik [ASUMSI]
+
+- Halaman baru **Akademik → Agenda akademik** (`/akademik/agenda`), bisa dibuka dari lembaga kerja mana pun oleh pemilik izin lihat siswa. Halaman **Kalender akademik** (pengaturan tahun ajaran, Admin Yayasan) tetap seperti sekarang dan mendapat tautan ke Agenda.
+- Kepala: saringan **Lembaga** ("Semua lembaga" atau satu), tombol **Tambah agenda** (bila berhak).
+- **Tampilan bulan** (desktop): judul bulan + rentang bulan Hijriah (dihitung browser, Umm al-Qura — sama dengan rapor AC-8c), tombol bulan sebelum/sesudah & **Hari ini**; kotak tanggal berisi pita agenda berwarna menurut jenis, hari libur/libur mingguan abu-abu, hari ini disorot ungu. Klik agenda → pop-up rincian (dengan Ubah/Hapus bila berhak).
+- **Daftar agenda semester** di kanan (desktop) / di bawah kalender (HP): agenda semester berjalan urut tanggal, dengan jenis, tanggal, dan lembaga.
+- **HP**: kalender ringkas (titik warna per tanggal) + daftar agenda.
+- Tambah/ubah lewat pop-up `FormDialog`, hapus lewat `ConfirmAction` (pedoman UX-3).
+
+### 24.4 Tampil di tempat lain [ASUMSI]
+
+| Tempat             | Isi                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Dashboard akademik | Bagian **Agenda 14 hari ke depan** (maks. 5, tautan ke Agenda akademik), lembaga sesuai saringan dashboard    |
+| Kelas saya         | Bagian **Agenda** 14 hari ke depan untuk lembaga tempat guru mengajar/menjadi wali kelas                      |
+| Anak saya (portal) | Bagian **Agenda** 30 hari ke depan untuk lembaga anak, **hanya agenda bertanda "tampil di portal orang tua"** |
+
+### 24.5 Akses & teknis [ASUMSI]
+
+- Izin baru **`academic.agenda.manage`** untuk Admin Yayasan dan Operator Akademik → wajib `php artisan educore:sync-access`. Melihat: pemilik `academic.students.view`; guru lewat Kelas saya; orang tua lewat tautan orang tua/wali (AC-7).
+- `Application/Calendar/ManageAgenda` (tambah/ubah/hapus + pemeriksaan cakupan), `AgendaQuery` (agenda per rentang tanggal & lembaga, dipakai keempat tempat).
+
+### 24.6 Tahapan
+
+- **AC-11a**: data, izin, halaman Agenda akademik (bulan + daftar), tambah/ubah/hapus — **dibangun 2026-12-08, menunggu uji owner**. Teknis: migrasi `2026_12_08_200019` (`ac_agenda_events`, `ac_agenda_event_organizations`; CHECK jenis & rentang ≤ 31 hari), `Domain/Calendar/AgendaCategory`, `Application/Calendar/{AgendaData, ManageAgenda, AgendaQuery}`, `AgendaController` (`GET|POST akademik/agenda`, `PATCH|DELETE akademik/agenda/{event}`), halaman `academic/agenda`, menu **Akademik → Agenda akademik**, tombol **Lihat agenda akademik** di Kalender akademik. Libur mingguan hanya diarsir bila lembaga yang ditampilkan memakai satu kalender.
+- **AC-11b**: tampil di Dashboard akademik, Kelas saya, dan portal orang tua.
+
+### 24.7 Di luar AC-11
+
+Agenda berulang (mingguan/bulanan), pengingat email/WhatsApp, impor/ekspor iCal/Google Calendar, agenda per kelas atau per guru, lampiran file.

@@ -290,6 +290,12 @@ const academicDashboardNavItem: NavItem = {
     icon: ChartPie,
 };
 
+const agendaNavItem: NavItem = {
+    title: 'Agenda akademik',
+    href: '/akademik/agenda',
+    icon: CalendarDays,
+};
+
 const studentsNavItem: NavItem = {
     title: 'Siswa',
     href: '/siswa',
@@ -490,6 +496,7 @@ export function AppSidebar() {
             items: [
                 ...when(permissions.includes('academic.students.view'), [
                     academicDashboardNavItem,
+                    agendaNavItem,
                     studentsNavItem,
                     classesNavItem,
                     subjectsNavItem,

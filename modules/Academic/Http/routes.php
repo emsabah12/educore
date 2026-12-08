@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Academic\Http\Controllers\AcademicDashboardController;
+use Modules\Academic\Http\Controllers\AgendaController;
 use Modules\Academic\Http\Controllers\AttendanceController;
 use Modules\Academic\Http\Controllers\CalendarController;
 use Modules\Academic\Http\Controllers\ClassController;
@@ -50,6 +51,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Dashboard Akademik (PRD-002 §23 AC-10): pemilik izin lihat siswa, angka sesuai cakupan lembaga.
     Route::get('akademik/dashboard', [AcademicDashboardController::class, 'index'])->name('academic.dashboard');
+    // Agenda akademik (PRD-002 §24 AC-11): lihat = izin lihat siswa; kelola = Admin Yayasan / Operator Akademik.
+    Route::get('akademik/agenda', [AgendaController::class, 'index'])->name('academic.agenda.index');
+    Route::post('akademik/agenda', [AgendaController::class, 'store'])->name('academic.agenda.store');
+    Route::patch('akademik/agenda/{event}', [AgendaController::class, 'update'])->whereUuid('event')->name('academic.agenda.update');
+    Route::delete('akademik/agenda/{event}', [AgendaController::class, 'destroy'])->whereUuid('event')->name('academic.agenda.destroy');
 
     // Siswa (PRD-002 §6). Daftar & detail (AC-1c-a): pemilik izin lihat siswa, disaring per pohon lembaga.
     // Tambah (AC-1b): Operator Akademik di lembaganya, Admin Yayasan di semua lembaga.

@@ -211,10 +211,18 @@ export default function AcademicCalendar({
             <Head title="Kalender akademik" />
 
             <div className="flex flex-1 flex-col gap-6 p-4">
-                <Heading
-                    title="Kalender akademik"
-                    description="Tahun ajaran dan semester untuk seluruh lembaga. Lembaga memakai Kalender Yayasan kecuali diatur lain di Pemakaian kalender."
-                />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                    <Heading
+                        title="Kalender akademik"
+                        description="Tahun ajaran dan semester untuk seluruh lembaga. Lembaga memakai Kalender Yayasan kecuali diatur lain di Pemakaian kalender."
+                    />
+                    {/* Agenda (ujian, kegiatan, batas waktu) diatur di halaman Agenda akademik (PRD-002 §24). */}
+                    <Button variant="outline" asChild>
+                        <Link href="/akademik/agenda">
+                            Lihat agenda akademik
+                        </Link>
+                    </Button>
+                </div>
 
                 <PageTabs
                     label="Bagian kalender akademik"
