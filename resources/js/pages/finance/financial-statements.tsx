@@ -139,7 +139,7 @@ export default function FinancialStatements({
         <>
             <Head title="Laporan keuangan" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <Heading
                         title="Laporan keuangan"

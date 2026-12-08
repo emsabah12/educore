@@ -87,7 +87,7 @@ export default function Mutations({ tab, mutations, counts, options }: Props) {
         <>
             <Head title="Mutasi kamar" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Mutasi kamar"
                     description="Pengajuan pindah kamar dan mutasi darurat. Mutasi baru dibuat dari halaman kamar (tombol Mutasi) atau Kamar saya."

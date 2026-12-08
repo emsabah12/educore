@@ -47,7 +47,7 @@ export default function LeaveApprovals({ requests, noteMax }: Props) {
         <>
             <Head title="Persetujuan cuti" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Persetujuan cuti"
                     description="Pengajuan yang menunggu keputusan Anda, terlama di atas. Cuti Anda sendiri tidak tampil di sini."

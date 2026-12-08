@@ -42,7 +42,7 @@ export default function ClassCards(props: Props) {
         <>
             <Head title={`Kartu siswa ${props.schoolClass.name}`} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Button
                     variant="ghost"
                     size="sm"

@@ -83,7 +83,7 @@ export default function ReportFormatPage({
         <>
             <Head title="Format rapor" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Format rapor"
                     description="Kop, judul, dan penanda tangan rapor per lembaga. Lembaga yang belum diatur memakai format bawaan."

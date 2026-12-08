@@ -156,7 +156,7 @@ export default function Savings({
         <>
             <Head title="Tabungan" />
 
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Tabungan siswa"
                     description="Saldo titipan tabungan siswa per lembaga dan rekap bulanannya. Setoran & penarikan dicatat di Kasir (tab Tabungan)."

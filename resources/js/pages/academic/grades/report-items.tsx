@@ -51,7 +51,7 @@ export default function ReportItems(props: Props) {
         <>
             <Head title={`Ekstrakurikuler & kepribadian ${item.name}`} />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div>
                     <Link
                         href={`${props.backUrl}${term ? `?semester=${term.value}` : ''}`}

@@ -129,7 +129,7 @@ export default function LedgerSettingsPage(props: Props) {
         <>
             <Head title="Pengaturan pembukuan" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Pengaturan pembukuan"
                     description="Daftar akun (COA), akun yang dipakai jurnal otomatis, dan periode pembukuan seluruh yayasan."

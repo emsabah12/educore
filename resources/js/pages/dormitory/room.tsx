@@ -236,7 +236,7 @@ export default function RoomShow({
         <>
             <Head title={title} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div>
                     <Link
                         href={`/asrama/${room.dormitory.id}`}

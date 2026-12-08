@@ -105,7 +105,7 @@ export default function RecruitmentShow({
         <>
             <Head title={vacancy.title} />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Link
                     href="/pegawai/rekrutmen"
                     className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

@@ -69,7 +69,7 @@ export default function LedgerReconciliation({
         <>
             <Head title="Cek kecocokan" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Cek kecocokan"
                     description="Memastikan saldo di pembukuan sama dengan buku kas, sisa tagihan siswa, dan saldo tabungan."

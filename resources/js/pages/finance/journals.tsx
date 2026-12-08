@@ -96,7 +96,7 @@ export default function Journals({
         <>
             <Head title="Jurnal" />
 
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                     <Heading
                         title="Jurnal"

@@ -192,7 +192,7 @@ export default function OccupancyReport({
         <>
             <Head title="Laporan hunian" />
 
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <Heading
                         title="Laporan hunian"

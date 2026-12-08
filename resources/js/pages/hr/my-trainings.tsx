@@ -21,7 +21,7 @@ export default function MyTrainings({ linked, trainings, form }: Props) {
         <>
             <Head title="Pelatihan saya" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Pelatihan saya"
                     description="Diklat, seminar, dan sertifikasi yang pernah Anda ikuti. Pengajuan baru diperiksa Admin SDM sebelum masuk riwayat resmi."

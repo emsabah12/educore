@@ -67,7 +67,7 @@ export default function Discounts({
         <>
             <Head title="Potongan siswa" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Potongan siswa"
                     description="Potongan atau beasiswa per siswa untuk satu jenis biaya dalam satu tahun ajaran. Berlaku untuk tagihan yang dibuat sesudahnya; tagihan yang sudah ada tidak berubah."

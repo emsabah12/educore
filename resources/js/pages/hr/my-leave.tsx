@@ -96,7 +96,7 @@ export default function MyLeave(props: Props) {
         <>
             <Head title="Cuti saya" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4">
+            <div className="flex w-full flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="Cuti saya"
                     description="Ajukan cuti atau izin, lihat sisa jatah, dan pantau persetujuannya."

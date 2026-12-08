@@ -49,7 +49,7 @@ export default function CashCategories({
         <>
             <Head title="Kategori kas" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-4">
+            <div className="flex w-full flex-1 flex-col gap-6 p-4">
                 <Heading
                     title="Kategori kas"
                     description="Pengelompokan pemasukan dan pengeluaran di buku kas seluruh lembaga & Yayasan. Kategori tidak dihapus; nonaktifkan bila tidak dipakai lagi."

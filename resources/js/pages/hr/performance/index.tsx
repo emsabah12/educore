@@ -147,7 +147,7 @@ export default function PerformanceIndex(props: Props) {
         <>
             <Head title="Penilaian kinerja" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Penilaian kinerja"
                     description="Nilai 0–100 per komponen, nilai akhir rata-rata berbobot dengan predikat ala PKG. Kepala Lembaga menilai pegawai lembaganya; Admin SDM menilai semua."

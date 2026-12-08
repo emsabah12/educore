@@ -38,7 +38,7 @@ export default function OffboardingIndex({ rows, filter }: Props) {
         <>
             <Head title="Pegawai keluar" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Pegawai keluar"
                     description="Checklist offboarding pegawai yang diberhentikan: pengembalian inventaris, serah terima, akun login, hak terakhir."

@@ -62,7 +62,7 @@ export default function DisciplineIndex({ records, filters, options }: Props) {
         <>
             <Head title="Disiplin pegawai" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Disiplin pegawai"
                     description="Teguran dan surat peringatan pegawai. Catat atau cabut lewat detail pegawai → tab Disiplin."

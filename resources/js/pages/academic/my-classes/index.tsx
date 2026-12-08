@@ -84,7 +84,7 @@ export default function MyClasses({
         <>
             <Head title="Kelas saya" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Kelas saya"
                     description="Kelas yang Anda pegang sebagai wali kelas atau guru pengampu di tahun ajaran berjalan."

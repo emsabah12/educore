@@ -85,7 +85,7 @@ export default function OnlinePayments({
         <>
             <Head title="Pembayaran online" />
 
-            <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Pembayaran online"
                     description="Pesanan bayar online orang tua lewat Midtrans (VA / QRIS). Kuitansi dibuat otomatis saat pembayaran diterima."

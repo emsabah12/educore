@@ -49,7 +49,7 @@ export default function TrainingIndex({ pending, recap, year, years }: Props) {
         <>
             <Head title="Pelatihan pegawai" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Pelatihan pegawai"
                     description="Verifikasi pengajuan pelatihan dari pegawai dan rekap jam pelatihan per tahun. Catat pelatihan seorang pegawai lewat detail pegawai → tab Pelatihan."

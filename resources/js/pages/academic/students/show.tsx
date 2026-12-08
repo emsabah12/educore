@@ -46,10 +46,10 @@ import {
     IssuedPasswordDialog,
     useIssuedPassword,
 } from '@/components/core/issued-password';
-import Heading from '@/components/heading';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 type Enrollment = {
     id: string;
@@ -193,14 +193,14 @@ export default function StudentDetail({
         <>
             <Head title={student.name} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <Link
                         href="/siswa"
-                        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+                        className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                     >
                         <ArrowLeft className="size-4" />
-                        Daftar siswa
+                        Kembali ke data siswa
                     </Link>
                     {canCreate && (
                         <Button variant="outline" size="sm" asChild>
@@ -212,63 +212,99 @@ export default function StudentDetail({
                     )}
                 </div>
 
-                <div className="space-y-2">
-                    <Heading
-                        title={student.name}
-                        description={
-                            student.nisn
-                                ? `NISN ${student.nisn}`
-                                : 'NISN belum diisi'
-                        }
-                    />
-                    <div className="-mt-6 flex flex-wrap gap-1.5">
-                        <Badge variant={student.active ? 'default' : 'outline'}>
-                            {student.active ? 'Aktif' : 'Tidak aktif'}
-                        </Badge>
-                        {student.gender && (
-                            <Badge variant="secondary">{student.gender}</Badge>
-                        )}
-                    </div>
-                </div>
+                {/* Kartu profil (UX-6b): identitas ringkas + aksi utama siswa. */}
+                <section
+                    aria-label="Profil siswa"
+                    className="flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-start"
+                >
+                    <Initials name={student.name} />
 
-                {manage && (manage.profile || canEnroll) && (
-                    <section aria-label="Kelola siswa" className="space-y-3">
-                        {/* Grid otomatis: tombol turun ke baris berikutnya di layar sempit. */}
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2">
-                            {manage.profile && (
-                                <ActionButton
-                                    active={action?.kind === 'profile'}
-                                    onClick={() => toggle({ kind: 'profile' })}
-                                    icon={<UserPen />}
-                                    label="Ubah data diri"
-                                />
-                            )}
-                            {canEnroll && (
-                                <ActionButton
-                                    active={action?.kind === 'enroll'}
-                                    onClick={() => toggle({ kind: 'enroll' })}
-                                    icon={<Building2 />}
-                                    label="Daftarkan ke lembaga lain"
-                                />
-                            )}
+                    <div className="min-w-0 flex-1 space-y-3">
+                        <div className="space-y-1.5">
+                            <h1 className="text-2xl leading-tight font-semibold break-words">
+                                {student.name}
+                            </h1>
+                            <div className="flex flex-wrap gap-1.5">
+                                <Badge
+                                    variant={
+                                        student.active ? 'default' : 'secondary'
+                                    }
+                                >
+                                    <span
+                                        aria-hidden
+                                        className={cn(
+                                            'size-1.5 rounded-full',
+                                            student.active
+                                                ? 'bg-primary'
+                                                : 'bg-muted-foreground',
+                                        )}
+                                    />
+                                    {student.active ? 'Aktif' : 'Tidak aktif'}
+                                </Badge>
+                                {student.gender && (
+                                    <Badge variant="secondary">
+                                        {student.gender}
+                                    </Badge>
+                                )}
+                                {student.enrollments.current.map(
+                                    (enrollment) => (
+                                        <Badge
+                                            key={enrollment.id}
+                                            variant="outline"
+                                        >
+                                            {enrollment.organization}
+                                        </Badge>
+                                    ),
+                                )}
+                            </div>
                         </div>
 
-                        {action?.kind === 'profile' && manage.profile && (
-                            <ProfileForm
-                                studentId={student.id}
-                                manage={manage}
-                                values={manage.profile}
-                                onDone={close}
-                            />
-                        )}
-                        {action?.kind === 'enroll' && (
-                            <EnrollForm
-                                studentId={student.id}
-                                manage={manage}
-                                onDone={close}
-                            />
-                        )}
-                    </section>
+                        <dl className="grid gap-3 border-t pt-3 sm:grid-cols-3">
+                            <Item label="NISN" value={student.nisn} mono />
+                            {student.personal && (
+                                <>
+                                    <Item
+                                        label="NIK (tersamar)"
+                                        value={student.personal.nik}
+                                        mono
+                                    />
+                                    <Item
+                                        label="Tempat, tanggal lahir"
+                                        value={birthText(student.personal)}
+                                    />
+                                </>
+                            )}
+                        </dl>
+                    </div>
+
+                    {manage?.profile && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => toggle({ kind: 'profile' })}
+                            aria-expanded={action?.kind === 'profile'}
+                            className="sm:shrink-0"
+                        >
+                            <UserPen />
+                            Ubah data diri
+                        </Button>
+                    )}
+                </section>
+
+                {action?.kind === 'profile' && manage?.profile && (
+                    <ProfileForm
+                        studentId={student.id}
+                        manage={manage}
+                        values={manage.profile}
+                        onDone={close}
+                    />
+                )}
+                {action?.kind === 'enroll' && manage && (
+                    <EnrollForm
+                        studentId={student.id}
+                        manage={manage}
+                        onDone={close}
+                    />
                 )}
 
                 <PageTabs
@@ -284,7 +320,10 @@ export default function StudentDetail({
                 />
 
                 {tab === 'data' && (
-                    <Section title="Data pribadi">
+                    <Section
+                        title="Data pribadi"
+                        description="Data diri siswa sesuai dokumen kependudukan."
+                    >
                         {student.personal?.nik_warning && (
                             <p className="text-xs text-amber-700 dark:text-amber-300">
                                 {student.personal.nik_warning}
@@ -329,7 +368,27 @@ export default function StudentDetail({
 
                 {tab === 'pendaftaran' && (
                     <>
-                        <Section title="Pendaftaran berjalan">
+                        <Section
+                            title="Pendaftaran berjalan"
+                            description="Lembaga tempat siswa sedang terdaftar."
+                            action={
+                                canEnroll && (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() =>
+                                            toggle({ kind: 'enroll' })
+                                        }
+                                        aria-expanded={
+                                            action?.kind === 'enroll'
+                                        }
+                                    >
+                                        <Building2 />
+                                        Daftarkan ke lembaga lain
+                                    </Button>
+                                )
+                            }
+                        >
                             {student.enrollments.current.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
                                     Tidak ada pendaftaran yang masih berjalan.
@@ -347,7 +406,10 @@ export default function StudentDetail({
                         </Section>
 
                         {student.enrollments.history.length > 0 && (
-                            <Section title="Riwayat pendaftaran">
+                            <Section
+                                title="Riwayat pendaftaran"
+                                description="Pendaftaran yang sudah ditutup (lulus, pindah, atau keluar)."
+                            >
                                 <EnrollmentList
                                     items={student.enrollments.history}
                                     studentId={student.id}
@@ -362,7 +424,10 @@ export default function StudentDetail({
                 )}
 
                 {tab === 'kelas' && (
-                    <Section title="Kelas">
+                    <Section
+                        title="Riwayat kelas"
+                        description="Kelas yang pernah dan sedang diikuti per tahun ajaran."
+                    >
                         <ClassList
                             classes={student.classes}
                             studentName={student.name}
@@ -388,7 +453,10 @@ export default function StudentDetail({
                 )}
 
                 {tab === 'wali' && (
-                    <Section title="Orang tua/wali">
+                    <Section
+                        title="Orang tua/wali"
+                        description="Kontak orang tua/wali dan akses akun portal Anak saya."
+                    >
                         {student.guardians === null ? (
                             lockedNote
                         ) : (
@@ -431,10 +499,16 @@ function EnrollmentList({
         action.id === id;
 
     return (
-        <ul className="divide-y">
+        <ul className="grid gap-3 sm:grid-cols-2">
             {items.map((enrollment) => (
-                <li key={enrollment.id} className="space-y-2 py-3">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                <li
+                    key={enrollment.id}
+                    className={cn(
+                        'flex flex-col gap-3 rounded-lg border p-4',
+                        enrollment.open ? 'bg-card' : 'bg-muted/30',
+                    )}
+                >
+                    <div className="flex flex-1 flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="font-medium">
@@ -443,12 +517,13 @@ function EnrollmentList({
                                 <span className="font-mono text-xs text-muted-foreground">
                                     {enrollment.organization_code}
                                 </span>
-                                {enrollment.open && <Badge>Berjalan</Badge>}
                             </div>
                             <p className="text-sm text-muted-foreground">
-                                {enrollment.student_number
-                                    ? `Nomor induk ${enrollment.student_number} · `
-                                    : ''}
+                                {enrollment.student_number && (
+                                    <span className="font-mono text-xs">
+                                        NIS {enrollment.student_number} ·{' '}
+                                    </span>
+                                )}
                                 {enrollment.entry_type} ·{' '}
                                 {formatDate(enrollment.start_date)} –{' '}
                                 {enrollment.end_date
@@ -463,75 +538,77 @@ function EnrollmentList({
                                 </p>
                             )}
                         </div>
-                        {manage && enrollment.can_manage && (
-                            <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:w-auto sm:grid-flow-col sm:grid-cols-none">
+                        {enrollment.open ? (
+                            <Badge>Berjalan</Badge>
+                        ) : (
+                            <Badge variant="secondary">Ditutup</Badge>
+                        )}
+                    </div>
+                    {manage && enrollment.can_manage && (
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 border-t pt-3 sm:flex sm:flex-wrap sm:justify-end">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant={
+                                    isOpen('editEnrollment', enrollment.id)
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                                onClick={() =>
+                                    onToggle({
+                                        kind: 'editEnrollment',
+                                        id: enrollment.id,
+                                    })
+                                }
+                            >
+                                <Pencil />
+                                Ubah
+                            </Button>
+                            {enrollment.open && (
                                 <Button
                                     type="button"
                                     size="sm"
                                     variant={
-                                        isOpen('editEnrollment', enrollment.id)
+                                        isOpen('closeEnrollment', enrollment.id)
+                                            ? 'destructive'
+                                            : 'outline'
+                                    }
+                                    onClick={() =>
+                                        onToggle({
+                                            kind: 'closeEnrollment',
+                                            id: enrollment.id,
+                                        })
+                                    }
+                                >
+                                    <DoorClosed />
+                                    Tutup
+                                </Button>
+                            )}
+                            {enrollment.can_reopen && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant={
+                                        isOpen(
+                                            'reopenEnrollment',
+                                            enrollment.id,
+                                        )
                                             ? 'default'
                                             : 'outline'
                                     }
                                     onClick={() =>
                                         onToggle({
-                                            kind: 'editEnrollment',
+                                            kind: 'reopenEnrollment',
                                             id: enrollment.id,
                                         })
                                     }
                                 >
-                                    <Pencil />
-                                    Ubah
+                                    <RotateCcw />
+                                    Buka kembali
                                 </Button>
-                                {enrollment.open && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            isOpen(
-                                                'closeEnrollment',
-                                                enrollment.id,
-                                            )
-                                                ? 'destructive'
-                                                : 'outline'
-                                        }
-                                        onClick={() =>
-                                            onToggle({
-                                                kind: 'closeEnrollment',
-                                                id: enrollment.id,
-                                            })
-                                        }
-                                    >
-                                        <DoorClosed />
-                                        Tutup
-                                    </Button>
-                                )}
-                                {enrollment.can_reopen && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={
-                                            isOpen(
-                                                'reopenEnrollment',
-                                                enrollment.id,
-                                            )
-                                                ? 'default'
-                                                : 'outline'
-                                        }
-                                        onClick={() =>
-                                            onToggle({
-                                                kind: 'reopenEnrollment',
-                                                id: enrollment.id,
-                                            })
-                                        }
-                                    >
-                                        <RotateCcw />
-                                        Buka kembali
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                            )}
+                        </div>
+                    )}
 
                     {manage && isOpen('editEnrollment', enrollment.id) && (
                         <EditEnrollmentForm
@@ -593,7 +670,7 @@ function ClassList({
     }
 
     return (
-        <ul className="divide-y">
+        <ul className="grid gap-3 sm:grid-cols-2">
             {classes.map((row) => {
                 const member = {
                     id: row.id,
@@ -603,32 +680,43 @@ function ClassList({
                 };
 
                 return (
-                    <li key={row.id} className="space-y-2 py-3">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
+                    <li
+                        key={row.id}
+                        className={cn(
+                            'flex flex-col gap-3 rounded-lg border p-4',
+                            row.open ? 'bg-card' : 'bg-muted/30',
+                        )}
+                    >
+                        <div className="flex flex-1 flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0 space-y-0.5">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                    <Link
-                                        href={`/kelas/${row.class_id}`}
-                                        className="font-medium hover:underline"
-                                    >
-                                        {row.class_name}
-                                    </Link>
-                                    {row.open && <Badge>Sekarang</Badge>}
-                                </div>
+                                <Link
+                                    href={`/kelas/${row.class_id}`}
+                                    className="font-semibold hover:text-primary hover:underline"
+                                >
+                                    {row.class_name}
+                                </Link>
                                 <p className="text-sm text-muted-foreground">
-                                    {row.organization} · Tahun ajaran {row.year}
+                                    {row.organization} · Tahun ajaran{' '}
+                                    <span className="font-mono text-xs">
+                                        {row.year}
+                                    </span>
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                    {formatDate(row.start_date)} –{' '}
+                                    {row.end_date
+                                        ? formatDate(row.end_date)
+                                        : 'sekarang'}
                                 </p>
                             </div>
-                            <p className="text-sm text-muted-foreground">
-                                {formatDate(row.start_date)} –{' '}
-                                {row.end_date
-                                    ? formatDate(row.end_date)
-                                    : 'sekarang'}
-                            </p>
+                            {row.open ? (
+                                <Badge>Berjalan</Badge>
+                            ) : (
+                                <Badge variant="secondary">Selesai</Badge>
+                            )}
                         </div>
 
                         {row.can_manage && (
-                            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 border-t pt-3 sm:flex sm:flex-wrap sm:justify-end">
                                 <Button
                                     type="button"
                                     size="sm"
@@ -725,12 +813,15 @@ function GuardianList({
                     Belum ada orang tua/wali yang dicatat.
                 </p>
             ) : (
-                <ul className="divide-y">
+                <ul className="grid gap-3 lg:grid-cols-2">
                     {guardians.map((guardian) => (
-                        <li key={guardian.id} className="space-y-2 py-3">
+                        <li
+                            key={guardian.id}
+                            className="space-y-3 rounded-lg border p-4"
+                        >
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="min-w-0 space-y-0.5">
-                                    <p className="font-medium break-words">
+                                    <p className="font-semibold break-words">
                                         {guardian.name}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
@@ -738,6 +829,11 @@ function GuardianList({
                                             .filter(Boolean)
                                             .join(' · ')}
                                     </p>
+                                    {guardian.phone && (
+                                        <p className="font-mono text-xs">
+                                            HP/WA {guardian.phone}
+                                        </p>
+                                    )}
                                     {guardian.nik && (
                                         <p className="font-mono text-xs text-muted-foreground">
                                             NIK {guardian.nik}
@@ -745,11 +841,6 @@ function GuardianList({
                                     )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                    {guardian.phone && (
-                                        <span className="font-mono text-sm">
-                                            {guardian.phone}
-                                        </span>
-                                    )}
                                     {guardian.is_primary && (
                                         <Badge>Kontak utama</Badge>
                                     )}
@@ -762,7 +853,7 @@ function GuardianList({
                             </div>
 
                             {manage && (
-                                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2">
+                                <div className="flex flex-wrap gap-2 border-t pt-3 [&>*]:grow sm:[&>*]:w-auto sm:[&>*]:grow-0">
                                     <Button
                                         type="button"
                                         size="sm"
@@ -898,43 +989,66 @@ function GuardianList({
     );
 }
 
-function ActionButton({
-    active,
-    onClick,
-    icon,
-    label,
-}: {
-    active: boolean;
-    onClick: () => void;
-    icon: React.ReactNode;
-    label: string;
-}) {
-    return (
-        <Button
-            type="button"
-            variant={active ? 'default' : 'outline'}
-            onClick={onClick}
-            aria-expanded={active}
-        >
-            {icon}
-            {label}
-        </Button>
-    );
-}
-
+/** Kartu bagian: judul + penjelasan singkat, aksi bagian di kanan (turun ke bawah di HP). */
 function Section({
     title,
+    description,
+    action,
     children,
 }: {
     title: string;
+    description?: string;
+    action?: React.ReactNode;
     children: React.ReactNode;
 }) {
     return (
-        <section className="space-y-3 rounded-xl border p-4">
-            <h2 className="text-base font-medium">{title}</h2>
+        <section className="space-y-4 rounded-xl border p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="space-y-0.5">
+                    <h2 className="text-lg font-semibold">{title}</h2>
+                    {description && (
+                        <p className="text-sm text-muted-foreground">
+                            {description}
+                        </p>
+                    )}
+                </div>
+                {action}
+            </div>
             {children}
         </section>
     );
+}
+
+/** Lingkaran inisial (maks. 2 huruf) sebagai pengganti foto. */
+function Initials({ name }: { name: string }) {
+    const initials = name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((word) => word.charAt(0).toUpperCase())
+        .join('');
+
+    return (
+        <span
+            aria-hidden
+            className="flex size-16 shrink-0 items-center justify-center rounded-full bg-accent text-xl font-semibold text-accent-foreground"
+        >
+            {initials || '?'}
+        </span>
+    );
+}
+
+/** "Bandung, 14 Mei 2013"; bagian yang kosong dilewati. */
+function birthText(personal: {
+    birth_place: string | null;
+    birth_date: string | null;
+}): string | null {
+    const parts = [
+        personal.birth_place,
+        personal.birth_date ? formatDate(personal.birth_date) : null,
+    ].filter(Boolean);
+
+    return parts.length > 0 ? parts.join(', ') : null;
 }
 
 function Item({

@@ -50,7 +50,7 @@ export default function MyClassDetail({ class: item, students }: Props) {
         <>
             <Head title={`Kelas ${item.name}`} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div>
                     <Link
                         href="/kelas-saya"

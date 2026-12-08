@@ -68,7 +68,7 @@ export default function PlacementImport({
         <>
             <Head title={`Impor penempatan · ${dormitory.name}`} />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Link
                     href={`${base}?tab=penghuni`}
                     className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

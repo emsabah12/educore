@@ -60,7 +60,7 @@ export default function Dormitories({ filters, options, dormitories }: Props) {
         <>
             <Head title="Asrama" />
 
-            <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Asrama"
                     description="Asrama, gedung, kamar, serta bed dan loker yang menentukan daya tampung."

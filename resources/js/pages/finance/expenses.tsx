@@ -137,7 +137,7 @@ export default function Expenses({
         <>
             <Head title="Pengeluaran" />
 
-            <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Pengeluaran"
                     description="Setiap pengeluaran diajukan bendahara, disetujui Kepala Lembaga (kas lembaga) atau Pimpinan Yayasan (kas Yayasan), lalu direalisasi saat uang benar-benar keluar."
