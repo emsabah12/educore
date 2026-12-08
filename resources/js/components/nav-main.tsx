@@ -43,7 +43,7 @@ function writeClosed(keys: string[]): void {
     }
 }
 
-function pathOf(href: NavItem['href']): string {
+export function pathOf(href: NavItem['href']): string {
     const url = toUrl(href);
 
     try {

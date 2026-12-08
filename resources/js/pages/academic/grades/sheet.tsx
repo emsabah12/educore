@@ -714,7 +714,7 @@ function SheetForm({
                             }
                         />
 
-                        <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between md:-mx-6 md:px-6">
+                        <div className="sticky bottom-[var(--bottom-nav-height,0px)] z-20 -mx-4 flex flex-col gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between md:-mx-6 md:px-6">
                             <p className="hidden text-xs text-muted-foreground sm:block">
                                 {letterMode
                                     ? 'Pilih huruf untuk tiap siswa, lalu simpan.'

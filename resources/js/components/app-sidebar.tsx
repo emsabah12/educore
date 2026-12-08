@@ -458,7 +458,33 @@ const platformNavItem: NavItem = {
     icon: ShieldCheck,
 };
 
-export function AppSidebar() {
+/**
+ * Pintasan menu bawah HP (PRD-000 §13, UX-7): urutan prioritas; diambil 3 pertama yang memang ada di menu
+ * samping pengguna (aturan izin sama, tidak ada akses baru).
+ */
+export const bottomNavShortcuts: { item: NavItem; label: string }[] = [
+    { item: myChildrenNavItem, label: 'Anak saya' },
+    { item: myClassesNavItem, label: 'Kelas saya' },
+    { item: myRoomsNavItem, label: 'Kamar saya' },
+    { item: cashierNavItem, label: 'Kasir' },
+    { item: academicDashboardNavItem, label: 'Akademik' },
+    { item: dormitoryAttendanceNavItem, label: 'Absen' },
+    { item: attendanceSheetNavItem, label: 'Presensi' },
+    { item: myAttendanceNavItem, label: 'Absen saya' },
+    { item: studentsNavItem, label: 'Siswa' },
+    { item: teachingNavItem, label: 'Mengajar' },
+    { item: invoicesNavItem, label: 'Tagihan' },
+    { item: employeesNavItem, label: 'Pegawai' },
+    { item: myLeaveNavItem, label: 'Cuti saya' },
+];
+
+/** Beranda di menu bawah HP. */
+export const homeNavItem: NavItem = mainNavItems[0];
+
+/**
+ * Menu berkelompok sesuai izin & lembaga kerja; dipakai menu samping dan menu bawah HP (satu aturan).
+ */
+export function useNavGroups(): NavGroup[] {
     const { auth, permissions, context, academic, hr, dormitory } =
         usePage().props;
     // Halaman tingkat Yayasan (Katalog SDM, Kalender akademik, Log audit) hanya bisa dibuka dari lembaga kerja
@@ -696,6 +722,12 @@ export function AppSidebar() {
             ],
         },
     ].filter((group) => group.items.length > 0);
+
+    return groups;
+}
+
+export function AppSidebar() {
+    const groups = useNavGroups();
 
     return (
         <Sidebar collapsible="icon" variant="sidebar">

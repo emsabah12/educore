@@ -281,7 +281,7 @@ function NotesForm({
                             )?.[1]
                         }
                     />
-                    <div className="sticky bottom-0 border-t bg-card py-3">
+                    <div className="sticky bottom-[var(--bottom-nav-height,0px)] border-t bg-card py-3">
                         <Button
                             type="submit"
                             disabled={processing}

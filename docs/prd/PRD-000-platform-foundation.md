@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.16 (2026-11-13: data resmi lembaga — NPSN, status, wilayah — §4.6; untuk HR-10, PRD-001 OD-HR-26)
-- **Versi sebelumnya:** 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.18 (2026-12-08: UX-7 Menu bawah di HP disetujui & dibangun — §13)
+- **Versi sebelumnya:** 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -390,3 +390,57 @@ Rincian yang diterapkan di F3 [ASUMSI]:
 
 - Dormitory/asrama untuk Ponpes Unit 1–3 sudah punya desain matang di dokumen lama (`architecture/dormitory.md`, ADR-019); kandidat modul setelah HR & Academic.
 - Satu Person bisa menjadi siswa SMP sekaligus santri MDA; ini perlu dikunci di PRD Academic (enrolment per lembaga, bukan satu profil Student per Membership).
+
+## 13. UX-7 Menu bawah di HP [OWNER, 2026-12-08 — 3 keputusan + rincian disetujui]
+
+Asal: prototipe Stitch (bilah 4 ikon di bawah layar HP). Warna & ikon tetap BRAND-001 (ungu, Lucide).
+
+### 13.1 Keputusan owner
+
+| No    | Keputusan                                                                                                  |
+| ----- | ---------------------------------------------------------------------------------------------------------- |
+| OD-23 | Isi menu bawah **otomatis per peran**: Beranda + 3 menu terpenting sesuai izin pengguna + tombol **Menu**. |
+| OD-24 | Dipakai **semua pengguna** (petugas, guru, orang tua/wali).                                                |
+| OD-25 | Hanya di **HP (lebar < 768 px)**; tablet & desktop tetap memakai menu samping.                             |
+
+### 13.2 Isi bilah [ASUMSI]
+
+- 5 tombol sama lebar: **Beranda** · pintasan 1 · pintasan 2 · pintasan 3 · **Menu**. Tiap tombol: ikon Lucide + label pendek (≤ 12 huruf), area sentuh ≥ 48 px.
+- **Menu** membuka menu samping lengkap yang sudah ada (laci dari kiri), jadi semua menu tetap bisa dicapai.
+- **Pintasan** = 3 menu pertama dari daftar prioritas berikut yang **memang muncul di menu samping pengguna itu** (aturan izin sama persis; tidak ada akses baru):
+
+| Urutan | Menu               | Label di bilah | Biasanya untuk              |
+| ------ | ------------------ | -------------- | --------------------------- |
+| 1      | Anak saya          | Anak saya      | Orang tua/wali              |
+| 2      | Kelas saya         | Kelas saya     | Wali kelas, guru pengampu   |
+| 3      | Kamar saya         | Kamar saya     | Wali kamar                  |
+| 4      | Kasir              | Kasir          | Bendahara                   |
+| 5      | Dashboard akademik | Akademik       | Operator Akademik, pimpinan |
+| 6      | Absen asrama       | Absen          | Pengurus Asrama             |
+| 7      | Presensi pegawai   | Presensi       | Petugas presensi, Admin SDM |
+| 8      | Presensi saya      | Absen saya     | Semua pegawai               |
+| 9      | Siswa              | Siswa          | Pemilik izin lihat siswa    |
+| 10     | Presensi mengajar  | Mengajar       | Guru piket, operator        |
+| 11     | Tagihan            | Tagihan        | Bendahara, Admin Keuangan   |
+| 12     | Pegawai            | Pegawai        | Admin SDM                   |
+| 13     | Cuti saya          | Cuti saya      | Semua pegawai               |
+
+- Contoh hasil: **guru wali kelas** → Beranda · Kelas saya · Absen saya · Mengajar (bila guru piket) / Cuti saya · Menu; **bendahara** → Beranda · Kasir · Absen saya · Tagihan · Menu; **orang tua** → Beranda · Anak saya · Menu (pintasan kosong tidak ditampilkan; tombol melebar).
+- Tombol aktif (halaman sekarang di menu itu, aturan sama dengan menu samping) berwarna ungu dengan latar `accent`; lainnya abu.
+
+### 13.3 Tampilan [ASUMSI]
+
+- Bilah menempel di bawah, latar kartu + garis atas tipis, memperhitungkan area aman bawah iPhone (`env(safe-area-inset-bottom)`).
+- Isi halaman diberi ruang bawah agar tidak tertutup bilah; bilah tombol yang sudah menempel di bawah (mis. Simpan nilai di Lembar nilai) naik di atas bilah menu.
+- Tidak tampil di halaman masuk/akun, cetak, kios presensi, dan halaman publik (cek kuitansi/surat izin) — hanya di tata letak aplikasi.
+- Tombol buka/tutup menu samping di kepala halaman tetap ada di HP (pintasan ganda, tidak mengganggu).
+
+### 13.4 Teknis (usulan)
+
+- Komponen baru `components/mobile-bottom-nav.tsx` di `AppSidebarLayout`; daftar menu diambil dari hook yang sama dengan menu samping (`useNavGroups()` di `app-sidebar.tsx`, beserta `bottomNavShortcuts`) agar aturan izin tidak ditulis dua kali. [Dibangun 2026-12-08: hook tetap di `app-sidebar.tsx`, tidak dipindah ke file terpisah — perubahan lebih kecil.]
+- Ruang bawah lewat variabel CSS `--bottom-nav-height` pada isi halaman (0 di layar ≥ 768 px); bilah tombol `sticky` di Lembar nilai, Rapor, Ekskul/kepribadian, Presensi pegawai, Cek inventaris memakai `bottom-[var(--bottom-nav-height)]` sehingga naik di atas menu bawah.
+- Tanpa perubahan server, migrasi, atau izin.
+
+### 13.5 Di luar UX-7
+
+Pengguna memilih pintasan sendiri, lencana angka (mis. jumlah persetujuan menunggu) di tombol, gerakan geser antar-tab, aplikasi PWA/pemasangan ke layar utama.

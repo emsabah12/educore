@@ -210,7 +210,7 @@ export default function InventoryCheck({
                                         belum sama dengan totalnya.
                                     </p>
                                 )}
-                                <div className="sticky bottom-0 -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur">
+                                <div className="sticky bottom-[var(--bottom-nav-height,0px)] -mx-4 border-t bg-background/95 px-4 py-3 backdrop-blur">
                                     <Button
                                         type="submit"
                                         className="w-full sm:w-auto"
