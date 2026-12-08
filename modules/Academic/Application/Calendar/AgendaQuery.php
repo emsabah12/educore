@@ -2,12 +2,13 @@
 
 namespace Modules\Academic\Application\Calendar;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Domain\Calendar\AgendaCategory;
 
 /**
  * Membaca agenda kalender akademik (PRD-002 §24) untuk sekumpulan lembaga dan rentang tanggal.
- * Dipakai halaman Agenda akademik, dan kelak Dashboard akademik, Kelas saya, portal orang tua (AC-11b).
+ * Dipakai halaman Agenda akademik (AC-11a), Dashboard akademik, Kelas saya, dan portal orang tua (AC-11b).
  *
  * Agenda berlaku untuk lembaga L bila: agenda seluruh kalender dan L memakai kalender itu, atau L
  * tercantum di daftar lembaga agenda.
@@ -106,6 +107,19 @@ final class AgendaQuery
         }
 
         return $views;
+    }
+
+    /**
+     * Agenda yang masih berjalan atau dimulai dalam $days hari ke depan (hari ini termasuk), maks. $limit.
+     *
+     * @param  list<string>  $organizationIds
+     * @return list<AgendaView>
+     */
+    public function upcoming(string $tenantId, array $organizationIds, string $today, int $days, int $limit, bool $guardiansOnly = false): array
+    {
+        $end = CarbonImmutable::parse($today)->addDays($days)->toDateString();
+
+        return array_slice($this->between($tenantId, $organizationIds, $today, $end, $guardiansOnly), 0, $limit);
     }
 
     /**

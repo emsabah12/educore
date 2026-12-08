@@ -3,8 +3,10 @@
 namespace Modules\Academic\Http\Controllers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Academic\Application\Calendar\AgendaQuery;
 use Modules\Academic\Application\Classroom\ClassRosterExport;
 use Modules\Academic\Application\Classroom\MyClasses;
 use Modules\Academic\Application\Teaching\Lessons;
@@ -27,7 +29,10 @@ final class MyClassesController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function index(MyClasses $myClasses, Lessons $lessons, SubstituteTasks $substituteTasks): Response
+    /** Agenda di Kelas saya: 14 hari ke depan, maks. 10 (PRD-002 §24.4). */
+    public const AGENDA_DAYS = 14;
+
+    public function index(MyClasses $myClasses, Lessons $lessons, SubstituteTasks $substituteTasks, AgendaQuery $agenda): Response
     {
         $context = $this->tenantContext->require();
         $employeeId = $myClasses->employeeId($context->tenantId, $context->membershipId);
@@ -48,6 +53,14 @@ final class MyClassesController
             ),
             // Tugas menggantikan 6 hari terakhir s.d. 7 hari ke depan (PRD-002 §20.3, AC-6b-2).
             'substitutions' => $employeeId === null ? [] : $substituteTasks->list($context->tenantId, $employeeId),
+            // Agenda lembaga tempat guru memegang kelas (PRD-002 §24.4, AC-11b).
+            'agenda' => $classes === [] ? [] : $agenda->upcoming(
+                $context->tenantId,
+                array_values(DB::table('ac_classes')->whereIn('id', array_column($classes, 'id'))->distinct()->pluck('organization_id')->map(fn ($id): string => (string) $id)->values()->all()),
+                $today,
+                self::AGENDA_DAYS,
+                10,
+            ),
             'today' => $today,
             'now' => CarbonImmutable::now(BusinessClock::timezone())->format('H:i'),
         ]);

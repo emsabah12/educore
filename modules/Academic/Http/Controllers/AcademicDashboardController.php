@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Academic\Application\Authorization\AcademicAccess;
+use Modules\Academic\Application\Calendar\AgendaQuery;
 use Modules\Academic\Application\Dashboard\AcademicDashboard;
 use Modules\Academic\Application\Student\StudentVisibility;
 use Modules\Core\Application\Authorization\AuthorizationService;
@@ -27,7 +28,12 @@ final class AcademicDashboardController
         private readonly AuthorizationService $authorization,
     ) {}
 
-    public function index(Request $request, StudentVisibility $visibility, AcademicDashboard $dashboard): Response
+    /** Agenda di dashboard: 14 hari ke depan, maks. 5 (PRD-002 §24.4). */
+    public const AGENDA_DAYS = 14;
+
+    public const AGENDA_LIMIT = 5;
+
+    public function index(Request $request, StudentVisibility $visibility, AcademicDashboard $dashboard, AgendaQuery $agenda): Response
     {
         Gate::authorize(AcademicAccess::STUDENTS_VIEW);
 
@@ -54,6 +60,7 @@ final class AcademicDashboardController
             'rows' => $data['rows'],
             'summary' => $data['summary'],
             'followUps' => $data['follow_ups'],
+            'agenda' => $agenda->upcoming($tenantId, array_column($counted, 'id'), $today, self::AGENDA_DAYS, self::AGENDA_LIMIT),
             'canCreate' => $this->authorization->allows(AcademicAccess::STUDENTS_MANAGE),
         ]);
     }

@@ -9,6 +9,8 @@ import {
     formatTeachingDate,
     TEACHING_STATUS_CLASS,
 } from '@/components/academic/teaching';
+import type { UpcomingAgenda } from '@/components/academic/agenda-upcoming';
+import { AgendaUpcoming } from '@/components/academic/agenda-upcoming';
 import Heading from '@/components/heading';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import InputError from '@/components/input-error';
@@ -46,6 +48,8 @@ type Props = {
     teaching: TeachingLesson[];
     /** Pertemuan yang Anda gantikan, 6 hari terakhir s.d. 7 hari ke depan (AC-6b-2). */
     substitutions: SubstituteTask[];
+    /** Agenda lembaga tempat Anda memegang kelas, 14 hari ke depan (PRD-002 §24.4). */
+    agenda: UpcomingAgenda[];
     today: string;
     now: string;
 };
@@ -68,6 +72,7 @@ export default function MyClasses({
     days,
     teaching,
     substitutions,
+    agenda,
     today,
     now,
 }: Props) {
@@ -103,6 +108,14 @@ export default function MyClasses({
                     )
                 ) : (
                     <>
+                        {agenda.length > 0 && (
+                            <AgendaUpcoming
+                                title="Agenda 14 hari ke depan"
+                                events={agenda}
+                                empty=""
+                            />
+                        )}
+
                         <PageTabs
                             label="Bagian kelas saya"
                             tabs={[

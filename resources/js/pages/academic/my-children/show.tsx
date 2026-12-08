@@ -12,6 +12,8 @@ import {
     ShieldAlert,
     Users,
 } from 'lucide-react';
+import type { UpcomingAgenda } from '@/components/academic/agenda-upcoming';
+import { AgendaUpcoming } from '@/components/academic/agenda-upcoming';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 
@@ -65,6 +67,8 @@ type Props = {
     links: PortalLink[];
     /** Bagian dari modul lain, mis. Asrama: kamar & wali kamar (PRD-010 DM-8). */
     profileSections: ProfileSection[];
+    /** Agenda lembaga anak 30 hari ke depan yang ditandai tampil di portal (PRD-002 §24.4). */
+    agenda: UpcomingAgenda[];
 };
 
 /** Tombol dari modul lain (registri Core GuardianPortalLinks), mis. Keuangan: Tagihan. */
@@ -110,6 +114,7 @@ export default function MyChild({
     today,
     links,
     profileSections,
+    agenda,
 }: Props) {
     const dayLabel = (value: number) =>
         days.find((day) => day.value === value)?.label ?? String(value);
@@ -184,6 +189,16 @@ export default function MyChild({
                 </div>
 
                 <ProfileSections sections={profileSections} />
+
+                {agenda.length > 0 && (
+                    <AgendaUpcoming
+                        title="Agenda sekolah"
+                        events={agenda}
+                        empty=""
+                        showScope={enrollments.length > 1}
+                        showDescription
+                    />
+                )}
 
                 <Section title="Profil">
                     <dl className="grid gap-3 sm:grid-cols-2">

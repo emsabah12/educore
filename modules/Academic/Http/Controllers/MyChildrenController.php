@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Academic\Application\Calendar\AgendaQuery;
 use Modules\Academic\Application\Classroom\MyClasses;
 use Modules\Academic\Application\Grading\ManageGrades;
 use Modules\Academic\Application\Grading\ReportCards;
@@ -40,7 +41,10 @@ final class MyChildrenController
         ]);
     }
 
-    public function show(string $student, GuardianPortalLinks $links): Response
+    /** Agenda di portal orang tua: 30 hari ke depan, hanya yang ditandai tampil (PRD-002 §24.4). */
+    public const AGENDA_DAYS = 30;
+
+    public function show(string $student, GuardianPortalLinks $links, AgendaQuery $agenda): Response
     {
         $context = $this->tenantContext->require();
         $detail = $this->children->detail($context->tenantId, $context->membershipId, $student);
@@ -57,6 +61,16 @@ final class MyChildrenController
             'siblings' => $this->siblings(),
             'days' => MyClasses::days(),
             'today' => BusinessClock::todayString(),
+            // Agenda lembaga tempat anak terdaftar, hanya yang ditandai "tampil di portal orang tua" (AC-11b).
+            'agenda' => $agenda->upcoming(
+                $context->tenantId,
+                array_values(DB::table('ac_enrollments')->where('tenant_id', $context->tenantId)->where('student_id', $student)->whereNull('end_date')
+                    ->distinct()->pluck('organization_id')->map(fn ($id): string => (string) $id)->values()->all()),
+                BusinessClock::todayString(),
+                self::AGENDA_DAYS,
+                10,
+                guardiansOnly: true,
+            ),
             // Tombol dari modul lain (mis. Keuangan: Tagihan, PRD-003 FN-5) lewat registri Core.
             'links' => $links->for($context->tenantId, $membershipId),
             // Bagian dari modul lain, mis. Asrama: kamar & wali kamar (PRD-010 DM-8). Anak sudah dipastikan milik pengguna.

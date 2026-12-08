@@ -10,6 +10,8 @@ import {
     UserPlus,
 } from 'lucide-react';
 import { useState } from 'react';
+import type { UpcomingAgenda } from '@/components/academic/agenda-upcoming';
+import { AgendaUpcoming } from '@/components/academic/agenda-upcoming';
 import Heading from '@/components/heading';
 import { selectClass } from '@/components/native-select';
 import { Badge } from '@/components/ui/badge';
@@ -68,6 +70,8 @@ type Props = {
     summary: Summary;
     canCreate: boolean;
     followUps: FollowUp[];
+    /** Agenda 14 hari ke depan, maks. 5 (PRD-002 §24.4). */
+    agenda: UpcomingAgenda[];
 };
 
 const BASE_URL = '/akademik/dashboard';
@@ -95,6 +99,7 @@ export default function AcademicDashboardPage({
     summary,
     canCreate,
     followUps,
+    agenda,
 }: Props) {
     const lembagaQuery = filters.lembaga ? `?lembaga=${filters.lembaga}` : '';
     const terms = Array.from(
@@ -243,169 +248,188 @@ export default function AcademicDashboardPage({
                         </div>
 
                         <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
-                            <section className="min-w-0 space-y-4 rounded-xl border p-5">
-                                <div className="flex flex-wrap items-start justify-between gap-2">
-                                    <div className="space-y-0.5">
-                                        <h2 className="text-lg font-semibold">
-                                            Sebaran siswa & kesiapan rapor per
-                                            lembaga
-                                        </h2>
-                                        <p className="text-sm text-muted-foreground">
-                                            Tahun ajaran & semester berjalan
-                                            kalender tiap lembaga.
-                                        </p>
+                            <div className="min-w-0 space-y-5">
+                                <section className="min-w-0 space-y-4 rounded-xl border p-5">
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="space-y-0.5">
+                                            <h2 className="text-lg font-semibold">
+                                                Sebaran siswa & kesiapan rapor
+                                                per lembaga
+                                            </h2>
+                                            <p className="text-sm text-muted-foreground">
+                                                Tahun ajaran & semester berjalan
+                                                kalender tiap lembaga.
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
 
-                                {/* Desktop: tabel. */}
-                                <div className="hidden overflow-x-auto rounded-lg border md:block">
-                                    <table className="w-full text-sm">
-                                        <thead className="border-b bg-muted/50 text-left text-xs tracking-wide text-muted-foreground uppercase">
-                                            <tr>
-                                                <th className="px-4 py-3 font-medium">
-                                                    Lembaga
-                                                </th>
-                                                <th className="px-4 py-3 text-right font-medium">
-                                                    Siswa aktif
-                                                </th>
-                                                <th className="px-4 py-3 text-right font-medium">
-                                                    Kelas
-                                                </th>
-                                                <th className="px-4 py-3 font-medium">
-                                                    Progres nilai
-                                                </th>
-                                                <th className="px-4 py-3 font-medium">
-                                                    Mengajar hari ini
-                                                </th>
-                                                <th className="px-4 py-3 text-right font-medium">
-                                                    <span className="sr-only">
-                                                        Aksi
-                                                    </span>
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y">
-                                            {visibleRows.map((row) => (
-                                                <tr
-                                                    key={row.id}
-                                                    className="hover:bg-muted/30"
+                                    {/* Desktop: tabel. */}
+                                    <div className="hidden overflow-x-auto rounded-lg border md:block">
+                                        <table className="w-full text-sm">
+                                            <thead className="border-b bg-muted/50 text-left text-xs tracking-wide text-muted-foreground uppercase">
+                                                <tr>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Lembaga
+                                                    </th>
+                                                    <th className="px-4 py-3 text-right font-medium">
+                                                        Siswa aktif
+                                                    </th>
+                                                    <th className="px-4 py-3 text-right font-medium">
+                                                        Kelas
+                                                    </th>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Progres nilai
+                                                    </th>
+                                                    <th className="px-4 py-3 font-medium">
+                                                        Mengajar hari ini
+                                                    </th>
+                                                    <th className="px-4 py-3 text-right font-medium">
+                                                        <span className="sr-only">
+                                                            Aksi
+                                                        </span>
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y">
+                                                {visibleRows.map((row) => (
+                                                    <tr
+                                                        key={row.id}
+                                                        className="hover:bg-muted/30"
+                                                    >
+                                                        <td className="px-4 py-3">
+                                                            <p className="font-semibold">
+                                                                {row.name}
+                                                            </p>
+                                                            <p className="text-xs text-muted-foreground">
+                                                                {row.term
+                                                                    ? `${row.term} · ${row.year}`
+                                                                    : row.year}
+                                                            </p>
+                                                        </td>
+                                                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                                                            {numberFormat.format(
+                                                                row.students,
+                                                            )}
+                                                        </td>
+                                                        <td className="px-4 py-3 text-right font-mono tabular-nums">
+                                                            {row.classes}
+                                                            {row.classes_without_homeroom >
+                                                                0 && (
+                                                                <span className="block font-sans text-xs text-amber-700 dark:text-amber-300">
+                                                                    {
+                                                                        row.classes_without_homeroom
+                                                                    }{' '}
+                                                                    tanpa wali
+                                                                </span>
+                                                            )}
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <GradesBadge
+                                                                grades={
+                                                                    row.grades
+                                                                }
+                                                                classes={
+                                                                    row.classes
+                                                                }
+                                                            />
+                                                        </td>
+                                                        <td className="px-4 py-3">
+                                                            <TeachingText
+                                                                teaching={
+                                                                    row.teaching
+                                                                }
+                                                            />
+                                                        </td>
+                                                        <td className="px-4 py-3 text-right">
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="sm"
+                                                                asChild
+                                                            >
+                                                                <Link
+                                                                    href={`/kelas?lembaga=${row.id}`}
+                                                                >
+                                                                    Kelola
+                                                                </Link>
+                                                            </Button>
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    {/* HP: kartu per lembaga. */}
+                                    <ul className="grid gap-3 md:hidden">
+                                        {visibleRows.map((row) => (
+                                            <li key={row.id}>
+                                                <Link
+                                                    href={`/kelas?lembaga=${row.id}`}
+                                                    className="block space-y-2 rounded-lg border p-4 hover:bg-muted/30"
                                                 >
-                                                    <td className="px-4 py-3">
+                                                    <div className="flex items-start justify-between gap-2">
                                                         <p className="font-semibold">
                                                             {row.name}
                                                         </p>
-                                                        <p className="text-xs text-muted-foreground">
-                                                            {row.term
-                                                                ? `${row.term} · ${row.year}`
-                                                                : row.year}
-                                                        </p>
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-mono tabular-nums">
-                                                        {numberFormat.format(
-                                                            row.students,
-                                                        )}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-mono tabular-nums">
-                                                        {row.classes}
-                                                        {row.classes_without_homeroom >
-                                                            0 && (
-                                                            <span className="block font-sans text-xs text-amber-700 dark:text-amber-300">
-                                                                {
-                                                                    row.classes_without_homeroom
-                                                                }{' '}
-                                                                tanpa wali
-                                                            </span>
-                                                        )}
-                                                    </td>
-                                                    <td className="px-4 py-3">
                                                         <GradesBadge
                                                             grades={row.grades}
                                                             classes={
                                                                 row.classes
                                                             }
                                                         />
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <TeachingText
-                                                            teaching={
-                                                                row.teaching
-                                                            }
-                                                        />
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            asChild
-                                                        >
-                                                            <Link
-                                                                href={`/kelas?lembaga=${row.id}`}
-                                                            >
-                                                                Kelola
-                                                            </Link>
-                                                        </Button>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                {/* HP: kartu per lembaga. */}
-                                <ul className="grid gap-3 md:hidden">
-                                    {visibleRows.map((row) => (
-                                        <li key={row.id}>
-                                            <Link
-                                                href={`/kelas?lembaga=${row.id}`}
-                                                className="block space-y-2 rounded-lg border p-4 hover:bg-muted/30"
-                                            >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <p className="font-semibold">
-                                                        {row.name}
+                                                    </div>
+                                                    <p className="font-mono text-xs text-muted-foreground">
+                                                        {numberFormat.format(
+                                                            row.students,
+                                                        )}{' '}
+                                                        siswa · {row.classes}{' '}
+                                                        kelas
+                                                        {row.classes_without_homeroom >
+                                                        0
+                                                            ? ` (${row.classes_without_homeroom} tanpa wali)`
+                                                            : ''}
                                                     </p>
-                                                    <GradesBadge
-                                                        grades={row.grades}
-                                                        classes={row.classes}
+                                                    <TeachingText
+                                                        teaching={row.teaching}
                                                     />
-                                                </div>
-                                                <p className="font-mono text-xs text-muted-foreground">
-                                                    {numberFormat.format(
-                                                        row.students,
-                                                    )}{' '}
-                                                    siswa · {row.classes} kelas
-                                                    {row.classes_without_homeroom >
-                                                    0
-                                                        ? ` (${row.classes_without_homeroom} tanpa wali)`
-                                                        : ''}
-                                                </p>
-                                                <TeachingText
-                                                    teaching={row.teaching}
-                                                />
-                                            </Link>
-                                        </li>
-                                    ))}
-                                </ul>
+                                                </Link>
+                                            </li>
+                                        ))}
+                                    </ul>
 
-                                {visibleRows.length === 0 && (
-                                    <p className="text-sm text-muted-foreground">
-                                        Belum ada siswa maupun kelas di lembaga
-                                        ini.
-                                    </p>
-                                )}
-                                {emptyCount > 0 && (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setShowEmpty(!showEmpty)}
-                                        className="h-auto py-2 text-left whitespace-normal"
-                                    >
-                                        {showEmpty
-                                            ? `Sembunyikan ${emptyCount} lembaga yang belum ada siswa & kelas`
-                                            : `Tampilkan ${emptyCount} lembaga yang belum ada siswa & kelas`}
-                                    </Button>
-                                )}
-                            </section>
+                                    {visibleRows.length === 0 && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Belum ada siswa maupun kelas di
+                                            lembaga ini.
+                                        </p>
+                                    )}
+                                    {emptyCount > 0 && (
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() =>
+                                                setShowEmpty(!showEmpty)
+                                            }
+                                            className="h-auto py-2 text-left whitespace-normal"
+                                        >
+                                            {showEmpty
+                                                ? `Sembunyikan ${emptyCount} lembaga yang belum ada siswa & kelas`
+                                                : `Tampilkan ${emptyCount} lembaga yang belum ada siswa & kelas`}
+                                        </Button>
+                                    )}
+                                </section>
+                                <AgendaUpcoming
+                                    title="Agenda 14 hari ke depan"
+                                    events={agenda}
+                                    empty="Belum ada agenda dalam 14 hari ke depan."
+                                    href={
+                                        filters.lembaga
+                                            ? `/akademik/agenda?lembaga=${filters.lembaga}`
+                                            : '/akademik/agenda'
+                                    }
+                                />
+                            </div>
 
                             <FollowUpPanel items={followUps} />
                         </div>

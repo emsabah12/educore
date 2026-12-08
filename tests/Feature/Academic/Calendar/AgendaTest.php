@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Academic\Application\Calendar\AgendaQuery;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
@@ -11,7 +12,7 @@ use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
 /*
- * Agenda kalender akademik (PRD-002 §24 AC-11a, OD-AC-35/36).
+ * Agenda kalender akademik (PRD-002 §24 AC-11a/11b, OD-AC-35 s.d. 37).
  *
  * Hari ini 8 Des 2026; tahun ajaran 2026/2027 (1 Jul 2026 – 30 Jun 2027) di Kalender Yayasan.
  * Operator Akademik SMP Unit 3 (`operator.smp`) hanya berwenang di SMP Unit 3.
@@ -179,4 +180,27 @@ test('Koordinator MDA hanya melihat agenda yang berlaku untuk MDA', function () 
     $this->actingAs($koordinator)
         ->post(route('academic.agenda.store'), agdIsian(['organization_ids' => [$this->mda]]))
         ->assertForbidden();
+});
+
+// ── Tampil di tempat lain (AC-11b) ───────────────────────────────────────────
+
+test('Dashboard akademik menampilkan agenda 14 hari ke depan; portal orang tua hanya agenda bertanda', function () {
+    $this->actingAs($this->admin)->post(route('academic.agenda.store'), agdIsian(['title' => 'PAS', 'organization_ids' => [$this->smp], 'show_to_guardians' => '1']))->assertSessionHasNoErrors();
+    $this->actingAs($this->admin)->post(route('academic.agenda.store'), agdIsian(['title' => 'Batas input nilai', 'category' => 'BATAS_WAKTU', 'start_date' => '2026-12-18', 'end_date' => '2026-12-18', 'organization_ids' => [$this->smp]]))->assertSessionHasNoErrors();
+    // Di luar 14 hari: tidak tampil di dashboard.
+    $this->actingAs($this->admin)->post(route('academic.agenda.store'), agdIsian(['title' => 'Pembagian rapor', 'category' => 'RAPOR', 'start_date' => '2026-12-23', 'end_date' => '2026-12-23', 'organization_ids' => [$this->smp], 'show_to_guardians' => '1']))->assertSessionHasNoErrors();
+
+    $this->actingAs($this->admin)
+        ->get(route('academic.dashboard', ['lembaga' => $this->smp]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('agenda', 2)
+            ->where('agenda.0.title', 'PAS')
+            ->where('agenda.1.title', 'Batas input nilai'),
+        );
+
+    $query = app(AgendaQuery::class);
+    $forGuardians = $query->upcoming($this->tenant->id, [$this->smp], '2026-12-08', 30, 10, guardiansOnly: true);
+
+    expect(array_column($forGuardians, 'title'))->toBe(['PAS', 'Pembagian rapor'])
+        ->and($query->upcoming($this->tenant->id, [$this->mts], '2026-12-08', 30, 10))->toBe([]);
 });
