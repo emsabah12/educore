@@ -284,6 +284,12 @@ const leaveApprovalsNavItem: NavItem = {
     icon: ClipboardCheck,
 };
 
+const academicDashboardNavItem: NavItem = {
+    title: 'Dashboard akademik',
+    href: '/akademik/dashboard',
+    icon: ChartPie,
+};
+
 const studentsNavItem: NavItem = {
     title: 'Siswa',
     href: '/siswa',
@@ -483,6 +489,7 @@ export function AppSidebar() {
             title: 'Akademik',
             items: [
                 ...when(permissions.includes('academic.students.view'), [
+                    academicDashboardNavItem,
                     studentsNavItem,
                     classesNavItem,
                     subjectsNavItem,

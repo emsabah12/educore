@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Academic\Http\Controllers\AcademicDashboardController;
 use Modules\Academic\Http\Controllers\AttendanceController;
 use Modules\Academic\Http\Controllers\CalendarController;
 use Modules\Academic\Http\Controllers\ClassController;
@@ -46,6 +47,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('akademik/tahun-ajaran/{year}/hari-libur', [CalendarController::class, 'storeHoliday'])->whereUuid('year')->name('academic.holidays.store');
     Route::patch('akademik/hari-libur/{holiday}', [CalendarController::class, 'updateHoliday'])->whereUuid('holiday')->name('academic.holidays.update');
     Route::delete('akademik/hari-libur/{holiday}', [CalendarController::class, 'destroyHoliday'])->whereUuid('holiday')->name('academic.holidays.destroy');
+
+    // Dashboard Akademik (PRD-002 §23 AC-10): pemilik izin lihat siswa, angka sesuai cakupan lembaga.
+    Route::get('akademik/dashboard', [AcademicDashboardController::class, 'index'])->name('academic.dashboard');
 
     // Siswa (PRD-002 §6). Daftar & detail (AC-1c-a): pemilik izin lihat siswa, disaring per pohon lembaga.
     // Tambah (AC-1b): Operator Akademik di lembaganya, Admin Yayasan di semua lembaga.

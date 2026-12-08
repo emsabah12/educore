@@ -1,7 +1,7 @@
 # PRD-002 — Modul Academic (Akademik)
 
-- **Versi:** 3.3 (2026-11-11: AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6)
-- **Versi sebelumnya:** 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
+- **Versi:** 3.5 (2026-12-08: rincian AC-10 Dashboard Akademik disetujui, AC-10a dibangun — §23)
+- **Versi sebelumnya:** 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
 - **Status:** **AC-1 SELESAI (2026-10-20)** — AC-1a `ccc183b`, AC-1b & AC-1c-a `759ac3d`, AC-1c-b1 `1b572e8`, AC-1c-b2 `dd5744d`, AC-1d-a `0fb2643`, AC-1d-b `c7f7dd8`, AC-1e `e09a3f3` + `1938694`; **AC-2 SELESAI (2026-10-21, commit `ece7aa6`)**; **AC-3 SELESAI (2026-10-21)** — AC-3a `9a0b128`, AC-3b `26d3594`, AC-3c `2e58909`, AC-3d `6878d84` (§16); **AC-4 SELESAI (2026-10-21)** — AC-4a `5fceb18`, AC-4b `887a384`, AC-4c `98a3aac` (§17); **Penyempurnaan P1–P4 SELESAI (2026-10-22, §18)** — P1 `3027bb4`, P2 `1d076ba`, P3 `84a5053`, P4a `b7683df`, P4b `e00cad0`; **AC-5 SELESAI (2026-10-22, §19)** — AC-5a `eb9a8a8`, AC-5b `1842b9a`, AC-5c `8f7c63e`, AC-5d `d233839`; **AC-6 dirinci & disetujui (§20, 2026-10-23)**: AC-6a SELESAI (`a69c50a`), AC-6b-1 SELESAI (`443a98d`), AC-6b-2 & AC-6c dibangun 2026-10-24; **AC-1g SELESAI (2026-10-24, commit `6360f6a`)**; **AC-7 dirinci & disetujui (§21, 2026-10-28)**: **AC-7 SELESAI (2026-10-28)** — AC-7a `db7f755` + `1e17de5`, AC-7b `b51efe5`; **AC-8 dirinci (§22, 2026-11-10)**: AC-8a–AC-8c selesai (2026-11-11), rincian AC-8d menunggu persetujuan; ekspor Dapodik/EMIS, PPDB, asrama hanya digariskan
 - **Bergantung pada:** PRD-000 (pondasi, F5 Kelola akses SELESAI), PRD-001 (HR-1 SELESAI — sumber data wali kelas), ADR-001
 - **Referensi domain lama:** `architecture/current-architecture.md` §9–§11 (Student, Guardian, Teacher), ADR-013 (identitas manusia) di `docs.zip`
@@ -878,3 +878,65 @@ Acuan contoh rapor owner: bagian **Kegiatan ekstrakurikuler** (daftar a–j deng
 - Halaman: `academic/grades/report-items`, bagian baru di `academic/grades/report-format`, tabel baru di `print/report-cards`.
 
 **Di luar AC-8d**: prestasi, catatan per ekstrakurikuler, nilai ekstrakurikuler oleh pembina kegiatan (bukan wali kelas), peringkat paralel antar-kelas, deskripsi sikap Kurikulum Merdeka.
+
+## 23. AC-10 Dashboard Akademik [OWNER, 2026-12-08 — 3 keputusan + rincian disetujui]
+
+Asal: prototipe Stitch "Dashboard Akademik" (UX-6, 2026-12-08). Tata letak diambil, warna & huruf tetap BRAND-001. Nomor **AC-10** karena AC-9 sudah dicadangkan untuk ekspor Dapodik/EMIS & PPDB.
+
+### 23.1 Keputusan owner
+
+| No       | Keputusan                                                                                                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-AC-32 | **Halaman sendiri** di menu **Akademik → Dashboard akademik**. Beranda tidak berubah.                                                                                                               |
+| OD-AC-33 | **Empat kartu angka**: siswa aktif (+ baru tahun ajaran ini), kelas (+ tanpa wali kelas aktif), kesiapan nilai rapor (% lembar Final), presensi mengajar hari ini (% terlaksana + perlu pengganti). |
+| OD-AC-34 | **Perlu tindak lanjut**: kelas tanpa wali kelas aktif, lembar nilai belum Final menjelang akhir semester, pertemuan perlu guru pengganti, siswa aktif belum masuk kelas.                            |
+
+### 23.2 Siapa & cakupan [ASUMSI]
+
+- Halaman terbuka bagi pemilik **`academic.students.view`** (Admin Yayasan, Pimpinan, Kepala Lembaga, Koordinator, Operator Akademik). **Tanpa izin baru.**
+- Semua angka & daftar dihitung **hanya dari lembaga yang terlihat** pengguna di lembaga kerja aktif (cakupan sama dengan daftar siswa, §5.3). Koordinator dengan filter jenjang hanya melihat jenjangnya.
+- Saringan **Lembaga** di kepala halaman: "Semua lembaga (n)" (bawaan) atau satu lembaga. Tidak ada saringan tahun: selalu **tahun ajaran berjalan** kalender tiap lembaga dan **semester yang mencakup hari ini** (bila hari ini di luar semester: semester terakhir yang sudah lewat).
+- Guru biasa / wali kelas tanpa izin di atas tidak melihat menu ini (mereka memakai **Kelas saya**).
+
+### 23.3 Isi halaman [ASUMSI]
+
+**Kepala halaman**: judul "Dashboard akademik", keterangan "Ringkasan {lembaga/semua lembaga} · Semester {nama} {tahun ajaran}", saringan Lembaga, tombol **Tambah siswa** (hanya bila boleh `academic.students.manage`).
+
+**Kartu angka** (satu baris; HP 2×2), masing-masing bisa diklik ke halaman asalnya:
+
+| Kartu                      | Angka besar                                                                                                                 | Baris kecil                                                                                | Tautan                           |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------- |
+| Siswa aktif                | Jumlah **siswa** (bukan pendaftaran) dengan pendaftaran terbuka di lembaga terlihat                                         | "+x baru tahun ajaran ini" = pendaftaran dengan tanggal masuk ≥ awal tahun ajaran berjalan | Data siswa                       |
+| Kelas                      | Jumlah kelas **aktif** tahun ajaran berjalan                                                                                | "x belum punya wali kelas aktif" (oranye bila > 0)                                         | Kelas                            |
+| Kesiapan nilai rapor       | % lembar nilai **Final** dari seluruh mapel kelas aktif × semester berjalan (mapel kelas tanpa lembar = belum)              | "x masih Draf/belum diisi"                                                                 | — (rincian per lembaga di tabel) |
+| Presensi mengajar hari ini | % pertemuan hari ini yang tercatat **Mengajar/Digantikan** dari seluruh pertemuan terjadwal hari ini (hari libur → "Libur") | "x dari y sudah dicatat · z perlu pengganti"                                               | Presensi mengajar                |
+
+**Tabel "Sebaran siswa & kesiapan rapor per lembaga"** (HP: kartu per lembaga): Lembaga · Siswa aktif · Kelas · Progres nilai (badge "86% Final" ungu bila semua Final, abu bila belum) · Presensi mengajar hari ini (%) · tombol **Kelola** (→ daftar Kelas lembaga itu). Hanya lembaga jenis LEMBAGA yang punya tahun ajaran berjalan.
+
+**Panel "Perlu tindak lanjut"** (kanan di layar lebar, di bawah tabel di HP), maks. 10 butir terbaru dengan jumlah di judul dan tautan "Lihat semua" bila lebih:
+
+| Butir                          | Muncul bila                                                                                                                                                                        | Tautan                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Kelas tanpa wali kelas aktif   | Kelas aktif tahun berjalan dengan `homeroom_employee_id` kosong **atau** pegawainya tidak aktif / tidak ditempatkan lagi di lembaga itu                                            | Detail kelas                     |
+| Lembar nilai belum Final       | Dalam **30 hari terakhir** semester berjalan (atau sudah lewat akhir semester) masih ada mapel kelas yang belum Final — **dikelompokkan per kelas** ("VII-A: 3 mapel belum Final") | Detail kelas, tab Mata pelajaran |
+| Pertemuan perlu guru pengganti | Pengampu cuti disetujui pada pertemuan **hari ini s.d. 7 hari ke depan** dan belum ada catatan/pengganti (sama dengan halaman Perlu pengganti, AC-6b)                              | Perlu pengganti                  |
+| Siswa aktif belum masuk kelas  | Pendaftaran terbuka tanpa keanggotaan kelas terbuka di tahun ajaran berjalan — **satu butir per lembaga** ("MTs Unit 1: 4 siswa")                                                  | Data siswa lembaga itu           |
+
+Kosong → "Tidak ada yang perlu ditindaklanjuti." dengan ikon centang.
+
+### 23.4 Teknis (usulan)
+
+- Tanpa migrasi & tanpa izin baru; tanpa data baru — semua dihitung dari tabel yang ada (`ac_enrollments`, `ac_classes`, `ac_class_members`, `ac_class_subjects`, `ac_grade_sheets`, `ac_schedule_entries`, `ac_teaching_records`) + kontrak HR yang sudah ada (`ActiveEmployees`, `ApprovedLeaves`).
+- `Application/Dashboard/AcademicDashboard` (satu kelas, query per kelompok angka, disaring `StudentVisibility`/node terlihat); presensi mengajar memakai `Lessons::forOrganization` yang sudah dipakai Presensi mengajar agar angkanya sama persis.
+- Rute `GET akademik/dashboard` (`academic.dashboard`), halaman `academic/dashboard.tsx`, menu Akademik paling atas.
+- Kinerja: satu muat halaman ≤ ±15 query; tidak di-cache (data berubah sepanjang hari) [ASUMSI].
+- Test: cakupan (Koordinator tidak melihat lembaga lain), tiap angka kartu, tiap jenis butir tindak lanjut, hari libur.
+
+### 23.5 Tahapan
+
+- **AC-10a**: kartu angka + tabel per lembaga — **dibangun 2026-12-08, menunggu uji owner**. Catatan tampilan: lembaga diurut siswa terbanyak; lembaga tanpa siswa & kelas disembunyikan di balik tombol "Tampilkan n lembaga…".
+- **AC-10b**: panel Perlu tindak lanjut.
+
+### 23.6 Di luar AC-10
+
+Grafik tren (presensi/nilai per bulan), agenda kalender (menunggu fitur **Agenda di kalender akademik**), ekspor dashboard, dashboard untuk guru/wali kelas (sudah ada **Kelas saya**), angka keuangan/asrama (ada di Beranda masing-masing modul).
