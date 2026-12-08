@@ -51,7 +51,27 @@ class HandleInertiaRequests extends Middleware
             // Setiap aksi tetap dicek ulang di server (PRD-000 §7.1).
             'permissions' => fn (): array => app(AuthorizationService::class)->permissions(),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // UX-9: lebar menu samping hasil tarik tepi (px); null = lebar bawaan. Nilai di luar batas diabaikan.
+            'sidebarWidth' => $this->sidebarWidth($request),
         ];
+    }
+
+    /** Batas lebar menu samping yang boleh disimpan (sama dengan batas di `ui/sidebar.tsx`). */
+    public const SIDEBAR_WIDTH_MIN = 200;
+
+    public const SIDEBAR_WIDTH_MAX = 360;
+
+    private function sidebarWidth(Request $request): ?int
+    {
+        $value = $request->cookie('sidebar_width');
+
+        if (! is_string($value) || ! ctype_digit($value)) {
+            return null;
+        }
+
+        $width = (int) $value;
+
+        return $width >= self::SIDEBAR_WIDTH_MIN && $width <= self::SIDEBAR_WIDTH_MAX ? $width : null;
     }
 
     /**

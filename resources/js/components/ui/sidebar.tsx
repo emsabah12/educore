@@ -30,6 +30,21 @@ const SIDEBAR_WIDTH_MOBILE = "18rem"
 // UX-8: mode ikon dilebarkan (semula 3rem) agar ikon lega dan batang gulir tidak menutupi ikon.
 const SIDEBAR_WIDTH_ICON = "4rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
+// UX-9: lebar menu samping bisa ditarik dari tepi kanan. Disimpan di cookie (dibaca server lewat prop
+// `sidebarWidth`) supaya halaman langsung tampil dengan lebar yang benar. Batas sama dengan
+// HandleInertiaRequests::SIDEBAR_WIDTH_MIN/MAX.
+const SIDEBAR_WIDTH_COOKIE_NAME = "sidebar_width"
+const SIDEBAR_WIDTH_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+const SIDEBAR_WIDTH_MIN = 200
+const SIDEBAR_WIDTH_MAX = 360
+// Ditarik lebih sempit dari ini → menu menciut jadi ikon.
+const SIDEBAR_COLLAPSE_BELOW = 150
+// Gerakan di bawah ini dianggap klik (buka/ciutkan), bukan tarikan.
+const SIDEBAR_DRAG_THRESHOLD = 4
+
+function clampSidebarWidth(width: number) {
+  return Math.round(Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, width)))
+}
 
 type SidebarContext = {
   state: "expanded" | "collapsed"
@@ -39,6 +54,11 @@ type SidebarContext = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  /** Lebar mode lengkap (px) atau null = bawaan 16rem. */
+  width: number | null
+  setWidth: (width: number | null) => void
+  resizing: boolean
+  setResizing: (resizing: boolean) => void
 }
 
 const SidebarContext = React.createContext<SidebarContext | null>(null)
@@ -54,6 +74,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  defaultWidth = null,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -62,6 +83,7 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<"div"> & {
   defaultOpen?: boolean
+  defaultWidth?: number | null
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -86,6 +108,18 @@ function SidebarProvider({
     },
     [setOpenProp, open]
   )
+
+  const [width, _setWidth] = React.useState<number | null>(defaultWidth)
+  const [resizing, setResizing] = React.useState(false)
+  const setWidth = React.useCallback((value: number | null) => {
+    const next = value === null ? null : clampSidebarWidth(value)
+    _setWidth(next)
+
+    document.cookie =
+      next === null
+        ? `${SIDEBAR_WIDTH_COOKIE_NAME}=; path=/; max-age=0`
+        : `${SIDEBAR_WIDTH_COOKIE_NAME}=${next}; path=/; max-age=${SIDEBAR_WIDTH_COOKIE_MAX_AGE}`
+  }, [])
 
   // Helper to toggle the sidebar.
   const toggleSidebar = React.useCallback(() => {
@@ -121,17 +155,22 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      width,
+      setWidth,
+      resizing,
+      setResizing,
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar, width, setWidth, resizing]
   )
 
   return (
     <SidebarContext.Provider value={contextValue}>
       <div
         data-slot="sidebar-wrapper"
+        data-resizing={resizing ? "true" : undefined}
         style={
           {
-            "--sidebar-width": SIDEBAR_WIDTH,
+            "--sidebar-width": width === null ? SIDEBAR_WIDTH : `${width}px`,
             "--sidebar-width-icon": SIDEBAR_WIDTH_ICON,
             ...style,
           } as React.CSSProperties
@@ -214,7 +253,7 @@ function Sidebar({
       {/* This is what handles the sidebar gap on desktop */}
       <div
         className={cn(
-          "relative h-svh w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear",
+          "relative h-svh w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear group-data-[resizing=true]/sidebar-wrapper:transition-none",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -224,7 +263,7 @@ function Sidebar({
       />
       <div
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear group-data-[resizing=true]/sidebar-wrapper:transition-none md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -273,21 +312,117 @@ function SidebarTrigger({
   )
 }
 
+/**
+ * Tepi kanan menu samping (UX-9). Klik = buka/ciutkan (seperti tombol di kiri atas). Tarik = ubah lebar
+ * 200–360 px; dari mode ikon tarik ke kanan untuk membuka; tarik lebih sempit dari 150 px untuk menciutkan.
+ * Klik dua kali = kembali ke lebar bawaan. Hanya untuk menu samping di kiri (yang dipakai EduCore).
+ */
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { toggleSidebar } = useSidebar()
+  const { toggleSidebar, open, setOpen, width, setWidth, setResizing } = useSidebar()
+  const dragRef = React.useRef<{ startX: number; startWidth: number; moved: boolean } | null>(null)
+  // Peramban tetap mengirim `click` setelah tarikan selesai; yang ini diabaikan.
+  const justDraggedRef = React.useRef(false)
+
+  const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) {
+      return
+    }
+
+    const sidebar = event.currentTarget.closest<HTMLElement>('[data-slot="sidebar"]')
+    const container = sidebar?.querySelector<HTMLElement>('[data-sidebar="sidebar"]')
+    // Lebar yang sedang tampil (mode ikon = lebar ikon), jadi tarikan dimulai dari posisi tepi sekarang.
+    const startWidth = container?.getBoundingClientRect().width ?? width ?? 256
+
+    dragRef.current = { startX: event.clientX, startWidth, moved: false }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  const onPointerMove = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+
+    if (!drag) {
+      return
+    }
+
+    const delta = event.clientX - drag.startX
+
+    if (!drag.moved) {
+      if (Math.abs(delta) < SIDEBAR_DRAG_THRESHOLD) {
+        return
+      }
+
+      drag.moved = true
+      setResizing(true)
+      document.body.style.cursor = "col-resize"
+      document.body.style.userSelect = "none"
+    }
+
+    const next = drag.startWidth + delta
+
+    if (next < SIDEBAR_COLLAPSE_BELOW) {
+      if (open) {
+        setOpen(false)
+      }
+
+      return
+    }
+
+    if (!open) {
+      setOpen(true)
+    }
+
+    setWidth(next)
+  }
+
+  const endDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const drag = dragRef.current
+    dragRef.current = null
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+
+    if (!drag?.moved) {
+      return
+    }
+
+    justDraggedRef.current = true
+    setResizing(false)
+    document.body.style.cursor = ""
+    document.body.style.userSelect = ""
+  }
 
   return (
     <button
       data-sidebar="rail"
       data-slot="sidebar-rail"
-      aria-label="Toggle sidebar"
+      type="button"
+      aria-label="Ubah lebar atau ciutkan menu samping"
       tabIndex={-1}
-      onClick={toggleSidebar}
-      title="Toggle sidebar"
+      title="Tarik untuk mengubah lebar · klik untuk menciutkan/membuka · klik dua kali untuk lebar bawaan"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onClick={(event) => {
+        // Klik setelah tarikan tidak dihitung; detail > 1 = bagian dari klik dua kali.
+        if (justDraggedRef.current) {
+          justDraggedRef.current = false
+
+          return
+        }
+
+        if (event.detail <= 1) {
+          toggleSidebar()
+        }
+      }}
+      onDoubleClick={() => {
+        setWidth(null)
+        setOpen(true)
+      }}
       className={cn(
-        "hover:after:bg-sidebar-border absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[2px] sm:flex",
-        "in-data-[side=left]:cursor-w-resize in-data-[side=right]:cursor-e-resize",
-        "[[data-side=left][data-state=collapsed]_&]:cursor-e-resize [[data-side=right][data-state=collapsed]_&]:cursor-w-resize",
+        "hover:after:bg-primary/40 absolute inset-y-0 z-20 hidden w-4 -translate-x-1/2 cursor-col-resize touch-none transition-all ease-linear group-data-[side=left]:-right-4 group-data-[side=right]:left-0 after:absolute after:inset-y-0 after:left-1/2 after:w-[3px] sm:flex",
+        "in-data-[resizing=true]:after:bg-primary/60",
         "hover:group-data-[collapsible=offcanvas]:bg-sidebar group-data-[collapsible=offcanvas]:translate-x-0 group-data-[collapsible=offcanvas]:after:left-full",
         "[[data-side=left][data-collapsible=offcanvas]_&]:-right-2",
         "[[data-side=right][data-collapsible=offcanvas]_&]:-left-2",

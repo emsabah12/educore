@@ -25,6 +25,8 @@ declare module '@inertiajs/core' {
             /** Petunjuk menu "Kamar saya" (DM-3); halaman tetap dicek di server. */
             dormitory?: { myRooms: boolean };
             sidebarOpen: boolean;
+            /** Lebar menu samping (px) hasil tarik tepi; null = bawaan (UX-9). */
+            sidebarWidth: number | null;
             [key: string]: unknown;
         };
     }

@@ -67,6 +67,7 @@ import {
     SidebarMenu,
     SidebarMenuButton,
     SidebarMenuItem,
+    SidebarRail,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import type { NavGroup, NavItem } from '@/types';
@@ -752,6 +753,9 @@ export function AppSidebar() {
             <SidebarFooter>
                 <NavUser />
             </SidebarFooter>
+
+            {/* UX-9: tepi kanan bisa ditarik untuk mengubah lebar / membuka-menciutkan menu. */}
+            <SidebarRail />
         </Sidebar>
     );
 }

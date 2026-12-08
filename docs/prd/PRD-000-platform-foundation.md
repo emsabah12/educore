@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.19 (2026-12-08: UX-8 menu samping buka-tutup otomatis & tab modern — §14)
-- **Versi sebelumnya:** 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.20 (2026-12-09: UX-9 lebar menu samping bisa ditarik — §15)
+- **Versi sebelumnya:** 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -391,7 +391,7 @@ Rincian yang diterapkan di F3 [ASUMSI]:
 - Dormitory/asrama untuk Ponpes Unit 1–3 sudah punya desain matang di dokumen lama (`architecture/dormitory.md`, ADR-019); kandidat modul setelah HR & Academic.
 - Satu Person bisa menjadi siswa SMP sekaligus santri MDA; ini perlu dikunci di PRD Academic (enrolment per lembaga, bukan satu profil Student per Membership).
 
-## 13. UX-7 Menu bawah di HP [OWNER, 2026-12-08 — 3 keputusan + rincian disetujui]
+## 13. UX-7 Menu bawah di HP [OWNER, 2026-12-08 — 3 keputusan + rincian disetujui] — SELESAI (`4109e15`)
 
 Asal: prototipe Stitch (bilah 4 ikon di bawah layar HP). Warna & ikon tetap BRAND-001 (ungu, Lucide).
 
@@ -445,7 +445,7 @@ Asal: prototipe Stitch (bilah 4 ikon di bawah layar HP). Warna & ikon tetap BRAN
 
 Pengguna memilih pintasan sendiri, lencana angka (mis. jumlah persetujuan menunggu) di tombol, gerakan geser antar-tab, aplikasi PWA/pemasangan ke layar utama.
 
-## 14. UX-8 Menu samping buka-tutup otomatis & tab modern [OWNER, 2026-12-08]
+## 14. UX-8 Menu samping buka-tutup otomatis & tab modern [OWNER, 2026-12-08] — SELESAI (`856c282`)
 
 Permintaan owner: menu samping bisa menutup otomatis, dan tab di setiap fitur lebih modern serta mudah dibaca (contoh: tab Detail pegawai yang terpotong dengan batang gulir terlihat).
 
@@ -468,3 +468,21 @@ Permintaan owner: menu samping bisa menutup otomatis, dan tab di setiap fitur le
 ### 14.3 Di luar UX-8
 
 Ikon di tiap tab, tab bertingkat, gerakan geser konten untuk berganti tab.
+
+## 15. UX-9 Lebar menu samping bisa ditarik [OWNER, 2026-12-09]
+
+Permintaan owner: menu samping (termasuk saat diciutkan) bisa diubah lebarnya dengan digeser. Pilihan owner: **tarik tepi untuk lebar bebas**.
+
+- Hanya di layar ≥ 768 px (di HP menu samping berupa laci; tidak berubah).
+- Tepi kanan menu samping bisa ditarik:
+    - Mode lengkap: lebar **200–360 px** (bawaan 256 px).
+    - Dari mode ikon: tarik ke kanan → menu terbuka lengkap dan lebarnya mengikuti tarikan.
+    - Tarik lebih sempit dari 150 px → menu menciut jadi ikon.
+- Klik tepi = buka/ciutkan (sama dengan tombol di kiri atas). Klik dua kali = kembali ke lebar bawaan.
+- Lebar disimpan per peramban di cookie `sidebar_width` (1 tahun, tidak dienkripsi seperti `sidebar_state`), dibaca server sebagai prop `sidebarWidth` supaya halaman langsung tampil dengan lebar yang benar. Nilai di luar 200–360 atau bukan angka diabaikan (kembali ke bawaan).
+- Lebar mode ikon tetap 64 px.
+- Teknis: `ui/sidebar.tsx` (`SidebarProvider` `defaultWidth`, `SidebarRail` jadi pegangan tarik), `app-shell.tsx`, `app-sidebar.tsx`, `HandleInertiaRequests::sidebarWidth()`, `bootstrap/app.php` (pengecualian enkripsi cookie).
+
+### 15.1 Di luar UX-9
+
+Lebar disimpan per akun (lintas perangkat), tarik dengan keyboard, mengubah lebar mode ikon.

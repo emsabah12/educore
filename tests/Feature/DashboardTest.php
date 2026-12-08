@@ -34,3 +34,24 @@ test('shared user data uses the person name and hides sensitive fields', functio
             ->missing('auth.user.remember_token'),
         );
 });
+
+test('lebar menu samping dari cookie hanya dipakai bila di dalam batas (UX-9)', function (?string $cookie, ?int $expected) {
+    $user = User::factory()->create();
+    CoreFixtures::member($user, CoreFixtures::tenant());
+
+    $request = $this->actingAs($user);
+
+    if ($cookie !== null) {
+        $request = $request->withUnencryptedCookie('sidebar_width', $cookie);
+    }
+
+    $request->get(route('dashboard'))
+        ->assertInertia(fn (Assert $page) => $page->where('sidebarWidth', $expected));
+})->with([
+    'tanpa cookie' => [null, null],
+    'dalam batas' => ['300', 300],
+    'batas bawah' => ['200', 200],
+    'terlalu sempit' => ['120', null],
+    'terlalu lebar' => ['900', null],
+    'bukan angka' => ['300px', null],
+]);
