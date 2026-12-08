@@ -7,6 +7,8 @@ import Heading from '@/components/heading';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { PageTabs, usePageTab } from '@/components/page-tabs';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -63,6 +65,8 @@ type Props = {
 };
 
 const BASE_URL = '/akademik/format-rapor';
+const FORM_ID = 'report-format-form';
+const TABS = ['kop', 'ekskul', 'kepribadian'] as const;
 
 /**
  * Format rapor per lembaga (PRD-002 §22.5 AC-8c): kop berlogo, judul, sebutan peserta didik,
@@ -79,15 +83,60 @@ export default function ReportFormatPage({
     items,
     predicates,
 }: Props) {
+    const [tab, setTab] = usePageTab(TABS, 'kop');
+
     return (
         <>
             <Head title="Format rapor" />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
-                <Heading
-                    title="Format rapor"
-                    description="Kop, judul, dan penanda tangan rapor per lembaga. Lembaga yang belum diatur memakai format bawaan."
-                />
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
+                <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+                    <Heading
+                        title="Format rapor"
+                        description="Kop, judul, tanggal Hijriah–Masehi, penanda tangan, ekstrakurikuler, dan kepribadian rapor per lembaga. Lembaga yang belum diatur memakai format bawaan."
+                    />
+                    {options.organizations.length > 0 && (
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-lembaga">Lembaga</Label>
+                                <select
+                                    id="f-lembaga"
+                                    className={selectClass}
+                                    value={filters.lembaga ?? ''}
+                                    onChange={(event) =>
+                                        router.get(
+                                            BASE_URL,
+                                            { lembaga: event.target.value },
+                                            {
+                                                preserveState: false,
+                                                replace: true,
+                                            },
+                                        )
+                                    }
+                                >
+                                    {options.organizations.map((option) => (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            {format && filters.lembaga && tab === 'kop' && (
+                                <Button
+                                    type="submit"
+                                    form={FORM_ID}
+                                    className="hidden lg:inline-flex"
+                                >
+                                    <Save />
+                                    Simpan format rapor
+                                </Button>
+                            )}
+                        </div>
+                    )}
+                </div>
 
                 {options.organizations.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
@@ -95,46 +144,48 @@ export default function ReportFormatPage({
                         ini.
                     </p>
                 ) : (
-                    <>
-                        <div className="grid gap-1.5 rounded-xl border p-4">
-                            <Label htmlFor="f-lembaga">Lembaga</Label>
-                            <select
-                                id="f-lembaga"
-                                className={selectClass}
-                                value={filters.lembaga ?? ''}
-                                onChange={(event) =>
-                                    router.get(
-                                        BASE_URL,
-                                        { lembaga: event.target.value },
-                                        { preserveState: false, replace: true },
-                                    )
-                                }
-                            >
-                                {options.organizations.map((option) => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-
-                        {format && filters.lembaga && (
-                            <FormatForm
-                                // Data tersimpan berubah → form dimuat ulang dari server.
-                                key={`${filters.lembaga}-${JSON.stringify(format)}-${logo?.length ?? 0}`}
-                                organizationId={filters.lembaga}
-                                format={format}
-                                logo={logo}
-                                terms={options.terms}
-                                limits={limits}
+                    format &&
+                    filters.lembaga && (
+                        <>
+                            <PageTabs
+                                label="Bagian format rapor"
+                                tabs={[
+                                    {
+                                        value: 'kop',
+                                        label: 'Kop & penanda tangan',
+                                    },
+                                    {
+                                        value: 'ekskul',
+                                        label: 'Ekstrakurikuler',
+                                        badge: items.filter(
+                                            (item) => item.kind === 'EKSKUL',
+                                        ).length,
+                                    },
+                                    {
+                                        value: 'kepribadian',
+                                        label: 'Kepribadian',
+                                        badge: items.filter(
+                                            (item) =>
+                                                item.kind === 'KEPRIBADIAN',
+                                        ).length,
+                                    },
+                                ]}
+                                value={tab}
+                                onChange={setTab}
                             />
-                        )}
 
-                        {format && filters.lembaga && (
-                            <>
+                            {tab === 'kop' && (
+                                <FormatForm
+                                    // Data tersimpan berubah → form dimuat ulang dari server.
+                                    key={`${filters.lembaga}-${JSON.stringify(format)}-${logo?.length ?? 0}`}
+                                    organizationId={filters.lembaga}
+                                    format={format}
+                                    logo={logo}
+                                    terms={options.terms}
+                                    limits={limits}
+                                />
+                            )}
+                            {tab === 'ekskul' && (
                                 <ItemsSection
                                     kind="EKSKUL"
                                     organizationId={filters.lembaga}
@@ -142,6 +193,8 @@ export default function ReportFormatPage({
                                     predicates={predicates}
                                     limits={limits}
                                 />
+                            )}
+                            {tab === 'kepribadian' && (
                                 <ItemsSection
                                     kind="KEPRIBADIAN"
                                     organizationId={filters.lembaga}
@@ -149,9 +202,9 @@ export default function ReportFormatPage({
                                     predicates={predicates}
                                     limits={limits}
                                 />
-                            </>
-                        )}
-                    </>
+                            )}
+                        </>
+                    )
                 )}
             </div>
         </>
@@ -190,249 +243,270 @@ function FormatForm({
 
     return (
         <Form
+            id={FORM_ID}
             action={`${BASE_URL}/${organizationId}`}
             method="post"
             errorBag="reportFormat"
             options={{ preserveScroll: true }}
-            className="space-y-4"
+            className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start"
         >
             {({ processing, errors }) => (
                 <>
-                    <section className="space-y-3 rounded-xl border p-4">
-                        <h2 className="text-base font-medium">Pratinjau kop</h2>
+                    {/* Pratinjau: di atas pada HP, menempel di kanan pada layar lebar. */}
+                    <section className="space-y-3 rounded-xl border p-5 xl:sticky xl:top-4 xl:order-last">
+                        <div className="flex items-center justify-between gap-2">
+                            <h2 className="text-lg font-semibold">
+                                Pratinjau kop
+                            </h2>
+                            <Badge variant="secondary">A4</Badge>
+                        </div>
                         <KopPreview
                             lines={lines}
                             title={title}
                             logo={removeLogo ? null : preview}
                         />
+                        <p className="text-xs text-muted-foreground">
+                            Berubah langsung saat diketik. Tersimpan sesudah
+                            menekan Simpan format rapor.
+                        </p>
                     </section>
 
-                    <section className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
-                        <h2 className="text-base font-medium sm:col-span-2">
-                            Kop rapor
-                        </h2>
-                        {[
-                            'Baris 1 (mis. nama pondok/yayasan)',
-                            'Baris 2 (nama lembaga, ditulis paling besar)',
-                            'Baris 3 (alamat)',
-                            'Baris 4 (kode pos, telepon)',
-                        ].map((label, index) => (
-                            <div key={label} className="grid gap-1.5">
-                                <Label htmlFor={`kop-${index}`}>{label}</Label>
-                                <Input
-                                    id={`kop-${index}`}
-                                    name={`header_lines[${index}]`}
-                                    value={lines[index]}
-                                    maxLength={limits.line}
-                                    onChange={(event) =>
-                                        setLines((current) =>
-                                            current.map((line, position) =>
-                                                position === index
-                                                    ? event.target.value
-                                                    : line,
-                                            ),
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    message={errors[`header_lines.${index}`]}
-                                />
-                            </div>
-                        ))}
-
-                        <div className="grid gap-1.5 sm:col-span-2">
-                            <Label htmlFor="kop-logo">
-                                Logo (PNG/JPG, maks.{' '}
-                                {limits.logoKilobytes / 1024} MB)
-                            </Label>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <label
-                                    htmlFor="kop-logo"
-                                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-primary/60 px-4 text-sm font-medium tracking-[0.03em] text-primary uppercase hover:bg-accent"
-                                >
-                                    <ImageUp className="size-4" />
-                                    Pilih logo
-                                </label>
-                                <input
-                                    id="kop-logo"
-                                    name="logo"
-                                    type="file"
-                                    accept="image/png,image/jpeg"
-                                    className="sr-only"
-                                    onChange={(event) => {
-                                        const file = event.target.files?.[0];
-
-                                        if (file) {
-                                            setPreview(
-                                                URL.createObjectURL(file),
-                                            );
-                                            setRemoveLogo(false);
+                    <div className="space-y-5">
+                        <section className="grid gap-4 rounded-xl border p-5 sm:grid-cols-2">
+                            <h2 className="text-lg font-semibold sm:col-span-2">
+                                Kop rapor
+                            </h2>
+                            {[
+                                'Baris 1 (mis. nama pondok/yayasan)',
+                                'Baris 2 (nama lembaga, ditulis paling besar)',
+                                'Baris 3 (alamat)',
+                                'Baris 4 (kode pos, telepon)',
+                            ].map((label, index) => (
+                                <div key={label} className="grid gap-1.5">
+                                    <Label htmlFor={`kop-${index}`}>
+                                        {label}
+                                    </Label>
+                                    <Input
+                                        id={`kop-${index}`}
+                                        name={`header_lines[${index}]`}
+                                        value={lines[index]}
+                                        maxLength={limits.line}
+                                        onChange={(event) =>
+                                            setLines((current) =>
+                                                current.map((line, position) =>
+                                                    position === index
+                                                        ? event.target.value
+                                                        : line,
+                                                ),
+                                            )
                                         }
-                                    }}
-                                />
-                                {(format.has_logo || preview) && (
-                                    <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            name="remove_logo"
-                                            value="1"
-                                            checked={removeLogo}
-                                            onChange={(event) =>
-                                                setRemoveLogo(
-                                                    event.target.checked,
-                                                )
-                                            }
-                                            className="size-4"
-                                        />
-                                        Hapus logo
+                                    />
+                                    <InputError
+                                        message={
+                                            errors[`header_lines.${index}`]
+                                        }
+                                    />
+                                </div>
+                            ))}
+
+                            <div className="grid gap-1.5 sm:col-span-2">
+                                <Label htmlFor="kop-logo">
+                                    Logo (PNG/JPG, maks.{' '}
+                                    {limits.logoKilobytes / 1024} MB)
+                                </Label>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <label
+                                        htmlFor="kop-logo"
+                                        className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-primary/60 px-4 text-sm font-medium tracking-[0.03em] text-primary uppercase hover:bg-accent"
+                                    >
+                                        <ImageUp className="size-4" />
+                                        Pilih logo
                                     </label>
-                                )}
+                                    <input
+                                        id="kop-logo"
+                                        name="logo"
+                                        type="file"
+                                        accept="image/png,image/jpeg"
+                                        className="sr-only"
+                                        onChange={(event) => {
+                                            const file =
+                                                event.target.files?.[0];
+
+                                            if (file) {
+                                                setPreview(
+                                                    URL.createObjectURL(file),
+                                                );
+                                                setRemoveLogo(false);
+                                            }
+                                        }}
+                                    />
+                                    {(format.has_logo || preview) && (
+                                        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm">
+                                            <input
+                                                type="checkbox"
+                                                name="remove_logo"
+                                                value="1"
+                                                checked={removeLogo}
+                                                onChange={(event) =>
+                                                    setRemoveLogo(
+                                                        event.target.checked,
+                                                    )
+                                                }
+                                                className="size-4"
+                                            />
+                                            Hapus logo
+                                        </label>
+                                    )}
+                                </div>
+                                <InputError message={errors.logo} />
                             </div>
-                            <InputError message={errors.logo} />
-                        </div>
-                    </section>
+                        </section>
 
-                    <section className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
-                        <h2 className="text-base font-medium sm:col-span-2">
-                            Judul & tanggal
-                        </h2>
-                        <div className="grid gap-1.5 sm:col-span-2">
-                            <Label htmlFor="f-title">Judul rapor</Label>
-                            <Input
-                                id="f-title"
-                                name="title"
-                                value={title}
-                                maxLength={limits.title}
-                                onChange={(event) =>
-                                    setTitle(event.target.value)
-                                }
-                                placeholder="LAPORAN HASIL BELAJAR"
-                            />
-                            <InputError message={errors.title} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="f-term">
-                                Sebutan peserta didik
-                            </Label>
-                            <select
-                                id="f-term"
-                                name="student_term"
-                                className={selectClass}
-                                defaultValue={format.student_term}
-                            >
-                                {terms.map((term) => (
-                                    <option key={term.value} value={term.value}>
-                                        {term.label}
-                                    </option>
-                                ))}
-                            </select>
-                            <p className="text-xs text-muted-foreground">
-                                Dipakai di tanda tangan, mis. "Wali Santri".
-                            </p>
-                            <InputError message={errors.student_term} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="f-place">Tempat</Label>
-                            <Input
-                                id="f-place"
-                                name="place"
-                                defaultValue={format.place ?? ''}
-                                maxLength={limits.place}
-                                placeholder="Mis. Karawang"
-                            />
-                            <InputError message={errors.place} />
-                        </div>
-                        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm sm:col-span-2">
-                            <input
-                                type="checkbox"
-                                name="show_hijri"
-                                value="1"
-                                defaultChecked={format.show_hijri}
-                                className="size-4"
-                            />
-                            Tampilkan tanggal Hijriah di atas tanggal Masehi
-                            (mis. "5 Muharam 1448 H")
-                        </label>
-                        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm sm:col-span-2">
-                            <input
-                                type="checkbox"
-                                name="show_rank"
-                                value="1"
-                                defaultChecked={format.show_rank}
-                                className="size-4"
-                            />
-                            Tampilkan peringkat kelas (dari rata-rata rapor,
-                            mis. "1 dari 12 Santri")
-                        </label>
-                    </section>
+                        <section className="grid gap-4 rounded-xl border p-5 sm:grid-cols-2">
+                            <h2 className="text-lg font-semibold sm:col-span-2">
+                                Judul & tanggal
+                            </h2>
+                            <div className="grid gap-1.5 sm:col-span-2">
+                                <Label htmlFor="f-title">Judul rapor</Label>
+                                <Input
+                                    id="f-title"
+                                    name="title"
+                                    value={title}
+                                    maxLength={limits.title}
+                                    onChange={(event) =>
+                                        setTitle(event.target.value)
+                                    }
+                                    placeholder="LAPORAN HASIL BELAJAR"
+                                />
+                                <InputError message={errors.title} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-term">
+                                    Sebutan peserta didik
+                                </Label>
+                                <select
+                                    id="f-term"
+                                    name="student_term"
+                                    className={selectClass}
+                                    defaultValue={format.student_term}
+                                >
+                                    {terms.map((term) => (
+                                        <option
+                                            key={term.value}
+                                            value={term.value}
+                                        >
+                                            {term.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <p className="text-xs text-muted-foreground">
+                                    Dipakai di tanda tangan, mis. "Wali Santri".
+                                </p>
+                                <InputError message={errors.student_term} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-place">Tempat</Label>
+                                <Input
+                                    id="f-place"
+                                    name="place"
+                                    defaultValue={format.place ?? ''}
+                                    maxLength={limits.place}
+                                    placeholder="Mis. Karawang"
+                                />
+                                <InputError message={errors.place} />
+                            </div>
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm hover:bg-muted/40 sm:col-span-2">
+                                <input
+                                    type="checkbox"
+                                    name="show_hijri"
+                                    value="1"
+                                    defaultChecked={format.show_hijri}
+                                    className="size-4"
+                                />
+                                Tampilkan tanggal Hijriah di atas tanggal Masehi
+                                (mis. "5 Muharam 1448 H")
+                            </label>
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm hover:bg-muted/40 sm:col-span-2">
+                                <input
+                                    type="checkbox"
+                                    name="show_rank"
+                                    value="1"
+                                    defaultChecked={format.show_rank}
+                                    className="size-4"
+                                />
+                                Tampilkan peringkat kelas (dari rata-rata rapor,
+                                mis. "1 dari 12 Santri")
+                            </label>
+                        </section>
 
-                    <section className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
-                        <h2 className="text-base font-medium sm:col-span-2">
-                            Penanda tangan
-                        </h2>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="f-principal-title">
-                                Jabatan kepala lembaga
-                            </Label>
-                            <Input
-                                id="f-principal-title"
-                                name="principal_title"
-                                defaultValue={format.principal_title}
-                                maxLength={limits.role}
-                                placeholder="Mis. Kepala Madrasah"
-                            />
-                            <InputError message={errors.principal_title} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="f-principal-name">
-                                Nama kepala lembaga
-                            </Label>
-                            <Input
-                                id="f-principal-name"
-                                name="principal_name"
-                                defaultValue={format.principal_name ?? ''}
-                                maxLength={limits.name}
-                                placeholder="Opsional; bisa diganti saat cetak"
-                            />
-                            <InputError message={errors.principal_name} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="f-witness-title">
-                                Jabatan "Mengetahui" (opsional)
-                            </Label>
-                            <Input
-                                id="f-witness-title"
-                                name="witness_title"
-                                defaultValue={format.witness_title ?? ''}
-                                maxLength={limits.role}
-                                placeholder="Mis. Khodimul Ma'had"
-                            />
-                            <InputError message={errors.witness_title} />
-                        </div>
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="f-witness-name">
-                                Nama "Mengetahui"
-                            </Label>
-                            <Input
-                                id="f-witness-name"
-                                name="witness_name"
-                                defaultValue={format.witness_name ?? ''}
-                                maxLength={limits.name}
-                            />
-                            <InputError message={errors.witness_name} />
-                        </div>
-                    </section>
+                        <section className="grid gap-4 rounded-xl border p-5 sm:grid-cols-2">
+                            <h2 className="text-lg font-semibold sm:col-span-2">
+                                Penanda tangan
+                            </h2>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-principal-title">
+                                    Jabatan kepala lembaga
+                                </Label>
+                                <Input
+                                    id="f-principal-title"
+                                    name="principal_title"
+                                    defaultValue={format.principal_title}
+                                    maxLength={limits.role}
+                                    placeholder="Mis. Kepala Madrasah"
+                                />
+                                <InputError message={errors.principal_title} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-principal-name">
+                                    Nama kepala lembaga
+                                </Label>
+                                <Input
+                                    id="f-principal-name"
+                                    name="principal_name"
+                                    defaultValue={format.principal_name ?? ''}
+                                    maxLength={limits.name}
+                                    placeholder="Opsional; bisa diganti saat cetak"
+                                />
+                                <InputError message={errors.principal_name} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-witness-title">
+                                    Jabatan "Mengetahui" (opsional)
+                                </Label>
+                                <Input
+                                    id="f-witness-title"
+                                    name="witness_title"
+                                    defaultValue={format.witness_title ?? ''}
+                                    maxLength={limits.role}
+                                    placeholder="Mis. Khodimul Ma'had"
+                                />
+                                <InputError message={errors.witness_title} />
+                            </div>
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="f-witness-name">
+                                    Nama "Mengetahui"
+                                </Label>
+                                <Input
+                                    id="f-witness-name"
+                                    name="witness_name"
+                                    defaultValue={format.witness_name ?? ''}
+                                    maxLength={limits.name}
+                                />
+                                <InputError message={errors.witness_name} />
+                            </div>
+                        </section>
 
-                    <InputError message={errors.form} />
+                        <InputError message={errors.form} />
 
-                    <Button
-                        type="submit"
-                        disabled={processing}
-                        className="w-full sm:w-auto"
-                    >
-                        <Save />
-                        {processing ? 'Menyimpan…' : 'Simpan format rapor'}
-                    </Button>
+                        <Button
+                            type="submit"
+                            disabled={processing}
+                            className="w-full sm:w-auto"
+                        >
+                            <Save />
+                            {processing ? 'Menyimpan…' : 'Simpan format rapor'}
+                        </Button>
+                    </div>
                 </>
             )}
         </Form>
@@ -481,10 +555,10 @@ function ItemsSection({
     const personality = kind === 'KEPRIBADIAN';
 
     return (
-        <section className="space-y-3 rounded-xl border p-4">
+        <section className="space-y-4 rounded-xl border p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="space-y-1">
-                    <h2 className="text-base font-medium">
+                    <h2 className="text-lg font-semibold">
                         {personality ? 'Kepribadian' : 'Ekstrakurikuler'}
                     </h2>
                     <p className="text-sm text-muted-foreground">
