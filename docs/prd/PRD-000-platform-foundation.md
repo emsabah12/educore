@@ -481,6 +481,7 @@ Permintaan owner: menu samping (termasuk saat diciutkan) bisa diubah lebarnya de
 - Klik tepi = buka/ciutkan (sama dengan tombol di kiri atas). Klik dua kali = kembali ke lebar bawaan.
 - Lebar disimpan per peramban di cookie `sidebar_width` (1 tahun, tidak dienkripsi seperti `sidebar_state`), dibaca server sebagai prop `sidebarWidth` supaya halaman langsung tampil dengan lebar yang benar. Nilai di luar 200–360 atau bukan angka diabaikan (kembali ke bawaan).
 - Lebar mode ikon tetap 64 px.
+- Menu samping (mode lengkap maupun ikon) otomatis digulir supaya menu halaman aktif terlihat (perluasan §14.1, yang semula hanya mode ikon).
 - Teknis: `ui/sidebar.tsx` (`SidebarProvider` `defaultWidth`, `SidebarRail` jadi pegangan tarik), `app-shell.tsx`, `app-sidebar.tsx`, `HandleInertiaRequests::sidebarWidth()`, `bootstrap/app.php` (pengecualian enkripsi cookie).
 
 ### 15.1 Di luar UX-9

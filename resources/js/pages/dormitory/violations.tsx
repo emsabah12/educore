@@ -268,7 +268,7 @@ function Recap({
             {recap.year === null ? (
                 <Empty>
                     Kalender lembaga ini belum punya tahun ajaran. Atur di
-                    Kalender akademik.
+                    Pengaturan akademik.
                 </Empty>
             ) : recap.rows.length === 0 ? (
                 <Empty>Belum ada santri dengan poin di tahun ajaran ini.</Empty>

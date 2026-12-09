@@ -391,7 +391,7 @@ function EffectiveDays({
 
             <p className="text-xs text-muted-foreground">
                 Hari efektif = hari di periode ini yang bukan libur mingguan dan
-                bukan hari libur di Kalender akademik.
+                bukan hari libur di kalender akademik.
             </p>
         </section>
     );

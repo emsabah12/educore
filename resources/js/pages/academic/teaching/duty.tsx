@@ -113,7 +113,7 @@ export default function DutyRoster(props: Props) {
                 {props.yearId === null ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
                         Lembaga ini belum punya tahun ajaran yang berjalan atau
-                        akan datang. Tambahkan di Kalender akademik.
+                        akan datang. Tambahkan di Pengaturan akademik.
                     </p>
                 ) : props.employees.length === 0 ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">

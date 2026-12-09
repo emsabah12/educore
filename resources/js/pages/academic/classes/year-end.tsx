@@ -91,7 +91,7 @@ export default function ClassYearEnd(props: Props) {
                             href="/akademik/kalender"
                             className="font-medium underline"
                         >
-                            Kalender akademik
+                            Pengaturan akademik
                         </Link>
                         , lalu siapkan kelasnya di daftar kelas.
                     </Notice>

@@ -105,7 +105,7 @@ export default function GradeLedger({
                 {term === null || ledger === null ? (
                     <Notice>
                         Tahun ajaran kelas ini belum punya semester. Atur
-                        semesternya di Kalender akademik.
+                        semesternya di Pengaturan akademik.
                     </Notice>
                 ) : (
                     <>

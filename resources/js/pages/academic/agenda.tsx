@@ -182,7 +182,7 @@ export default function AgendaPage(props: Props) {
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
                     <Heading
                         title="Agenda akademik"
-                        description="Jadwal ujian, kegiatan, batas waktu, dan pembagian rapor per lembaga. Hari libur diatur di Kalender akademik."
+                        description="Jadwal ujian, kegiatan, batas waktu, dan pembagian rapor per lembaga. Hari libur diatur di Pengaturan akademik."
                     />
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                         <div className="grid gap-1.5">

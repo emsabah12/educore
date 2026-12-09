@@ -211,7 +211,7 @@ final class ManageAgenda
             ->first(['id']);
 
         if ($year === null) {
-            throw new CalendarException("Tanggal agenda harus berada di dalam satu tahun ajaran {$calendar}. Tambahkan tahun ajarannya dulu di Kalender akademik.", 'start_date');
+            throw new CalendarException("Tanggal agenda harus berada di dalam satu tahun ajaran {$calendar}. Tambahkan tahun ajarannya dulu di Pengaturan akademik.", 'start_date');
         }
 
         return [

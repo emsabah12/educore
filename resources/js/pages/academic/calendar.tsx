@@ -187,7 +187,7 @@ function draftOf(year: YearRow): YearDraft {
 const TABS = ['tahun', 'pemakaian', 'presensi', 'penilaian'] as const;
 
 /**
- * Halaman Kalender akademik (PRD-002 §4.4). Hak akses & semua aturan tanggal tetap dicek server;
+ * Halaman Pengaturan akademik (semula "Kalender akademik", PRD-002 §4.4, §6). Hak akses & semua aturan tanggal tetap dicek server;
  * kalender dan tahun ajaran tidak dihapus, hanya diubah.
  */
 export default function AcademicCalendar({
@@ -208,13 +208,13 @@ export default function AcademicCalendar({
 
     return (
         <>
-            <Head title="Kalender akademik" />
+            <Head title="Pengaturan akademik" />
 
             <div className="flex flex-1 flex-col gap-6 p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <Heading
-                        title="Kalender akademik"
-                        description="Tahun ajaran dan semester untuk seluruh lembaga. Lembaga memakai Kalender Yayasan kecuali diatur lain di Pemakaian kalender."
+                        title="Pengaturan akademik"
+                        description="Kalender akademik (tahun ajaran, semester, hari libur), pemakaian kalender, mode presensi, dan aturan penilaian untuk seluruh lembaga. Ujian & kegiatan diatur di Agenda akademik."
                     />
                     {/* Agenda (ujian, kegiatan, batas waktu) diatur di halaman Agenda akademik (PRD-002 §24). */}
                     <Button variant="outline" asChild>
@@ -225,7 +225,7 @@ export default function AcademicCalendar({
                 </div>
 
                 <PageTabs
-                    label="Bagian kalender akademik"
+                    label="Bagian pengaturan akademik"
                     tabs={[
                         { value: 'tahun', label: 'Tahun ajaran' },
                         { value: 'pemakaian', label: 'Pemakaian kalender' },

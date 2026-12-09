@@ -340,7 +340,8 @@ const teachingNavItem: NavItem = {
 };
 
 const academicCalendarNavItem: NavItem = {
-    title: 'Kalender akademik',
+    // Semula "Kalender akademik"; diganti agar tidak tertukar dengan Agenda akademik (PRD-002 §6).
+    title: 'Pengaturan akademik',
     href: '/akademik/kalender',
     icon: CalendarDays,
 };
@@ -488,7 +489,7 @@ export const homeNavItem: NavItem = mainNavItems[0];
 export function useNavGroups(): NavGroup[] {
     const { auth, permissions, context, academic, hr, dormitory } =
         usePage().props;
-    // Halaman tingkat Yayasan (Katalog SDM, Kalender akademik, Log audit) hanya bisa dibuka dari lembaga kerja
+    // Halaman tingkat Yayasan (Katalog SDM, Pengaturan akademik, Log audit) hanya bisa dibuka dari lembaga kerja
     // "Seluruh Yayasan" (PRD-000 §6, §4.7). Di lembaga kerja lain menunya disembunyikan,
     // walaupun role tingkat Yayasan-nya terpasang.
     const atTenantLevel = context?.workspace.type === 'tenant';

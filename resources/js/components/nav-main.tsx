@@ -80,21 +80,29 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
     const iconOnly = state === 'collapsed' && !isMobile;
     const anchorRef = useRef<HTMLSpanElement>(null);
 
-    // Mode ikon: deret ikon panjang dan bisa digulir — geser supaya ikon halaman aktif terlihat.
+    // Menu panjang dan bisa digulir (mode lengkap maupun ikon): bila menu halaman aktif berada di luar
+    // layar, geser isi menu samping (bukan halaman) supaya menu aktif tampil di tengah.
     useEffect(() => {
-        if (!iconOnly) {
-            return;
-        }
-
-        // Tunggu animasi buka kelompok selesai, baru posisi ikon aktif bisa dihitung.
+        // Tunggu animasi buka kelompok selesai, baru posisi menu aktif bisa dihitung.
         const timer = window.setTimeout(() => {
-            const content = anchorRef.current?.closest(
+            const content = anchorRef.current?.closest<HTMLElement>(
                 '[data-sidebar="content"]',
             );
             const active = content?.querySelector<HTMLElement>(
                 '[data-sidebar="menu-button"][data-active="true"]',
             );
-            active?.scrollIntoView({ block: 'center' });
+
+            if (!content || !active) {
+                return;
+            }
+
+            const box = content.getBoundingClientRect();
+            const rect = active.getBoundingClientRect();
+
+            if (rect.top < box.top || rect.bottom > box.bottom) {
+                content.scrollTop +=
+                    rect.top - box.top - (box.height - rect.height) / 2;
+            }
         }, 300);
 
         return () => window.clearTimeout(timer);

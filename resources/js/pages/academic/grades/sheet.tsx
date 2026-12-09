@@ -204,7 +204,7 @@ export default function GradeSheet(props: Props) {
                 {term === null || sheet === null ? (
                     <Notice>
                         Tahun ajaran kelas ini belum punya semester. Atur
-                        semesternya di Kalender akademik.
+                        semesternya di Pengaturan akademik.
                     </Notice>
                 ) : (
                     <>

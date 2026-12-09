@@ -168,7 +168,7 @@ export default function Classes({
                         </div>
 
                         {year === null ? (
-                            <EmptyState text="Kalender yang dipakai lembaga ini belum punya tahun ajaran. Minta Admin Yayasan menambahkannya di menu Kalender akademik." />
+                            <EmptyState text="Kalender yang dipakai lembaga ini belum punya tahun ajaran. Minta Admin Yayasan menambahkannya di menu Pengaturan akademik." />
                         ) : (
                             <>
                                 {year.past && (

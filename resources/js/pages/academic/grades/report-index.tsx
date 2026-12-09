@@ -81,7 +81,7 @@ export default function ReportIndex(props: Props) {
                 {term === null ? (
                     <Notice>
                         Tahun ajaran kelas ini belum punya semester. Atur
-                        semesternya di Kalender akademik.
+                        semesternya di Pengaturan akademik.
                     </Notice>
                 ) : (
                     <>

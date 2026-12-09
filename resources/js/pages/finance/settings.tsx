@@ -655,7 +655,7 @@ function RatesSection({
             {organizationId !== null && years.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                     Kalender akademik lembaga ini belum punya tahun ajaran.
-                    Tambahkan dulu di menu Kalender akademik.
+                    Tambahkan dulu di menu Pengaturan akademik.
                 </p>
             )}
 
