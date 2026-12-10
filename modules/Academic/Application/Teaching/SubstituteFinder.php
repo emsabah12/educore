@@ -31,10 +31,10 @@ final class SubstituteFinder
 
     /**
      * @param  string|null  $teacherId  pengampu pertemuan (dikecualikan)
-     * @param  string|null  $exceptEntryId  pertemuan ini sendiri (catatan penggantinya tidak dihitung bentrok)
+     * @param  list<string>|string|null  $exceptEntryId  baris jadwal pertemuan ini sendiri — semua kelas bila jadwal gabungan (catatan penggantinya tidak dihitung bentrok)
      * @return list<Candidate>
      */
-    public function candidates(string $tenantId, string $organizationId, string $date, string $start, string $end, ?string $teacherId, ?string $exceptEntryId): array
+    public function candidates(string $tenantId, string $organizationId, string $date, string $start, string $end, ?string $teacherId, array|string|null $exceptEntryId): array
     {
         $people = [];
 
@@ -68,8 +68,10 @@ final class SubstituteFinder
 
     /**
      * Alasan pegawai ini tidak bisa menggantikan, atau null bila tersedia.
+     *
+     * @param  list<string>|string|null  $exceptEntryId
      */
-    public function unavailableReason(string $tenantId, string $employeeId, string $date, string $start, string $end, ?string $exceptEntryId): ?string
+    public function unavailableReason(string $tenantId, string $employeeId, string $date, string $start, string $end, array|string|null $exceptEntryId): ?string
     {
         $leave = $this->leaves->byDate($tenantId, [$employeeId], $date, $date)[$employeeId][$date] ?? null;
 
@@ -84,11 +86,13 @@ final class SubstituteFinder
      * Pegawai yang jamnya bentrok → keterangan singkat.
      *
      * @param  list<string>  $employeeIds
+     * @param  list<string>|string|null  $exceptEntryId
      * @return array<string, string>
      */
-    private function busy(string $tenantId, array $employeeIds, string $date, string $start, string $end, ?string $exceptEntryId): array
+    private function busy(string $tenantId, array $employeeIds, string $date, string $start, string $end, array|string|null $exceptEntryId): array
     {
         $busy = [];
+        $except = $exceptEntryId === null ? [] : (array) $exceptEntryId;
 
         // Jadwal mengajarnya sendiri yang beririsan.
         $teaching = DB::table('ac_schedule_entries as e')
@@ -103,7 +107,7 @@ final class SubstituteFinder
             ->where('y.end_date', '>=', $date)
             ->where('e.start_time', '<', $end)
             ->where('e.end_time', '>', $start)
-            ->when($exceptEntryId !== null, fn ($query) => $query->where('e.id', '!=', $exceptEntryId))
+            ->when($except !== [], fn ($query) => $query->whereNotIn('e.id', $except))
             ->orderBy('e.start_time')
             ->get(['cs.teacher_employee_id as employee_id', 'c.name as class_name', 'e.start_time', 'e.end_time']);
 
@@ -120,7 +124,7 @@ final class SubstituteFinder
             ->where('r.date', $date)
             ->where('r.start_time', '<', $end)
             ->where('r.end_time', '>', $start)
-            ->when($exceptEntryId !== null, fn ($query) => $query->where(fn ($inner) => $inner->whereNull('r.schedule_entry_id')->orWhere('r.schedule_entry_id', '!=', $exceptEntryId)))
+            ->when($except !== [], fn ($query) => $query->where(fn ($inner) => $inner->whereNull('r.schedule_entry_id')->orWhereNotIn('r.schedule_entry_id', $except)))
             ->get(['r.substitute_employee_id as employee_id', 'c.name as class_name', 'r.start_time', 'r.end_time']);
 
         foreach ($substituting as $row) {

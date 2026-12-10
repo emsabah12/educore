@@ -26,6 +26,9 @@ use stdClass;
  * - Otomatis (AC-6b-2): guru pengampu yang mengisi presensi siswa per pertemuan tercatat Mengajar
  *   (sumber OTOMATIS) bila pertemuan itu belum punya catatan. Pengganti sudah tercatat "Digantikan"
  *   sejak ditunjuk, jadi tidak ada yang perlu diubah.
+ * - Jadwal gabungan (PRD-002 §25, AC-12b): satu pertemuan gabungan dicatat untuk **semua kelasnya
+ *   sekaligus** (satu catatan per baris jadwal, bertanda `schedule_group_id`); pemeriksaan memakai
+ *   baris pertama sebagai wakil (pengampu, jam, dan lembaganya sama).
  */
 final class ManageTeachingRecords
 {
@@ -65,17 +68,23 @@ final class ManageTeachingRecords
                 throw TeachingException::make('form', 'Pelajaran ini belum dimulai (mulai '.str_replace(':', '.', substr((string) $lesson->start_time, 0, 5)).').');
             }
 
-            $existing = $this->existing((string) $lesson->id, $date);
+            $members = $this->lessons->members($tenantId, $lesson, $date);
 
-            if ($existing !== null) {
-                $status = TeachingStatus::from((string) $existing->status);
+            foreach ($members as $member) {
+                $existing = $this->existing((string) $member->id, $date);
 
-                throw TeachingException::make('form', $status === TeachingStatus::Taught
-                    ? 'Pertemuan ini sudah tercatat Mengajar.'
-                    : 'Pertemuan ini sudah dicatat petugas: '.$status->label().'. Hubungi guru piket atau operator bila keliru.');
+                if ($existing !== null) {
+                    $status = TeachingStatus::from((string) $existing->status);
+
+                    throw TeachingException::make('form', $status === TeachingStatus::Taught
+                        ? 'Pertemuan ini sudah tercatat Mengajar.'
+                        : 'Pertemuan ini sudah dicatat petugas: '.$status->label().'. Hubungi guru piket atau operator bila keliru.');
+                }
             }
 
-            $this->write($tenantId, $lesson, $date, TeachingStatus::Taught, null, null, null, Lessons::SOURCE_TEACHER, $membershipId, null);
+            foreach ($members as $member) {
+                $this->write($tenantId, $member, $date, TeachingStatus::Taught, null, null, null, Lessons::SOURCE_TEACHER, $membershipId, null);
+            }
         });
     }
 
@@ -102,11 +111,22 @@ final class ManageTeachingRecords
             $notStarted = $date === BusinessClock::todayString()
                 && CarbonImmutable::now(BusinessClock::timezone())->format('H:i') < substr((string) $lesson->start_time, 0, 5);
 
-            if ($notStarted || $this->existing((string) $lesson->id, $date) !== null) {
+            if ($notStarted) {
                 return false;
             }
 
-            $this->write($tenantId, $lesson, $date, TeachingStatus::Taught, null, null, null, Lessons::SOURCE_AUTO, $membershipId, null);
+            // Jadwal gabungan: presensi satu kelas mencatat seluruh pertemuan gabungan, kecuali sudah ada catatan.
+            $members = $this->lessons->members($tenantId, $lesson, $date);
+
+            foreach ($members as $member) {
+                if ($this->existing((string) $member->id, $date) !== null) {
+                    return false;
+                }
+            }
+
+            foreach ($members as $member) {
+                $this->write($tenantId, $member, $date, TeachingStatus::Taught, null, null, null, Lessons::SOURCE_AUTO, $membershipId, null);
+            }
 
             return true;
         });
@@ -147,6 +167,8 @@ final class ManageTeachingRecords
 
         DB::transaction(function () use ($tenantId, $entryId, $date, $status, $substituteId, $reason, $note, $membershipId): void {
             $lesson = $this->lesson($tenantId, $entryId, $date);
+            $members = $this->lessons->members($tenantId, $lesson, $date);
+            $memberIds = array_map(fn (stdClass $member): string => (string) $member->id, $members);
 
             // Kelas tahun ajaran yang sudah lewat hanya bisa dilihat (sama dengan AC-1d).
             if (substr((string) $lesson->year_end, 0, 10) < BusinessClock::todayString()) {
@@ -162,14 +184,16 @@ final class ManageTeachingRecords
                     throw TeachingException::make('substitute_employee_id', 'Guru pengganti harus pegawai aktif yang ditempatkan di lembaga ini.');
                 }
 
-                $busy = $this->finder->unavailableReason($tenantId, $substituteId, $date, substr((string) $lesson->start_time, 0, 5), substr((string) $lesson->end_time, 0, 5), (string) $lesson->id);
+                $busy = $this->finder->unavailableReason($tenantId, $substituteId, $date, substr((string) $lesson->start_time, 0, 5), substr((string) $lesson->end_time, 0, 5), $memberIds);
 
                 if ($busy !== null) {
                     throw TeachingException::make('substitute_employee_id', 'Guru pengganti ini tidak tersedia pada jam tersebut: '.lcfirst($busy).'.');
                 }
             }
 
-            $this->write($tenantId, $lesson, $date, $status, $substituteId, $reason, $note, Lessons::SOURCE_OFFICER, $membershipId, $this->existing((string) $lesson->id, $date));
+            foreach ($members as $member) {
+                $this->write($tenantId, $member, $date, $status, $substituteId, $reason, $note, Lessons::SOURCE_OFFICER, $membershipId, $this->existing((string) $member->id, $date));
+            }
         });
     }
 
@@ -186,30 +210,44 @@ final class ManageTeachingRecords
 
         DB::transaction(function () use ($tenantId, $entryId, $date): void {
             $lesson = $this->lesson($tenantId, $entryId, $date);
-            $existing = $this->existing((string) $lesson->id, $date);
+            $substituted = [];
 
-            if ($existing === null || $existing->status !== TeachingStatus::Substituted->value) {
+            foreach ($this->lessons->members($tenantId, $lesson, $date) as $member) {
+                $existing = $this->existing((string) $member->id, $date);
+
+                if ($existing !== null && $existing->status === TeachingStatus::Substituted->value) {
+                    $substituted[] = [$member, $existing];
+                }
+            }
+
+            if ($substituted === []) {
                 throw TeachingException::make('form', 'Pertemuan ini belum punya guru pengganti.');
             }
 
-            DB::table('ac_teaching_records')->where('id', $existing->id)->delete();
-
-            $this->audit->record(
-                AcademicAuditAction::TEACHING_RECORDED,
-                AcademicAuditAction::SUBJECT_CLASS,
-                (string) $lesson->class_id,
-                [
-                    'tanggal' => $date,
-                    'jam' => substr((string) $lesson->start_time, 0, 5).'–'.substr((string) $lesson->end_time, 0, 5),
-                    'mapel' => (string) $lesson->subject,
-                    'status' => 'Penunjukan pengganti dibatalkan',
-                    'pengganti_diisi' => false,
-                    'oleh' => 'petugas',
-                ],
-                organizationId: (string) $lesson->organization_id,
-                tenantId: $tenantId,
-            );
+            foreach ($substituted as [$member, $existing]) {
+                DB::table('ac_teaching_records')->where('id', $existing->id)->delete();
+                $this->recordCleared($tenantId, $member, $date);
+            }
         });
+    }
+
+    private function recordCleared(string $tenantId, stdClass $lesson, string $date): void
+    {
+        $this->audit->record(
+            AcademicAuditAction::TEACHING_RECORDED,
+            AcademicAuditAction::SUBJECT_CLASS,
+            (string) $lesson->class_id,
+            [
+                'tanggal' => $date,
+                'jam' => substr((string) $lesson->start_time, 0, 5).'–'.substr((string) $lesson->end_time, 0, 5),
+                'mapel' => (string) $lesson->subject,
+                'status' => 'Penunjukan pengganti dibatalkan',
+                'pengganti_diisi' => false,
+                'oleh' => 'petugas',
+            ],
+            organizationId: (string) $lesson->organization_id,
+            tenantId: $tenantId,
+        );
     }
 
     /**
@@ -237,6 +275,7 @@ final class ManageTeachingRecords
     {
         $values = [
             'status' => $status->value,
+            'schedule_group_id' => $lesson->schedule_group_id === null ? null : (string) $lesson->schedule_group_id,
             'substitute_employee_id' => $substituteId,
             'absence_reason' => $reason?->value,
             'note' => $note,

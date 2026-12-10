@@ -4,12 +4,17 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Academic\Application\Classroom\MyClasses;
 use Modules\Academic\Application\Teaching\AcademicTeachingLoad;
+use Modules\Academic\Application\Teaching\Lessons;
+use Modules\Academic\Application\Teaching\ManageTeachingRecords;
+use Modules\Academic\Application\Teaching\SubstituteTasks;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\ClassSubject;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
 use Modules\Academic\Domain\Classroom\SchoolClass;
+use Modules\Academic\Domain\Teaching\Exceptions\TeachingException;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Person\Gender;
@@ -306,4 +311,105 @@ test('honor JP: jadwal gabungan dihitung sekali (jam mati & jam hidup)', functio
     }
 
     expect($load->taught($this->tenant->id, [$this->ani->id], $monday, $monday)[$this->ani->id][$this->smp])->toBe([90]);
+});
+
+// ── AC-12b: sisi guru ────────────────────────────────────────────────────────
+
+/**
+ * Gabungan Aswaja IX-A, IX-B, IX-C (Ani) Senin 07:00–08:30; hari ini Senin pekan kedua tahun ajaran, 10:00.
+ */
+function jgbTeachingSetup(mixed $test): string
+{
+    $test->actingAs($test->admin)->patch(route('academic.class-subjects.update', ['classSubject' => jgbClassSubject('IX-C', 'Aswaja')->id]), ['teacher_employee_id' => $test->ani->id])->assertSessionHasNoErrors();
+    jgbAdd($test, $test->operator, 'IX-A', 'Aswaja', 1, '07:00', '08:30', ['IX-B', 'IX-C'])->assertSessionHasNoErrors();
+
+    $monday = $test->current->start_date->startOfWeek()->addWeeks(2);
+    $test->travelTo(new DateTimeImmutable($monday->toDateString().' 10:00:00', new DateTimeZone('Asia/Jakarta')));
+
+    return $monday->toDateString();
+}
+
+test('presensi mengajar: gabungan tampil satu pertemuan; dicatat sekali untuk semua kelas; rekap menghitung sekali', function () {
+    $date = jgbTeachingSetup($this);
+
+    $this->actingAs($this->operator)
+        ->get(route('academic.teaching.index', ['lembaga' => $this->smp, 'tanggal' => $date]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('lessons', 1)
+            ->where('lessons.0.class_name', 'IX-A, IX-B, IX-C')
+            ->where('lessons.0.grouped', true)
+            ->has('lessons.0.entry_ids', 3)
+            ->where('lessons.0.teacher.name', 'Ani Guru'));
+
+    $this->actingAs($this->operator)
+        ->post(route('academic.teaching.store', ['entry' => jgbEntry('IX-A', 1, '07:00:00')->id]), ['date' => $date, 'status' => 'MENGAJAR'])
+        ->assertSessionHasNoErrors();
+
+    $records = DB::table('ac_teaching_records')->where('date', $date)->get();
+    expect($records)->toHaveCount(3)
+        ->and($records->pluck('status')->unique()->all())->toBe(['MENGAJAR'])
+        ->and($records->pluck('schedule_group_id')->unique()->all())->toBe([jgbEntry('IX-A', 1, '07:00:00')->schedule_group_id]);
+
+    $this->actingAs($this->operator)
+        ->get(route('academic.teaching.recap', ['lembaga' => $this->smp, 'bulan' => substr($date, 0, 7)]))
+        ->assertInertia(function (Assert $page) {
+            $ani = collect($page->toArray()['props']['rows'])->firstWhere('name', 'Ani Guru');
+            // Dua Senin di bulan itu sampai hari ini (tanpa penggabungan: 6); satu tercatat Mengajar.
+            expect($ani['scheduled'])->toBe(2)->and($ani['taught'])->toBe(1)->and($ani['unrecorded'])->toBe(1);
+        });
+});
+
+test('guru pengganti: satu penunjukan untuk semua kelas gabungan; pengganti tidak bentrok dengan gabungan itu sendiri; batal menghapus semuanya', function () {
+    $date = jgbTeachingSetup($this);
+    $entryId = jgbEntry('IX-B', 1, '07:00:00')->id;
+
+    // Calon pengganti pertemuan gabungan: Budi tersedia.
+    $this->actingAs($this->operator)
+        ->get(route('academic.teaching.index', ['lembaga' => $this->smp, 'tanggal' => $date]))
+        ->assertInertia(function (Assert $page) {
+            $props = $page->toArray()['props'];
+            $budi = collect($props['candidates'][$props['lessons'][0]['key']])->firstWhere('label', 'Budi Guru');
+            expect($budi['available'])->toBeTrue();
+        });
+
+    $this->actingAs($this->operator)
+        ->post(route('academic.teaching.store', ['entry' => $entryId]), ['date' => $date, 'status' => 'DIGANTIKAN', 'substitute_employee_id' => $this->budi->id, 'absence_reason' => 'SAKIT'])
+        ->assertSessionHasNoErrors();
+
+    expect(DB::table('ac_teaching_records')->where('status', 'DIGANTIKAN')->where('substitute_employee_id', $this->budi->id)->count())->toBe(3);
+
+    // Ganti status lagi (pengganti yang sama) tidak dianggap bentrok dengan pertemuan gabungannya sendiri.
+    $this->actingAs($this->operator)
+        ->post(route('academic.teaching.store', ['entry' => jgbEntry('IX-C', 1, '07:00:00')->id]), ['date' => $date, 'status' => 'DIGANTIKAN', 'substitute_employee_id' => $this->budi->id, 'absence_reason' => 'IZIN'])
+        ->assertSessionHasNoErrors();
+    expect(DB::table('ac_teaching_records')->where('absence_reason', 'IZIN')->count())->toBe(3);
+
+    // Tugas menggantikan di Kelas saya: satu tugas.
+    $tasks = app(SubstituteTasks::class)->list($this->tenant->id, $this->budi->id);
+    expect($tasks)->toHaveCount(1)->and($tasks[0]['class_name'])->toBe('IX-A, IX-B, IX-C');
+
+    $this->actingAs($this->operator)
+        ->post(route('academic.substitutes.clear', ['entry' => $entryId]), ['date' => $date])
+        ->assertSessionHasNoErrors();
+    expect(DB::table('ac_teaching_records')->count())->toBe(0);
+});
+
+test('Sudah mengajar & jadwal Kelas saya: gabungan satu baris, dicatat untuk semua kelas', function () {
+    $date = jgbTeachingSetup($this);
+    $membershipId = (string) DB::table('memberships')->where('tenant_id', $this->tenant->id)->value('id');
+
+    app(ManageTeachingRecords::class)->markTaught($this->tenant->id, jgbEntry('IX-C', 1, '07:00:00')->id, $date, $this->ani->id, $membershipId);
+    expect(DB::table('ac_teaching_records')->where('status', 'MENGAJAR')->where('source', 'GURU')->count())->toBe(3);
+
+    // Kedua kali: sudah tercatat.
+    expect(fn () => app(ManageTeachingRecords::class)->markTaught($this->tenant->id, jgbEntry('IX-A', 1, '07:00:00')->id, $date, $this->ani->id, $membershipId))
+        ->toThrow(TeachingException::class, 'Pertemuan ini sudah tercatat Mengajar.');
+
+    $classIds = [jgbClass('IX-A')->id, jgbClass('IX-B')->id, jgbClass('IX-C')->id];
+    $schedule = app(MyClasses::class)->schedule($this->ani->id, $classIds);
+    expect($schedule)->toHaveCount(1)->and($schedule[0]['class_name'])->toBe('IX-A, IX-B, IX-C');
+
+    $lessons = app(Lessons::class)->forTeacher($this->tenant->id, $this->ani->id, $date, $date);
+    expect($lessons)->toHaveCount(1)->and($lessons[0]['record']['status'] ?? null)->toBe('MENGAJAR');
 });

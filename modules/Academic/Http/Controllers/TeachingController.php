@@ -363,7 +363,7 @@ final class TeachingController
     }
 
     /**
-     * @param  list<array{key: string, entry_id: string|null, date: string, start: string, end: string, teacher: array{id: string, name: string}|null}>  $lessons
+     * @param  list<array{key: string, entry_id: string|null, entry_ids: list<string>, date: string, start: string, end: string, teacher: array{id: string, name: string}|null}>  $lessons
      * @return array<string, list<array{value: string, label: string, duty: bool, available: bool, note: string|null}>>
      */
     private function candidates(string $tenantId, string $organizationId, array $lessons, SubstituteFinder $finder): array
@@ -372,7 +372,7 @@ final class TeachingController
 
         foreach ($lessons as $lesson) {
             if ($lesson['entry_id'] !== null) {
-                $result[$lesson['key']] = $finder->candidates($tenantId, $organizationId, $lesson['date'], $lesson['start'], $lesson['end'], $lesson['teacher']['id'] ?? null, $lesson['entry_id']);
+                $result[$lesson['key']] = $finder->candidates($tenantId, $organizationId, $lesson['date'], $lesson['start'], $lesson['end'], $lesson['teacher']['id'] ?? null, $lesson['entry_ids']);
             }
         }
 

@@ -177,7 +177,8 @@ final class MyClasses
     }
 
     /**
-     * Jadwal mengajar mingguan pegawai ini di kelas-kelas tersebut, urut hari & jam.
+     * Jadwal mengajar mingguan pegawai ini di kelas-kelas tersebut, urut hari & jam. Jadwal gabungan
+     * (AC-12b) tampil satu baris dengan semua kelasnya ("IX-A, IX-B, IX-C").
      *
      * @param  list<string>  $classIds
      * @return list<MyLesson>
@@ -197,12 +198,27 @@ final class MyClasses
             ->where('cs.teacher_employee_id', $employeeId)
             ->orderBy('e.day_of_week')
             ->orderBy('e.start_time')
+            ->orderBy('c.grade')
+            ->orderByRaw('lower(c.name)')
             ->orderBy('e.id')
-            ->get(['e.id', 'e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'c.id as class_id', 'c.name as class_name', 'o.name as organization']);
+            ->get(['e.id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'c.id as class_id', 'c.name as class_name', 'o.name as organization']);
 
+        /** @var array<int, MyLesson> $lessons */
         $lessons = [];
+        /** @var array<string, int> $groupIndex gabungan => posisi barisnya */
+        $groupIndex = [];
 
         foreach ($rows as $row) {
+            $groupId = $row->schedule_group_id === null ? null : (string) $row->schedule_group_id;
+
+            if ($groupId !== null && isset($groupIndex[$groupId])) {
+                $first = $lessons[$groupIndex[$groupId]];
+                $first['class_name'] .= ', '.$row->class_name;
+                $lessons[$groupIndex[$groupId]] = $first;
+
+                continue;
+            }
+
             $lessons[] = [
                 'entry_id' => (string) $row->id,
                 'day' => (int) $row->day_of_week,
@@ -213,9 +229,13 @@ final class MyClasses
                 'class_name' => (string) $row->class_name,
                 'organization' => (string) $row->organization,
             ];
+
+            if ($groupId !== null) {
+                $groupIndex[$groupId] = array_key_last($lessons);
+            }
         }
 
-        return $lessons;
+        return array_values($lessons);
     }
 
     /**

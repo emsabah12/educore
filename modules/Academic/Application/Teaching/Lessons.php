@@ -20,9 +20,13 @@ use stdClass;
  * tanggal itu, dan bukan libur kalender akademik. `leave` = jenis cuti disetujui pengampu pada tanggal
  * itu (kontrak HR ApprovedLeaves, AC-6b), tanda pertemuan perlu guru pengganti.
  *
+ * Jadwal gabungan (PRD-002 §25, AC-12b): baris-baris satu gabungan pada tanggal yang sama tampil sebagai
+ * **satu pertemuan** — `class_name` berisi semua kelas ("IX-A, IX-B, IX-C"), `entry_ids` semua baris
+ * jadwalnya, `entry_id` baris pertama (wakil). Mencatatnya berlaku untuk semua baris (ManageTeachingRecords).
+ *
  * @phpstan-type Person array{id: string, name: string}
  * @phpstan-type RecordView array{status: string, status_label: string, substitute: Person|null, reason: string|null, reason_label: string|null, note: string|null, source: string, recorded_by: string|null}
- * @phpstan-type Lesson array{key: string, entry_id: string|null, date: string, start: string, end: string, class_id: string, class_name: string, organization_id: string, organization: string, subject: string, teacher: Person|null, leave: string|null, record: RecordView|null}
+ * @phpstan-type Lesson array{key: string, entry_id: string|null, date: string, start: string, end: string, class_id: string, class_name: string, organization_id: string, organization: string, subject: string, teacher: Person|null, leave: string|null, record: RecordView|null, entry_ids: list<string>, grouped: bool}
  */
 final class Lessons
 {
@@ -127,6 +131,29 @@ final class Lessons
     }
 
     /**
+     * Semua baris jadwal yang ikut dalam pertemuan ini pada tanggal itu (jadwal gabungan, AC-12b), urut
+     * jam & kelas; untuk jadwal biasa hanya baris itu sendiri.
+     *
+     * @return non-empty-list<stdClass>
+     */
+    public function members(string $tenantId, stdClass $entry, string $date): array
+    {
+        if ($entry->schedule_group_id === null) {
+            return [$entry];
+        }
+
+        $members = [];
+
+        foreach ($this->entries($tenantId, $date, fn (Builder $query) => $query->where('e.schedule_group_id', (string) $entry->schedule_group_id)) as $member) {
+            if ($this->holiday($member, $date) === null) {
+                $members[] = $member;
+            }
+        }
+
+        return $members === [] ? [$entry] : $members;
+    }
+
+    /**
      * @param  callable(Builder): mixed  $filter
      * @return list<stdClass>
      */
@@ -151,7 +178,7 @@ final class Lessons
             ->orderBy('c.grade')
             ->orderByRaw('lower(c.name)')
             ->get([
-                'e.id', 'e.class_id', 'e.class_subject_id', 'e.start_time', 'e.end_time', 'c.name as class_name', 'c.organization_id',
+                'e.id', 'e.class_id', 'e.class_subject_id', 'e.schedule_group_id', 'e.start_time', 'e.end_time', 'c.name as class_name', 'c.organization_id',
                 'c.academic_year_id', 'y.end_date as year_end', 'o.name as organization', 's.name as subject', 'cs.teacher_employee_id',
             ])
             ->all());
@@ -193,9 +220,26 @@ final class Lessons
         $leaves = $this->leaves->byDate($tenantId, array_values(array_unique($employeeIds)), $date, $date);
         $leave = fn (?string $id): ?string => $id === null ? null : ($leaves[$id][$date] ?? null);
         $lessons = [];
+        /** @var array<string, int> $groupIndex gabungan => posisi pertemuannya di $lessons */
+        $groupIndex = [];
 
         foreach ($entries as $entry) {
             $record = $records->get((string) $entry->id);
+            $groupId = $entry->schedule_group_id === null ? null : (string) $entry->schedule_group_id;
+
+            // Jadwal gabungan: kelas berikutnya digabung ke pertemuan pertama.
+            if ($groupId !== null && isset($groupIndex[$groupId])) {
+                $index = $groupIndex[$groupId];
+                $lessons[$index]['class_name'] .= ', '.$entry->class_name;
+                $lessons[$index]['entry_ids'][] = (string) $entry->id;
+
+                if ($lessons[$index]['record'] === null && $record !== null) {
+                    $lessons[$index]['record'] = $this->recordView($record, $person);
+                }
+
+                continue;
+            }
+
             // Pengampu yang tercatat saat itu; bila belum dicatat, pengampu sekarang.
             $teacher = $record !== null ? $record->teacher_employee_id : $entry->teacher_employee_id;
 
@@ -213,7 +257,13 @@ final class Lessons
                 'teacher' => $person($teacher === null ? null : (string) $teacher),
                 'leave' => $leave($teacher === null ? null : (string) $teacher),
                 'record' => $record === null ? null : $this->recordView($record, $person),
+                'entry_ids' => [(string) $entry->id],
+                'grouped' => $groupId !== null,
             ];
+
+            if ($groupId !== null) {
+                $groupIndex[$groupId] = array_key_last($lessons);
+            }
         }
 
         foreach ($orphans as $record) {
@@ -231,6 +281,8 @@ final class Lessons
                 'teacher' => $person($record->teacher_employee_id === null ? null : (string) $record->teacher_employee_id),
                 'leave' => $leave($record->teacher_employee_id === null ? null : (string) $record->teacher_employee_id),
                 'record' => $this->recordView($record, $person),
+                'entry_ids' => [],
+                'grouped' => false,
             ];
         }
 

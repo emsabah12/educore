@@ -29,6 +29,9 @@ export type TeachingLesson = {
     /** Jenis cuti disetujui pengampu pada tanggal itu (AC-6b): perlu guru pengganti. */
     leave: string | null;
     record: TeachingRecord | null;
+    /** Baris jadwal pertemuan ini; lebih dari satu = jadwal gabungan (AC-12b, `class_name` berisi semua kelas). */
+    entry_ids: string[];
+    grouped: boolean;
 };
 
 /** Pertemuan yang digantikan pengguna ini (Kelas saya, AC-6b-2). */

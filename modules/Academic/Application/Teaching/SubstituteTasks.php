@@ -20,6 +20,9 @@ use stdClass;
  * - Presensi siswa pertemuan itu boleh diisi pengganti pada hari-H s.d. 6 hari sesudahnya (sama
  *   dengan batas guru pengampu), hanya untuk lembaga yang memakai presensi per pertemuan.
  *
+ * Jadwal gabungan (AC-12b): catatan kelas-kelas satu gabungan pada tanggal yang sama tampil satu tugas
+ * ("IX-A, IX-B, IX-C").
+ *
  * @phpstan-type Task array{key: string, entry_id: string|null, date: string, start: string, end: string, class_id: string, class_name: string, organization: string, subject: string, teacher: string|null, reason: string|null, lesson_mode: bool, can_fill: bool}
  */
 final class SubstituteTasks
@@ -52,6 +55,8 @@ final class SubstituteTasks
             ->whereBetween('r.date', [$start, $end])
             ->orderBy('r.date')
             ->orderBy('r.start_time')
+            ->orderBy('c.grade')
+            ->orderByRaw('lower(c.name)')
             ->get(['r.*', 'c.name as class_name', 'o.name as organization', 's.name as subject']);
 
         $teacherIds = [];
@@ -64,9 +69,22 @@ final class SubstituteTasks
 
         $names = $this->employees->describe($tenantId, array_values(array_unique($teacherIds)));
         $modes = [];
+        /** @var array<int, Task> $tasks */
         $tasks = [];
+        /** @var array<string, int> $groupIndex gabungan|tanggal => posisi tugasnya */
+        $groupIndex = [];
 
         foreach ($rows as $row) {
+            $groupKey = $row->schedule_group_id === null ? null : $row->schedule_group_id.'|'.substr((string) $row->date, 0, 10);
+
+            if ($groupKey !== null && isset($groupIndex[$groupKey])) {
+                $first = $tasks[$groupIndex[$groupKey]];
+                $first['class_name'] .= ', '.$row->class_name;
+                $tasks[$groupIndex[$groupKey]] = $first;
+
+                continue;
+            }
+
             $organizationId = (string) $row->organization_id;
             $lessonMode = $modes[$organizationId] ??= $this->mode->isLesson($tenantId, $organizationId);
             $date = substr((string) $row->date, 0, 10);
@@ -88,9 +106,13 @@ final class SubstituteTasks
                 'lesson_mode' => $lessonMode,
                 'can_fill' => $lessonMode && $row->schedule_entry_id !== null && self::fillable($date),
             ];
+
+            if ($groupKey !== null) {
+                $groupIndex[$groupKey] = array_key_last($tasks);
+            }
         }
 
-        return $tasks;
+        return array_values($tasks);
     }
 
     /**

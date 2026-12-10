@@ -261,6 +261,9 @@ export default function TeachingIndex(props: Props) {
                                             </td>
                                             <td className="px-4 py-3 font-semibold">
                                                 {lesson.class_name}
+                                                {lesson.grouped && (
+                                                    <GroupedNote />
+                                                )}
                                             </td>
                                             <td className="px-4 py-3">
                                                 {lesson.subject}
@@ -317,6 +320,7 @@ export default function TeachingIndex(props: Props) {
                                     <p className="font-semibold">
                                         {lesson.subject} — {lesson.class_name}
                                     </p>
+                                    {lesson.grouped && <GroupedNote />}
                                     <TeacherText lesson={lesson} />
                                     {(lesson.record || canEdit(lesson)) && (
                                         <div className="flex items-end justify-between gap-3 border-t pt-2">
@@ -386,6 +390,18 @@ function StatCard({
                 {note}
             </p>
         </div>
+    );
+}
+
+/** Jadwal gabungan (AC-12b): dicatat sekali untuk semua kelasnya. */
+function GroupedNote() {
+    return (
+        <span
+            title="Jadwal gabungan: dicatat sekali untuk semua kelasnya"
+            className="mt-0.5 block w-fit rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground"
+        >
+            Gabungan
+        </span>
     );
 }
 
