@@ -176,7 +176,9 @@ test('pengurus mencatat kunjungan dari data wali atau tamu lain; satu kunjungan 
         ->and($visit->arrived_at->toIso8601String())->toBe('2026-12-01T02:00:00+00:00');
     dmwRecord($this, $this->pengurus, $this->member['Ahmad'])->assertSessionHasErrors(['form' => 'Santri ini sedang dikunjungi. Catat pulang kunjungan sebelumnya dulu.']);
 
-    // Tamu lain diketik.
+    // Tamu lain diketik, 5 menit kemudian (urutan "sedang berkunjung" = jam datang; tanpa jeda jamnya
+    // sama persis dan urutannya bisa berbeda di tiap mesin — penyebab CI gagal 2026-12-10).
+    $this->travel(5)->minutes();
     dmwRecord($this, $this->pengurus, $this->member['Eko'])->assertSessionHasNoErrors();
     expect(Visit::query()->where('membership_id', $this->member['Eko'])->sole()->visitor_relation->value)->toBe('KELUARGA');
 

@@ -41,7 +41,8 @@ final class VisitDirectory
         if ($tab === 'riwayat') {
             $query->whereNotNull('v.left_at')->orderByDesc('v.arrived_at')->orderByDesc('v.id');
         } else {
-            $query->whereNull('v.left_at')->orderBy('v.arrived_at');
+            // Urutan tetap walau jam datangnya sama (mis. dicatat bersamaan): penentu terakhir id.
+            $query->whereNull('v.left_at')->orderBy('v.arrived_at')->orderBy('v.id');
         }
 
         $total = (clone $query)->count();

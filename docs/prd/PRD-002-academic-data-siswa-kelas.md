@@ -1044,7 +1044,7 @@ Kasus: satu pelajaran diikuti beberapa kelas sekaligus di satu tempat & waktu, o
 
 ### 25.6 Tahapan
 
-- **AC-12a**: data, bentrok, dialog jadwal gabungan, pengampu ikut, label — dibangun. Honor JP (jam mati & jam hidup) **sudah dihitung sekali** di tahap ini agar tidak ada kelebihan bayar sebelum AC-12b; tampilan sisi guru (satu baris) menyusul di AC-12b.
+- **AC-12a**: data, bentrok, dialog jadwal gabungan, pengampu ikut, label — SELESAI (`13a866d`). Honor JP (jam mati & jam hidup) **sudah dihitung sekali** di tahap ini agar tidak ada kelebihan bayar sebelum AC-12b; tampilan sisi guru (satu baris) menyusul di AC-12b.
 - **AC-12b**: sisi guru (satu baris, catat sekaligus, rekap & honor dihitung sekali).
 - **AC-12c**: lembar presensi siswa gabungan.
 
