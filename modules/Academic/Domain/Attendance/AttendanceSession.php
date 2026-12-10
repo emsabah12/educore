@@ -22,6 +22,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $class_id
  * @property CarbonImmutable $date
  * @property string|null $schedule_entry_id
+ * @property string|null $schedule_group_id penanda jadwal gabungan saat diisi (AC-12c)
  * @property string|null $class_subject_id
  * @property string|null $start_time
  * @property string|null $end_time
@@ -43,6 +44,7 @@ class AttendanceSession extends Model implements OwnedByOrganization
         'class_id',
         'date',
         'schedule_entry_id',
+        'schedule_group_id',
         'class_subject_id',
         'start_time',
         'end_time',

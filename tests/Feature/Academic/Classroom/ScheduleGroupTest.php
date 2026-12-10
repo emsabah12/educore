@@ -413,3 +413,53 @@ test('Sudah mengajar & jadwal Kelas saya: gabungan satu baris, dicatat untuk sem
     $lessons = app(Lessons::class)->forTeacher($this->tenant->id, $this->ani->id, $date, $date);
     expect($lessons)->toHaveCount(1)->and($lessons[0]['record']['status'] ?? null)->toBe('MENGAJAR');
 });
+
+// ── AC-12c: presensi siswa gabungan ──────────────────────────────────────────
+
+test('presensi siswa gabungan: satu lembar berisi semua kelas; tersimpan per kelas sekaligus (semua atau tidak sama sekali)', function () {
+    $date = jgbTeachingSetup($this);
+
+    $this->actingAs($this->admin)->post(route('academic.attendance-mode.assign'), [
+        'target' => 'lembaga', 'organization_id' => $this->smp, 'mode' => 'PER_PERTEMUAN',
+    ])->assertSessionHasNoErrors();
+
+    foreach ([['Ahmad', 'IX-A'], ['Bunga', 'IX-B'], ['Citra', 'IX-C']] as [$name, $class]) {
+        $this->actingAs($this->admin)->post(route('academic.students.store'), [
+            'name' => $name, 'gender' => 'L', 'organization_id' => $this->smp, 'start_date' => $this->current->start_date->toDateString(),
+            'entry_type' => 'BARU', 'class_id' => jgbClass($class)->id,
+        ])->assertSessionHasNoErrors();
+    }
+
+    $ids = [];
+    $this->actingAs($this->operator)
+        ->get(route('academic.lesson-attendance.show', ['entry' => jgbEntry('IX-B', 1, '07:00:00')->id, 'tanggal' => $date]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$ids) {
+            $group = $page->toArray()['props']['group'];
+            expect(array_map(fn (array $member): string => $member['class']['name'], $group))->toBe(['IX-A', 'IX-B', 'IX-C']);
+
+            foreach ($group as $member) {
+                $ids[$member['class']['name']] = $member['sheet']['students'][0]['enrollment_id'];
+            }
+        });
+
+    // Satu siswa terlewat → ditolak, tidak ada yang tersimpan.
+    $this->actingAs($this->operator)
+        ->post(route('academic.lesson-attendance.store', ['entry' => jgbEntry('IX-B', 1, '07:00:00')->id]), [
+            'date' => $date, 'attendance' => [$ids['IX-A'] => ['status' => 'H'], $ids['IX-B'] => ['status' => 'H']],
+        ])
+        ->assertSessionHasErrors();
+    expect(collect(session('errors')->all())->first())->toBe('Kelas IX-C: pilih status kehadiran untuk: Citra.')
+        ->and(DB::table('ac_attendance_sessions')->count())->toBe(0);
+
+    $this->actingAs($this->operator)
+        ->post(route('academic.lesson-attendance.store', ['entry' => jgbEntry('IX-B', 1, '07:00:00')->id]), [
+            'date' => $date, 'attendance' => [$ids['IX-A'] => ['status' => 'H'], $ids['IX-B'] => ['status' => 'S', 'note' => 'Demam'], $ids['IX-C'] => ['status' => 'H']],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $sessions = DB::table('ac_attendance_sessions')->get();
+    expect($sessions)->toHaveCount(3)
+        ->and($sessions->pluck('schedule_group_id')->unique()->all())->toBe([jgbEntry('IX-A', 1, '07:00:00')->schedule_group_id])
+        ->and(DB::table('ac_attendance_records')->where('status', 'S')->value('enrollment_id'))->toBe($ids['IX-B']);
+});

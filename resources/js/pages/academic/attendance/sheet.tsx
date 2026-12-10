@@ -23,8 +23,26 @@ type Student = {
     tapped_at: string | null;
 };
 
+type ClassInfo = {
+    id: string;
+    name: string;
+    organization: string;
+    year: string;
+};
+
+type Sheet = {
+    students: Student[];
+    session: {
+        recorded_by: string | null;
+        updated_at: string | null;
+        /** Dibuat dari tap kartu di kios dan belum disimpan wali kelas. */
+        from_kiosk: boolean;
+        tapped: number;
+    } | null;
+};
+
 type Props = {
-    class: { id: string; name: string; organization: string; year: string };
+    class: ClassInfo;
     /** Terisi = presensi per pertemuan (AC-4c). */
     lesson: {
         id: string;
@@ -39,16 +57,9 @@ type Props = {
     blocked: string | null;
     window: { min: string; max: string } | null;
     date: string | null;
-    sheet: {
-        students: Student[];
-        session: {
-            recorded_by: string | null;
-            updated_at: string | null;
-            /** Dibuat dari tap kartu di kios dan belum disimpan wali kelas. */
-            from_kiosk: boolean;
-            tapped: number;
-        } | null;
-    } | null;
+    sheet: Sheet | null;
+    /** Jadwal gabungan (AC-12c): siswa semua kelas gabungan, per kelas; disimpan sekaligus. */
+    group: { class: ClassInfo; entry_id: string; sheet: Sheet }[] | null;
     /** Alasan libur bila tanggal ini hari libur (PRD-002 §18 P4); tetap boleh diisi. */
     holiday: string | null;
     statuses: Option[];
@@ -97,6 +108,7 @@ const activeClass: Record<string, string> = {
 /**
  * Lembar presensi harian satu kelas (PRD-002 §17 AC-4a). Semua siswa awalnya Hadir; tandai yang
  * Sakit/Izin/Alpa lalu simpan semua sekaligus. Aturan tanggal & daftar siswa dicek server.
+ * Pertemuan jadwal gabungan (§25.5 AC-12c): siswa semua kelas gabungan dalam satu lembar, per kelas.
  */
 export default function AttendanceSheet(props: Props) {
     const {
@@ -107,9 +119,12 @@ export default function AttendanceSheet(props: Props) {
         asHomeroom,
         homeroomDays,
     } = props;
+    const className = props.group
+        ? props.group.map((member) => member.class.name).join(', ')
+        : item.name;
     const title = lesson
-        ? `Presensi ${item.name} · ${lesson.subject}`
-        : `Presensi ${item.name}`;
+        ? `Presensi ${className} · ${lesson.subject}`
+        : `Presensi ${className}`;
 
     return (
         <>
@@ -130,7 +145,7 @@ export default function AttendanceSheet(props: Props) {
                     title={title}
                     description={
                         lesson
-                            ? `${item.organization} · ${lesson.day_label} ${displayTime(lesson.start)}–${displayTime(lesson.end)}${lesson.teacher ? ` · ${lesson.teacher}` : ''}`
+                            ? `${props.group ? 'Pelajaran gabungan · ' : ''}${item.organization} · ${lesson.day_label} ${displayTime(lesson.start)}–${displayTime(lesson.end)}${lesson.teacher ? ` · ${lesson.teacher}` : ''}`
                             : `${item.organization} · Tahun ajaran ${item.year}`
                     }
                 />
@@ -192,15 +207,39 @@ export default function AttendanceSheet(props: Props) {
     );
 }
 
+/** Keterangan sesi: belum diisi / dari kios / sudah diisi oleh siapa. */
+function sessionText(session: Sheet['session']): string {
+    if (session === null) {
+        return 'Belum diisi. Semua siswa awalnya Hadir.';
+    }
+
+    if (session.from_kiosk) {
+        return `Dari tap kartu di kios (${session.tapped} siswa tap). Belum diperiksa wali kelas.`;
+    }
+
+    return `Sudah diisi${session.recorded_by ? ` oleh ${session.recorded_by}` : ''}${session.updated_at ? `, ${stampFormat.format(new Date(session.updated_at))}` : ''}. Simpan lagi untuk mengoreksi.`;
+}
+
 function SheetForm({
     date,
     sheet,
+    group,
     statuses,
     noteMax,
     baseUrl,
 }: Props & { date: string }) {
-    const students = sheet?.students ?? [];
-    const session = sheet?.session ?? null;
+    // Satu kelas, atau semua kelas jadwal gabungan (AC-12c) dalam satu lembar.
+    const sections: { key: string; title: string | null; sheet: Sheet }[] =
+        group
+            ? group.map((member) => ({
+                  key: member.class.id,
+                  title: `Kelas ${member.class.name}`,
+                  sheet: member.sheet,
+              }))
+            : sheet
+              ? [{ key: 'kelas', title: null, sheet }]
+              : [];
+    const students = sections.flatMap((section) => section.sheet.students);
     const [values, setValues] = useState<
         Record<string, { status: string; note: string }>
     >(() =>
@@ -221,14 +260,22 @@ function SheetForm({
             [id]: { ...current[id], ...change },
         }));
 
-    const counts = Object.fromEntries(
-        statuses.map((status) => [
-            status.value,
-            Object.values(values).filter(
-                (value) => value.status === status.value,
-            ).length,
-        ]),
-    );
+    const allPresent = (ids: string[]) =>
+        setValues((current) => ({
+            ...current,
+            ...Object.fromEntries(
+                ids.map((id) => [id, { status: PRESENT, note: '' }]),
+            ),
+        }));
+
+    const countsOf = (ids: string[]) =>
+        Object.fromEntries(
+            statuses.map((status) => [
+                status.value,
+                ids.filter((id) => values[id]?.status === status.value).length,
+            ]),
+        );
+    const counts = countsOf(students.map((student) => student.enrollment_id));
 
     if (students.length === 0) {
         return (
@@ -255,30 +302,17 @@ function SheetForm({
                                 {formatDate(date)}
                             </h2>
                             <p className="text-sm text-muted-foreground">
-                                {session === null
-                                    ? 'Belum diisi. Semua siswa awalnya Hadir.'
-                                    : session.from_kiosk
-                                      ? `Dari tap kartu di kios (${session.tapped} siswa tap). Belum diperiksa wali kelas.`
-                                      : `Sudah diisi${session.recorded_by ? ` oleh ${session.recorded_by}` : ''}${session.updated_at ? `, ${stampFormat.format(new Date(session.updated_at))}` : ''}. Simpan lagi untuk mengoreksi.`}
+                                {group
+                                    ? `${group.length} kelas · ${students.length} siswa. Tersimpan per kelas sekaligus.`
+                                    : sessionText(sheet?.session ?? null)}
                             </p>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {statuses.map((status) => (
-                                <Badge
-                                    key={status.value}
-                                    variant={
-                                        status.value === PRESENT
-                                            ? 'secondary'
-                                            : 'outline'
-                                    }
-                                >
-                                    {status.label} {counts[status.value] ?? 0}
-                                </Badge>
-                            ))}
-                        </div>
+                        <StatusCounts statuses={statuses} counts={counts} />
                     </div>
 
-                    {session?.from_kiosk && (
+                    {sections.some(
+                        (section) => section.sheet.session?.from_kiosk,
+                    ) && (
                         <div className="flex gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-100">
                             <CircleAlert className="mt-0.5 size-4 shrink-0" />
                             <p>
@@ -291,112 +325,81 @@ function SheetForm({
                         </div>
                     )}
 
-                    <ul className="divide-y rounded-xl border">
-                        {students.map((student, index) => {
-                            const value = values[student.enrollment_id];
+                    {sections.map((section) => {
+                        const ids = section.sheet.students.map(
+                            (student) => student.enrollment_id,
+                        );
 
-                            return (
-                                <li
-                                    key={student.enrollment_id}
-                                    className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="font-medium break-words">
-                                            <span className="mr-1 text-muted-foreground tabular-nums">
-                                                {index + 1}.
-                                            </span>
-                                            {student.name}
-                                        </p>
-                                        <p className="text-sm text-muted-foreground">
-                                            {[
-                                                student.gender,
-                                                student.nisn
-                                                    ? `NISN ${student.nisn}`
-                                                    : null,
-                                                student.student_number
-                                                    ? `No. induk ${student.student_number}`
-                                                    : null,
-                                                student.tapped_at
-                                                    ? `Tap kartu ${student.tapped_at}`
-                                                    : null,
-                                            ]
-                                                .filter(Boolean)
-                                                .join(' · ')}
-                                        </p>
-                                    </div>
-                                    <fieldset className="grid grid-cols-4 gap-1">
-                                        <legend className="sr-only">
-                                            Status kehadiran {student.name}
-                                        </legend>
-                                        {statuses.map((status) => {
-                                            const checked =
-                                                value.status === status.value;
-
-                                            return (
-                                                <label
-                                                    key={status.value}
-                                                    title={status.label}
-                                                    className={
-                                                        'flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-md border text-sm font-medium focus-within:ring-[3px] focus-within:ring-ring/50 ' +
-                                                        (checked
-                                                            ? activeClass[
-                                                                  status.value
-                                                              ]
-                                                            : 'bg-card hover:bg-muted')
-                                                    }
-                                                >
-                                                    <input
-                                                        type="radio"
-                                                        className="sr-only"
-                                                        name={`attendance[${student.enrollment_id}][status]`}
-                                                        value={status.value}
-                                                        checked={checked}
-                                                        onChange={() =>
-                                                            set(
-                                                                student.enrollment_id,
-                                                                {
-                                                                    status: status.value,
-                                                                },
-                                                            )
-                                                        }
-                                                    />
-                                                    {status.value}
-                                                    <span className="sr-only">
-                                                        {' '}
-                                                        {status.label}
-                                                    </span>
-                                                </label>
-                                            );
-                                        })}
-                                    </fieldset>
-                                    {(value.status !== PRESENT ||
-                                        value.note !== '') && (
-                                        <div className="sm:col-span-2">
-                                            <Label
-                                                htmlFor={`att-note-${student.enrollment_id}`}
-                                                className="sr-only"
-                                            >
-                                                Keterangan {student.name}
-                                            </Label>
-                                            <Input
-                                                id={`att-note-${student.enrollment_id}`}
-                                                name={`attendance[${student.enrollment_id}][note]`}
-                                                value={value.note}
-                                                maxLength={noteMax}
-                                                placeholder="Keterangan (opsional)"
-                                                onChange={(event) =>
-                                                    set(student.enrollment_id, {
-                                                        note: event.target
-                                                            .value,
-                                                    })
-                                                }
-                                            />
+                        return (
+                            <section key={section.key} className="space-y-2">
+                                {section.title && (
+                                    <div className="flex flex-wrap items-end justify-between gap-2 pt-1">
+                                        <div>
+                                            <h3 className="font-semibold">
+                                                {section.title}{' '}
+                                                <span className="font-normal text-muted-foreground">
+                                                    · {ids.length} siswa
+                                                </span>
+                                            </h3>
+                                            <p className="text-xs text-muted-foreground">
+                                                {sessionText(
+                                                    section.sheet.session,
+                                                )}
+                                            </p>
                                         </div>
-                                    )}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <StatusCounts
+                                                statuses={statuses}
+                                                counts={countsOf(ids)}
+                                                compact
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => allPresent(ids)}
+                                            >
+                                                <RotateCcw />
+                                                Hadir semua
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+                                {section.sheet.students.length === 0 ? (
+                                    <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
+                                        Belum ada siswa di kelas ini pada
+                                        tanggal tersebut.
+                                    </p>
+                                ) : (
+                                    <ul className="divide-y rounded-xl border">
+                                        {section.sheet.students.map(
+                                            (student, index) => (
+                                                <StudentRow
+                                                    key={student.enrollment_id}
+                                                    student={student}
+                                                    index={index}
+                                                    value={
+                                                        values[
+                                                            student
+                                                                .enrollment_id
+                                                        ]
+                                                    }
+                                                    statuses={statuses}
+                                                    noteMax={noteMax}
+                                                    onChange={(change) =>
+                                                        set(
+                                                            student.enrollment_id,
+                                                            change,
+                                                        )
+                                                    }
+                                                />
+                                            ),
+                                        )}
+                                    </ul>
+                                )}
+                            </section>
+                        );
+                    })}
 
                     <p className="text-xs text-muted-foreground">
                         H = Hadir · S = Sakit · I = Izin · A = Alpa
@@ -416,23 +419,141 @@ function SheetForm({
                             type="button"
                             variant="outline"
                             onClick={() =>
-                                setValues((current) =>
-                                    Object.fromEntries(
-                                        Object.keys(current).map((id) => [
-                                            id,
-                                            { status: PRESENT, note: '' },
-                                        ]),
+                                allPresent(
+                                    students.map(
+                                        (student) => student.enrollment_id,
                                     ),
                                 )
                             }
                         >
                             <RotateCcw />
-                            Semua hadir
+                            {group ? 'Semua kelas hadir' : 'Semua hadir'}
                         </Button>
                     </div>
                 </>
             )}
         </Form>
+    );
+}
+
+function StatusCounts({
+    statuses,
+    counts,
+    compact = false,
+}: {
+    statuses: Option[];
+    counts: Record<string, number>;
+    compact?: boolean;
+}) {
+    return (
+        <div className="flex flex-wrap gap-1.5">
+            {statuses.map((status) => (
+                <Badge
+                    key={status.value}
+                    variant={status.value === PRESENT ? 'secondary' : 'outline'}
+                >
+                    {compact ? status.value : status.label}{' '}
+                    {counts[status.value] ?? 0}
+                </Badge>
+            ))}
+        </div>
+    );
+}
+
+function StudentRow({
+    student,
+    index,
+    value,
+    statuses,
+    noteMax,
+    onChange,
+}: {
+    student: Student;
+    index: number;
+    value: { status: string; note: string };
+    statuses: Option[];
+    noteMax: number;
+    onChange: (change: Partial<{ status: string; note: string }>) => void;
+}) {
+    return (
+        <li className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div className="min-w-0">
+                <p className="font-medium break-words">
+                    <span className="mr-1 text-muted-foreground tabular-nums">
+                        {index + 1}.
+                    </span>
+                    {student.name}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                    {[
+                        student.gender,
+                        student.nisn ? `NISN ${student.nisn}` : null,
+                        student.student_number
+                            ? `No. induk ${student.student_number}`
+                            : null,
+                        student.tapped_at
+                            ? `Tap kartu ${student.tapped_at}`
+                            : null,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                </p>
+            </div>
+            <fieldset className="grid grid-cols-4 gap-1">
+                <legend className="sr-only">
+                    Status kehadiran {student.name}
+                </legend>
+                {statuses.map((status) => {
+                    const checked = value.status === status.value;
+
+                    return (
+                        <label
+                            key={status.value}
+                            title={status.label}
+                            className={
+                                'flex h-9 min-w-11 cursor-pointer items-center justify-center rounded-md border text-sm font-medium focus-within:ring-[3px] focus-within:ring-ring/50 ' +
+                                (checked
+                                    ? activeClass[status.value]
+                                    : 'bg-card hover:bg-muted')
+                            }
+                        >
+                            <input
+                                type="radio"
+                                className="sr-only"
+                                name={`attendance[${student.enrollment_id}][status]`}
+                                value={status.value}
+                                checked={checked}
+                                onChange={() =>
+                                    onChange({ status: status.value })
+                                }
+                            />
+                            {status.value}
+                            <span className="sr-only"> {status.label}</span>
+                        </label>
+                    );
+                })}
+            </fieldset>
+            {(value.status !== PRESENT || value.note !== '') && (
+                <div className="sm:col-span-2">
+                    <Label
+                        htmlFor={`att-note-${student.enrollment_id}`}
+                        className="sr-only"
+                    >
+                        Keterangan {student.name}
+                    </Label>
+                    <Input
+                        id={`att-note-${student.enrollment_id}`}
+                        name={`attendance[${student.enrollment_id}][note]`}
+                        value={value.note}
+                        maxLength={noteMax}
+                        placeholder="Keterangan (opsional)"
+                        onChange={(event) =>
+                            onChange({ note: event.target.value })
+                        }
+                    />
+                </div>
+            )}
+        </li>
     );
 }
 

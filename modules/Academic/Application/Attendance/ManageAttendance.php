@@ -308,6 +308,7 @@ final class ManageAttendance
                     if ($lesson !== null) {
                         $session->fill([
                             'schedule_entry_id' => $lesson->id,
+                            'schedule_group_id' => $lesson->schedule_group_id,
                             'class_subject_id' => $lesson->class_subject_id,
                             'start_time' => $lesson->start_time,
                             'end_time' => $lesson->end_time,
@@ -384,6 +385,54 @@ final class ManageAttendance
             // Dua orang menyimpan presensi pertama sesi yang sama bersamaan.
             throw AttendanceException::make('form', 'Presensi tanggal ini baru saja disimpan orang lain. Muat ulang halaman lalu periksa lagi.');
         }
+    }
+
+    /**
+     * Presensi pertemuan **gabungan** (PRD-002 §25.5, AC-12c): satu lembar berisi siswa semua kelas
+     * gabungan; tersimpan sebagai sesi per kelas, semua atau tidak sama sekali. Isian dibagi per kelas
+     * menurut daftar siswanya; masalah di satu kelas disebut nama kelasnya.
+     *
+     * @param  non-empty-list<ScheduleEntry>  $members  baris jadwal gabungan (satu per kelas)
+     * @param  array<string, array{status: mixed, note: mixed}>  $entries  id keanggotaan kelas => isian
+     * @return array{H: int, S: int, I: int, A: int}
+     *
+     * @throws AttendanceException
+     */
+    public function saveGroup(string $tenantId, array $members, string $date, bool $asHomeroom, string $membershipId, array $entries): array
+    {
+        return DB::transaction(function () use ($tenantId, $members, $date, $asHomeroom, $membershipId, $entries): array {
+            $totals = ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
+            $used = [];
+
+            foreach ($members as $member) {
+                $className = (string) DB::table('ac_classes')->where('id', $member->class_id)->value('name');
+                $roster = StudentInput::isDate($date) ? $this->roster($member->class_id, $date) : [];
+                $part = [];
+
+                foreach ($roster as $student) {
+                    if (isset($entries[$student['enrollment_id']])) {
+                        $part[$student['enrollment_id']] = $entries[$student['enrollment_id']];
+                        $used[$student['enrollment_id']] = true;
+                    }
+                }
+
+                try {
+                    $counts = $this->save($tenantId, $member->class_id, $date, $asHomeroom, $membershipId, $part, $member->id);
+                } catch (AttendanceException $exception) {
+                    throw AttendanceException::make($exception->field, "Kelas {$className}: ".lcfirst($exception->getMessage()));
+                }
+
+                foreach ($counts as $status => $count) {
+                    $totals[$status] += $count;
+                }
+            }
+
+            if (count($used) !== count($entries)) {
+                throw AttendanceException::make('form', 'Daftar siswa berubah sejak halaman dibuka. Muat ulang halaman lalu isi lagi.');
+            }
+
+            return $totals;
+        });
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────────────

@@ -266,6 +266,8 @@ final class AttendanceController
             'window' => $window,
             'date' => $date,
             'sheet' => $date === null ? null : $attendance->sheet($class, $date, $lesson),
+            // Jadwal gabungan (AC-12c): satu lembar berisi siswa semua kelasnya, per kelas.
+            'group' => $date === null || $lesson === null ? null : $this->groupSheets($lesson, $date, $attendance),
             // Boleh diisi di hari libur, dengan peringatan (§18 P4).
             'holiday' => $date === null ? null : $this->schoolDays->holidayOn($this->yearOf($class), $date),
             'statuses' => AttendanceStatus::options(),
@@ -305,15 +307,23 @@ final class AttendanceController
         $date = $request->string('date')->value();
         $context = $this->tenantContext->require();
 
+        $members = $lesson === null ? null : $this->groupMembers($lesson);
+
         try {
-            $counts = $attendance->save($context->tenantId, $class->id, $date, $limited, $context->membershipId, $entries, $lesson?->id);
+            $counts = $members === null
+                ? $attendance->save($context->tenantId, $class->id, $date, $limited, $context->membershipId, $entries, $lesson?->id)
+                : $attendance->saveGroup($context->tenantId, $members, $date, $limited, $context->membershipId, $entries);
         } catch (AttendanceException $exception) {
             throw ValidationException::withMessages([$exception->field => $exception->getMessage()]);
         }
 
+        $label = $members === null
+            ? $class->name
+            : 'gabungan '.implode(', ', array_map(fn (ScheduleEntry $member): string => (string) $member->getAttribute('class_name'), $members));
+
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => "Presensi {$class->name} tanggal {$date} disimpan: {$counts['H']} hadir, {$counts['S']} sakit, {$counts['I']} izin, {$counts['A']} alpa.",
+            'message' => "Presensi {$label} tanggal {$date} disimpan: {$counts['H']} hadir, {$counts['S']} sakit, {$counts['I']} izin, {$counts['A']} alpa.",
         ]);
 
         return redirect()->to($redirectTo.'?tanggal='.$date);
@@ -334,6 +344,57 @@ final class AttendanceController
         $window = $attendance->window($class, $asHomeroom);
 
         return $window === null ? null : ['url' => $url, 'min' => $window['min'], 'max' => $window['max']];
+    }
+
+    /**
+     * Baris jadwal gabungan pertemuan ini di kelas yang masih aktif (AC-12c), urut tingkat & nama kelas;
+     * null bila bukan gabungan (atau tinggal satu kelas aktif). Hak akses cukup diperiksa pada baris yang
+     * dibuka: anggota gabungan sama lembaga, mapel, dan pengampu; pengganti tercatat di semua kelasnya.
+     *
+     * @return non-empty-list<ScheduleEntry>|null
+     */
+    private function groupMembers(ScheduleEntry $lesson): ?array
+    {
+        if ($lesson->schedule_group_id === null) {
+            return null;
+        }
+
+        $members = ScheduleEntry::query()->withoutGlobalScope('tenant')
+            ->join('ac_classes as c', 'c.id', '=', 'ac_schedule_entries.class_id')
+            ->where('ac_schedule_entries.tenant_id', $lesson->tenant_id)
+            ->where('ac_schedule_entries.schedule_group_id', $lesson->schedule_group_id)
+            ->where('c.is_active', true)
+            ->orderBy('c.grade')
+            ->orderByRaw('lower(c.name)')
+            ->get(['ac_schedule_entries.*', 'c.name as class_name'])
+            ->all();
+
+        return count($members) < 2 ? null : array_values($members);
+    }
+
+    /**
+     * @return list<array{class: array<string, mixed>, entry_id: string, sheet: array<string, mixed>}>|null
+     */
+    private function groupSheets(ScheduleEntry $lesson, string $date, ManageAttendance $attendance): ?array
+    {
+        $members = $this->groupMembers($lesson);
+
+        if ($members === null) {
+            return null;
+        }
+
+        $sheets = [];
+
+        foreach ($members as $member) {
+            $class = $this->classOf($member);
+            $sheets[] = [
+                'class' => $this->classInfo($class),
+                'entry_id' => $member->id,
+                'sheet' => $attendance->sheet($class, $date, $member),
+            ];
+        }
+
+        return $sheets;
     }
 
     private function yearOf(SchoolClass $class): AcademicYear
