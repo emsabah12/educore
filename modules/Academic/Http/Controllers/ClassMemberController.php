@@ -55,6 +55,8 @@ final class ClassMemberController
             // Mapel yang bisa ditambahkan & pilihan pengampu (AC-3b), hanya untuk pengelola.
             'subjectOptions' => $canManage ? $subjects->available($target) : [],
             'teachers' => $canManage ? $employees->inOrganization($target->tenant_id, $target->organization_id) : [],
+            // Pilihan kelas untuk jadwal gabungan (AC-12a), hanya untuk pengelola.
+            'scheduleJoinOptions' => $canManage ? $directory->scheduleJoinOptions($target) : (object) [],
             // Salin mapel dari kelas lain (§18 P3); ?salin=1 (dari halaman akhir tahun) membuka formnya.
             'copySources' => $canManage ? $subjects->copySources($target) : ['options' => [], 'suggested' => null],
             'openCopy' => $canManage && $request->query('salin') === '1',

@@ -20,12 +20,18 @@ use Modules\Core\Application\Audit\AuditLogger;
  * - Bentrok kelas dan bentrok guru (seluruh yayasan) ditolak; lihat ScheduleConflicts.
  * - Kelas tahun ajaran yang sudah lewat hanya bisa dilihat.
  *
+ * Jadwal gabungan (PRD-002 §25, AC-12a): satu baris bisa digabung dengan kelas lain di lembaga & tahun
+ * ajaran yang sama yang punya mapel yang sama dengan pengampu yang sama. Semua anggota disimpan sekaligus
+ * (satu baris per kelas, `schedule_group_id` sama); ubah hari/jam berlaku untuk seluruh gabungan; kelas
+ * yang dilepas dari gabungan kehilangan baris itu; gabungan yang tinggal satu kelas jadi jadwal biasa.
+ *
  * Hak akses (academic.classes.manage di lembaga kelas) dicek pemanggil lewat Gate.
  */
 final class ManageSchedule
 {
     public function __construct(
         private readonly ScheduleConflicts $conflicts,
+        private readonly ScheduleGroups $groups,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -39,24 +45,26 @@ final class ManageSchedule
         return DB::transaction(function () use ($tenantId, $classId, $data, $start, $end): ScheduleEntry {
             [$class, $year] = $this->lockEditableClass($tenantId, $classId);
             $classSubject = $this->classSubjectOf($class, $data->classSubjectId);
-            $this->assertNoClash($tenantId, $class, $year, $classSubject, $data->day, $start, $end, null);
+            $targets = [$class->id => [$class, $classSubject], ...$this->joinedClasses($tenantId, $class, $classSubject, $data->joinClassIds)];
+            $groupId = count($targets) > 1 ? (string) Str::uuid() : null;
 
-            $entry = new ScheduleEntry;
-            $entry->fill([
-                'tenant_id' => $tenantId,
-                'organization_id' => $class->organization_id,
-                'academic_year_id' => $class->academic_year_id,
-                'class_id' => $class->id,
-                'class_subject_id' => $classSubject->id,
-                'day_of_week' => $data->day,
-                'start_time' => $start,
-                'end_time' => $end,
-            ]);
-            $entry->save();
+            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, [], $data->day, $start, $end, null, null);
 
-            $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $class, $classSubject, $data->day, $start, $end);
+            $created = null;
 
-            return $entry;
+            foreach ($targets as [$targetClass, $targetSubject]) {
+                $entry = $this->newEntry($tenantId, $targetClass, $targetSubject, $groupId, $data->day, $start, $end);
+                $created ??= $entry;
+            }
+
+            $names = $this->classNames($targets);
+
+            foreach ($targets as [$targetClass, $targetSubject]) {
+                $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
+            }
+
+            /** @var ScheduleEntry $created */
+            return $created;
         });
     }
 
@@ -72,9 +80,28 @@ final class ManageSchedule
         return DB::transaction(function () use ($tenantId, $entryId, $data, $start, $end): bool {
             $entry = $this->lockEntry($tenantId, $entryId);
             [$class, $year] = $this->lockEditableClass($tenantId, $entry->class_id);
+            $groupId = $entry->schedule_group_id;
+
+            if ($groupId !== null && $data->classSubjectId !== $entry->class_subject_id) {
+                throw ClassException::make('class_subject_id', 'Mapel jadwal gabungan tidak bisa diganti. Hapus jadwalnya lalu buat yang baru.');
+            }
+
             $classSubject = $this->classSubjectOf($class, $data->classSubjectId);
 
-            $unchanged = $entry->class_subject_id === $classSubject->id
+            /** @var array<string, ScheduleEntry> $current kelas => baris anggota sekarang */
+            $current = [$class->id => $entry];
+
+            if ($groupId !== null) {
+                foreach (ScheduleEntry::query()->withoutGlobalScope('tenant')->where('schedule_group_id', $groupId)->lockForUpdate()->get() as $member) {
+                    $current[$member->class_id] = $member;
+                }
+            }
+
+            $targets = [$class->id => [$class, $classSubject], ...$this->joinedClasses($tenantId, $class, $classSubject, $data->joinClassIds)];
+
+            $sameMembers = count($targets) === count($current) && array_diff(array_keys($targets), array_keys($current)) === [];
+            $unchanged = $sameMembers
+                && $entry->class_subject_id === $classSubject->id
                 && $entry->day_of_week === $data->day
                 && substr($entry->start_time, 0, 5) === $start
                 && substr($entry->end_time, 0, 5) === $end;
@@ -83,23 +110,49 @@ final class ManageSchedule
                 return false;
             }
 
-            $this->assertNoClash($tenantId, $class, $year, $classSubject, $data->day, $start, $end, $entry->id);
+            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, $current, $data->day, $start, $end, $groupId === null ? $entry->id : null, $groupId);
 
-            $entry->fill([
-                'class_subject_id' => $classSubject->id,
-                'day_of_week' => $data->day,
-                'start_time' => $start,
-                'end_time' => $end,
-            ]);
-            $entry->save();
+            $newGroupId = count($targets) > 1 ? ($groupId ?? (string) Str::uuid()) : null;
+            $names = $this->classNames($targets);
 
-            $this->record(AcademicAuditAction::SCHEDULE_ENTRY_UPDATED, $class, $classSubject, $data->day, $start, $end);
+            // Kelas yang dilepas dari gabungan kehilangan baris jadwal ini.
+            foreach ($current as $memberClassId => $member) {
+                if (! isset($targets[$memberClassId])) {
+                    [$memberClass, $memberSubject] = $this->classAndSubjectOf($member);
+                    $member->delete();
+                    $this->record(AcademicAuditAction::SCHEDULE_ENTRY_REMOVED, $memberClass, $memberSubject, $member->day_of_week, substr($member->start_time, 0, 5), substr($member->end_time, 0, 5), []);
+                }
+            }
+
+            foreach ($targets as $targetClassId => [$targetClass, $targetSubject]) {
+                $member = $current[$targetClassId] ?? null;
+
+                if ($member === null) {
+                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end);
+                    $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
+
+                    continue;
+                }
+
+                $member->fill([
+                    'class_subject_id' => $targetSubject->id,
+                    'schedule_group_id' => $newGroupId,
+                    'day_of_week' => $data->day,
+                    'start_time' => $start,
+                    'end_time' => $end,
+                ]);
+                $member->save();
+                $this->record(AcademicAuditAction::SCHEDULE_ENTRY_UPDATED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
+            }
 
             return true;
         });
     }
 
     /**
+     * Hapus baris jadwal di kelas ini saja. Kelas lain dalam gabungan tetap; bila tinggal satu kelas,
+     * barisnya menjadi jadwal biasa.
+     *
      * @throws ClassException
      */
     public function remove(string $tenantId, string $entryId): void
@@ -108,8 +161,12 @@ final class ManageSchedule
             $entry = $this->lockEntry($tenantId, $entryId);
             [$class] = $this->lockEditableClass($tenantId, $entry->class_id);
             $classSubject = ClassSubject::query()->withoutGlobalScope('tenant')->whereKey($entry->class_subject_id)->firstOrFail();
+            $names = $entry->schedule_group_id === null
+                ? []
+                : array_column($this->groups->members([$entry->schedule_group_id])[$entry->schedule_group_id] ?? [], 'class_name');
 
             $entry->delete();
+            $this->groups->dissolveSingles($tenantId);
 
             $this->record(
                 AcademicAuditAction::SCHEDULE_ENTRY_REMOVED,
@@ -118,6 +175,7 @@ final class ManageSchedule
                 $entry->day_of_week,
                 substr($entry->start_time, 0, 5),
                 substr($entry->end_time, 0, 5),
+                $names,
             );
         });
     }
@@ -148,12 +206,95 @@ final class ManageSchedule
         return [$data->start, $data->end];
     }
 
-    private function assertNoClash(string $tenantId, SchoolClass $class, AcademicYear $year, ClassSubject $classSubject, int $day, string $start, string $end, ?string $exceptEntryId): void
+    /**
+     * Kelas lain yang ikut digabung: kelas aktif di lembaga & tahun ajaran yang sama, punya mapel yang
+     * sama dengan pengampu yang sama. Dikunci untuk diubah.
+     *
+     * @param  list<string>  $classIds
+     * @return array<string, array{0: SchoolClass, 1: ClassSubject}>
+     */
+    private function joinedClasses(string $tenantId, SchoolClass $class, ClassSubject $classSubject, array $classIds): array
     {
-        $classClash = $this->conflicts->classClash($class->id, $day, $start, $end, $exceptEntryId);
+        $classIds = array_values(array_unique(array_filter($classIds, fn (string $id): bool => $id !== $class->id)));
 
-        if ($classClash !== null) {
-            throw ClassException::make('start_time', $classClash);
+        if ($classIds === []) {
+            return [];
+        }
+
+        if (count($classIds) + 1 > ScheduleGroups::MAX_CLASSES) {
+            throw ClassException::make('join_class_ids', 'Satu jadwal gabungan paling banyak '.ScheduleGroups::MAX_CLASSES.' kelas.');
+        }
+
+        $subjectName = (string) DB::table('ac_subjects')->where('id', $classSubject->subject_id)->value('name');
+        $joined = [];
+
+        sort($classIds);
+
+        foreach ($classIds as $classId) {
+            $other = Str::isUuid($classId)
+                ? SchoolClass::query()->withoutGlobalScope('tenant')
+                    ->where('tenant_id', $tenantId)
+                    ->where('organization_id', $class->organization_id)
+                    ->where('academic_year_id', $class->academic_year_id)
+                    ->whereKey($classId)
+                    ->lockForUpdate()
+                    ->first()
+                : null;
+
+            if (! $other instanceof SchoolClass) {
+                throw ClassException::make('join_class_ids', 'Kelas gabungan harus kelas di lembaga dan tahun ajaran yang sama.');
+            }
+
+            if (! $other->is_active) {
+                throw ClassException::make('join_class_ids', "Kelas {$other->name} sudah nonaktif, jadi tidak bisa digabung.");
+            }
+
+            $otherSubject = ClassSubject::query()->withoutGlobalScope('tenant')
+                ->where('class_id', $other->id)
+                ->where('subject_id', $classSubject->subject_id)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $otherSubject instanceof ClassSubject) {
+                throw ClassException::make('join_class_ids', "Kelas {$other->name} belum punya mata pelajaran {$subjectName}. Tambahkan dulu di kelas itu.");
+            }
+
+            if ($otherSubject->teacher_employee_id !== $classSubject->teacher_employee_id) {
+                throw ClassException::make('join_class_ids', "Pengampu {$subjectName} di kelas {$other->name} berbeda. Samakan pengampunya dulu.");
+            }
+
+            $joined[$other->id] = [$other, $otherSubject];
+        }
+
+        return $joined;
+    }
+
+    /**
+     * Bentrok kelas diperiksa per kelas anggota; bentrok guru sekali, tanpa menghitung baris gabungan
+     * yang sedang diubah.
+     *
+     * @param  array<string, array{0: SchoolClass, 1: ClassSubject}>  $targets
+     * @param  array<string, ScheduleEntry>  $current  baris anggota sekarang (ubah), per kelas
+     */
+    private function assertTargetsFree(
+        string $tenantId,
+        SchoolClass $class,
+        AcademicYear $year,
+        ClassSubject $classSubject,
+        array $targets,
+        array $current,
+        int $day,
+        string $start,
+        string $end,
+        ?string $exceptEntryId,
+        ?string $exceptGroupId,
+    ): void {
+        foreach ($targets as $targetClassId => [$targetClass]) {
+            $classClash = $this->conflicts->classClash($targetClassId, $day, $start, $end, ($current[$targetClassId] ?? null)?->id);
+
+            if ($classClash !== null) {
+                throw ClassException::make('start_time', $targetClassId === $class->id ? $classClash : "Kelas {$targetClass->name}: ".lcfirst($classClash));
+            }
         }
 
         if ($classSubject->teacher_employee_id === null) {
@@ -161,11 +302,59 @@ final class ManageSchedule
         }
 
         $this->conflicts->lockTeacher($classSubject->teacher_employee_id);
-        $teacherClash = $this->conflicts->teacherClash($tenantId, $classSubject->teacher_employee_id, $year, $day, $start, $end, $exceptEntryId, null);
+        $teacherClash = $this->conflicts->teacherClash($tenantId, $classSubject->teacher_employee_id, $year, $day, $start, $end, $exceptEntryId, [], $exceptGroupId);
 
         if ($teacherClash !== null) {
             throw ClassException::make('start_time', $teacherClash);
         }
+    }
+
+    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end): ScheduleEntry
+    {
+        $entry = new ScheduleEntry;
+        $entry->fill([
+            'tenant_id' => $tenantId,
+            'organization_id' => $class->organization_id,
+            'academic_year_id' => $class->academic_year_id,
+            'class_id' => $class->id,
+            'class_subject_id' => $classSubject->id,
+            'schedule_group_id' => $groupId,
+            'day_of_week' => $day,
+            'start_time' => $start,
+            'end_time' => $end,
+        ]);
+        $entry->save();
+
+        return $entry;
+    }
+
+    /**
+     * @return array{0: SchoolClass, 1: ClassSubject}
+     */
+    private function classAndSubjectOf(ScheduleEntry $entry): array
+    {
+        return [
+            SchoolClass::query()->withoutGlobalScope('tenant')->whereKey($entry->class_id)->firstOrFail(),
+            ClassSubject::query()->withoutGlobalScope('tenant')->whereKey($entry->class_subject_id)->firstOrFail(),
+        ];
+    }
+
+    /**
+     * Nama kelas anggota gabungan (kosong bila hanya satu kelas).
+     *
+     * @param  array<string, array{0: SchoolClass, 1: ClassSubject}>  $targets
+     * @return list<string>
+     */
+    private function classNames(array $targets): array
+    {
+        if (count($targets) < 2) {
+            return [];
+        }
+
+        $names = array_map(fn (array $target): string => $target[0]->name, array_values($targets));
+        natcasesort($names);
+
+        return array_values($names);
     }
 
     private function classSubjectOf(SchoolClass $class, string $classSubjectId): ClassSubject
@@ -216,20 +405,28 @@ final class ManageSchedule
         return $entry;
     }
 
-    private function record(string $action, SchoolClass $class, ClassSubject $classSubject, int $day, string $start, string $end): void
+    /**
+     * @param  list<string>  $groupNames  kelas anggota gabungan (kosong = jadwal biasa)
+     */
+    private function record(string $action, SchoolClass $class, ClassSubject $classSubject, int $day, string $start, string $end, array $groupNames): void
     {
         $subject = (string) DB::table('ac_subjects')->where('id', $classSubject->subject_id)->value('name');
+        $data = [
+            'kelas' => $class->name,
+            'mapel' => $subject,
+            'hari' => ScheduleEntry::dayName($day),
+            'jam' => "{$start}–{$end}",
+        ];
+
+        if ($groupNames !== []) {
+            $data['gabungan'] = implode(', ', $groupNames);
+        }
 
         $this->audit->record(
             $action,
             AcademicAuditAction::SUBJECT_CLASS,
             $class->id,
-            [
-                'kelas' => $class->name,
-                'mapel' => $subject,
-                'hari' => ScheduleEntry::dayName($day),
-                'jam' => "{$start}–{$end}",
-            ],
+            $data,
             organizationId: $class->organization_id,
             tenantId: $class->tenant_id,
         );

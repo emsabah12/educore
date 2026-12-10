@@ -21,6 +21,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $academic_year_id
  * @property string $class_id
  * @property string $class_subject_id
+ * @property string|null $schedule_group_id penanda jadwal gabungan (AC-12); kosong = jadwal biasa
  * @property int $day_of_week
  * @property string $start_time
  * @property string $end_time
@@ -51,6 +52,7 @@ class ScheduleEntry extends Model implements OwnedByOrganization
         'academic_year_id',
         'class_id',
         'class_subject_id',
+        'schedule_group_id',
         'day_of_week',
         'start_time',
         'end_time',

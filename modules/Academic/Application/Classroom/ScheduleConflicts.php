@@ -14,6 +14,8 @@ use stdClass;
  * - Bentrok guru: guru pengampu yang sama mengajar di dua tempat yang jamnya beririsan di hari yang
  *   sama, di seluruh yayasan, pada tahun ajaran yang tanggalnya beririsan.
  *
+ * - Jadwal gabungan (AC-12, PRD-002 §25): baris dalam gabungan yang sama tidak saling bentrok guru.
+ *
  * Jam "beririsan" = mulai A < selesai B dan mulai B < selesai A (07.00–08.00 lalu 08.00–09.00 tidak bentrok).
  * Pemanggil wajib di dalam transaksi dan sudah mengunci kelas (bentrok kelas) serta memanggil
  * lockTeacher() (bentrok guru) agar dua penyimpanan bersamaan tidak lolos.
@@ -60,6 +62,8 @@ final class ScheduleConflicts
     }
 
     /**
+     * @param  list<string>  $exceptClassSubjectIds  mapel kelas yang sedang diganti pengampunya (jadwalnya sendiri tidak dihitung)
+     * @param  string|null  $exceptGroupId  gabungan yang sedang disimpan (baris anggotanya tidak dihitung)
      * @return string|null pesan bentrok, atau null bila aman
      */
     public function teacherClash(
@@ -70,7 +74,8 @@ final class ScheduleConflicts
         string $start,
         string $end,
         ?string $exceptEntryId,
-        ?string $exceptClassSubjectId,
+        array $exceptClassSubjectIds = [],
+        ?string $exceptGroupId = null,
     ): ?string {
         $query = DB::table('ac_schedule_entries as e')
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
@@ -91,8 +96,12 @@ final class ScheduleConflicts
             $query->where('e.id', '<>', $exceptEntryId);
         }
 
-        if ($exceptClassSubjectId !== null) {
-            $query->where('e.class_subject_id', '<>', $exceptClassSubjectId);
+        if ($exceptClassSubjectIds !== []) {
+            $query->whereNotIn('e.class_subject_id', $exceptClassSubjectIds);
+        }
+
+        if ($exceptGroupId !== null) {
+            $query->where(fn ($inner) => $inner->whereNull('e.schedule_group_id')->orWhere('e.schedule_group_id', '<>', $exceptGroupId));
         }
 
         $clash = $query->first(['e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'c.name as class_name', 'o.name as organization_name']);

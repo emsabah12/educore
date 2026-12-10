@@ -1,7 +1,7 @@
 # PRD-002 — Modul Academic (Akademik)
 
-- **Versi:** 3.10 (2026-12-09: menu **Kalender akademik** diganti nama menjadi **Pengaturan akademik** — §6)
-- **Versi sebelumnya:** 3.9 (2026-12-08: AC-11a SELESAI `8f87e2a`, AC-11b agenda di Dashboard/Kelas saya/portal SELESAI `95d3b43` — §24; AC-11 selesai), 3.8 (AC-11 disetujui, AC-11a dibangun), 3.7 (usulan rincian AC-11), 3.6 (AC-10 Dashboard Akademik SELESAI — AC-10a `8d5486e`, AC-10b `b002fef`), 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
+- **Versi:** 3.11 (2026-12-10: AC-12 Jadwal gabungan disetujui — §25; AC-12a dibangun)
+- **Versi sebelumnya:** 3.10 (menu Kalender akademik → Pengaturan akademik — §6, SELESAI `c0a6799`), 3.9 (2026-12-08: AC-11a SELESAI `8f87e2a`, AC-11b agenda di Dashboard/Kelas saya/portal SELESAI `95d3b43` — §24; AC-11 selesai), 3.8 (AC-11 disetujui, AC-11a dibangun), 3.7 (usulan rincian AC-11), 3.6 (AC-10 Dashboard Akademik SELESAI — AC-10a `8d5486e`, AC-10b `b002fef`), 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
 - **Status:** **AC-1 SELESAI (2026-10-20)** — AC-1a `ccc183b`, AC-1b & AC-1c-a `759ac3d`, AC-1c-b1 `1b572e8`, AC-1c-b2 `dd5744d`, AC-1d-a `0fb2643`, AC-1d-b `c7f7dd8`, AC-1e `e09a3f3` + `1938694`; **AC-2 SELESAI (2026-10-21, commit `ece7aa6`)**; **AC-3 SELESAI (2026-10-21)** — AC-3a `9a0b128`, AC-3b `26d3594`, AC-3c `2e58909`, AC-3d `6878d84` (§16); **AC-4 SELESAI (2026-10-21)** — AC-4a `5fceb18`, AC-4b `887a384`, AC-4c `98a3aac` (§17); **Penyempurnaan P1–P4 SELESAI (2026-10-22, §18)** — P1 `3027bb4`, P2 `1d076ba`, P3 `84a5053`, P4a `b7683df`, P4b `e00cad0`; **AC-5 SELESAI (2026-10-22, §19)** — AC-5a `eb9a8a8`, AC-5b `1842b9a`, AC-5c `8f7c63e`, AC-5d `d233839`; **AC-6 dirinci & disetujui (§20, 2026-10-23)**: AC-6a SELESAI (`a69c50a`), AC-6b-1 SELESAI (`443a98d`), AC-6b-2 & AC-6c dibangun 2026-10-24; **AC-1g SELESAI (2026-10-24, commit `6360f6a`)**; **AC-7 dirinci & disetujui (§21, 2026-10-28)**: **AC-7 SELESAI (2026-10-28)** — AC-7a `db7f755` + `1e17de5`, AC-7b `b51efe5`; **AC-8 dirinci (§22, 2026-11-10)**: AC-8a–AC-8c selesai (2026-11-11), rincian AC-8d menunggu persetujuan; ekspor Dapodik/EMIS, PPDB, asrama hanya digariskan
 - **Bergantung pada:** PRD-000 (pondasi, F5 Kelola akses SELESAI), PRD-001 (HR-1 SELESAI — sumber data wali kelas), ADR-001
 - **Referensi domain lama:** `architecture/current-architecture.md` §9–§11 (Student, Guardian, Teacher), ADR-013 (identitas manusia) di `docs.zip`
@@ -1000,3 +1000,54 @@ Asal: prototipe Stitch "Kalender Akademik" (kalender bulanan + daftar agenda sem
 ### 24.7 Di luar AC-11
 
 Agenda berulang (mingguan/bulanan), pengingat email/WhatsApp, impor/ekspor iCal/Google Calendar, agenda per kelas atau per guru, lampiran file.
+
+## 25. AC-12 Jadwal gabungan [OWNER, 2026-12-10 — 3 keputusan + usulan disetujui]
+
+Kasus: satu pelajaran diikuti beberapa kelas sekaligus di satu tempat & waktu, oleh satu guru (mis. Aswaja tingkat 9: 9A, 9B, 9C bersama, Senin 07.00–08.30). Sebelum AC-12 hal ini tidak bisa dijadwalkan: baris kedua ditolak sebagai **bentrok guru** (§16 AC-3c); jalan pintas mengosongkan pengampu membuat guru tidak bisa mengisi nilai/presensi kelas lain, dan bila dipaksa honor JP terhitung berkali-kali.
+
+### 25.1 Keputusan owner
+
+| No       | Keputusan                                                                                                                                           |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-AC-38 | Untuk guru, pertemuan gabungan dihitung **sekali**: presensi mengajar, rekap mengajar, dan honor JP (jam mati & jam hidup).                         |
+| OD-AC-39 | Presensi siswa pertemuan gabungan diisi dalam **satu lembar** berisi siswa semua kelas, dikelompokkan per kelas; tersimpan per kelas seperti biasa. |
+| OD-AC-40 | Gabungan hanya untuk **kelas di lembaga yang sama** (dan tahun ajaran yang sama). Lintas lembaga tidak didukung.                                    |
+
+### 25.2 Aturan gabungan [ASUMSI]
+
+- **Gabungan** = 2–12 baris jadwal di kelas berbeda yang **digabung**: lembaga & tahun ajaran sama, **mapel sama** (mapel lembaga yang sama, sudah ditambahkan di tiap kelas), **hari & jam sama**, **pengampu sama** (boleh sama-sama belum diisi). Satu kelas hanya punya satu baris dalam satu gabungan.
+- Data: kolom `schedule_group_id` (penanda gabungan) di `ac_schedule_entries`; disalin ke catatan presensi mengajar dan sesi presensi siswa saat dicatat, sehingga riwayat tetap walau gabungan diubah.
+- **Bentrok**: bentrok kelas tetap diperiksa per kelas; bentrok guru **mengecualikan baris dalam gabungan yang sama**, tetapi tetap diperiksa terhadap jadwal guru yang lain.
+- Nilai & rapor **tidak berubah**: tetap per mapel kelas, per kelas.
+
+### 25.3 AC-12a Mengatur jadwal gabungan [ASUMSI]
+
+- Dialog **Tambah/Ubah jadwal** di detail kelas mendapat pilihan **Gabung dengan kelas lain**: daftar kelas aktif di lembaga & tahun ajaran yang sama yang punya mapel itu, beserta pengampunya. Kelas yang pengampunya berbeda tampil tetapi tidak bisa dipilih ("pengampu berbeda").
+- Menyimpan membuat/mengubah baris jadwal di **semua kelas sekaligus** (semua atau tidak sama sekali; masalah tiap kelas disebut). Pengelola harus berhak mengelola kelas di lembaga itu (izin `academic.classes.manage` yang sudah ada).
+- **Ubah** hari/jam dari kelas mana pun berlaku untuk seluruh gabungan. Daftar kelas gabungan bisa ditambah/dikurangi dari dialog yang sama. Mapel tidak bisa diganti pada baris gabungan (hapus lalu buat baru).
+- **Hapus** dari satu kelas hanya mengeluarkan kelas itu; bila tinggal satu kelas, barisnya menjadi jadwal biasa.
+- **Ganti pengampu** mapel di salah satu kelas ikut mengganti pengampu mapel itu di kelas lain yang tergabung (diperiksa bentroknya); pesan hasil menyebut kelas yang ikut berubah.
+- **Lepas mapel** dari kelas menghapus barisnya di kelas itu saja (aturan "tinggal satu kelas" berlaku).
+- Tampilan: jadwal kelas, Kelas saya, dan halaman mengajar menandai baris dengan label **Gabungan: 9B, 9C**.
+- Audit: `academic.schedule_entry_added|updated|removed` ditambah isian `gabungan` (daftar kelas).
+
+### 25.4 AC-12b Sisi guru: presensi mengajar, pengganti, rekap & honor [ASUMSI]
+
+- Pertemuan gabungan tampil **satu baris** ("Aswaja — 9A, 9B, 9C") di Presensi mengajar, Perlu pengganti, Kelas saya (jadwal mengajar, Mengajar 7 hari terakhir, Tugas menggantikan).
+- Mencatat Mengajar/Digantikan/Kosong, tombol **Sudah mengajar**, serta tunjuk/batalkan pengganti berlaku untuk **semua kelas dalam gabungan sekaligus** (tetap tersimpan satu catatan per kelas, bertanda gabungan).
+- Rekap mengajar (AC-6c) dan honor JP (PRD-001 §16.2, jam mati & jam hidup) menghitung pertemuan gabungan **sekali** (OD-AC-38).
+
+### 25.5 AC-12c Presensi siswa gabungan [ASUMSI]
+
+- Lembaga mode **per pertemuan**: pengampu (atau pengganti) membuka **satu lembar** berisi siswa semua kelas gabungan, dikelompokkan per kelas, dengan tombol "Hadir semua" per kelas; simpan membuat/mengubah sesi presensi tiap kelas sekaligus. Rekap presensi per kelas tidak berubah.
+- Lembaga mode **harian**: tidak berubah (presensi harian oleh wali kelas).
+
+### 25.6 Tahapan
+
+- **AC-12a**: data, bentrok, dialog jadwal gabungan, pengampu ikut, label — dibangun. Honor JP (jam mati & jam hidup) **sudah dihitung sekali** di tahap ini agar tidak ada kelebihan bayar sebelum AC-12b; tampilan sisi guru (satu baris) menyusul di AC-12b.
+- **AC-12b**: sisi guru (satu baris, catat sekaligus, rekap & honor dihitung sekali).
+- **AC-12c**: lembar presensi siswa gabungan.
+
+### 25.7 Di luar AC-12
+
+Gabungan lintas lembaga atau lintas tahun ajaran, dua guru dalam satu pertemuan (_team teaching_), lembar nilai gabungan, ruang/tempat sebagai data tersendiri.

@@ -78,6 +78,8 @@ final class ScheduleController
             'day_of_week' => ['required', 'integer', 'between:1,7'],
             'start_time' => ['required', 'string', 'max:8'],
             'end_time' => ['required', 'string', 'max:8'],
+            'join_class_ids' => ['nullable', 'array', 'max:20'],
+            'join_class_ids.*' => ['uuid'],
         ], [
             'class_subject_id.required' => 'Pilih mata pelajaran.',
             'day_of_week.required' => 'Pilih hari.',
@@ -89,6 +91,8 @@ final class ScheduleController
             'day_of_week' => 'hari',
             'start_time' => 'jam mulai',
             'end_time' => 'jam selesai',
+            'join_class_ids' => 'kelas gabungan',
+            'join_class_ids.*' => 'kelas gabungan',
         ]);
     }
 
@@ -99,6 +103,10 @@ final class ScheduleController
             day: $request->integer('day_of_week'),
             start: ScheduleData::cleanTime($request->input('start_time')),
             end: ScheduleData::cleanTime($request->input('end_time')),
+            joinClassIds: array_values(array_filter(
+                (array) $request->input('join_class_ids', []),
+                fn (mixed $id): bool => is_string($id) && $id !== '',
+            )),
         );
     }
 

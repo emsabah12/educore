@@ -92,13 +92,20 @@ final class ClassSubjectController
 
         $teacher = $request->input('teacher_employee_id');
 
-        $changed = $this->attempt(fn (): bool => $subjects->setTeacher(
+        $followers = $this->attempt(fn (): ?array => $subjects->setTeacherWithGroup(
             $this->tenantId(),
             $row->id,
             is_string($teacher) && $teacher !== '' ? $teacher : null,
         ));
 
-        return $this->done($changed ? 'Guru pengampu disimpan.' : 'Tidak ada data yang berubah.');
+        if ($followers === null) {
+            return $this->done('Tidak ada data yang berubah.');
+        }
+
+        // Jadwal gabungan (AC-12): pengampu mapel yang sama di kelas gabungan ikut berganti.
+        return $this->done($followers === []
+            ? 'Guru pengampu disimpan.'
+            : 'Guru pengampu disimpan. Ikut berubah karena jadwal gabungan: kelas '.implode(', ', $followers).'.');
     }
 
     public function destroy(string $classSubject, ManageClassSubjects $subjects): RedirectResponse

@@ -15,7 +15,8 @@ use Modules\HR\Contracts\ActiveEmployees;
  * @phpstan-type YearOption array{value: string, label: string, current: bool, past: bool}
  * @phpstan-type MemberRow array{id: string, student_id: string, name: string, gender: string|null, nisn: string|null, student_number: string|null, start_date: string, end_date: string|null}
  * @phpstan-type SubjectRow array{id: string, subject_id: string, name: string, code: string|null, teacher: array{id: string, name: string, active: bool}|null}
- * @phpstan-type ScheduleRow array{id: string, class_subject_id: string, day: int, start: string, end: string, subject: string, teacher: string|null}
+ * @phpstan-type ScheduleRow array{id: string, class_subject_id: string, day: int, start: string, end: string, subject: string, teacher: string|null, group: list<array{class_id: string, class_name: string}>}
+ * @phpstan-type JoinOption array{value: string, label: string, teacher: string|null, disabled: bool}
  * @phpstan-type ClassRow array{id: string, name: string, grade: int, is_active: bool, homeroom: array{id: string, name: string, active: bool}|null, members: array{total: int, male: int, female: int}, has_history: bool}
  */
 final class ClassDirectory
@@ -223,7 +224,12 @@ final class ClassDirectory
             ->orderBy('e.day_of_week')
             ->orderBy('e.start_time')
             ->orderBy('e.id')
-            ->get(['e.id', 'e.class_subject_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'cs.teacher_employee_id']);
+            ->get(['e.id', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'cs.teacher_employee_id']);
+
+        // Jadwal gabungan (AC-12): kelas lain dalam gabungan yang sama.
+        $groups = (new ScheduleGroups)->members(array_values(array_unique(array_filter(
+            array_map(fn ($row): ?string => $row->schedule_group_id === null ? null : (string) $row->schedule_group_id, $rows->all()),
+        ))));
 
         $teacherIds = [];
 
@@ -247,10 +253,70 @@ final class ClassDirectory
                 'end' => substr((string) $row->end_time, 0, 5),
                 'subject' => (string) $row->name,
                 'teacher' => $teacherId !== null && isset($teachers[$teacherId]) ? $teachers[$teacherId]['name'] : null,
+                'group' => $row->schedule_group_id === null ? [] : array_values(array_filter(
+                    $groups[(string) $row->schedule_group_id] ?? [],
+                    fn (array $member): bool => $member['class_id'] !== $class->id,
+                )),
             ];
         }
 
         return $entries;
+    }
+
+    /**
+     * Pilihan "Gabung dengan kelas lain" per mapel kelas (AC-12a): kelas aktif lain di lembaga & tahun ajaran
+     * yang sama yang punya mapel yang sama. Kelas yang pengampunya berbeda tampil tetapi tidak bisa dipilih.
+     *
+     * @return array<string, list<JoinOption>> id mapel kelas ini => pilihan kelas
+     */
+    public function scheduleJoinOptions(SchoolClass $class): array
+    {
+        $own = DB::table('ac_class_subjects')->where('class_id', $class->id)->get(['id', 'subject_id', 'teacher_employee_id']);
+
+        if ($own->isEmpty()) {
+            return [];
+        }
+
+        $others = DB::table('ac_class_subjects as cs')
+            ->join('ac_classes as c', 'c.id', '=', 'cs.class_id')
+            ->where('c.tenant_id', $class->tenant_id)
+            ->where('c.organization_id', $class->organization_id)
+            ->where('c.academic_year_id', $class->academic_year_id)
+            ->where('c.is_active', true)
+            ->where('c.id', '<>', $class->id)
+            ->whereIn('cs.subject_id', $own->pluck('subject_id')->all())
+            ->orderBy('c.grade')
+            ->orderByRaw('lower(c.name)')
+            ->get(['cs.subject_id', 'cs.teacher_employee_id', 'c.id as class_id', 'c.name as class_name']);
+
+        $teacherIds = array_values(array_unique(array_filter(array_map(
+            fn ($row): ?string => $row->teacher_employee_id === null ? null : (string) $row->teacher_employee_id,
+            [...$own->all(), ...$others->all()],
+        ))));
+        $teachers = $this->employees->describe($class->tenant_id, $teacherIds);
+        $result = [];
+
+        foreach ($own as $item) {
+            $options = [];
+
+            foreach ($others as $other) {
+                if ((string) $other->subject_id !== (string) $item->subject_id) {
+                    continue;
+                }
+
+                $teacherId = $other->teacher_employee_id === null ? null : (string) $other->teacher_employee_id;
+                $options[] = [
+                    'value' => (string) $other->class_id,
+                    'label' => (string) $other->class_name,
+                    'teacher' => $teacherId === null ? null : ($teachers[$teacherId]['name'] ?? null),
+                    'disabled' => $teacherId !== ($item->teacher_employee_id === null ? null : (string) $item->teacher_employee_id),
+                ];
+            }
+
+            $result[(string) $item->id] = $options;
+        }
+
+        return $result;
     }
 
     /**

@@ -469,7 +469,7 @@ Permintaan owner: menu samping bisa menutup otomatis, dan tab di setiap fitur le
 
 Ikon di tiap tab, tab bertingkat, gerakan geser konten untuk berganti tab.
 
-## 15. UX-9 Lebar menu samping bisa ditarik [OWNER, 2026-12-09]
+## 15. UX-9 Lebar menu samping bisa ditarik [OWNER, 2026-12-09] — SELESAI (`d9afa58`)
 
 Permintaan owner: menu samping (termasuk saat diciutkan) bisa diubah lebarnya dengan digeser. Pilihan owner: **tarik tepi untuk lebar bebas**.
 

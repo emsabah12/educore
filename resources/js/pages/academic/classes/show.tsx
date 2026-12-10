@@ -25,6 +25,7 @@ import {
 } from '@/components/academic/class-subject-actions';
 import {
     ScheduleSection,
+    type JoinOption,
     type ScheduleRow,
 } from '@/components/academic/schedule-actions';
 import type { Option } from '@/components/academic/student-actions';
@@ -83,6 +84,8 @@ type Props = {
     lessonAttendance: boolean;
     subjects: ClassSubjectRow[];
     schedule: ScheduleRow[];
+    /** Pilihan kelas jadwal gabungan per mapel kelas (AC-12a), hanya pengelola. */
+    scheduleJoinOptions: Record<string, JoinOption[]>;
     subjectOptions: Option[];
     teachers: { id: string; name: string }[];
     copySources: CopySources;
@@ -314,6 +317,7 @@ export default function ClassDetail(props: Props) {
                         schedule={props.schedule}
                         subjects={props.subjects}
                         canManage={canManage}
+                        joinOptions={props.scheduleJoinOptions}
                         lessonAttendance={canManage && props.lessonAttendance}
                     />
                 )}

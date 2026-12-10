@@ -5,6 +5,7 @@ import {
     Pencil,
     Plus,
     Trash2,
+    Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ClassSubjectRow } from '@/components/academic/class-subject-actions';
@@ -19,7 +20,8 @@ import { Input } from '@/components/ui/input';
 
 /*
  * Jadwal pelajaran mingguan di detail kelas (PRD-002 §16 AC-3c). Bentrok kelas & bentrok guru
- * diperiksa server; form di sini hanya membantu.
+ * diperiksa server; form di sini hanya membantu. Jadwal gabungan (§25 AC-12a): satu baris bisa
+ * digabung dengan kelas lain yang punya mapel & pengampu yang sama.
  */
 
 export type ScheduleRow = {
@@ -30,6 +32,17 @@ export type ScheduleRow = {
     end: string;
     subject: string;
     teacher: string | null;
+    /** Kelas lain dalam jadwal gabungan yang sama (AC-12); kosong = jadwal biasa. */
+    group: { class_id: string; class_name: string }[];
+};
+
+/** Kelas yang bisa digabung untuk satu mapel kelas (AC-12a). */
+export type JoinOption = {
+    value: string;
+    label: string;
+    teacher: string | null;
+    /** Pengampu berbeda: tampil tetapi tidak bisa dipilih. */
+    disabled: boolean;
 };
 
 const DAYS: Option[] = [
@@ -57,12 +70,15 @@ export function ScheduleSection({
     schedule,
     subjects,
     canManage,
+    joinOptions = {},
     lessonAttendance = false,
 }: {
     classId: string;
     schedule: ScheduleRow[];
     subjects: ClassSubjectRow[];
     canManage: boolean;
+    /** Pilihan kelas gabungan per mapel kelas (hanya pengelola). */
+    joinOptions?: Record<string, JoinOption[]>;
     /** Tampilkan tautan presensi per baris jadwal (lembaga per pertemuan, AC-4c). */
     lessonAttendance?: boolean;
 }) {
@@ -126,6 +142,7 @@ export function ScheduleSection({
                     action={`/kelas/${classId}/jadwal`}
                     method="post"
                     subjectOptions={subjectOptions}
+                    joinOptions={joinOptions}
                     onDone={close}
                 />
             )}
@@ -170,6 +187,11 @@ export function ScheduleSection({
                                                         {entry.teacher ??
                                                             'Pengampu belum ada'}
                                                     </p>
+                                                    {entry.group.length > 0 && (
+                                                        <GroupBadge
+                                                            group={entry.group}
+                                                        />
+                                                    )}
                                                     {lessonAttendance && (
                                                         <Link
                                                             href={`/kelas/jadwal/${entry.id}/presensi`}
@@ -236,6 +258,9 @@ export function ScheduleSection({
                                                         subjectOptions={
                                                             subjectOptions
                                                         }
+                                                        joinOptions={
+                                                            joinOptions
+                                                        }
                                                         onDone={close}
                                                     />
                                                 )}
@@ -249,7 +274,12 @@ export function ScheduleSection({
                                                         submitLabel="Hapus jadwal"
                                                         destructive
                                                         onDone={close}
-                                                        note={`${day.label} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}.`}
+                                                        note={
+                                                            entry.group.length >
+                                                            0
+                                                                ? `${day.label} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}. Hanya kelas ini yang keluar dari jadwal gabungan; kelas ${entry.group.map((member) => member.class_name).join(', ')} tetap.`
+                                                                : `${day.label} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}.`
+                                                        }
                                                     >
                                                         {() => null}
                                                     </ActionForm>
@@ -265,21 +295,43 @@ export function ScheduleSection({
     );
 }
 
+/** Penanda jadwal gabungan: "Gabungan: 9B, 9C". */
+export function GroupBadge({
+    group,
+}: {
+    group: { class_id: string; class_name: string }[];
+}) {
+    return (
+        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+            <Users className="size-3" />
+            Gabungan: {group.map((member) => member.class_name).join(', ')}
+        </p>
+    );
+}
+
 /** Tambah (tanpa `entry`) atau ubah satu baris jadwal. */
 function EntryForm({
     entry,
     action,
     method,
     subjectOptions,
+    joinOptions,
     onDone,
 }: {
     entry?: ScheduleRow;
     action: string;
     method: 'post' | 'patch';
     subjectOptions: Option[];
+    joinOptions: Record<string, JoinOption[]>;
     onDone: () => void;
 }) {
     const key = entry?.id ?? 'new';
+    const grouped = (entry?.group.length ?? 0) > 0;
+    const [subjectId, setSubjectId] = useState(entry?.class_subject_id ?? '');
+    const options = joinOptions[subjectId] ?? [];
+    const memberIds = new Set(
+        (entry?.group ?? []).map((member) => member.class_id),
+    );
 
     return (
         <ActionForm
@@ -289,7 +341,11 @@ function EntryForm({
             errorBag={entry ? 'editSchedule' : 'addSchedule'}
             submitLabel={entry ? 'Simpan jadwal' : 'Tambah jadwal'}
             onDone={onDone}
-            note="Jadwal yang jamnya beririsan dengan jadwal kelas ini, atau dengan jadwal guru pengampunya di kelas lain, ditolak."
+            note={
+                grouped
+                    ? 'Perubahan hari & jam berlaku untuk semua kelas dalam gabungan. Kelas yang tidak dicentang lagi kehilangan jadwal ini.'
+                    : 'Jadwal yang jamnya beririsan dengan jadwal kelas ini, atau dengan jadwal guru pengampunya di kelas lain, ditolak.'
+            }
         >
             {(errors) => (
                 <>
@@ -314,14 +370,37 @@ function EntryForm({
                         required
                         error={errors.class_subject_id}
                     >
-                        <SelectOptions
-                            id={`sch-subject-${key}`}
-                            name="class_subject_id"
-                            options={subjectOptions}
-                            placeholder="Pilih mata pelajaran"
-                            defaultValue={entry?.class_subject_id ?? ''}
-                            required
-                        />
+                        {grouped ? (
+                            <>
+                                {/* Mapel jadwal gabungan tidak bisa diganti (hapus lalu buat baru). */}
+                                <input
+                                    type="hidden"
+                                    name="class_subject_id"
+                                    value={subjectId}
+                                />
+                                <Input
+                                    id={`sch-subject-${key}`}
+                                    value={
+                                        subjectOptions.find(
+                                            (option) =>
+                                                option.value === subjectId,
+                                        )?.label ?? entry?.subject
+                                    }
+                                    disabled
+                                    readOnly
+                                />
+                            </>
+                        ) : (
+                            <SelectOptions
+                                id={`sch-subject-${key}`}
+                                name="class_subject_id"
+                                options={subjectOptions}
+                                placeholder="Pilih mata pelajaran"
+                                defaultValue={entry?.class_subject_id ?? ''}
+                                onChange={setSubjectId}
+                                required
+                            />
+                        )}
                     </Field>
                     <Field
                         id={`sch-start-${key}`}
@@ -351,8 +430,104 @@ function EntryForm({
                             required
                         />
                     </Field>
+                    <JoinField
+                        key={subjectId}
+                        id={`sch-join-${key}`}
+                        options={options}
+                        defaultChecked={memberIds}
+                        hasSubject={subjectId !== ''}
+                        error={
+                            errors.join_class_ids ??
+                            Object.entries(errors).find(([field]) =>
+                                field.startsWith('join_class_ids.'),
+                            )?.[1]
+                        }
+                    />
                 </>
             )}
         </ActionForm>
+    );
+}
+
+/**
+ * "Gabung dengan kelas lain" (AC-12a): kelas di lembaga & tahun ajaran yang sama dengan mapel yang
+ * sama. Kelas dengan pengampu berbeda tampil tetapi tidak bisa dipilih.
+ */
+function JoinField({
+    id,
+    options,
+    defaultChecked,
+    hasSubject,
+    error,
+}: {
+    id: string;
+    options: JoinOption[];
+    defaultChecked: Set<string>;
+    hasSubject: boolean;
+    error?: string;
+}) {
+    return (
+        <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="flex items-center gap-1.5 text-sm font-medium">
+                <Users className="size-4" />
+                Gabung dengan kelas lain
+                <span className="font-normal text-muted-foreground">
+                    (opsional)
+                </span>
+            </legend>
+            <p className="text-xs text-muted-foreground">
+                Untuk pelajaran yang diikuti beberapa kelas sekaligus di satu
+                tempat & waktu. Jadwal dibuat di semua kelas yang dicentang;
+                bagi guru dihitung satu pertemuan.
+            </p>
+            {!hasSubject ? (
+                <p className="text-sm text-muted-foreground">
+                    Pilih mata pelajaran dulu.
+                </p>
+            ) : options.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                    Tidak ada kelas lain di lembaga & tahun ajaran ini yang
+                    punya mata pelajaran ini.
+                </p>
+            ) : (
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                    {options.map((option) => (
+                        <label
+                            key={option.value}
+                            htmlFor={`${id}-${option.value}`}
+                            className={
+                                option.disabled
+                                    ? 'flex cursor-not-allowed items-start gap-2 rounded-lg border px-3 py-2 text-sm opacity-60'
+                                    : 'flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-muted/50 has-[:checked]:border-primary has-[:checked]:bg-accent'
+                            }
+                        >
+                            <input
+                                id={`${id}-${option.value}`}
+                                type="checkbox"
+                                name="join_class_ids[]"
+                                value={option.value}
+                                defaultChecked={defaultChecked.has(
+                                    option.value,
+                                )}
+                                disabled={option.disabled}
+                                className="mt-0.5 size-4 accent-primary"
+                            />
+                            <span className="min-w-0">
+                                <span className="block font-medium">
+                                    Kelas {option.label}
+                                </span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {option.disabled
+                                        ? `Pengampu berbeda (${option.teacher ?? 'belum ada'})`
+                                        : (option.teacher ??
+                                          'Pengampu belum ada')}
+                                </span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
+            )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
+        </fieldset>
     );
 }

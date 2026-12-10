@@ -13,6 +13,9 @@ use stdClass;
  *
  * - weekly: baris jadwal kelas aktif di tahun ajaran yang memuat tanggal itu; pengampu = guru mapel kelas.
  * - taught: catatan presensi mengajar — Mengajar (pengampu) atau Digantikan (pengganti) — di rentang tanggal.
+ *
+ * Jadwal gabungan (PRD-002 §25, OD-AC-38): beberapa kelas dalam satu gabungan dihitung **sekali** per guru
+ * (jam mati: satu baris per gabungan; jam hidup: satu pertemuan per gabungan per tanggal).
  */
 final class AcademicTeachingLoad implements TeachingLoad
 {
@@ -31,9 +34,9 @@ final class AcademicTeachingLoad implements TeachingLoad
             ->where('c.is_active', true)
             ->where('y.start_date', '<=', $date)
             ->where('y.end_date', '>=', $date)
-            ->get(['cs.teacher_employee_id as employee_id', 'c.organization_id', 'e.start_time', 'e.end_time']);
+            ->get(['cs.teacher_employee_id as employee_id', 'c.organization_id', 'e.start_time', 'e.end_time', 'e.schedule_group_id']);
 
-        return $this->group($rows->all());
+        return $this->group($this->oncePerGroup($rows->all(), fn (stdClass $row): ?string => $row->schedule_group_id === null ? null : (string) $row->schedule_group_id));
     }
 
     public function taught(string $tenantId, array $employeeIds, string $start, string $end): array
@@ -42,21 +45,58 @@ final class AcademicTeachingLoad implements TeachingLoad
             return [];
         }
 
+        // Penanda gabungan: yang disalin di catatan (AC-12b), atau dari baris jadwalnya bila belum disalin.
         $base = fn (): Builder => DB::table('ac_teaching_records as r')
+            ->leftJoin('ac_schedule_entries as e', 'e.id', '=', 'r.schedule_entry_id')
             ->where('r.tenant_id', $tenantId)
             ->whereBetween('r.date', [$start, $end]);
+        $columns = ['r.organization_id', 'r.start_time', 'r.end_time', 'r.date', DB::raw('coalesce(r.schedule_group_id, e.schedule_group_id) as group_id')];
 
         $taught = $base()
             ->where('r.status', TeachingStatus::Taught->value)
             ->whereIn('r.teacher_employee_id', $employeeIds)
-            ->get(['r.teacher_employee_id as employee_id', 'r.organization_id', 'r.start_time', 'r.end_time']);
+            ->get(['r.teacher_employee_id as employee_id', ...$columns]);
 
         $substituting = $base()
             ->where('r.status', TeachingStatus::Substituted->value)
             ->whereIn('r.substitute_employee_id', $employeeIds)
-            ->get(['r.substitute_employee_id as employee_id', 'r.organization_id', 'r.start_time', 'r.end_time']);
+            ->get(['r.substitute_employee_id as employee_id', ...$columns]);
 
-        return $this->group([...$taught->all(), ...$substituting->all()]);
+        return $this->group($this->oncePerGroup(
+            [...$taught->all(), ...$substituting->all()],
+            fn (stdClass $row): ?string => $row->group_id === null ? null : $row->group_id.'|'.(string) $row->date,
+        ));
+    }
+
+    /**
+     * Buang baris kedua dst. dari gabungan yang sama untuk guru yang sama (kunci null = bukan gabungan).
+     *
+     * @param  array<int, stdClass>  $rows
+     * @param  callable(stdClass): ?string  $groupKey
+     * @return list<stdClass>
+     */
+    private function oncePerGroup(array $rows, callable $groupKey): array
+    {
+        $seen = [];
+        $kept = [];
+
+        foreach ($rows as $row) {
+            $key = $groupKey($row);
+
+            if ($key !== null) {
+                $key = (string) $row->employee_id.'|'.$key;
+
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+            }
+
+            $kept[] = $row;
+        }
+
+        return $kept;
     }
 
     /**

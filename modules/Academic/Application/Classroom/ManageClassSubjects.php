@@ -41,6 +41,7 @@ final class ManageClassSubjects
     public function __construct(
         private readonly ActiveEmployees $employees,
         private readonly ScheduleConflicts $conflicts,
+        private readonly ScheduleGroups $groups,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -301,34 +302,69 @@ final class ManageClassSubjects
      */
     public function setTeacher(string $tenantId, string $classSubjectId, ?string $employeeId): bool
     {
-        return DB::transaction(function () use ($tenantId, $classSubjectId, $employeeId): bool {
+        return $this->setTeacherWithGroup($tenantId, $classSubjectId, $employeeId) !== null;
+    }
+
+    /**
+     * Ganti (atau kosongkan) guru pengampu. Mapel yang dijadwal gabung dengan kelas lain (AC-12, PRD-002
+     * §25) ikut mengganti pengampu mapel itu di kelas-kelas tersebut, supaya pengampu gabungan tetap sama.
+     *
+     * @return list<string>|null null bila tidak berubah; selain itu nama kelas lain yang ikut berubah
+     *
+     * @throws ClassException
+     */
+    public function setTeacherWithGroup(string $tenantId, string $classSubjectId, ?string $employeeId): ?array
+    {
+        return DB::transaction(function () use ($tenantId, $classSubjectId, $employeeId): ?array {
             [$row, $class, $subject] = $this->lockRow($tenantId, $classSubjectId);
 
             if ($row->teacher_employee_id === $employeeId) {
-                return false;
+                return null;
             }
 
             if ($employeeId !== null && (! Str::isUuid($employeeId) || ! $this->employees->isActiveIn($tenantId, $employeeId, $class->organization_id))) {
                 throw ClassException::make('teacher_employee_id', 'Guru pengampu harus pegawai aktif yang ditempatkan di lembaga ini.');
             }
 
+            $linkedIds = $this->groups->linkedClassSubjectIds($row->id);
+            /** @var list<ClassSubject> $others */
+            $others = array_values(ClassSubject::query()->withoutGlobalScope('tenant')
+                ->whereIn('id', array_values(array_diff($linkedIds, [$row->id])))
+                ->lockForUpdate()
+                ->get()
+                ->all());
+
             if ($employeeId !== null) {
-                $this->assertTeacherFree($tenantId, $row, $class, $employeeId);
+                $this->assertTeacherFree($tenantId, $linkedIds, $class, $employeeId);
             }
 
-            $row->teacher_employee_id = $employeeId;
-            $row->save();
+            $followers = [];
 
-            $this->audit->record(
-                AcademicAuditAction::CLASS_SUBJECT_TEACHER_CHANGED,
-                AcademicAuditAction::SUBJECT_CLASS,
-                $class->id,
-                ['kelas' => $class->name, 'mapel' => $subject->name, 'pengampu_diisi' => $employeeId !== null],
-                organizationId: $class->organization_id,
-                tenantId: $tenantId,
-            );
+            foreach ([$row, ...$others] as $item) {
+                $item->teacher_employee_id = $employeeId;
+                $item->save();
 
-            return true;
+                $itemClass = $item->id === $row->id
+                    ? $class
+                    : SchoolClass::query()->withoutGlobalScope('tenant')->whereKey($item->class_id)->firstOrFail();
+
+                if ($item->id !== $row->id) {
+                    $followers[] = $itemClass->name;
+                }
+
+                $this->audit->record(
+                    AcademicAuditAction::CLASS_SUBJECT_TEACHER_CHANGED,
+                    AcademicAuditAction::SUBJECT_CLASS,
+                    $itemClass->id,
+                    ['kelas' => $itemClass->name, 'mapel' => $subject->name, 'pengampu_diisi' => $employeeId !== null],
+                    organizationId: $itemClass->organization_id,
+                    tenantId: $tenantId,
+                );
+            }
+
+            natcasesort($followers);
+
+            return array_values($followers);
         });
     }
 
@@ -361,6 +397,8 @@ final class ManageClassSubjects
             $scheduleRows = DB::table('ac_schedule_entries')->where('class_subject_id', $row->id)->count();
 
             $row->delete();
+            // Gabungan yang tinggal satu kelas jadi jadwal biasa (AC-12).
+            $this->groups->dissolveSingles($tenantId);
 
             $this->audit->record(
                 AcademicAuditAction::CLASS_SUBJECT_REMOVED,
@@ -378,12 +416,15 @@ final class ManageClassSubjects
     // ── Bantuan ───────────────────────────────────────────────────────────────
 
     /**
-     * Pengampu baru tidak boleh bentrok dengan jadwalnya di tempat lain (AC-3c).
+     * Pengampu baru tidak boleh bentrok dengan jadwalnya di tempat lain (AC-3c). Jadwal mapel-mapel kelas
+     * yang sedang diganti pengampunya (termasuk anggota gabungan, AC-12) tidak dihitung.
+     *
+     * @param  list<string>  $classSubjectIds
      */
-    private function assertTeacherFree(string $tenantId, ClassSubject $row, SchoolClass $class, string $employeeId): void
+    private function assertTeacherFree(string $tenantId, array $classSubjectIds, SchoolClass $class, string $employeeId): void
     {
         $entries = DB::table('ac_schedule_entries')
-            ->where('class_subject_id', $row->id)
+            ->whereIn('class_subject_id', $classSubjectIds)
             ->orderBy('day_of_week')
             ->orderBy('start_time')
             ->get(['day_of_week', 'start_time', 'end_time']);
@@ -404,7 +445,7 @@ final class ManageClassSubjects
                 substr((string) $entry->start_time, 0, 5),
                 substr((string) $entry->end_time, 0, 5),
                 null,
-                $row->id,
+                $classSubjectIds,
             );
 
             if ($clash !== null) {

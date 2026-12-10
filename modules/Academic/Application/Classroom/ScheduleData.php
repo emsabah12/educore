@@ -8,11 +8,16 @@ namespace Modules\Academic\Application\Classroom;
  */
 final readonly class ScheduleData
 {
+    /**
+     * @param  list<string>  $joinClassIds
+     */
     public function __construct(
         public string $classSubjectId,
         public int $day,
         public ?string $start,
         public ?string $end,
+        /** Kelas lain yang digabung dengan baris ini (AC-12, PRD-002 §25); kosong = jadwal biasa. */
+        public array $joinClassIds = [],
     ) {}
 
     /**

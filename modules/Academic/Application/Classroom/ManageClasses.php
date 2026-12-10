@@ -37,6 +37,7 @@ final class ManageClasses
     public function __construct(
         private readonly AcademicCalendarResolver $calendars,
         private readonly ActiveEmployees $employees,
+        private readonly ScheduleGroups $groups,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -186,6 +187,8 @@ final class ManageClasses
 
             $name = $class->name;
             $class->delete();
+            // Jadwal kelas ikut terhapus; gabungan yang tinggal satu kelas jadi jadwal biasa (AC-12).
+            $this->groups->dissolveSingles($tenantId);
 
             $this->audit->record(
                 AcademicAuditAction::CLASS_DELETED,
