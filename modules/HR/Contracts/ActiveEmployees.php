@@ -16,6 +16,14 @@ interface ActiveEmployees
      */
     public function inOrganization(string $tenantId, string $organizationId): array;
 
+    /**
+     * Pegawai aktif di $organizationId beserta nomor induknya, untuk mencocokkan isian impor (PRD-002 §26,
+     * AC-13: kolom wali kelas / pengampu berisi nomor induk pegawai atau nama).
+     *
+     * @return list<array{id: string, name: string, number: string|null}>
+     */
+    public function lookupInOrganization(string $tenantId, string $organizationId): array;
+
     public function isActiveIn(string $tenantId, string $employeeId, string $organizationId): bool;
 
     /**

@@ -34,6 +34,29 @@ final class EloquentActiveEmployees implements ActiveEmployees
         return $employees;
     }
 
+    public function lookupInOrganization(string $tenantId, string $organizationId): array
+    {
+        if (! Str::isUuid($organizationId)) {
+            return [];
+        }
+
+        $employees = [];
+
+        foreach ($this->activeIn($tenantId, $organizationId)
+            ->orderBy('p.name')
+            ->orderBy('e.id')
+            ->distinct()
+            ->get(['e.id', 'p.name', 'e.employee_number']) as $row) {
+            $employees[] = [
+                'id' => (string) $row->id,
+                'name' => (string) $row->name,
+                'number' => $row->employee_number === null ? null : (string) $row->employee_number,
+            ];
+        }
+
+        return $employees;
+    }
+
     public function isActiveIn(string $tenantId, string $employeeId, string $organizationId): bool
     {
         if (! Str::isUuid($employeeId) || ! Str::isUuid($organizationId)) {

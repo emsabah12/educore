@@ -1,5 +1,6 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
+    FileUp,
     FolderTree,
     Pencil,
     Plus,
@@ -150,17 +151,25 @@ export default function Subjects({
                         description="Daftar mata pelajaran per lembaga, tingkat yang memakainya, kelompok rapor, dan aspek yang dinilai."
                     />
                     {canManage && options.organizations.length > 0 && (
-                        <Button
-                            type="button"
-                            onClick={() => {
-                                setTab('mapel');
-                                toggle({ kind: 'create' });
-                            }}
-                            className="w-full sm:w-auto"
-                        >
-                            <Plus />
-                            Tambah mata pelajaran
-                        </Button>
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                            {/* Impor massal (AC-13a, PRD-002 §26). */}
+                            <Button variant="outline" asChild>
+                                <Link href="/akademik/impor/mapel">
+                                    <FileUp />
+                                    Impor
+                                </Link>
+                            </Button>
+                            <Button
+                                type="button"
+                                onClick={() => {
+                                    setTab('mapel');
+                                    toggle({ kind: 'create' });
+                                }}
+                            >
+                                <Plus />
+                                Tambah mata pelajaran
+                            </Button>
+                        </div>
                     )}
                 </div>
 

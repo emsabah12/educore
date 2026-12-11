@@ -20,6 +20,7 @@ use Modules\Academic\Http\Controllers\MyClassesController;
 use Modules\Academic\Http\Controllers\ReportCardController;
 use Modules\Academic\Http\Controllers\ReportFormatController;
 use Modules\Academic\Http\Controllers\ScheduleController;
+use Modules\Academic\Http\Controllers\SetupImportController;
 use Modules\Academic\Http\Controllers\StudentActionController;
 use Modules\Academic\Http\Controllers\StudentCardController;
 use Modules\Academic\Http\Controllers\StudentController;
@@ -132,6 +133,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('akademik/mapel/kelompok', [SubjectController::class, 'storeGroup'])->name('academic.subject-groups.store');
     Route::patch('akademik/mapel/kelompok/{group}', [SubjectController::class, 'updateGroup'])->whereUuid('group')->name('academic.subject-groups.update');
     Route::delete('akademik/mapel/kelompok/{group}', [SubjectController::class, 'destroyGroup'])->whereUuid('group')->name('academic.subject-groups.destroy');
+
+    // Impor data awal akademik (AC-13, PRD-002 §26): kelas & mata pelajaran (AC-13a).
+    Route::get('akademik/impor/{jenis}', [SetupImportController::class, 'show'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.show');
+    Route::get('akademik/impor/{jenis}/template', [SetupImportController::class, 'template'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.template');
+    Route::post('akademik/impor/{jenis}', [SetupImportController::class, 'upload'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.upload');
+    Route::post('akademik/impor/{jenis}/simpan', [SetupImportController::class, 'save'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.save');
+    Route::post('akademik/impor/{jenis}/batal', [SetupImportController::class, 'cancel'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.cancel');
 
     // Menu "pilih kelas" (UX-10, PRD-000 §16): daftar kelas → halaman per kelas yang sudah ada.
     Route::get('akademik/presensi-kelas', [ClassHubController::class, 'show'])->defaults('feature', 'presensi')->name('academic.hub.attendance');
