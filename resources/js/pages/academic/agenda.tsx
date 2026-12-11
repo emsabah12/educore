@@ -69,7 +69,7 @@ type Props = {
 
 const BASE_URL = '/akademik/agenda';
 
-/** Warna penanda per jenis agenda (BRAND-001: ungu untuk rapor, warna lembut lainnya). */
+/** Warna penanda per jenis agenda (BRAND-001: warna merek untuk rapor, warna lembut lainnya). */
 const CATEGORY_CLASS: Record<Category, string> = {
     UJIAN: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-100',
     PRAKTIK:

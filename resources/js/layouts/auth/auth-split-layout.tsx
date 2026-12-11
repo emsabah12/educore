@@ -8,10 +8,11 @@ const APP_NAME = import.meta.env.VITE_APP_NAME || 'Educore';
 /**
  * Tata letak halaman akun (masuk, lupa/atur ulang/ganti kata sandi, 2FA): panel identitas + form.
  *
- * - Desktop: panel identitas ungu di kiri, form di kanan.
+ * - Desktop: panel identitas biru di kiri, form di kanan.
  * - HP: panel menyusut jadi kepala ringkas, form langsung terlihat tanpa menggulir.
  *
- * Warna panel `primary` (#7E4EE6, kontras teks putih 5,1:1); tanpa gradasi (BRAND-001 §4).
+ * Warna panel `primary` (#4A5AE6, kontras teks putih 5,4:1); tanpa gradasi (BRAND-001 §4). Tanda E logo di atas
+ * kotak putih supaya batang birunya tetap terlihat di panel biru.
  */
 export default function AuthSplitLayout({
     children,
@@ -36,8 +37,8 @@ export default function AuthSplitLayout({
                     href={home()}
                     className="inline-flex items-center gap-2.5 rounded-md font-semibold focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
                 >
-                    <span className="flex size-9 items-center justify-center rounded-lg bg-white/15">
-                        <AppLogoIcon className="size-5 fill-current text-white" />
+                    <span className="flex size-9 items-center justify-center rounded-lg bg-white">
+                        <AppLogoIcon className="h-6 w-auto text-[#3D3D39]" />
                     </span>
                     {APP_NAME}
                 </Link>

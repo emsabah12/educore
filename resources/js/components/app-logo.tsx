@@ -7,9 +7,9 @@ export default function AppLogo() {
 
     return (
         <>
-            {/* Satu-satunya momen warna merek di kerangka aplikasi (UX-1). */}
-            <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-brand text-white">
-                <AppLogoIcon className="size-5 fill-current text-white" />
+            {/* Tanda E logo resmi (UX-11); saat menu diciutkan hanya tanda ini yang tampil. */}
+            <div className="flex aspect-square size-8 items-center justify-center">
+                <AppLogoIcon className="h-7 w-auto text-foreground" />
             </div>
             <div className="ml-1 grid flex-1 text-left text-sm">
                 <span className="mb-0.5 truncate leading-tight font-semibold">

@@ -412,7 +412,7 @@ function EnrollmentText({ student }: { student: StudentRow }) {
     );
 }
 
-/** Status dengan titik warna: hijau tidak dipakai (BRAND-001), aktif = ungu, keluar = abu. */
+/** Status dengan titik warna: hijau tidak dipakai (BRAND-001), aktif = warna merek, keluar = abu. */
 function StatusBadge({ student }: { student: StudentRow }) {
     const active = student.status === 'AKTIF';
 

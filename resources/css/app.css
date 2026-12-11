@@ -72,38 +72,39 @@
 }
 
 /*
- * Tema EduCore (UX-2) — gaya dasbor admin seperti contoh owner (Materio): latar abu-lavender, kartu putih melayang
- * dengan bayangan lembut, aksen ungu #8C57FF, menu aktif berbentuk pil bergradien, chip berwarna lembut.
- * Penyesuaian aksesibilitas [ASUMSI UX-2]:
- * - Latar tombol utama & teks berwarna aksen memakai ungu tua #7E4EE6 (kontras teks putih 5,1:1, WCAG AA); #8C57FF
- *   (4,3:1) dipakai untuk gradien menu, ikon, logo, garis fokus.
+ * Tema Educore (UX-2) — gaya dasbor admin seperti contoh owner (Materio): latar abu-lavender, kartu putih melayang
+ * dengan bayangan lembut, menu aktif berbentuk pil bergradien, chip berwarna lembut.
+ * Aksen biru logo resmi #5A6BF2 (UX-11, owner 2026-12-11; sebelumnya ungu #8C57FF).
+ * Penyesuaian aksesibilitas:
+ * - Latar tombol utama & teks berwarna aksen memakai biru tua #4A5AE6 (kontras teks putih 5,4:1, WCAG AA); #5A6BF2
+ *   (4,4:1) dipakai untuk gradien menu, ikon, logo, garis fokus.
  * - Garis isian #9A97A1 (≈3:1 terhadap putih, WCAG 1.4.11); garis pemisah biasa #E6E5E8.
  * - Merah galat #D93A3F (bukan #FF4C51) supaya teksnya terbaca di atas putih.
  */
 :root {
-    --brand: #8c57ff;
-    --brand-soft: #c6a7fe;
+    --brand: #5a6bf2;
+    --brand-soft: #9ba6f8;
     --background: #f4f5fa;
     --foreground: #3a3541;
     --card: #ffffff;
     --card-foreground: #3a3541;
     --popover: #ffffff;
     --popover-foreground: #3a3541;
-    --primary: #7e4ee6;
-    --primary-active: #6c3fd1;
+    --primary: #4a5ae6;
+    --primary-active: #3b49c8;
     --primary-foreground: #ffffff;
     --secondary: #ebe9f1;
     --secondary-foreground: #3a3541;
     --muted: #f4f5fa;
     --muted-foreground: #6d6777;
-    --accent: #f1ebff;
-    --accent-foreground: #6c3fd1;
+    --accent: #eceefe;
+    --accent-foreground: #3b49c8;
     --destructive: #d93a3f;
     --destructive-foreground: #d93a3f;
     --border: #e6e5e8;
     --input: #9a97a1;
-    --ring: #8c57ff;
-    --chart-1: #8c57ff;
+    --ring: #5a6bf2;
+    --chart-1: #5a6bf2;
     --chart-2: #56ca00;
     --chart-3: #ffb400;
     --chart-4: #16b1ff;
@@ -111,56 +112,56 @@
     --radius: 0.5rem;
     --elevation-card: 0 2px 10px 0 rgba(58, 53, 65, 0.1);
     --elevation-float: 0 4px 18px 0 rgba(58, 53, 65, 0.16);
-    --elevation-primary: 0 2px 6px 0 rgba(140, 87, 255, 0.4);
+    --elevation-primary: 0 2px 6px 0 rgba(90, 107, 242, 0.4);
     --sidebar: #f4f5fa;
     --sidebar-foreground: #3a3541;
-    --sidebar-primary: #8c57ff;
+    --sidebar-primary: #5a6bf2;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #e9e7f0;
     --sidebar-accent-foreground: #3a3541;
     --sidebar-border: transparent;
-    --sidebar-ring: #8c57ff;
+    --sidebar-ring: #5a6bf2;
 }
 
 .dark {
-    --brand: #8c57ff;
-    --brand-soft: #c6a7fe;
+    --brand: #5a6bf2;
+    --brand-soft: #9ba6f8;
     --background: #28243d;
     --foreground: #e7e3fc;
     --card: #312d4b;
     --card-foreground: #e7e3fc;
     --popover: #312d4b;
     --popover-foreground: #e7e3fc;
-    --primary: #8c57ff;
-    --primary-active: #9e70ff;
+    --primary: #5a6bf2;
+    --primary-active: #7584f5;
     --primary-foreground: #ffffff;
     --secondary: #3d3759;
     --secondary-foreground: #e7e3fc;
     --muted: #2f2a46;
     --muted-foreground: #b8b3cf;
-    --accent: #3b3360;
-    --accent-foreground: #d4c2ff;
+    --accent: #323a63;
+    --accent-foreground: #c5ccfd;
     --destructive: #ff6b6f;
     --destructive-foreground: #ff6b6f;
     --border: #433e5e;
     --input: #7b7596;
-    --ring: #a47bff;
-    --chart-1: #8c57ff;
+    --ring: #7d8bf6;
+    --chart-1: #5a6bf2;
     --chart-2: #56ca00;
     --chart-3: #ffb400;
     --chart-4: #16b1ff;
     --chart-5: #ff4c51;
     --elevation-card: 0 2px 10px 0 rgba(20, 18, 33, 0.3);
     --elevation-float: 0 4px 18px 0 rgba(20, 18, 33, 0.45);
-    --elevation-primary: 0 2px 6px 0 rgba(140, 87, 255, 0.45);
+    --elevation-primary: 0 2px 6px 0 rgba(90, 107, 242, 0.45);
     --sidebar: #28243d;
     --sidebar-foreground: #e7e3fc;
-    --sidebar-primary: #8c57ff;
+    --sidebar-primary: #5a6bf2;
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #36314f;
     --sidebar-accent-foreground: #e7e3fc;
     --sidebar-border: transparent;
-    --sidebar-ring: #a47bff;
+    --sidebar-ring: #7d8bf6;
 }
 
 @layer base {

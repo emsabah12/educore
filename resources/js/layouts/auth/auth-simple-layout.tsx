@@ -17,8 +17,8 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <div className="mb-1 flex size-11 items-center justify-center rounded-lg bg-brand">
-                                <AppLogoIcon className="size-7 fill-current text-white" />
+                            <div className="mb-1 flex size-11 items-center justify-center">
+                                <AppLogoIcon className="h-10 w-auto text-foreground" />
                             </div>
                             <span className="sr-only">{title}</span>
                         </Link>

@@ -80,7 +80,7 @@ function fadeMask(edges: {
 }
 
 /**
- * Deret tab bergaya *segmented* (UX-8): tab dalam wadah putih membulat, tab aktif berupa "pil" ungu (senada
+ * Deret tab bergaya *segmented* (UX-8): tab dalam wadah putih membulat, tab aktif berupa "pil" biru (senada
  * dengan menu samping yang aktif). Bila tab tidak muat (umumnya di HP), deret bisa digeser tanpa batang gulir yang terlihat; tepi yang
  * masih menyimpan tab memudar (+ tombol panah di layar ≥ 640 px), dan tab aktif selalu digeser ke dalam layar.
  * Keyboard: panah kiri/kanan, Home, End.

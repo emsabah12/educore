@@ -38,7 +38,7 @@ const CARD_ICON: Record<string, LucideIcon> = {
     'finance.ledger_mismatch': Scale,
 };
 
-/** Kotak ikon berwarna (UX-2, gaya Materio): ungu = biasa, kuning = perlu perhatian, merah = mendesak. */
+/** Kotak ikon berwarna (UX-2, gaya Materio): biru = biasa, kuning = perlu perhatian, merah = mendesak. */
 const TONE_ICON: Record<DashboardCard['tone'], string> = {
     default: 'bg-brand text-white shadow-primary',
     warning: 'bg-amber-500 text-white shadow-[0_2px_6px_rgba(255,180,0,0.4)]',

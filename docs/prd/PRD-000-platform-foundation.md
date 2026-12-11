@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.21 (2026-12-11: UX-10 Master data & menu Akademik "pilih kelas" — §16)
-- **Versi sebelumnya:** 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.22 (2026-12-11: UX-11 logo resmi & warna biru — §17)
+- **Versi sebelumnya:** 0.21 (UX-10 — §16), 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -488,7 +488,7 @@ Permintaan owner: menu samping (termasuk saat diciutkan) bisa diubah lebarnya de
 
 Lebar disimpan per akun (lintas perangkat), tarik dengan keyboard, mengubah lebar mode ikon.
 
-## 16. UX-10 Master data & menu Akademik "pilih kelas" [OWNER, 2026-12-11]
+## 16. UX-10 Master data & menu Akademik "pilih kelas" [OWNER, 2026-12-11] — SELESAI (`307ac44`)
 
 Permintaan owner: fitur yang selama ini hanya bisa dibuka dari detail kelas dikeluarkan menjadi menu utama, serta siswa dan pegawai dijadikan master data.
 
@@ -507,3 +507,13 @@ Permintaan owner: fitur yang selama ini hanya bisa dibuka dari detail kelas dike
 - Hak akses sama dengan tombol di detail kelas: Presensi kelas & Kartu siswa untuk `academic.classes.manage`; Rekap, Leger, Rapor untuk `academic.students.view`. Lembaga di luar cakupan diabaikan.
 - Tombol di detail kelas tetap ada sebagai jalan pintas.
 - Di luar UX-10: Lembar nilai per mapel (tetap dari Kelas saya/detail kelas), Proses akhir tahun.
+
+## 17. UX-11 Logo resmi & warna biru [OWNER, 2026-12-11]
+
+Owner mengirim logo resmi (SVG, tanda E + "ducore") dan memutuskan: **tema ikut biru logo**; di menu samping **tanda E + nama aplikasi**. Rincian merek di BRAND-001 v0.2 (§3 logo, §4 warna).
+
+- **Logo:** komponen `AppLogoIcon` = tanda E dari file owner (batang `#5A6BF2`, segitiga `#96AFD8`, lengkung mengikuti warna teks → terang di mode gelap). Dipakai di menu samping, kepala menu HP, dan halaman akun. Di panel biru halaman masuk, tanda E di atas kotak putih.
+- **Ikon:** `public/favicon.svg` (lengkung menyesuaikan mode gelap peramban), `favicon.ico` (16/32/48), `apple-touch-icon.png` (180, latar putih). Berkas logo untuk promosi/cetak di `public/brand/` (`educore-logo.svg`, `educore-logo-putih.svg`, `educore-mark.svg`).
+- **Warna:** token ungu di `resources/css/app.css` diganti biru: `brand` #5A6BF2, `primary` #4A5AE6 (teks putih 5,4:1), `primary-active` #3B49C8, `accent` #ECEEFE / `accent-foreground` #3B49C8, `brand-soft` #9BA6F8; versi gelap menyesuaikan. Latar netral abu-lavender tidak diubah [ASUMSI].
+- **Nama aplikasi:** `.env.example` `APP_NAME=Educore`. Server wajib mengganti `APP_NAME` lalu build ulang (nama di menu samping & judul tab memakai nilai ini).
+- Tanpa perubahan server/database.
