@@ -2,8 +2,11 @@
 
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Application\IdCard\IdCards;
+use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Core\Http\Controllers\AuditLogController;
 use Modules\Core\Http\Controllers\EmailNotificationSettingsController;
+use Modules\Core\Http\Controllers\IdCardVerificationController;
 use Modules\Core\Http\Controllers\KapsoWebhookController;
 use Modules\Core\Http\Controllers\KioskController;
 use Modules\Core\Http\Controllers\LoginAccountController;
@@ -103,3 +106,18 @@ Route::post('webhook/waha', WahaWebhookController::class)
     ->withoutMiddleware([PreventRequestForgery::class])
     ->middleware('throttle:300,1')
     ->name('core.waha.webhook');
+
+// Cek keaslian kartu identitas dari QR (PRD-012 KT-2): terbuka tanpa login, isi minimal.
+Route::get('cek-kartu/{token}', IdCardVerificationController::class)
+    ->where('token', VerificationLinks::TOKEN_PATTERN)
+    ->middleware('throttle:30,1')
+    ->name('id-cards.verify');
+
+// Gambar QR kartu identitas untuk halaman cetak (PRD-012 KT-2): hanya mengubah alamat cek menjadi gambar.
+Route::get('kartu/qr/{token}', function (string $token) {
+    return response(base64_decode(substr(VerificationLinks::qrDataUri(IdCards::verifyUrl($token)), strlen('data:image/svg+xml;base64,'))), 200, [
+        'Content-Type' => 'image/svg+xml',
+        'Cache-Control' => 'private, max-age=604800, immutable',
+        'X-Content-Type-Options' => 'nosniff',
+    ]);
+})->where('token', VerificationLinks::TOKEN_PATTERN)->middleware(['auth', 'throttle:3000,1'])->name('id-cards.qr');

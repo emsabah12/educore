@@ -1,8 +1,8 @@
 # PRD-012 — Kartu identitas siswa/santri & pegawai (foto + cetak kartu)
 
-- **Versi:** 0.2 (2026-12-11: keputusan OD-KT-4 s.d. OD-KT-6; rincian KT-1 foto & unggah massal; KT-2 desain kartu unggahan sendiri)
-- **Versi sebelumnya:** 0.1 (rancangan awal)
-- **Status:** DISETUJUI owner 2026-12-11; KT-1 dibangun. Bagian bertanda **[ASUMSI]** boleh diubah owner.
+- **Versi:** 0.3 (2026-12-12: KT-1 selesai; rincian KT-2 sesuai yang dibangun — alamat halaman, pilihan kertas di halaman cetak, kode baru, desain bawaan tanpa logo)
+- **Versi sebelumnya:** 0.2 (2026-12-11: keputusan OD-KT-4 s.d. OD-KT-6; rincian KT-1 & desain unggahan), 0.1 (rancangan awal)
+- **Status:** DISETUJUI owner 2026-12-11; KT-1 SELESAI (`3ec692a`); KT-2 dibangun. Bagian bertanda **[ASUMSI]** boleh diubah owner.
 - **Terkait:** PRD-009 (kartu RFID presensi siswa/santri), PRD-001 §22 (kartu presensi pegawai, HR-11), PRD-002 §22.5 (logo lembaga di format rapor), PRD-003 §21.1 (QR cek keaslian kuitansi), PRD-000 §18 (menu Master data, UX-12).
 
 ## 1. Latar & keputusan owner
@@ -50,30 +50,30 @@ Kartu cetak ini **terpisah** dari kartu RFID presensi (PRD-009/HR-11): nomor chi
 - **Siswa yang dicocokkan:** yang punya pendaftaran berjalan di lembaga terpilih dan boleh diubah data dirinya oleh pengguna. **Pegawai:** yang berpenempatan aktif di lembaga terpilih (pengguna `hr.employees.manage`).
 - Batas satu kali pilih: **1.000 file** [ASUMSI].
 
-## 4. KT-2 Cetak kartu [ASUMSI]
+## 4. KT-2 Cetak kartu
 
 ### 4.1 Halaman
 
-Master data → **Cetak kartu** (`/master/kartu`), dua tab:
+Master data → **Cetak kartu**, dua tab (tampil sesuai izin):
 
-- **Siswa:** pilih lembaga → kelas (tahun ajaran berjalan) → daftar siswa dengan centang (bawaan: semua), tanda "belum ada foto".
-- **Pegawai:** pilih lembaga → daftar pegawai aktif berpenempatan di lembaga itu, centang.
-- Pilihan **Format:** A4 (10 kartu/lembar) atau PVC (1 kartu/halaman, 85,6 × 54 mm). Tombol **Cetak** membuka halaman cetak (pola kuitansi, `print/*`); dicetak lewat dialog cetak peramban, skala 100%.
-- Peringatan sebelum cetak bila ada yang belum berfoto (tetap bisa dicetak dengan kotak "Foto belum ada").
-- **Siapa:** siswa: pengelola data siswa/kelas di lembaga itu; pegawai: `hr.employees.manage` di lembaga itu.
+- **Kartu siswa** (`/kartu/siswa`): pilih lembaga → kelas (tahun ajaran berjalan) → daftar siswa dengan centang (bawaan: semua), tanda **Belum berfoto** dan **Dicetak {tanggal}**.
+- **Kartu pegawai** (`/kartu/pegawai`): pilih lembaga → daftar pegawai aktif berpenempatan di lembaga itu, isi **Berlaku sampai**, centang.
+- Tombol **Cetak N kartu** membuka halaman cetak di tab baru (pola kuitansi, `print/*`). **Pilihan kertas ada di halaman cetak** [ASUMSI]: A4 (10 kartu/lembar) atau printer kartu PVC (1 kartu/halaman, 85,6 × 54 mm); dicetak lewat dialog cetak peramban, skala 100%.
+- Peringatan bila ada yang belum berfoto (tetap bisa dicetak dengan kotak "Foto belum ada").
+- **Siapa [ASUMSI]:** siswa: pengelola data siswa (`academic.students.manage`) di lembaga itu; pegawai: `hr.employees.manage` di lembaga itu. Menu tampil bila punya salah satunya.
 
 ### 4.2 Desain kartu (OD-KT-5) [ASUMSI rincian]
 
-- Master data → Cetak kartu → **Desain kartu**: per **lembaga** dan **jenis** (Siswa / Pegawai) unggah **latar depan** (wajib untuk memakai desain sendiri) dan **latar belakang** (opsional, dicetak apa adanya). PNG/JPG, lanskap 85,6 × 54 mm, disarankan **1011 × 638 px (300 dpi)**, ≤ 2 MB.
-- Sistem menyediakan **format letak**: unduhan **panduan letak** (PNG 1011 × 638 + PDF) yang menandai kotak foto, nama, nomor, kelas/jabatan, lembaga, QR, dan masa berlaku, untuk dipakai sebagai lapisan acuan di aplikasi desain (CorelDRAW/Canva). Letak isian **tetap** (tidak bisa digeser) [ASUMSI].
+- Bagian **Desain kartu lembaga ini** di bawah daftar: per **lembaga** dan **jenis** (Siswa / Pegawai) unggah **latar depan** (wajib untuk memakai desain sendiri) dan **latar belakang** (opsional, dicetak apa adanya). PNG/JPG, lanskap 85,6 × 54 mm, disarankan **1011 × 638 px (300 dpi)**, ≤ 2 MB.
+- Sistem menyediakan **format letak**: unduhan **panduan letak** (PNG 1011 × 638 dengan garis aman 2 mm) yang menandai kotak foto, nama, nomor, kelas/jabatan, lembaga, QR, dan masa berlaku, untuk dipakai sebagai lapisan acuan di aplikasi desain (CorelDRAW/Canva). Letak isian **tetap** (tidak bisa digeser) [ASUMSI].
 - Pilihan **warna teks**: gelap / putih (untuk latar gelap).
-- Tanpa desain unggahan: dipakai desain bawaan sederhana (pita biru merek, logo lembaga dari format rapor).
+- Tanpa desain unggahan: dipakai desain bawaan sederhana (pita biru merek + nama lembaga + judul kartu; **tanpa logo** [ASUMSI] — logo dimasukkan lewat desain unggahan).
 - Sisi belakang (bila ada desainnya): pada cetak A4 halaman kedua berisi sisi belakang dengan urutan kolom dibalik supaya pas saat dicetak bolak-balik; pada PVC tiap kartu dua halaman (depan, belakang).
 
 ### 4.3 Isi & tata letak kartu (lanskap 85,6 × 54 mm)
 
-- Kepala kartu: **logo lembaga** (dari format rapor AC-8c; bila kosong, tanda E Educore tidak dipakai — kosong saja) + nama lembaga + judul "KARTU PELAJAR" / "KARTU SANTRI" (mengikuti sebutan peserta didik AC-8c) / "KARTU PEGAWAI".
-- Kiri: foto 3:4. Tengah: nama, **nomor induk** & **NISN** (siswa) atau **nomor induk pegawai** (pegawai), **kelas** (siswa, tahun berjalan) atau **jabatan utama** (pegawai).
+- Kepala kartu (desain bawaan): nama lembaga + judul "KARTU PELAJAR" / "KARTU SANTRI" (mengikuti sebutan peserta didik AC-8c) / "KARTU PEGAWAI".
+- Kiri: foto 3:4. Tengah: nama, **No. induk** & **NISN** (siswa) atau **No. induk** pegawai, **Kelas** (siswa, tahun berjalan) atau **Jabatan** (penempatan utama di lembaga itu).
 - Kanan bawah: **QR cek keaslian** + teks "Berlaku s.d. {tanggal}".
 - Warna: biru merek (BRAND-001 v0.2) untuk pita kepala kartu; teks gelap di latar putih.
 
@@ -84,7 +84,7 @@ Master data → **Cetak kartu** (`/master/kartu`), dua tab:
 
 ### 4.5 QR cek keaslian
 
-- Setiap orang punya kode acak sendiri (32 heksadesimal, pola `verify_token` kuitansi PRD-003 §21.1), dibuat saat kartu pertama kali dicetak; **Buat ulang kode** membatalkan kartu lama yang hilang.
+- Setiap orang punya kode acak sendiri (32 heksadesimal, pola `verify_token` kuitansi PRD-003 §21.1), dibuat saat kartu pertama kali dicetak; cetak ulang memakai kode yang sama. Tombol **Kode baru** (kartu hilang) menandai kartu lama **diganti**; cetak berikutnya membuat kode baru. Gambar QR dibuat server (`/kartu/qr/{kode}`, wajib login).
 - QR berisi `<APP_URL>/cek-kartu/{kode}` → halaman publik (tanpa login, `noindex`, 30 kali/menit): **ASLI / TIDAK BERLAKU**, jenis kartu, lembaga, **nama disamarkan** (mis. "Ah*** Fa***"), kelas/jabatan, masa berlaku. Tidak menampilkan foto, NIK, NISN, alamat, atau nomor HP.
 - "TIDAK BERLAKU" bila siswa sudah keluar/lulus, pegawai berhenti, masa berlaku lewat, atau kode sudah dibuat ulang.
 
@@ -92,6 +92,7 @@ Master data → **Cetak kartu** (`/master/kartu`), dua tab:
 
 - Foto adalah data pribadi: disimpan privat, tidak di folder publik, tidak masuk log; halaman cek publik tidak menampilkan foto.
 - Halaman cetak memuat foto, jadi hanya bisa dibuka pemilik izin; tidak di-cache peramban (`Cache-Control: no-store`).
+- Audit: `id_card.design_saved`, `id_card.printed` (jumlah kartu), `id_card.replaced`.
 
 ## 6. Hal yang perlu keputusan owner
 

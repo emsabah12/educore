@@ -74,6 +74,13 @@ final class AuditAction
 
     public const PERSON_PHOTO_REMOVED = 'person.photo_removed';
 
+    /** PRD-012 KT-2 — desain kartu disimpan, kartu dicetak (jumlah per lembaga), kode kartu diganti (kartu hilang). */
+    public const ID_CARD_DESIGN_SAVED = 'id_card.design_saved';
+
+    public const ID_CARD_PRINTED = 'id_card.printed';
+
+    public const ID_CARD_REPLACED = 'id_card.replaced';
+
     /** PRD-009 — perangkat kios tap kartu: didaftarkan, kode aktivasi dibuat ulang, diaktifkan, dicabut. */
     public const KIOSK_CREATED = 'kiosk.created';
 
@@ -151,6 +158,9 @@ final class AuditAction
             self::CARD_REVOKED => 'Kartu presensi dicabut',
             self::PERSON_PHOTO_UPDATED => 'Foto diunggah',
             self::PERSON_PHOTO_REMOVED => 'Foto dihapus',
+            self::ID_CARD_DESIGN_SAVED => 'Desain kartu identitas disimpan',
+            self::ID_CARD_PRINTED => 'Kartu identitas dicetak',
+            self::ID_CARD_REPLACED => 'Kartu identitas diganti (kode lama tidak berlaku)',
             self::WHATSAPP_CONSENT_GRANTED => 'Persetujuan notifikasi WhatsApp dicatat',
             self::WHATSAPP_CONSENT_REVOKED => 'Persetujuan notifikasi WhatsApp dicabut',
             self::WHATSAPP_LIMIT_CHANGED => 'Batas pesan WhatsApp bulanan diubah',

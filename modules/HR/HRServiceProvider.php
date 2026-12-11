@@ -9,6 +9,8 @@ use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
+use Modules\Core\Application\IdCard\IdCardHolders;
+use Modules\Core\Application\IdCard\IdCardKind;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
@@ -39,6 +41,7 @@ use Modules\HR\Contracts\SchoolWeeklyOff;
 use Modules\HR\Contracts\TeachingDuties;
 use Modules\HR\Contracts\TeachingLoad;
 use Modules\HR\Contracts\TeachingSchedule;
+use Modules\HR\Http\Controllers\EmployeeIdCardController;
 
 /**
  * Modul HR (kepegawaian), spesifikasi: PRD-001.
@@ -76,6 +79,8 @@ class HRServiceProvider extends ModuleServiceProvider
         AuditAction::registerLabels(HrAuditAction::labels());
         // Tap kartu pegawai di kios (HR-11b; registri Core PRD-009).
         $this->app->make(KioskTapHandlers::class)->register('hr.employee', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(EmployeeKioskTap::class)($kiosk, $membershipId, $name));
+        // Kartu identitas pegawai (PRD-012 KT-2): status pemegang untuk halaman cek keaslian publik.
+        $this->app->make(IdCardHolders::class)->register(IdCardKind::EMPLOYEE, EmployeeIdCardController::holder(...));
 
         // Libur mingguan kalender kerja HR per jenjang/lembaga (PRD-001 §13.2).
         $this->app->make(SettingRegistry::class)

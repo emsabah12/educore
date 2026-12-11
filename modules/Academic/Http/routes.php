@@ -25,6 +25,7 @@ use Modules\Academic\Http\Controllers\StudentActionController;
 use Modules\Academic\Http\Controllers\StudentCardController;
 use Modules\Academic\Http\Controllers\StudentController;
 use Modules\Academic\Http\Controllers\StudentGuardianController;
+use Modules\Academic\Http\Controllers\StudentIdCardController;
 use Modules\Academic\Http\Controllers\StudentImportController;
 use Modules\Academic\Http\Controllers\StudentPhotoController;
 use Modules\Academic\Http\Controllers\SubjectController;
@@ -72,6 +73,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('siswa/impor/simpan', [StudentImportController::class, 'save'])->name('academic.students.import.save');
     Route::post('siswa/impor/batal', [StudentImportController::class, 'cancel'])->name('academic.students.import.cancel');
     Route::post('siswa', [StudentController::class, 'store'])->name('academic.students.store');
+    // Cetak kartu siswa/santri (PRD-012 KT-2): Master data → Cetak kartu → Siswa.
+    Route::get('kartu/siswa', [StudentIdCardController::class, 'index'])->name('academic.id-cards.index');
+    Route::post('kartu/siswa/desain', [StudentIdCardController::class, 'saveDesign'])->name('academic.id-cards.design');
+    Route::get('kartu/siswa/desain/{organization}/{side}', [StudentIdCardController::class, 'designImage'])
+        ->whereUuid('organization')->whereIn('side', ['depan', 'belakang'])->name('academic.id-cards.design-image');
+    Route::post('kartu/siswa/cetak', [StudentIdCardController::class, 'print'])->name('academic.id-cards.print');
+    Route::post('kartu/siswa/{student}/kode-baru', [StudentIdCardController::class, 'replace'])->whereUuid('student')->name('academic.id-cards.replace');
+
     // Foto siswa (PRD-012 KT-1): lihat/unggah/hapus per siswa + halaman unggah foto massal.
     Route::get('siswa/foto-massal', [StudentPhotoController::class, 'bulk'])->name('academic.students.photos.bulk');
     Route::get('siswa/{student}/foto', [StudentPhotoController::class, 'show'])->whereUuid('student')->name('academic.students.photo');

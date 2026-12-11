@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.23 (2026-12-11: UX-12 Master data kartu RFID, detail kelas tanpa tombol menu, Proses akhir tahun di menu, tampilan responsif — §18)
-- **Versi sebelumnya:** 0.22 (UX-11 — §17), 0.21 (UX-10 — §16), 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.24 (2026-12-12: menu Master data → Cetak kartu, PRD-012 KT-2 — §18.1)
+- **Versi sebelumnya:** 0.23 (UX-12 — §18), 0.22 (UX-11 — §17), 0.21 (UX-10 — §16), 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -524,7 +524,7 @@ Permintaan owner: (1) pembuatan/cetak kartu di Master data → **PRD-012** (fitu
 
 ### 18.1 Menu
 
-- **Master data:** Siswa, Pegawai, **Kartu RFID siswa** (`/akademik/kartu-siswa`, pilih kelas, izin `academic.classes.manage`; dulu "Kartu siswa" di Akademik), **Kartu RFID pegawai** (`/pegawai/presensi/kartu`, izin `hr.attendance.manage`; dulu tombol "Kartu presensi" di Presensi pegawai, tombol itu dihapus).
+- **Master data:** Siswa, Pegawai, **Kartu RFID siswa** (`/akademik/kartu-siswa`, pilih kelas, izin `academic.classes.manage`; dulu "Kartu siswa" di Akademik), **Kartu RFID pegawai** (`/pegawai/presensi/kartu`, izin `hr.attendance.manage`; dulu tombol "Kartu presensi" di Presensi pegawai, tombol itu dihapus). **Ditambah KT-2 (PRD-012 §4):** **Cetak kartu** (`/kartu/siswa` bila punya `academic.students.manage`, selain itu `/kartu/pegawai` bila punya `hr.employees.manage`).
 - **Akademik:** menu baru **Proses akhir tahun** (`/akademik/akhir-tahun`, pilih kelas, izin `academic.classes.manage`); kelas tanpa siswa tampil redup "Tidak ada siswa di kelas ini (mungkin sudah diproses)". Setelah memproses, kembali ke menu ini (lembaga & tahun ajaran kelas itu terpilih), bukan ke detail kelas.
 - **Detail kelas** tidak lagi berisi tombol Presensi, Kartu siswa, Rekap presensi, Leger nilai, Rapor, dan kotak Proses akhir tahun; tinggal **Unduh daftar (.xlsx)**. Halaman per kelas (presensi harian, rekap, kartu, leger, rapor, akhir tahun) memiliki tautan **kembali ke menu pilih kelasnya** (`ClassHubController::backLink`). Presensi per pertemuan & lembar nilai per mapel tetap dibuka dari tab Jadwal/Mapel di detail kelas.
 - **Kelas saya** (wali kelas) tidak diubah [ASUMSI]: wali kelas tidak punya akses menu pilih kelas, jadi tombolnya tetap di sana.

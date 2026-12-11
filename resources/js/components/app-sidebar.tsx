@@ -30,6 +30,7 @@ import {
     GraduationCap,
     HandCoins,
     Heart,
+    IdCard,
     Landmark,
     LayoutGrid,
     ListChecks,
@@ -344,6 +345,13 @@ const employeeCardsNavItem: NavItem = {
     icon: Nfc,
 };
 
+// Master data (PRD-012 KT-2): cetak kartu identitas berfoto + QR cek keaslian.
+const idCardsNavItem = (href: string): NavItem => ({
+    title: 'Cetak kartu',
+    href,
+    icon: IdCard,
+});
+
 const yearEndNavItem: NavItem = {
     title: 'Proses akhir tahun',
     href: '/akademik/akhir-tahun',
@@ -582,6 +590,17 @@ export function useNavGroups(): NavGroup[] {
                 ...when(permissions.includes('hr.attendance.manage'), [
                     employeeCardsNavItem,
                 ]),
+                ...when(
+                    permissions.includes('academic.students.manage') ||
+                        permissions.includes('hr.employees.manage'),
+                    [
+                        idCardsNavItem(
+                            permissions.includes('academic.students.manage')
+                                ? '/kartu/siswa'
+                                : '/kartu/pegawai',
+                        ),
+                    ],
+                ),
             ],
         },
         {

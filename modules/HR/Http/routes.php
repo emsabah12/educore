@@ -10,6 +10,7 @@ use Modules\HR\Http\Controllers\DisciplineController;
 use Modules\HR\Http\Controllers\EmployeeActionController;
 use Modules\HR\Http\Controllers\EmployeeController;
 use Modules\HR\Http\Controllers\EmployeeDocumentController;
+use Modules\HR\Http\Controllers\EmployeeIdCardController;
 use Modules\HR\Http\Controllers\EmployeeImportController;
 use Modules\HR\Http\Controllers\EmployeePhotoController;
 use Modules\HR\Http\Controllers\EmployeeReportController;
@@ -201,6 +202,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('pegawai/impor', [EmployeeImportController::class, 'upload'])->name('hr.employees.import.upload');
     Route::post('pegawai/impor/simpan', [EmployeeImportController::class, 'save'])->name('hr.employees.import.save');
     Route::post('pegawai/impor/batal', [EmployeeImportController::class, 'cancel'])->name('hr.employees.import.cancel');
+
+    // Cetak kartu pegawai (PRD-012 KT-2): Master data → Cetak kartu → Pegawai.
+    Route::get('kartu/pegawai', [EmployeeIdCardController::class, 'index'])->name('hr.id-cards.index');
+    Route::post('kartu/pegawai/desain', [EmployeeIdCardController::class, 'saveDesign'])->name('hr.id-cards.design');
+    Route::get('kartu/pegawai/desain/{organization}/{side}', [EmployeeIdCardController::class, 'designImage'])
+        ->whereUuid('organization')->whereIn('side', ['depan', 'belakang'])->name('hr.id-cards.design-image');
+    Route::post('kartu/pegawai/cetak', [EmployeeIdCardController::class, 'print'])->name('hr.id-cards.print');
+    Route::post('kartu/pegawai/{employee}/kode-baru', [EmployeeIdCardController::class, 'replace'])->whereUuid('employee')->name('hr.id-cards.replace');
 
     // Foto pegawai (PRD-012 KT-1): lihat/unggah/hapus per pegawai + halaman unggah foto massal.
     Route::get('pegawai/foto-massal', [EmployeePhotoController::class, 'bulk'])->name('hr.employees.photos.bulk');
