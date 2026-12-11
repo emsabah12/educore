@@ -182,7 +182,7 @@ export default function Classes({
 
                                 {canManage && (
                                     <div className="space-y-3">
-                                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                             <Button
                                                 type="button"
                                                 variant={
@@ -203,7 +203,7 @@ export default function Classes({
                                                 <Plus />
                                                 Tambah kelas
                                             </Button>
-                                            {/* Impor massal (AC-13a/b, PRD-002 §26). */}
+                                            {/* Impor massal (AC-13a/b/c, PRD-002 §26). */}
                                             <Button variant="outline" asChild>
                                                 <Link href="/akademik/impor/kelas">
                                                     <FileUp />
@@ -214,6 +214,12 @@ export default function Classes({
                                                 <Link href="/akademik/impor/mapel-kelas">
                                                     <FileUp />
                                                     Impor mapel kelas
+                                                </Link>
+                                            </Button>
+                                            <Button variant="outline" asChild>
+                                                <Link href="/akademik/impor/jadwal">
+                                                    <FileUp />
+                                                    Impor jadwal
                                                 </Link>
                                             </Button>
                                         </div>

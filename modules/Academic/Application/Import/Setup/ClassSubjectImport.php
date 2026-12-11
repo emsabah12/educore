@@ -26,6 +26,7 @@ final class ClassSubjectImport implements SetupImportKind
     public function __construct(
         private readonly ManageClassSubjects $classSubjects,
         private readonly SetupImportEmployees $employees,
+        private readonly SetupImportLookup $lookup,
     ) {}
 
     public function key(): string
@@ -80,7 +81,7 @@ final class ClassSubjectImport implements SetupImportKind
     {
         $subjects = [];
 
-        foreach ($this->subjects($context) as $subject) {
+        foreach ($this->lookup->subjects($context) as $subject) {
             $range = $subject['min'] === null || $subject['max'] === null ? 'Semua' : "{$subject['min']}–{$subject['max']}";
             $subjects[] = [$subject['name'], $subject['code'] ?? '-', $range];
         }
@@ -89,7 +90,7 @@ final class ClassSubjectImport implements SetupImportKind
             [
                 'title' => 'Kelas tahun ajaran berjalan (untuk kolom kelas)',
                 'header' => ['Nama kelas', 'Tingkat'],
-                'rows' => array_map(fn (array $class): array => [$class['name'], (string) $class['grade']], array_values($this->classes($context))),
+                'rows' => array_map(fn (array $class): array => [$class['name'], (string) $class['grade']], array_values($this->lookup->classes($context))),
             ],
             [
                 'title' => 'Mata pelajaran aktif (untuk kolom mapel)',
@@ -117,7 +118,7 @@ final class ClassSubjectImport implements SetupImportKind
         if ($classText === null) {
             $errors[] = ['label' => 'Kelas', 'message' => 'Wajib diisi.'];
         } else {
-            $class = $this->classes($context)[self::normalize($classText)] ?? null;
+            $class = $this->lookup->classes($context)[SetupImportLookup::normalize($classText)] ?? null;
 
             if ($class === null) {
                 $errors[] = ['label' => 'Kelas', 'message' => "Kelas \"{$classText}\" tidak ada di tahun ajaran berjalan lembaga ini."];
@@ -127,7 +128,7 @@ final class ClassSubjectImport implements SetupImportKind
         if ($subjectText === null) {
             $errors[] = ['label' => 'Mata pelajaran', 'message' => 'Wajib diisi.'];
         } else {
-            $subject = $this->findSubject($context, $subjectText);
+            $subject = $this->lookup->findSubject($context, $subjectText);
 
             if ($subject === null) {
                 $errors[] = ['label' => 'Mata pelajaran', 'message' => "Mata pelajaran \"{$subjectText}\" tidak ada atau nonaktif di lembaga ini. Isi nama atau kode singkat seperti di menu Mata pelajaran."];
@@ -199,80 +200,5 @@ final class ClassSubjectImport implements SetupImportKind
 
             $context->markCreated($key);
         });
-    }
-
-    /**
-     * Kelas tahun ajaran berjalan lembaga, dikunci nama (huruf kecil).
-     *
-     * @return array<string, array{id: string, name: string, grade: int}>
-     */
-    private function classes(SetupImportContext $context): array
-    {
-        if ($context->year === null) {
-            return [];
-        }
-
-        /** @var array<string, array{id: string, name: string, grade: int}> */
-        return $context->cache['classes'] ??= DB::table('ac_classes')
-            ->where('organization_id', $context->organization->id)
-            ->where('academic_year_id', $context->year->id)
-            ->orderBy('grade')
-            ->orderBy('name')
-            ->get(['id', 'name', 'grade'])
-            ->mapWithKeys(fn (object $row): array => [self::normalize((string) $row->name) => ['id' => (string) $row->id, 'name' => (string) $row->name, 'grade' => (int) $row->grade]])
-            ->all();
-    }
-
-    /**
-     * Mapel aktif lembaga, urut nama.
-     *
-     * @return list<array{id: string, name: string, code: string|null, min: int|null, max: int|null}>
-     */
-    private function subjects(SetupImportContext $context): array
-    {
-        /** @var list<array{id: string, name: string, code: string|null, min: int|null, max: int|null}> */
-        return $context->cache['subjects'] ??= DB::table('ac_subjects')
-            ->where('organization_id', $context->organization->id)
-            ->where('is_active', true)
-            ->orderByRaw('lower(name)')
-            ->get(['id', 'name', 'code', 'grade_min', 'grade_max'])
-            ->map(fn (object $row): array => [
-                'id' => (string) $row->id,
-                'name' => (string) $row->name,
-                'code' => is_string($row->code) ? $row->code : null,
-                'min' => $row->grade_min === null ? null : (int) $row->grade_min,
-                'max' => $row->grade_max === null ? null : (int) $row->grade_max,
-            ])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * Nama dulu, lalu kode singkat. Mapel nonaktif tidak dikenali (tidak bisa ditambahkan ke kelas).
-     *
-     * @return array{id: string, name: string, code: string|null, min: int|null, max: int|null}|null
-     */
-    private function findSubject(SetupImportContext $context, string $text): ?array
-    {
-        $wanted = self::normalize($text);
-
-        foreach ($this->subjects($context) as $subject) {
-            if (self::normalize($subject['name']) === $wanted) {
-                return $subject;
-            }
-        }
-
-        foreach ($this->subjects($context) as $subject) {
-            if ($subject['code'] !== null && self::normalize($subject['code']) === $wanted) {
-                return $subject;
-            }
-        }
-
-        return null;
-    }
-
-    private static function normalize(string $text): string
-    {
-        return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $text)));
     }
 }

@@ -3,6 +3,7 @@
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Academic\Application\Import\Setup\ScheduleImport;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
@@ -19,7 +20,7 @@ use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
 /*
- * Impor kelas, mata pelajaran (AC-13a) & mapel kelas + pengampu (AC-13b), PRD-002 §26. SMP Unit 3, tahun ajaran berjalan.
+ * Impor kelas, mata pelajaran (AC-13a), mapel kelas + pengampu (AC-13b) & jadwal (AC-13c), PRD-002 §26. SMP Unit 3, tahun ajaran berjalan.
  * Pegawai aktif SMP: Ani Rahma (nomor induk P-001), Budi Santoso, dan dua pegawai bernama "Siti".
  */
 
@@ -229,6 +230,97 @@ test('impor mapel kelas: mapel lewat nama/kode, pengampu kosong diisi, pengampu 
         ->and($teachers[$subjectId('Fiqih')])->toBe($this->ani->id)
         ->and($teachers[$subjectId('Bahasa Arab')])->toBe($this->budi->id)
         ->and($teachers[$subjectId('Aqidah')])->toBe($this->budi->id);
+});
+
+test('impor jadwal: hari & jam fleksibel, gabungan lewat gabung_dengan, bentrok & aturan gabungan dari ManageSchedule', function () {
+    foreach (['VII-B', 'VII-C'] as $name) {
+        $this->actingAs($this->admin)->post(route('academic.classes.store'), [
+            'organization_id' => $this->smp, 'academic_year_id' => $this->current->id, 'grade' => 7, 'name' => $name,
+        ])->assertSessionHasNoErrors();
+    }
+
+    $this->actingAs($this->admin)->post(route('academic.subjects.store'), ['organization_id' => $this->smp, 'name' => 'Aqidah', 'code' => 'AQD'])->assertSessionHasNoErrors();
+
+    // Mapel kelas lewat impor AC-13b.
+    impUpload($this, $this->operator, 'mapel-kelas', $this->smp, [
+        'kelas,mapel,pengampu',
+        'VII-A,Fiqih,P-001',
+        'VII-B,Fiqih,P-001',
+        'VII-C,Fiqih,Budi Santoso',
+        'VII-A,Aqidah,Budi Santoso',
+    ]);
+    $this->actingAs($this->operator)->post(route('academic.setup-import.save', ['jenis' => 'mapel-kelas']))->assertSessionHasNoErrors();
+
+    $classId = fn (string $name): string => (string) DB::table('ac_classes')->where('name', $name)->value('id');
+    $aqidahA = (string) DB::table('ac_class_subjects as cs')->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
+        ->where('cs.class_id', $classId('VII-A'))->where('s.name', 'Aqidah')->value('cs.id');
+    $this->actingAs($this->admin)->post(route('academic.schedule.store', $classId('VII-A')), [
+        'class_subject_id' => $aqidahA, 'day_of_week' => 2, 'start_time' => '07:00', 'end_time' => '08:00',
+    ])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->operator)
+        ->get(route('academic.setup-import.template', ['jenis' => 'jadwal', 'lembaga' => $this->smp]))
+        ->assertOk()
+        ->assertDownload('template-impor-jadwal-u3-smp.xlsx');
+
+    impUpload($this, $this->operator, 'jadwal', $this->smp, [
+        'kelas,mapel,hari,jam_mulai,jam_selesai,gabung_dengan',
+        'VII-A,Fiqih,Senin,07:00,08:20,VII-B',      // siap: gabungan
+        'VII-B,FQH,senin,7.00,08.20,',              // salah: sudah dibuat lewat gabungan baris 2
+        'VII-A,Aqidah,Selasa,07:00,08:00,',         // dilewati: sudah ada
+        'VII-A,Aqidah,Senin,08:00,09:00,',          // salah: bentrok kelas dengan baris 2
+        'VII-C,Fiqih,1,07:00,08:20,',               // siap: hari lewat angka
+        'VII-A,Fiqih,Rabu,07:00,08:00,VII-C',       // salah: pengampu VII-C berbeda
+        'VII-A,Fiqih,Minggu,10:00,09:00,',          // salah: jam selesai sebelum mulai
+        'VII-B,Aqidah,Kamis,07:00,08:00,',          // salah: VII-B belum punya Aqidah
+        'VII-A,Fiqih,Funday,25:00,,',               // salah: hari, jam mulai, jam selesai
+    ]);
+
+    $preview = impPreview($this, $this->operator, 'jadwal');
+    $rows = collect($preview['rows'])->keyBy('line');
+    $messages = fn (int $line): string => implode(' | ', array_column($rows[$line]['errors'], 'message'));
+
+    expect([$preview['ready'], $preview['skipped'], $preview['error']])->toBe([2, 1, 6])
+        ->and($rows[2]['note'])->toBe('Jadwal gabungan: VII-A, VII-B.')
+        ->and($rows[3]['cells'])->toMatchArray(['mapel' => 'Fiqih', 'hari' => 'Senin', 'jam_mulai' => '07:00', 'jam_selesai' => '08:20'])
+        ->and($messages(3))->toContain('baris sebelumnya di file ini')
+        ->and($rows[4]['status'])->toBe('LEWATI')
+        ->and($messages(5))->toContain('Bentrok dengan jadwal kelas ini')
+        ->and($rows[6]['cells']['hari'])->toBe('Senin')
+        ->and($messages(7))->toContain('Pengampu Fiqih di kelas VII-C berbeda')
+        ->and($messages(8))->toContain('sesudah jam mulai')
+        ->and($messages(9))->toContain('belum punya mata pelajaran Aqidah')
+        ->and(count($rows[10]['errors']))->toBe(3)
+        ->and(DB::table('ac_schedule_entries')->count())->toBe(1);
+
+    impUpload($this, $this->operator, 'jadwal', $this->smp, [
+        'kelas,mapel,hari,jam_mulai,jam_selesai,gabung_dengan',
+        'VII-A,Fiqih,Senin,07:00,08:20,VII-B',
+        'VII-A,Aqidah,Selasa,07:00,08:00,',
+        'VII-C,Fiqih,Senin,07:00,08:20,',
+    ]);
+
+    $this->actingAs($this->operator)
+        ->post(route('academic.setup-import.save', ['jenis' => 'jadwal']))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/kelas?lembaga='.$this->smp);
+
+    $monday = DB::table('ac_schedule_entries')->where('day_of_week', 1)->get(['class_id', 'schedule_group_id'])->keyBy('class_id');
+    expect(DB::table('ac_schedule_entries')->count())->toBe(4)
+        ->and($monday[$classId('VII-A')]->schedule_group_id)->not->toBeNull()
+        ->and($monday[$classId('VII-A')]->schedule_group_id)->toBe($monday[$classId('VII-B')]->schedule_group_id)
+        ->and($monday[$classId('VII-C')]->schedule_group_id)->toBeNull();
+});
+
+test('impor jadwal: pembacaan hari & jam', function () {
+    expect(ScheduleImport::parseDay("Jum'at"))->toBe(5)
+        ->and(ScheduleImport::parseDay('minggu'))->toBe(7)
+        ->and(ScheduleImport::parseDay('8'))->toBeNull()
+        ->and(ScheduleImport::parseTime(0.3125))->toBe('07:30')
+        ->and(ScheduleImport::parseTime(new DateTimeImmutable('1899-12-30 13:05:00')))->toBe('13:05')
+        ->and(ScheduleImport::parseTime('7.5'))->toBeNull()
+        ->and(ScheduleImport::parseTime('07.05'))->toBe('07:05')
+        ->and(ScheduleImport::parseTime(1.5))->toBeNull();
 });
 
 test('hak akses: hanya pengelola kelas; lembaga di luar cakupan 404; batal menghapus file', function () {

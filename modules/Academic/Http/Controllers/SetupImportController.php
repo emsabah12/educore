@@ -16,6 +16,7 @@ use Modules\Academic\Application\Import\ImportSaveException;
 use Modules\Academic\Application\Import\Setup\ClassImport;
 use Modules\Academic\Application\Import\Setup\ClassSubjectImport;
 use Modules\Academic\Application\Import\Setup\PendingSetupImport;
+use Modules\Academic\Application\Import\Setup\ScheduleImport;
 use Modules\Academic\Application\Import\Setup\SetupImportContext;
 use Modules\Academic\Application\Import\Setup\SetupImportKind;
 use Modules\Academic\Application\Import\Setup\SetupImportRunner;
@@ -42,7 +43,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 final class SetupImportController
 {
     /** Kunci jenis impor di alamat (route `jenis`). */
-    public const KINDS = ['kelas', 'mapel', 'mapel-kelas'];
+    public const KINDS = ['kelas', 'mapel', 'mapel-kelas', 'jadwal'];
 
     public const MAX_KILOBYTES = 2048;
 
@@ -59,10 +60,11 @@ final class SetupImportController
         ClassImport $classes,
         SubjectImport $subjects,
         ClassSubjectImport $classSubjects,
+        ScheduleImport $schedule,
     ) {
         $this->kinds = [];
 
-        foreach ([$classes, $subjects, $classSubjects] as $kind) {
+        foreach ([$classes, $subjects, $classSubjects, $schedule] as $kind) {
             $this->kinds[$kind->key()] = $kind;
         }
     }
