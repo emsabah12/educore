@@ -6,6 +6,7 @@ use Modules\Academic\Http\Controllers\AgendaController;
 use Modules\Academic\Http\Controllers\AttendanceController;
 use Modules\Academic\Http\Controllers\CalendarController;
 use Modules\Academic\Http\Controllers\ClassController;
+use Modules\Academic\Http\Controllers\ClassHubController;
 use Modules\Academic\Http\Controllers\ClassMemberController;
 use Modules\Academic\Http\Controllers\ClassSubjectController;
 use Modules\Academic\Http\Controllers\ClassYearEndController;
@@ -131,6 +132,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('akademik/mapel/kelompok', [SubjectController::class, 'storeGroup'])->name('academic.subject-groups.store');
     Route::patch('akademik/mapel/kelompok/{group}', [SubjectController::class, 'updateGroup'])->whereUuid('group')->name('academic.subject-groups.update');
     Route::delete('akademik/mapel/kelompok/{group}', [SubjectController::class, 'destroyGroup'])->whereUuid('group')->name('academic.subject-groups.destroy');
+
+    // Menu "pilih kelas" (UX-10, PRD-000 §16): daftar kelas → halaman per kelas yang sudah ada.
+    Route::get('akademik/presensi-kelas', [ClassHubController::class, 'show'])->defaults('feature', 'presensi')->name('academic.hub.attendance');
+    Route::get('akademik/rekap-presensi', [ClassHubController::class, 'show'])->defaults('feature', 'rekap')->name('academic.hub.recap');
+    Route::get('akademik/kartu-siswa', [ClassHubController::class, 'show'])->defaults('feature', 'kartu')->name('academic.hub.cards');
+    Route::get('akademik/leger', [ClassHubController::class, 'show'])->defaults('feature', 'leger')->name('academic.hub.ledger');
+    Route::get('akademik/rapor', [ClassHubController::class, 'show'])->defaults('feature', 'rapor')->name('academic.hub.reports');
 
     // Kelas/rombel (AC-1d-a, PRD-002 §6). Lihat: izin lihat siswa; kelola: academic.classes.manage di lembaga kelas.
     Route::get('kelas', [ClassController::class, 'index'])->name('academic.classes.index');

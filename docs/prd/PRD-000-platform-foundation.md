@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.20 (2026-12-09: UX-9 lebar menu samping bisa ditarik — §15)
-- **Versi sebelumnya:** 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.21 (2026-12-11: UX-10 Master data & menu Akademik "pilih kelas" — §16)
+- **Versi sebelumnya:** 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -487,3 +487,23 @@ Permintaan owner: menu samping (termasuk saat diciutkan) bisa diubah lebarnya de
 ### 15.1 Di luar UX-9
 
 Lebar disimpan per akun (lintas perangkat), tarik dengan keyboard, mengubah lebar mode ikon.
+
+## 16. UX-10 Master data & menu Akademik "pilih kelas" [OWNER, 2026-12-11]
+
+Permintaan owner: fitur yang selama ini hanya bisa dibuka dari detail kelas dikeluarkan menjadi menu utama, serta siswa dan pegawai dijadikan master data.
+
+### 16.1 Kelompok menu **Master data** (pilihan owner: Siswa & Pegawai saja)
+
+- Berisi **Siswa** (dari kelompok Akademik, izin `academic.students.view`) dan **Pegawai** (dari kelompok Kepegawaian, izin `hr.employees.view`). Alamat & izin tidak berubah.
+- Letak: sesudah "Untuk saya", sebelum Akademik. Kelas & Mata pelajaran tetap di Akademik.
+
+### 16.2 Menu Akademik "pilih kelas" (pilihan owner: pilih kelas, tombol di detail kelas tetap)
+
+- Menu baru: **Presensi kelas** (`/akademik/presensi-kelas`), **Rekap presensi** (`/akademik/rekap-presensi`), **Kartu siswa** (`/akademik/kartu-siswa`), **Leger nilai** (`/akademik/leger`), **Rapor** (`/akademik/rapor`).
+- Isi: saringan lembaga & tahun ajaran (bawaan tahun berjalan), cari kelas/wali kelas, lalu kartu kelas aktif dikelompokkan per tingkat — nama, wali kelas, jumlah siswa & mapel — yang membuka halaman per kelas yang sudah ada.
+- Keterangan khusus [ASUMSI]:
+    - Presensi kelas: status hari ini **sudah diisi / dari kios, belum diperiksa / belum diisi**. Lembaga mode per pertemuan: kartu menuju tab Jadwal kelas dengan keterangan "Per pertemuan".
+    - Leger nilai & Rapor: kelas tanpa mapel (dan Rapor: tanpa siswa) tampil redup dengan alasannya, tidak bisa dibuka.
+- Hak akses sama dengan tombol di detail kelas: Presensi kelas & Kartu siswa untuk `academic.classes.manage`; Rekap, Leger, Rapor untuk `academic.students.view`. Lembaga di luar cakupan diabaikan.
+- Tombol di detail kelas tetap ada sebagai jalan pintas.
+- Di luar UX-10: Lembar nilai per mapel (tetap dari Kelas saya/detail kelas), Proses akhir tahun.

@@ -34,6 +34,7 @@ import {
     ListChecks,
     MessageCircle,
     Network,
+    Nfc,
     Percent,
     PiggyBank,
     Plane,
@@ -44,6 +45,7 @@ import {
     ScrollText,
     ShieldAlert,
     ShieldCheck,
+    Sheet,
     SlidersHorizontal,
     Smartphone,
     Tags,
@@ -315,6 +317,37 @@ const subjectsNavItem: NavItem = {
     icon: BookOpen,
 };
 
+// Menu "pilih kelas" (UX-10, PRD-000 §16): daftar kelas → halaman per kelas.
+const classAttendanceNavItem: NavItem = {
+    title: 'Presensi kelas',
+    href: '/akademik/presensi-kelas',
+    icon: ClipboardCheck,
+};
+
+const attendanceRecapNavItem: NavItem = {
+    title: 'Rekap presensi',
+    href: '/akademik/rekap-presensi',
+    icon: ChartColumn,
+};
+
+const studentCardsNavItem: NavItem = {
+    title: 'Kartu siswa',
+    href: '/akademik/kartu-siswa',
+    icon: Nfc,
+};
+
+const ledgerNavItem: NavItem = {
+    title: 'Leger nilai',
+    href: '/akademik/leger',
+    icon: Sheet,
+};
+
+const reportCardsNavItem: NavItem = {
+    title: 'Rapor',
+    href: '/akademik/rapor',
+    icon: FileText,
+};
+
 const myRoomsNavItem: NavItem = {
     title: 'Kamar saya',
     href: '/kamar-saya',
@@ -519,15 +552,40 @@ export function useNavGroups(): NavGroup[] {
             ],
         },
         {
+            // Master data (UX-10, PRD-000 §16): data induk siswa & pegawai.
+            key: 'master',
+            title: 'Master data',
+            items: [
+                ...when(permissions.includes('academic.students.view'), [
+                    studentsNavItem,
+                ]),
+                ...when(permissions.includes('hr.employees.view'), [
+                    employeesNavItem,
+                ]),
+            ],
+        },
+        {
             key: 'academic',
             title: 'Akademik',
             items: [
                 ...when(permissions.includes('academic.students.view'), [
                     academicDashboardNavItem,
                     agendaNavItem,
-                    studentsNavItem,
                     classesNavItem,
                     subjectsNavItem,
+                ]),
+                ...when(permissions.includes('academic.classes.manage'), [
+                    classAttendanceNavItem,
+                ]),
+                ...when(permissions.includes('academic.students.view'), [
+                    attendanceRecapNavItem,
+                ]),
+                ...when(permissions.includes('academic.classes.manage'), [
+                    studentCardsNavItem,
+                ]),
+                ...when(permissions.includes('academic.students.view'), [
+                    ledgerNavItem,
+                    reportCardsNavItem,
                 ]),
                 ...when(
                     permissions.includes('academic.teaching.manage') ||
@@ -596,9 +654,6 @@ export function useNavGroups(): NavGroup[] {
             key: 'hr',
             title: 'Kepegawaian',
             items: [
-                ...when(permissions.includes('hr.employees.view'), [
-                    employeesNavItem,
-                ]),
                 ...when(permissions.includes('hr.attendance.manage'), [
                     attendanceSheetNavItem,
                 ]),
