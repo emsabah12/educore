@@ -39,6 +39,7 @@ const URLS: Record<string, string> = {
     kartu: '/akademik/kartu-siswa',
     leger: '/akademik/leger',
     rapor: '/akademik/rapor',
+    'akhir-tahun': '/akademik/akhir-tahun',
 };
 
 const toneClass: Record<HubClass['tone'], string> = {

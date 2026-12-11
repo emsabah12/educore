@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { ChartColumn, MonitorSmartphone, Nfc } from 'lucide-react';
+import { ChartColumn, MonitorSmartphone } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -121,21 +121,13 @@ export default function AttendanceSheetPage(props: Props) {
                         title="Presensi pegawai"
                         description="Isi atau koreksi kehadiran pegawai yang penempatan utamanya di lembaga ini. Absen mandiri pegawai tampil otomatis; cuti yang disetujui tidak perlu diisi."
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <Link
                                 href={`/pegawai/presensi/rekap?lembaga=${props.organization.value}`}
                             >
                                 <ChartColumn />
                                 Rekap bulanan
-                            </Link>
-                        </Button>
-                        <Button variant="outline" asChild>
-                            <Link
-                                href={`/pegawai/presensi/kartu?lembaga=${props.organization.value}`}
-                            >
-                                <Nfc />
-                                Kartu presensi
                             </Link>
                         </Button>
                         <Button variant="outline" asChild>
@@ -235,7 +227,7 @@ export default function AttendanceSheetPage(props: Props) {
                                         />
                                     ))}
                                 </ul>
-                                <div className="sticky bottom-[var(--bottom-nav-height,0px)] grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 border-t bg-card py-3 sm:flex">
+                                <div className="sticky bottom-[var(--bottom-nav-height,0px)] grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 border-t bg-card py-3 sm:flex sm:flex-wrap">
                                     <Button type="submit" disabled={processing}>
                                         {processing
                                             ? 'Menyimpan…'

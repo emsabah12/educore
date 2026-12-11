@@ -94,7 +94,7 @@ export function PtkSection({
                         Data diri.
                     </p>
                 </div>
-                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:w-auto">
+                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
                     {/* Formulir A05 memuat NIK & nama ibu: hanya bagi yang berhak melihat data pribadi. */}
                     {data.withPersonal && (
                         <Button variant="outline" asChild>

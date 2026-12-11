@@ -220,7 +220,7 @@ export default function Invoices({
                                         onDone={() => setGenerating(null)}
                                     />
                                 </FormDialog>
-                                <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2 sm:flex">
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                     <Button
                                         type="button"
                                         onClick={() => setGenerating('bulanan')}
@@ -677,7 +677,7 @@ function GenerateForm({
 
                     {summary && <SummaryBox summary={summary} />}
 
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         {summary === null ? (
                             <Button
                                 type="button"
@@ -941,7 +941,7 @@ function OnceForm({
 
                     {summary && <SummaryBox summary={summary} once />}
 
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         {summary === null ? (
                             <Button
                                 type="button"

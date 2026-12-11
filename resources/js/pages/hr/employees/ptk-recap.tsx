@@ -91,7 +91,7 @@ export default function PtkRecap({
                         title="Rekap PTK"
                         description={`Kelengkapan data PTK untuk Simpatika per ${today}: pegawai aktif menurut lembaga penempatan utama, hanya yang bisa Anda lihat.`}
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <a href={`/pegawai/rekap-ptk/a05${query}`}>
                                 <Printer />

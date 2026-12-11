@@ -170,7 +170,7 @@ export default function Visits(props: Props) {
                             {props.visits.last_page} · {props.visits.total}{' '}
                             kunjungan
                         </span>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Button
                                 variant="outline"
                                 size="sm"

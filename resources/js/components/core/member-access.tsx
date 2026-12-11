@@ -218,7 +218,7 @@ export function MemberAccessPanel({
                 )}
 
                 {member.membershipActive && (
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button
                             type="button"
                             variant="outline"
@@ -330,7 +330,7 @@ function AddAssignmentForm({
                         />
                     </div>
 
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             {processing ? 'Menyimpan…' : 'Simpan penugasan'}
                         </Button>

@@ -113,7 +113,7 @@ export default function Arrears({
                         description={`Sisa tagihan yang belum lunas dan sudah lewat jatuh tempo per ${formatDate(today)}, dari semua tahun ajaran (termasuk siswa yang sudah keluar).`}
                     />
                     {arrears !== null && arrears.student_count > 0 && (
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button variant="outline" asChild>
                                 <a href={exportUrl}>
                                     <Download />

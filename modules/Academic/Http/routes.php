@@ -141,12 +141,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('akademik/impor/{jenis}/simpan', [SetupImportController::class, 'save'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.save');
     Route::post('akademik/impor/{jenis}/batal', [SetupImportController::class, 'cancel'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.cancel');
 
-    // Menu "pilih kelas" (UX-10, PRD-000 §16): daftar kelas → halaman per kelas yang sudah ada.
+    // Menu "pilih kelas" (UX-10/UX-12, PRD-000 §16, §18): daftar kelas → halaman per kelas yang sudah ada.
     Route::get('akademik/presensi-kelas', [ClassHubController::class, 'show'])->defaults('feature', 'presensi')->name('academic.hub.attendance');
     Route::get('akademik/rekap-presensi', [ClassHubController::class, 'show'])->defaults('feature', 'rekap')->name('academic.hub.recap');
     Route::get('akademik/kartu-siswa', [ClassHubController::class, 'show'])->defaults('feature', 'kartu')->name('academic.hub.cards');
     Route::get('akademik/leger', [ClassHubController::class, 'show'])->defaults('feature', 'leger')->name('academic.hub.ledger');
     Route::get('akademik/rapor', [ClassHubController::class, 'show'])->defaults('feature', 'rapor')->name('academic.hub.reports');
+    Route::get('akademik/akhir-tahun', [ClassHubController::class, 'show'])->defaults('feature', 'akhir-tahun')->name('academic.hub.year-end');
 
     // Kelas/rombel (AC-1d-a, PRD-002 §6). Lihat: izin lihat siswa; kelola: academic.classes.manage di lembaga kelas.
     Route::get('kelas', [ClassController::class, 'index'])->name('academic.classes.index');

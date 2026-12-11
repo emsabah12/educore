@@ -79,7 +79,7 @@ export default function MyClassDetail({ class: item, students }: Props) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                     {item.homeroom && !item.lesson_mode && (
                         <Button asChild>
                             <Link href={`/kelas-saya/${item.id}/presensi`}>

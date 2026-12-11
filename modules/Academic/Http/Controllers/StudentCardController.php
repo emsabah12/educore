@@ -40,7 +40,9 @@ final class StudentCardController
         $target = $this->findClass($class);
         Gate::authorize(AcademicAccess::CLASSES_MANAGE, $target);
 
-        return $this->page($target, "/kelas/{$target->id}", 'Detail kelas');
+        [$backUrl, $backLabel] = ClassHubController::backLink('kartu', $target);
+
+        return $this->page($target, $backUrl, $backLabel);
     }
 
     public function mineIndex(string $class, MyClasses $myClasses): Response

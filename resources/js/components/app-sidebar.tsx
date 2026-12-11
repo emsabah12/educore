@@ -8,6 +8,7 @@ import {
     BookOpenCheck,
     BookText,
     Calculator,
+    CalendarCheck,
     CalendarCog,
     CalendarDays,
     CalendarRange,
@@ -330,10 +331,23 @@ const attendanceRecapNavItem: NavItem = {
     icon: ChartColumn,
 };
 
+// Master data (UX-12, PRD-000 §18): pendaftaran kartu RFID/e-KTP presensi.
 const studentCardsNavItem: NavItem = {
-    title: 'Kartu siswa',
+    title: 'Kartu RFID siswa',
     href: '/akademik/kartu-siswa',
     icon: Nfc,
+};
+
+const employeeCardsNavItem: NavItem = {
+    title: 'Kartu RFID pegawai',
+    href: '/pegawai/presensi/kartu',
+    icon: Nfc,
+};
+
+const yearEndNavItem: NavItem = {
+    title: 'Proses akhir tahun',
+    href: '/akademik/akhir-tahun',
+    icon: CalendarCheck,
 };
 
 const ledgerNavItem: NavItem = {
@@ -552,7 +566,7 @@ export function useNavGroups(): NavGroup[] {
             ],
         },
         {
-            // Master data (UX-10, PRD-000 §16): data induk siswa & pegawai.
+            // Master data (UX-10, UX-12; PRD-000 §16, §18): data induk siswa & pegawai + kartu RFID.
             key: 'master',
             title: 'Master data',
             items: [
@@ -561,6 +575,12 @@ export function useNavGroups(): NavGroup[] {
                 ]),
                 ...when(permissions.includes('hr.employees.view'), [
                     employeesNavItem,
+                ]),
+                ...when(permissions.includes('academic.classes.manage'), [
+                    studentCardsNavItem,
+                ]),
+                ...when(permissions.includes('hr.attendance.manage'), [
+                    employeeCardsNavItem,
                 ]),
             ],
         },
@@ -580,12 +600,12 @@ export function useNavGroups(): NavGroup[] {
                 ...when(permissions.includes('academic.students.view'), [
                     attendanceRecapNavItem,
                 ]),
-                ...when(permissions.includes('academic.classes.manage'), [
-                    studentCardsNavItem,
-                ]),
                 ...when(permissions.includes('academic.students.view'), [
                     ledgerNavItem,
                     reportCardsNavItem,
+                ]),
+                ...when(permissions.includes('academic.classes.manage'), [
+                    yearEndNavItem,
                 ]),
                 ...when(
                     permissions.includes('academic.teaching.manage') ||

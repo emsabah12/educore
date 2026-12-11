@@ -109,7 +109,7 @@ export default function PayrollSettings({
 
                 {tab === 'komponen' && (
                     <div className="space-y-3">
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button
                                 type="button"
                                 onClick={() => setCreating(true)}
@@ -387,7 +387,7 @@ function ComponentRow({
                                     message={errors.name ?? errors.form}
                                 />
                             </div>
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 <Button type="submit" disabled={processing}>
                                     Simpan
                                 </Button>

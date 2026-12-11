@@ -13,7 +13,7 @@ use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
 /*
- * Menu Akademik "pilih kelas" (UX-10, PRD-000 §16): Presensi kelas, Rekap presensi, Kartu siswa, Leger
+ * Menu "pilih kelas" (UX-10/UX-12, PRD-000 §16, §18): Presensi kelas, Rekap presensi, Kartu RFID siswa, Leger
  * nilai, Rapor. Data uji: SMP Unit 3, tahun berjalan — VII-A (2 siswa, 1 mapel), VII-B (kosong).
  */
 
@@ -114,6 +114,31 @@ test('rekap, kartu, leger, rapor: tujuan per kelas; leger & rapor butuh mapel (d
 
     $reports = hubRows($this, $this->operator, 'academic.hub.reports');
     expect($reports['VII-A']['href'])->toBe("/kelas/{$a}/rapor")->and($reports['VII-B']['href'])->toBeNull();
+
+    // Proses akhir tahun (UX-12): hanya kelas yang masih punya siswa.
+    $yearEnd = hubRows($this, $this->operator, 'academic.hub.year-end');
+    expect($yearEnd['VII-A']['href'])->toBe("/kelas/{$a}/akhir-tahun")
+        ->and($yearEnd['VII-B']['href'])->toBeNull()
+        ->and($yearEnd['VII-B']['note'])->toContain('Tidak ada siswa');
+});
+
+test('halaman per kelas kembali ke menu pilih kelasnya, bukan ke detail kelas (UX-12)', function () {
+    $class = hubClass('VII-A');
+    $query = http_build_query(['lembaga' => $class->organization_id, 'tahun' => $class->academic_year_id]);
+
+    foreach ([
+        ["/kelas/{$class->id}/presensi", "/akademik/presensi-kelas?{$query}", 'Presensi kelas'],
+        ["/kelas/{$class->id}/rekap-presensi", "/akademik/rekap-presensi?{$query}", 'Rekap presensi'],
+        ["/kelas/{$class->id}/kartu", "/akademik/kartu-siswa?{$query}", 'Kartu RFID siswa'],
+        ["/kelas/{$class->id}/leger", "/akademik/leger?{$query}", 'Leger nilai'],
+        ["/kelas/{$class->id}/rapor", "/akademik/rapor?{$query}", 'Rapor'],
+        ["/kelas/{$class->id}/akhir-tahun", "/akademik/akhir-tahun?{$query}", 'Proses akhir tahun'],
+    ] as [$url, $back, $label]) {
+        $this->actingAs($this->operator)
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('backUrl', $back)->where('backLabel', $label));
+    }
 });
 
 test('hak akses: presensi & kartu untuk pengelola kelas; lihat saja cukup untuk rekap, leger, rapor', function () {
@@ -122,6 +147,7 @@ test('hak akses: presensi & kartu untuk pengelola kelas; lihat saja cukup untuk 
 
     $this->actingAs($koordinator)->get(route('academic.hub.attendance'))->assertForbidden();
     $this->actingAs($koordinator)->get(route('academic.hub.cards'))->assertForbidden();
+    $this->actingAs($koordinator)->get(route('academic.hub.year-end'))->assertForbidden();
     $this->actingAs($koordinator)->get(route('academic.hub.recap'))->assertOk();
     $this->actingAs($koordinator)->get(route('academic.hub.ledger'))->assertOk();
 

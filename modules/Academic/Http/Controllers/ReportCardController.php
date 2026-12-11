@@ -42,7 +42,9 @@ final class ReportCardController
     {
         $target = $this->viewableClass($class);
 
-        return $this->page($request, $target, $grades, $reports, Gate::allows(AcademicAccess::CLASSES_MANAGE, $target), "/kelas/{$target->id}/rapor", "/kelas/{$target->id}", 'Detail kelas');
+        [$backUrl, $backLabel] = ClassHubController::backLink('rapor', $target);
+
+        return $this->page($request, $target, $grades, $reports, Gate::allows(AcademicAccess::CLASSES_MANAGE, $target), "/kelas/{$target->id}/rapor", $backUrl, $backLabel);
     }
 
     public function saveNotes(Request $request, string $class, ReportCards $reports): RedirectResponse

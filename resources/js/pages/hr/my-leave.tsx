@@ -110,7 +110,7 @@ export default function MyLeave(props: Props) {
                     </p>
                 ) : (
                     <>
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button
                                 type="button"
                                 onClick={() => setRequesting(true)}

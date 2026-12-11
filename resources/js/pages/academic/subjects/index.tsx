@@ -151,7 +151,7 @@ export default function Subjects({
                         description="Daftar mata pelajaran per lembaga, tingkat yang memakainya, kelompok rapor, dan aspek yang dinilai."
                     />
                     {canManage && options.organizations.length > 0 && (
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(14rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             {/* Impor massal (AC-13a, PRD-002 §26). */}
                             <Button variant="outline" asChild>
                                 <Link href="/akademik/impor/mapel">
@@ -549,7 +549,7 @@ function SubjectActions({
     toggle: (next: OpenAction) => void;
 }) {
     return (
-        <div className="flex items-center gap-2 md:justify-end">
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
             <Button
                 type="button"
                 size="sm"
@@ -856,7 +856,7 @@ function GroupSection({
                                     </p>
                                 </div>
                                 {canManage && (
-                                    <div className="flex gap-2">
+                                    <div className="flex flex-wrap gap-2">
                                         <Button
                                             type="button"
                                             size="sm"

@@ -84,7 +84,7 @@ export default function CashReport({
                         title="Laporan kas"
                         description={`Arus kas ${formatDate(report.from)} – ${formatDate(report.to)}. Hanya transaksi sah; mutasi antar-rekening/kas dihitung terpisah.`}
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <a href={exportUrl}>
                                 <Download />

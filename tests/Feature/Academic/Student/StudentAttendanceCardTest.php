@@ -153,7 +153,7 @@ test('halaman kartu per kelas untuk pengelola kelas', function () {
     $this->actingAs($this->admin)
         ->get(route('academic.class-cards.index', ['class' => kscClass('XI-A')->id]))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('backUrl', '/kelas/'.kscClass('XI-A')->id));
+        ->assertInertia(fn (Assert $page) => $page->has('rows', 1)->where('backUrl', '/akademik/kartu-siswa?'.http_build_query(['lembaga' => kscClass('XI-A')->organization_id, 'tahun' => kscClass('XI-A')->academic_year_id])));
 });
 
 // Tap kartu siswa di kios: tests/Feature/Academic/Attendance/StudentKioskTapTest.php (KR-2).

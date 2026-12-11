@@ -85,7 +85,7 @@ export default function Leaves({ leaves, filters, options }: Props) {
                         description="Semua pengajuan cuti di yayasan. Keputusan tahap persetujuan ada di menu Persetujuan cuti."
                     />
                     {/* Grid otomatis: tombol turun ke baris berikutnya di layar sempit. */}
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <Link href={`${BASE_URL}/saldo`}>
                                 <Wallet />

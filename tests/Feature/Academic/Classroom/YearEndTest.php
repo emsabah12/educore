@@ -132,10 +132,20 @@ test('halaman: tujuan = kelas aktif tahun berikutnya bertingkat sama/lebih tingg
         ->get(route('academic.classes.year-end', ['class' => akhClass('IX-A')->id]))
         ->assertInertia(fn (Assert $page) => $page->where('targets', [])->where('rows.0.default', 'lulus'));
 
-    // Tombol di detail kelas.
+    // Menu Akademik → Proses akhir tahun (UX-12): kelas VII-A tertaut ke halaman prosesnya; halaman proses
+    // kembali ke menu itu dengan lembaga & tahun ajaran kelas terpilih.
+    $vii = akhClass('VII-A');
+    $hubUrl = '/akademik/akhir-tahun?'.http_build_query(['lembaga' => $vii->organization_id, 'tahun' => $vii->academic_year_id]);
     $this->actingAs($this->operator)
-        ->get(route('academic.classes.show', ['class' => akhClass('VII-A')->id]))
-        ->assertInertia(fn (Assert $page) => $page->where('canYearEnd', true));
+        ->get($hubUrl)
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('academic/class-hub')
+            ->where('feature.key', 'akhir-tahun')
+            ->where('classes', fn ($classes) => collect($classes)->firstWhere('name', 'VII-A')['href'] === "/kelas/{$vii->id}/akhir-tahun"));
+    $this->actingAs($this->operator)
+        ->get(route('academic.classes.year-end', ['class' => $vii->id]))
+        ->assertInertia(fn (Assert $page) => $page->where('backUrl', $hubUrl)->where('backLabel', 'Proses akhir tahun'));
 });
 
 test('halaman: tahun ajaran berikutnya belum ada → diberi tahu; menyimpan ditolak', function () {
@@ -163,7 +173,7 @@ test('proses: naik, tinggal kelas, dan lulus tersimpan sekaligus; kelas lama tet
             'graduation_date' => $this->today,
         ])
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('academic.classes.show', ['class' => akhClass('VII-A')->id]));
+        ->assertRedirect('/akademik/akhir-tahun?'.http_build_query(['lembaga' => akhClass('VII-A')->organization_id, 'tahun' => akhClass('VII-A')->academic_year_id]));
 
     $ahmadNext = akhMember($this->tenant, 'Ahmad Fauzi', 'VIII-A');
     $citra = akhEnrollment($this->tenant, 'Citra Lestari');
@@ -240,7 +250,7 @@ test('tahun ajaran kelas sudah lewat: tetap bisa diproses (kelas lama hanya diba
 
     $this->actingAs($this->operator)
         ->get(route('academic.classes.show', ['class' => akhClass('VII-A')->id]))
-        ->assertInertia(fn (Assert $page) => $page->where('canManage', false)->where('canYearEnd', true));
+        ->assertInertia(fn (Assert $page) => $page->where('canManage', false));
 
     $this->actingAs($this->operator)
         ->post(route('academic.classes.year-end.store', ['class' => akhClass('VII-A')->id]), [
@@ -263,9 +273,6 @@ test('hak akses: lembaga di luar cakupan 404, tanpa izin kelola kelas 403', func
             'graduation_date' => $this->today,
         ])
         ->assertForbidden();
-    $this->actingAs($kepala)
-        ->get(route('academic.classes.show', ['class' => $mtsClass->id]))
-        ->assertInertia(fn (Assert $page) => $page->where('canYearEnd', false));
 
     expect(akhEnrollment($this->tenant, 'Budi Santoso')->end_date)->toBeNull();
 });

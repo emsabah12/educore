@@ -97,7 +97,7 @@ export default function TeachingIndex(props: Props) {
                         title="Presensi mengajar"
                         description="Catat setiap pertemuan: guru mengajar, digantikan guru lain, atau kosong. Guru juga bisa menandai sendiri dari Kelas saya."
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <Link
                                 href={`/akademik/perlu-pengganti?lembaga=${props.organization.value}`}
@@ -600,7 +600,7 @@ function LessonDialog({
                             <InputError message={errors.note} />
                         </div>
 
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button type="submit" disabled={processing}>
                                 {processing ? 'Menyimpan…' : 'Simpan'}
                             </Button>

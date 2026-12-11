@@ -2,15 +2,9 @@ import { Form, Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRightLeft,
-    CalendarCheck,
-    ChartColumn,
     CircleAlert,
-    ClipboardCheck,
     Download,
-    FileText,
     LogOut,
-    Nfc,
-    Sheet,
     UserPlus,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -80,7 +74,6 @@ type Props = {
     former: Member[];
     moveTargets: Option[];
     canManage: boolean;
-    canYearEnd: boolean;
     lessonAttendance: boolean;
     subjects: ClassSubjectRow[];
     schedule: ScheduleRow[];
@@ -199,64 +192,9 @@ export default function ClassDetail(props: Props) {
                     />
                 )}
 
-                {props.canYearEnd && members.length > 0 && (
-                    <div className="rounded-xl border p-4 text-sm">
-                        <p className="mb-3 text-muted-foreground">
-                            Akhir tahun ajaran: naikkan, tinggalkan, atau
-                            luluskan siswa kelas ini sekaligus.
-                        </p>
-                        <Button
-                            variant="outline"
-                            asChild
-                            className="w-full sm:w-auto"
-                        >
-                            <Link href={`/kelas/${item.id}/akhir-tahun`}>
-                                <CalendarCheck />
-                                Proses akhir tahun
-                            </Link>
-                        </Button>
-                    </div>
-                )}
-
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
-                    {canManage && !props.lessonAttendance && (
-                        <Button variant="outline" asChild>
-                            <Link href={`/kelas/${item.id}/presensi`}>
-                                <ClipboardCheck />
-                                Presensi
-                            </Link>
-                        </Button>
-                    )}
-                    {canManage && (
-                        <Button variant="outline" asChild>
-                            <Link href={`/kelas/${item.id}/kartu`}>
-                                <Nfc />
-                                Kartu siswa
-                            </Link>
-                        </Button>
-                    )}
-                    <Button variant="outline" asChild>
-                        <Link href={`/kelas/${item.id}/rekap-presensi`}>
-                            <ChartColumn />
-                            Rekap presensi
-                        </Link>
-                    </Button>
-                    {props.subjects.length > 0 && (
-                        <Button variant="outline" asChild>
-                            <Link href={`/kelas/${item.id}/leger`}>
-                                <Sheet />
-                                Leger nilai
-                            </Link>
-                        </Button>
-                    )}
-                    {props.subjects.length > 0 && members.length > 0 && (
-                        <Button variant="outline" asChild>
-                            <Link href={`/kelas/${item.id}/rapor`}>
-                                <FileText />
-                                Rapor
-                            </Link>
-                        </Button>
-                    )}
+                {/* Presensi, kartu RFID, rekap, leger, rapor & proses akhir tahun ada di menu utama (UX-12,
+                    PRD-000 §18); detail kelas hanya berisi data kelas. */}
+                <div className="flex flex-wrap gap-2">
                     {members.length > 0 && (
                         <Button variant="outline" asChild>
                             {/* Unduhan file: tautan biasa, bukan navigasi Inertia. */}
@@ -679,7 +617,7 @@ function AddMembersForm({
                             </p>
                         )}
 
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button
                                 type="submit"
                                 disabled={

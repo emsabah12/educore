@@ -182,7 +182,7 @@ export default function Classes({
 
                                 {canManage && (
                                     <div className="space-y-3">
-                                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
+                                        <div className="grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                             <Button
                                                 type="button"
                                                 variant={

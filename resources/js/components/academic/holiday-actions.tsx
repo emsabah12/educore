@@ -139,7 +139,7 @@ export function WeeklyOffForm({
                                     errors.form
                                 }
                             />
-                            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                 <Button type="submit" disabled={processing}>
                                     {processing ? 'Menyimpan…' : 'Simpan'}
                                 </Button>
@@ -231,7 +231,7 @@ export function HolidayList({
                                         · {holiday.days} hari
                                     </p>
                                 </div>
-                                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 sm:flex sm:w-auto">
+                                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
                                     <Button
                                         type="button"
                                         size="sm"
@@ -390,7 +390,7 @@ function HolidayForm({
                                 <InputError message={errors.end_date} />
                             </div>
                         </div>
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button type="submit" disabled={processing}>
                                 {processing ? 'Menyimpan…' : 'Simpan'}
                             </Button>

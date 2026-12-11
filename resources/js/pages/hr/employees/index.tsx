@@ -117,7 +117,7 @@ export default function Employees({
                     />
 
                     {/* Grid otomatis: tombol turun ke baris berikutnya di layar sempit. */}
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <Link href={`${BASE_URL}/laporan`}>
                                 <ChartColumn />
@@ -215,7 +215,7 @@ export default function Employees({
                         </select>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button
                             type="submit"
                             variant="outline"

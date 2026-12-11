@@ -193,7 +193,7 @@ function CategoryItem({
                     )}
                 </div>
                 {!category.is_system && (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button
                             type="button"
                             variant="outline"
@@ -267,7 +267,7 @@ function CategoryItem({
                                     required
                                     autoFocus
                                 />
-                                <div className="flex gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     <Button type="submit" disabled={processing}>
                                         Simpan
                                     </Button>

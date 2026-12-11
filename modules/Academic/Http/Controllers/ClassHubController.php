@@ -9,6 +9,7 @@ use Inertia\Response;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ClassDirectory;
+use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
@@ -17,9 +18,10 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 
 /**
- * Menu Akademik "pilih kelas" (PRD-000 §16, UX-10): Presensi kelas, Rekap presensi, Kartu siswa, Leger
- * nilai, Rapor. Tiap menu menampilkan daftar kelas (saring lembaga & tahun ajaran) lalu membuka halaman
- * per kelas yang sudah ada; tombol di detail kelas tetap ada sebagai jalan pintas.
+ * Menu "pilih kelas" (PRD-000 §16 UX-10, §18 UX-12): Presensi kelas, Rekap presensi, Kartu RFID siswa (grup
+ * Master data), Leger nilai, Rapor, Proses akhir tahun. Tiap menu menampilkan daftar kelas (saring lembaga &
+ * tahun ajaran) lalu membuka halaman per kelas yang sudah ada. Sejak UX-12 tombolnya tidak ada lagi di detail
+ * kelas; tautan "kembali" di halaman per kelas mengarah ke menu ini (`backLink`).
  *
  * Hak akses sama dengan tombol di detail kelas: Presensi kelas & Kartu siswa untuk pengelola kelas
  * (`academic.classes.manage`), sisanya cukup `academic.students.view`. Halaman tujuan tetap memeriksa
@@ -44,8 +46,8 @@ final class ClassHubController
             'manage_only' => false,
         ],
         'kartu' => [
-            'title' => 'Kartu siswa',
-            'description' => 'Pilih kelas untuk mendaftarkan, mencetak, atau menonaktifkan kartu presensi siswa.',
+            'title' => 'Kartu RFID siswa',
+            'description' => 'Pilih kelas untuk mendaftarkan atau mencabut kartu RFID/e-KTP presensi siswa.',
             'permission' => AcademicAccess::CLASSES_MANAGE,
             'manage_only' => true,
         ],
@@ -61,7 +63,35 @@ final class ClassHubController
             'permission' => AcademicAccess::STUDENTS_VIEW,
             'manage_only' => false,
         ],
+        'akhir-tahun' => [
+            'title' => 'Proses akhir tahun',
+            'description' => 'Pilih kelas untuk menaikkan, meninggalkan, atau meluluskan siswanya sekaligus.',
+            'permission' => AcademicAccess::CLASSES_MANAGE,
+            'manage_only' => true,
+        ],
     ];
+
+    /** Alamat menu per fitur (sama dengan routes.php). */
+    private const PATHS = [
+        'presensi' => '/akademik/presensi-kelas',
+        'rekap' => '/akademik/rekap-presensi',
+        'kartu' => '/akademik/kartu-siswa',
+        'leger' => '/akademik/leger',
+        'rapor' => '/akademik/rapor',
+        'akhir-tahun' => '/akademik/akhir-tahun',
+    ];
+
+    /**
+     * Tautan "kembali" dari halaman per kelas ke menu pilih kelasnya, lembaga & tahun ajaran kelas itu terpilih.
+     *
+     * @return array{0: string, 1: string} [alamat, label]
+     */
+    public static function backLink(string $feature, SchoolClass $class): array
+    {
+        $query = http_build_query(['lembaga' => $class->organization_id, 'tahun' => $class->academic_year_id]);
+
+        return [self::PATHS[$feature].'?'.$query, self::FEATURES[$feature]['title']];
+    }
 
     public function __construct(
         private readonly TenantContext $tenantContext,
@@ -164,6 +194,9 @@ final class ClassHubController
                         }, null]),
                 'rekap' => ["/kelas/{$class['id']}/rekap-presensi", null, 'muted', null],
                 'kartu' => ["/kelas/{$class['id']}/kartu", null, 'muted', null],
+                'akhir-tahun' => $members > 0
+                    ? ["/kelas/{$class['id']}/akhir-tahun", null, 'muted', null]
+                    : [null, null, 'muted', 'Tidak ada siswa di kelas ini (mungkin sudah diproses).'],
                 'leger' => $subjectCount > 0
                     ? ["/kelas/{$class['id']}/leger", null, 'muted', null]
                     : [null, null, 'muted', 'Belum ada mata pelajaran.'],

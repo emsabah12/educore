@@ -42,7 +42,7 @@ HR-11 menyimpan kartu dan kios di modul HR. Modul Academic dan Dormitory tidak b
 - **Siapa yang boleh mendaftarkan/mencabut** [ASUMSI]: pengelola data siswa (yang boleh mengubah data diri, AC-1c-b1), **pengelola kelas** (`academic.classes.manage`) di lembaga kelas tempat siswa sedang tercatat, dan **wali kelas** dari kelas itu. Siswa yang tidak terlihat → 404; terlihat tapi tidak berhak → 403. Tanpa izin baru.
 - Hanya siswa yang punya **pendaftaran berjalan**.
 - **Tempat**:
-    - Detail kelas → tombol **Kartu siswa** (`/kelas/{kelas}/kartu`, pengelola kelas).
+    - Detail kelas → tombol **Kartu siswa** (`/kelas/{kelas}/kartu`, pengelola kelas). **Sejak UX-12 (PRD-000 §18):** dibuka dari Master data → **Kartu RFID siswa** (pilih kelas); tombol di detail kelas dihapus.
     - Kelas saya → tombol **Kartu siswa** (`/kelas-saya/{kelas}/kartu`, wali kelas).
     - Halaman ini memuat anggota kelas saat ini, jumlah sudah/belum punya kartu, saringan "Hanya yang belum punya kartu", serta tombol daftarkan & cabut per siswa. Cocok untuk mendaftarkan satu kelas berurutan.
     - Detail siswa → tab **Kelas** → bagian **Kartu presensi**.

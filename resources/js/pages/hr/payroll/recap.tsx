@@ -119,7 +119,7 @@ export default function PayrollRecap(props: Props) {
                         title="Rekap gaji"
                         description="Data input gaji per pegawai untuk Keuangan. Kunci bulan bila sudah benar: angkanya tidak berubah lagi walau tarif, jabatan, jadwal, atau presensi diubah."
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <a href={`${BASE_URL}/unduh?${query}`}>
                                 <Download />
@@ -220,7 +220,7 @@ function LockPanel(props: Props) {
                     dihitung s.d. {props.lock.until},{' '}
                     {props.lock.employee_count} pegawai.
                 </p>
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                     <Button size="sm" asChild>
                         <a
                             href={`${BASE_URL}/${props.month}/slip${props.organization ? `?lembaga=${props.organization}` : ''}`}

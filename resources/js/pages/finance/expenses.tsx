@@ -172,7 +172,7 @@ export default function Expenses({
 
                 {manageBooks.length > 0 && (
                     <>
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button
                                 type="button"
                                 onClick={() => setRequesting(true)}
@@ -369,7 +369,7 @@ function RequestForm({
                         <InputError message={errors.attachment} />
                     </div>
                     <InputError message={errors.form} />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             Kirim pengajuan
                         </Button>

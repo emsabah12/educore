@@ -68,7 +68,7 @@ export function FacilityDialog({
                     <>
                         <InputError message={errors.form} />
                         <div className="grid gap-4">{children(errors)}</div>
-                        <div className="grid grid-cols-2 gap-2 sm:flex">
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                             <Button type="submit" disabled={processing}>
                                 {processing ? 'Menyimpan…' : submitLabel}
                             </Button>

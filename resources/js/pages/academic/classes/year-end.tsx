@@ -43,6 +43,8 @@ type Props = {
     canGraduate: boolean;
     today: string;
     maxStudents: number;
+    backUrl: string;
+    backLabel: string;
 };
 
 const GRADUATE = 'lulus';
@@ -70,11 +72,11 @@ export default function ClassYearEnd(props: Props) {
             <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <div>
                     <Link
-                        href={`/kelas/${item.id}`}
+                        href={props.backUrl}
                         className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
                     >
                         <ArrowLeft className="size-4" />
-                        Kelas {item.name}
+                        {props.backLabel}
                     </Link>
                 </div>
 
@@ -122,6 +124,7 @@ function YearEndForm({
     graduationDefault,
     canGraduate,
     today,
+    backUrl,
 }: Props & { nextYear: NonNullable<Props['nextYear']> }) {
     const [choices, setChoices] = useState<Record<string, string>>(() =>
         Object.fromEntries(rows.map((row) => [row.member_id, row.default])),
@@ -382,7 +385,7 @@ function YearEndForm({
 
                     <InputError message={errors.decisions ?? errors.form} />
 
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button
                             type="submit"
                             disabled={processing || processed === 0}
@@ -392,7 +395,7 @@ function YearEndForm({
                                 : `Proses ${processed} siswa`}
                         </Button>
                         <Button variant="outline" asChild>
-                            <Link href={`/kelas/${item.id}`}>Batal</Link>
+                            <Link href={backUrl}>Batal</Link>
                         </Button>
                     </div>
                 </>

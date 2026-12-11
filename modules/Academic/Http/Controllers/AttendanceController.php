@@ -56,7 +56,9 @@ final class AttendanceController
     {
         $target = $this->managedClass($class);
 
-        return $this->sheet($request, $target, null, false, $attendance, "/kelas/{$target->id}/presensi", "/kelas/{$target->id}", 'Detail kelas');
+        [$backUrl, $backLabel] = ClassHubController::backLink('presensi', $target);
+
+        return $this->sheet($request, $target, null, false, $attendance, "/kelas/{$target->id}/presensi", $backUrl, $backLabel);
     }
 
     public function store(Request $request, string $class, ManageAttendance $attendance): RedirectResponse
@@ -171,7 +173,9 @@ final class AttendanceController
         // Tautan ke tanggal yang belum diisi hanya untuk yang boleh mengisi presensi harian.
         $fill = Gate::allows(AcademicAccess::CLASSES_MANAGE, $target) ? $this->fillLink($target, false, "/kelas/{$target->id}/presensi", $attendance) : null;
 
-        return $this->recapPage($request, $target, $recap, $mode, null, "/kelas/{$target->id}/rekap-presensi", "/kelas/{$target->id}", 'Detail kelas', $fill);
+        [$backUrl, $backLabel] = ClassHubController::backLink('rekap', $target);
+
+        return $this->recapPage($request, $target, $recap, $mode, null, "/kelas/{$target->id}/rekap-presensi", $backUrl, $backLabel, $fill);
     }
 
     /**

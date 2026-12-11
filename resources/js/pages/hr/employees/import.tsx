@@ -107,7 +107,7 @@ export default function EmployeeImport({
                         di <span className="font-mono">lembaga_tambahan</span>{' '}
                         dipisah koma.
                     </p>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <a href="/pegawai/impor/template">
                                 <Download />
@@ -163,7 +163,7 @@ export default function EmployeeImport({
                                     />
                                     <InputError message={errors.file} />
                                 </div>
-                                <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                     <Button type="submit" disabled={processing}>
                                         <FileUp />
                                         {processing
@@ -292,7 +292,7 @@ function PreviewSection({
                     action="/pegawai/impor/batal"
                     method="post"
                     options={{ preserveScroll: true }}
-                    className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex"
+                    className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap"
                 >
                     {({ processing }) => (
                         <Button
@@ -349,7 +349,7 @@ function SaveForm({ preview }: { preview: Preview }) {
 
                     <InputError message={errors.save} />
 
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={blocked || processing}>
                             {processing
                                 ? 'Menyimpan…'

@@ -274,7 +274,7 @@ export default function Overflow(props: Props) {
                             Halaman {props.requests.page} dari{' '}
                             {props.requests.last_page}
                         </span>
-                        <div className="flex gap-2">
+                        <div className="flex flex-wrap gap-2">
                             <Button
                                 variant="outline"
                                 size="sm"

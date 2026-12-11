@@ -131,7 +131,10 @@ export default function Journals({
                     <div className="space-y-3 rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
                         <p>Pembukuan belum aktif.</p>
                         {canManage ? (
-                            <Button asChild>
+                            <Button
+                                asChild
+                                className="h-auto max-w-full py-2 whitespace-normal"
+                            >
                                 <Link href="/keuangan/pembukuan/pengaturan?tab=periode">
                                     Atur tanggal mulai pembukuan
                                 </Link>

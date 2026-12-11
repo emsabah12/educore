@@ -146,7 +146,7 @@ export default function ReceiptRecap({
                         description="Uang yang diterima menurut tanggal bayar di kuitansi. Pembayaran yang dibatalkan tidak dihitung."
                     />
                     {(totals.count > 0 || totals.voided_count > 0) && (
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button variant="outline" asChild>
                                 <a href={exportUrl}>
                                     <Download />

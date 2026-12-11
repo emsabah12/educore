@@ -88,7 +88,7 @@ export default function TeachingRecap(props: Props) {
                         title="Rekap presensi mengajar"
                         description="Jumlah pertemuan per guru dalam sebulan: mengajar, digantikan, kosong, belum dicatat, dan berapa kali menggantikan guru lain."
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <a href={exportUrl}>
                                 <Download />

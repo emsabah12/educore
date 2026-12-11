@@ -474,7 +474,7 @@ function TypeRow({ type }: { type: FeeTypeRow }) {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                     <Button
                         type="button"
                         variant="outline"
@@ -542,7 +542,7 @@ function TypeRow({ type }: { type: FeeTypeRow }) {
                                     required
                                     autoFocus
                                 />
-                                <div className="flex gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     <Button type="submit" disabled={processing}>
                                         Simpan
                                     </Button>
@@ -937,7 +937,7 @@ function AddGradeForm({
                             />
                         </div>
                     </div>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" size="sm" disabled={processing}>
                             Simpan
                         </Button>

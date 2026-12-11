@@ -33,7 +33,9 @@ final class GradeLedgerController
     {
         $target = $this->viewableClass($class);
 
-        return $this->page($request, $target, $grades, $ledger, "/kelas/{$target->id}/leger", "/kelas/{$target->id}", 'Detail kelas', '/kelas/mapel');
+        [$backUrl, $backLabel] = ClassHubController::backLink('leger', $target);
+
+        return $this->page($request, $target, $grades, $ledger, "/kelas/{$target->id}/leger", $backUrl, $backLabel, '/kelas/mapel');
     }
 
     public function export(Request $request, string $class, ManageGrades $grades, GradeLedger $ledger): BinaryFileResponse

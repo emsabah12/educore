@@ -1,7 +1,7 @@
 # PRD-000 — Platform Foundation (MVP Pondasi)
 
-- **Versi:** 0.22 (2026-12-11: UX-11 logo resmi & warna biru — §17)
-- **Versi sebelumnya:** 0.21 (UX-10 — §16), 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
+- **Versi:** 0.23 (2026-12-11: UX-12 Master data kartu RFID, detail kelas tanpa tombol menu, Proses akhir tahun di menu, tampilan responsif — §18)
+- **Versi sebelumnya:** 0.22 (UX-11 — §17), 0.21 (UX-10 — §16), 0.20 (UX-9 — §15), 0.19 (UX-8 — §14), 0.18 (UX-7 Menu bawah di HP — §13), 0.17 (usulan rincian UX-7), 0.16 (data resmi lembaga — NPSN, status, wilayah — §4.6), 0.15 (`person_identifiers` untuk NIK dibangun — HR-1g), 0.14 (F5b penugasan & role dibangun), 0.13 (F5a akun login selesai; aturan pengaman akun global), 0.12 (2026-10-14: kelola akses — akun login, penugasan, role; OD-20 s.d. OD-22)
 - **Status:** APPROVED UNTUK F0–F1 — OD-01, OD-02, OD-03 diputuskan owner (2026-10-09)
 - **Tanggal:** 2026-10-09
 - **Arsitektur:** `ADR-001 — Rebuild sebagai Simplified Modular Monolith`
@@ -505,7 +505,7 @@ Permintaan owner: fitur yang selama ini hanya bisa dibuka dari detail kelas dike
     - Presensi kelas: status hari ini **sudah diisi / dari kios, belum diperiksa / belum diisi**. Lembaga mode per pertemuan: kartu menuju tab Jadwal kelas dengan keterangan "Per pertemuan".
     - Leger nilai & Rapor: kelas tanpa mapel (dan Rapor: tanpa siswa) tampil redup dengan alasannya, tidak bisa dibuka.
 - Hak akses sama dengan tombol di detail kelas: Presensi kelas & Kartu siswa untuk `academic.classes.manage`; Rekap, Leger, Rapor untuk `academic.students.view`. Lembaga di luar cakupan diabaikan.
-- Tombol di detail kelas tetap ada sebagai jalan pintas.
+- Tombol di detail kelas tetap ada sebagai jalan pintas. **Diubah UX-12 (§18):** tombol-tombol itu dihapus dari detail kelas; Kartu siswa pindah ke Master data.
 - Di luar UX-10: Lembar nilai per mapel (tetap dari Kelas saya/detail kelas), Proses akhir tahun.
 
 ## 17. UX-11 Logo resmi & warna biru [OWNER, 2026-12-11] — SELESAI (`f4f8aac`)
@@ -517,3 +517,20 @@ Owner mengirim logo resmi (SVG, tanda E + "ducore") dan memutuskan: **tema ikut 
 - **Warna:** token ungu di `resources/css/app.css` diganti biru: `brand` #5A6BF2, `primary` #4A5AE6 (teks putih 5,4:1), `primary-active` #3B49C8, `accent` #ECEEFE / `accent-foreground` #3B49C8, `brand-soft` #9BA6F8; versi gelap menyesuaikan. Latar netral abu-lavender tidak diubah [ASUMSI].
 - **Nama aplikasi:** `.env.example` `APP_NAME=Educore`. Server wajib mengganti `APP_NAME` lalu build ulang (nama di menu samping & judul tab memakai nilai ini).
 - Tanpa perubahan server/database.
+
+## 18. UX-12 Master data kartu RFID, detail kelas tanpa tombol menu, Proses akhir tahun, tampilan responsif [OWNER, 2026-12-11]
+
+Permintaan owner: (1) pembuatan/cetak kartu di Master data → **PRD-012** (fitur baru, menunggu persetujuan); (2) pendaftaran kartu RFID siswa & pegawai di Master data; (3) menu yang sudah keluar dari kelas tidak ada lagi di detail kelas; (4) Proses akhir tahun menjadi menu Akademik; (5) beberapa halaman tombolnya meluap keluar layar.
+
+### 18.1 Menu
+
+- **Master data:** Siswa, Pegawai, **Kartu RFID siswa** (`/akademik/kartu-siswa`, pilih kelas, izin `academic.classes.manage`; dulu "Kartu siswa" di Akademik), **Kartu RFID pegawai** (`/pegawai/presensi/kartu`, izin `hr.attendance.manage`; dulu tombol "Kartu presensi" di Presensi pegawai, tombol itu dihapus).
+- **Akademik:** menu baru **Proses akhir tahun** (`/akademik/akhir-tahun`, pilih kelas, izin `academic.classes.manage`); kelas tanpa siswa tampil redup "Tidak ada siswa di kelas ini (mungkin sudah diproses)". Setelah memproses, kembali ke menu ini (lembaga & tahun ajaran kelas itu terpilih), bukan ke detail kelas.
+- **Detail kelas** tidak lagi berisi tombol Presensi, Kartu siswa, Rekap presensi, Leger nilai, Rapor, dan kotak Proses akhir tahun; tinggal **Unduh daftar (.xlsx)**. Halaman per kelas (presensi harian, rekap, kartu, leger, rapor, akhir tahun) memiliki tautan **kembali ke menu pilih kelasnya** (`ClassHubController::backLink`). Presensi per pertemuan & lembar nilai per mapel tetap dibuka dari tab Jadwal/Mapel di detail kelas.
+- **Kelas saya** (wali kelas) tidak diubah [ASUMSI]: wali kelas tidak punya akses menu pilih kelas, jadi tombolnya tetap di sana.
+
+### 18.2 Tampilan responsif
+
+- Deretan tombol aksi pola `grid … sm:flex` kini `sm:flex-wrap` (80 tempat) dan baris `flex` berisi ≥ 2 tombol kini `flex-wrap` (21 tempat): tombol turun baris bila tempat tidak cukup (tablet/laptop kecil dengan menu samping terbuka).
+- CSS umum (`resources/css/app.css`): di layar < 640 px, tombol yang menjadi isi grid boleh turun baris teksnya dan tingginya mengikuti isi.
+- Diperiksa otomatis (Playwright) di lebar 320, 360, 375, 390, 412, 640, 768, 1024 px dengan beberapa akun: elemen keluar layar & isi tombol yang lebih lebar dari tombolnya → **0 temuan** (sebelumnya: Pegawai, Presensi mengajar, Tagihan, Kas, Jurnal, Kelas, Mata pelajaran, detail pegawai).

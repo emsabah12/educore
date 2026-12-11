@@ -328,7 +328,7 @@ Semua perintah `php artisan` dijalankan **di dalam container**. Dari host, nama 
 
 ```bash
 cd ~/projects/educore
-docker exec educore-db pg_dump -U <user-db> educore > ~/backup-educore-$(date +%F).sql
+docker exec educore-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/backup-educore-$(date +%F-%H%M).sql && chmod 600 ~/backup-educore-*.sql
 git pull
 docker exec educore-app composer install --no-dev --optimize-autoloader
 npm ci && npm run build

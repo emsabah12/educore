@@ -38,8 +38,12 @@ final class ClassYearEndController
         $canGraduate = $this->canGraduate($target);
         $detail = $directory->detail($target);
 
+        [$backUrl, $backLabel] = ClassHubController::backLink('akhir-tahun', $target);
+
         return Inertia::render('academic/classes/year-end', $process->plan($target, $canGraduate) + [
             'class' => $detail['class'],
+            'backUrl' => $backUrl,
+            'backLabel' => $backLabel,
             'canGraduate' => $canGraduate,
             'today' => BusinessClock::todayString(),
             'maxStudents' => YearEndProcess::MAX_STUDENTS,
@@ -89,7 +93,8 @@ final class ClassYearEndController
             'message' => "Proses akhir tahun kelas {$target->name} tersimpan: {$counts['promoted']} naik kelas, {$counts['retained']} tinggal kelas, {$counts['graduated']} lulus.",
         ]);
 
-        return redirect()->route('academic.classes.show', ['class' => $target->id]);
+        // Kembali ke menu Proses akhir tahun (UX-12): lanjut memilih kelas berikutnya.
+        return redirect(ClassHubController::backLink('akhir-tahun', $target)[0]);
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────────────

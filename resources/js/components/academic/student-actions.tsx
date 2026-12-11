@@ -517,7 +517,7 @@ export function ActionForm({
 
                         <ErrorSummary errors={errors} />
 
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             <Button
                                 type="submit"
                                 variant={

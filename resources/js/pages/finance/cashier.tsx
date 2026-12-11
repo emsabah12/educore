@@ -787,7 +787,7 @@ function SavingsPanel({
                     </p>
                 </div>
                 {canSave && (
-                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+                    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
                         <Button
                             type="button"
                             onClick={() => setDialog('deposit')}

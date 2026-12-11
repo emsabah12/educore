@@ -222,7 +222,7 @@ export default function Cash({
                 {tab === 'buku' && (
                     <section aria-label="Buku kas" className="space-y-3">
                         {canManage && (
-                            <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 sm:flex">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                 <Button
                                     type="button"
                                     onClick={() => setPanel('income')}
@@ -333,7 +333,7 @@ export default function Cash({
                             </p>
                         )}
                         {canManage && (
-                            <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                 <Button
                                     type="button"
                                     onClick={() => setPanel('account')}
@@ -588,7 +588,7 @@ function AccountCard({
                                 errors={errors}
                             />
                             <InputError message={errors.form} />
-                            <div className="flex gap-2">
+                            <div className="flex flex-wrap gap-2">
                                 <Button
                                     type="submit"
                                     size="sm"
@@ -761,7 +761,7 @@ function AccountForm({
                         errors={errors}
                     />
                     <InputError message={errors.form} />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             Simpan rekening
                         </Button>
@@ -880,7 +880,7 @@ function IncomeForm({
                         <InputError message={errors.description} />
                     </div>
                     <InputError message={errors.form} />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             Simpan pemasukan
                         </Button>
@@ -1002,7 +1002,7 @@ function TransferForm({
                         <InputError message={errors.description} />
                     </div>
                     <InputError message={errors.form} />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             Simpan mutasi
                         </Button>

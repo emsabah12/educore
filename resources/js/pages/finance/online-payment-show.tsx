@@ -209,7 +209,7 @@ export default function OnlinePaymentShow({
 
                     <InputError message={errors.form} />
 
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         {canManage && order.status !== 'LUNAS' && (
                             <Button
                                 type="button"

@@ -161,7 +161,7 @@ export default function SetupImport({
                             kolom dan daftar rujukan lembaga ini). Data yang
                             sudah ada dilewati, tidak diubah.
                         </p>
-                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                             {organizationId === '' ? (
                                 <Button variant="outline" disabled>
                                     <Download />
@@ -233,7 +233,7 @@ export default function SetupImport({
                                     />
                                     <InputError message={errors.file} />
                                 </div>
-                                <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                     <Button
                                         type="submit"
                                         disabled={
@@ -390,7 +390,7 @@ function PreviewSection({
                             <InputError
                                 message={errors.save ?? errors.organization_id}
                             />
-                            <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex">
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                                 <Button
                                     type="submit"
                                     disabled={!preview.canSave || processing}
@@ -414,7 +414,7 @@ function PreviewSection({
                     action={`${base}/batal`}
                     method="post"
                     options={{ preserveScroll: true }}
-                    className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex"
+                    className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2 sm:flex sm:flex-wrap"
                 >
                     {({ processing }) => (
                         <Button

@@ -508,7 +508,7 @@ function CalendarHeader({ calendar }: { calendar: Props['selected'] }) {
                                     required
                                     autoFocus
                                 />
-                                <div className="flex gap-2">
+                                <div className="flex flex-wrap gap-2">
                                     <Button type="submit" disabled={processing}>
                                         Simpan
                                     </Button>

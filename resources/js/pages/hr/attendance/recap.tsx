@@ -83,7 +83,7 @@ export default function AttendanceRecapPage(props: Props) {
                         title="Rekap presensi pegawai"
                         description="Jumlah hari wajib, kehadiran, keterlambatan, dan ketidakhadiran per pegawai dalam sebulan."
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <a href={exportUrl}>
                                 <Download />

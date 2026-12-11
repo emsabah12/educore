@@ -119,7 +119,7 @@ export default function Students({
                     />
 
                     {canCreate && (
-                        <div className="grid grid-cols-2 gap-2 sm:flex">
+                        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                             <Button variant="outline" asChild>
                                 <Link href={`${BASE_URL}/impor`}>
                                     <FileUp />
@@ -194,7 +194,7 @@ export default function Students({
                         </select>
                     </div>
 
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button type="submit" className="flex-1">
                             Terapkan
                         </Button>

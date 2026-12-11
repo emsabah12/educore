@@ -207,7 +207,7 @@ function Records({
                         Halaman {records.page} dari {records.last_page} ·{' '}
                         {records.total} catatan
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Button
                             variant="outline"
                             size="sm"

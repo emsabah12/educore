@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Info } from 'lucide-react';
+import { Info } from 'lucide-react';
 import Heading from '@/components/heading';
 import type {
     AttendanceCard,
@@ -7,7 +7,6 @@ import type {
 } from '@/components/attendance-cards';
 import { CardRow, RegisterCardButton } from '@/components/attendance-cards';
 import { selectClass } from '@/components/native-select';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 
@@ -51,22 +50,9 @@ export default function AttendanceCardsPage(props: Props) {
             <Head title="Kartu presensi pegawai" />
 
             <div className="flex w-full flex-1 flex-col gap-4 p-4">
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    asChild
-                    className="self-start"
-                >
-                    <Link
-                        href={`/pegawai/presensi?lembaga=${props.organization.value}`}
-                    >
-                        <ArrowLeft />
-                        Presensi pegawai
-                    </Link>
-                </Button>
-
+                {/* Menu Master data → Kartu RFID pegawai (UX-12, PRD-000 §18). */}
                 <Heading
-                    title="Kartu presensi pegawai"
+                    title="Kartu RFID pegawai"
                     description="Daftarkan e-KTP atau kartu lain untuk absen dengan menempelkan kartu di kios presensi."
                 />
 

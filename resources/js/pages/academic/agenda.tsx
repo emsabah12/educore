@@ -331,7 +331,7 @@ function MonthView({
                         <p className="text-sm text-muted-foreground">{hijri}</p>
                     )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button
                         type="button"
                         variant="outline"
@@ -870,7 +870,7 @@ function AgendaForm({
                             className="sm:col-span-2"
                         />
 
-                        <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:flex">
+                        <div className="grid grid-cols-2 gap-2 sm:col-span-2 sm:flex sm:flex-wrap">
                             <Button type="submit" disabled={processing}>
                                 {processing ? 'Menyimpan…' : 'Simpan agenda'}
                             </Button>

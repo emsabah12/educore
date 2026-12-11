@@ -203,7 +203,7 @@ export function ScheduleSection({
                                                     )}
                                                 </div>
                                                 {canManage && (
-                                                    <div className="flex gap-1">
+                                                    <div className="flex flex-wrap gap-1">
                                                         <Button
                                                             type="button"
                                                             size="icon"

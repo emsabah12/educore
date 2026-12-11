@@ -65,7 +65,7 @@ export default function EmployeeReport({
                         title="Laporan pegawai"
                         description={`Jumlah pegawai aktif per ${today}, hanya dari lembaga yang bisa Anda lihat. Jabatan dihitung per penempatan (rangkap jabatan terhitung di tiap jabatan).`}
                     />
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button variant="outline" asChild>
                             <Link href={`/pegawai/rekap-ptk${query}`}>
                                 <ClipboardCheck />

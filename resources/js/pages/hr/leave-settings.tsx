@@ -244,7 +244,7 @@ function TypesSection({
                                         : ''}
                                 </p>
                             </div>
-                            <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex sm:w-auto">
+                            <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
                                 <Button
                                     type="button"
                                     size="sm"
@@ -404,7 +404,7 @@ function TypeForm({
                             <InputError message={errors.max_days} />
                         </div>
                     </div>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             {processing ? 'Menyimpan…' : 'Simpan'}
                         </Button>
@@ -807,7 +807,7 @@ function HolidaysSection({
                     title="Hari libur (tanggal merah)"
                     description="Berlaku untuk seluruh yayasan; tidak dihitung sebagai hari cuti."
                 />
-                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:w-auto">
+                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
                     <select
                         aria-label="Tahun"
                         className={selectClass + ' sm:w-28'}
@@ -864,7 +864,7 @@ function HolidaysSection({
                                     · {holiday.days} hari
                                 </p>
                             </div>
-                            <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 sm:flex sm:w-auto">
+                            <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
                                 <Button
                                     type="button"
                                     size="sm"
@@ -997,7 +997,7 @@ function HolidayForm({
                             <InputError message={errors.end_date} />
                         </div>
                     </div>
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex">
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:flex sm:flex-wrap">
                         <Button type="submit" disabled={processing}>
                             {processing ? 'Menyimpan…' : 'Simpan'}
                         </Button>
@@ -1238,7 +1238,7 @@ function AttendanceLocationSection({ attendanceLocation, options }: Props) {
                                         )}
                                     </p>
                                 </div>
-                                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 sm:flex sm:w-auto">
+                                <div className="grid w-full grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2 sm:flex sm:w-auto sm:flex-wrap">
                                     <Button
                                         type="button"
                                         size="sm"

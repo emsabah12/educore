@@ -203,3 +203,36 @@
         box-shadow: none;
     }
 }
+
+/*
+ * UX-12: di layar HP, tombol yang menjadi isi grid (deretan tombol aksi `grid … sm:flex`) boleh turun baris
+ * teksnya dan tingginya mengikuti isi, supaya label panjang (mis. "Impor mapel kelas") tidak keluar dari kotak
+ * tombol. Di layar ≥ 640px deretan itu memakai flex-wrap dan tombol tetap satu baris. Sengaja di luar @layer
+ * supaya mengalahkan utilitas tinggi & whitespace bawaan tombol.
+ */
+@media (width < 40rem) {
+    .grid > [data-slot='button'],
+    .grid > form > [data-slot='button'] {
+        height: auto;
+        padding-block: 0.375rem;
+        white-space: normal;
+        text-align: center;
+        line-height: 1.25;
+    }
+
+    /* Tinggi minimum = tinggi asli tiap ukuran tombol (sm 32px, bawaan 40px, lg 48px). */
+    .grid > [data-slot='button'].h-8,
+    .grid > form > [data-slot='button'].h-8 {
+        min-height: 2rem;
+    }
+
+    .grid > [data-slot='button'].h-10,
+    .grid > form > [data-slot='button'].h-10 {
+        min-height: 2.5rem;
+    }
+
+    .grid > [data-slot='button'].h-12,
+    .grid > form > [data-slot='button'].h-12 {
+        min-height: 3rem;
+    }
+}
