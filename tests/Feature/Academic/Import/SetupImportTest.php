@@ -19,7 +19,7 @@ use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
 /*
- * Impor kelas & mata pelajaran (AC-13a, PRD-002 §26). SMP Unit 3, tahun ajaran berjalan.
+ * Impor kelas, mata pelajaran (AC-13a) & mapel kelas + pengampu (AC-13b), PRD-002 §26. SMP Unit 3, tahun ajaran berjalan.
  * Pegawai aktif SMP: Ani Rahma (nomor induk P-001), Budi Santoso, dan dua pegawai bernama "Siti".
  */
 
@@ -102,15 +102,16 @@ test('impor kelas: pratinjau menandai salah, dilewati, dan siap; simpan hanya bi
         '7,VII-B,P-001',          // siap (nomor induk)
         '7,VII-A,',               // dilewati (sudah ada)
         '8,VIII-A,budi  santoso', // siap (nama, spasi & huruf diabaikan)
-        '8,VIII-A,',              // dilewati (dobel di file)
+        '8,VIII-A,',              // salah: dobel dengan baris sebelumnya di file
         '13,X-Z,',                // salah tingkat
         '9,IX-A,Siti',            // salah: nama ganda
         '9,IX-B,Joko',            // salah: tidak ditemukan
     ]);
 
     $preview = impPreview($this, $this->operator, 'kelas');
-    expect([$preview['ready'], $preview['skipped'], $preview['error'], $preview['canSave']])->toBe([2, 2, 3, false])
+    expect([$preview['ready'], $preview['skipped'], $preview['error'], $preview['canSave']])->toBe([2, 1, 4, false])
         ->and(collect($preview['rows'])->firstWhere('line', 3)['note'])->toBe('Kelas VII-A sudah ada di tahun ajaran ini.')
+        ->and(collect($preview['rows'])->firstWhere('line', 5)['errors'][0]['message'])->toContain('baris sebelumnya di file ini')
         ->and(collect($preview['rows'])->firstWhere('line', 6)['errors'][0]['message'])->toBe('Isi angka 1 sampai 12.')
         ->and(collect($preview['rows'])->firstWhere('line', 7)['errors'][0]['message'])->toContain('lebih dari satu pegawai bernama "Siti"');
 
@@ -167,6 +168,67 @@ test('impor mata pelajaran: kelompok harus sudah ada; kode dobel ditolak oleh at
     expect($subject->code)->toBe('AA')
         ->and((int) $subject->grade_min)->toBe(7)
         ->and($subject->group_id)->toBe(DB::table('ac_subject_groups')->where('name', 'Muatan Lokal')->value('id'));
+});
+
+test('impor mapel kelas: mapel lewat nama/kode, pengampu kosong diisi, pengampu lain tidak diganti, aturan tingkat & dobel', function () {
+    $classId = (string) DB::table('ac_classes')->where('name', 'VII-A')->value('id');
+    $subjectId = fn (string $name): string => (string) DB::table('ac_subjects')->where('name', $name)->value('id');
+
+    foreach ([['Bahasa Arab', 'BA', null, null], ['Aqidah', null, null, null], ['Matematika', 'MTK', 10, 12]] as [$name, $code, $min, $max]) {
+        $this->actingAs($this->admin)->post(route('academic.subjects.store'), [
+            'organization_id' => $this->smp, 'name' => $name, 'code' => $code, 'grade_min' => $min, 'grade_max' => $max,
+        ])->assertSessionHasNoErrors();
+    }
+
+    // Sudah ada di VII-A: Fiqih tanpa pengampu, Aqidah dengan pengampu Budi.
+    $this->actingAs($this->admin)->post(route('academic.class-subjects.store', $classId), ['subject_ids' => [$subjectId('Fiqih'), $subjectId('Aqidah')]])->assertSessionHasNoErrors();
+    $aqidah = (string) DB::table('ac_class_subjects')->where('subject_id', $subjectId('Aqidah'))->value('id');
+    $this->actingAs($this->admin)->patch(route('academic.class-subjects.update', $aqidah), ['teacher_employee_id' => $this->budi->id])->assertSessionHasNoErrors();
+
+    $this->actingAs($this->operator)
+        ->get(route('academic.setup-import.template', ['jenis' => 'mapel-kelas', 'lembaga' => $this->smp]))
+        ->assertOk()
+        ->assertDownload('template-impor-mapel-kelas-u3-smp.xlsx');
+
+    impUpload($this, $this->operator, 'mapel-kelas', $this->smp, [
+        'kelas,mapel,pengampu',
+        'vii-a,Fiqih,P-001',            // siap: pengampu kosong diisi
+        'VII-A,ba,Budi Santoso',        // siap: mapel lewat kode
+        'VII-A,Bahasa Arab,',           // salah: dobel di file
+        'VII-A,Aqidah,Ani Rahma',       // dilewati: pengampu lain tidak diganti
+        'VII-A,Matematika,',            // salah: bukan untuk tingkat 7
+        'VII-Z,Fiqih,',                 // salah: kelas tidak ada
+        'VII-A,Sejarah,',               // salah: mapel tidak ada
+    ]);
+
+    $preview = impPreview($this, $this->operator, 'mapel-kelas');
+    $rows = collect($preview['rows'])->keyBy('line');
+    expect([$preview['ready'], $preview['skipped'], $preview['error']])->toBe([2, 1, 4])
+        ->and($rows[2]['note'])->toContain('pengampu yang masih kosong akan diisi')
+        ->and($rows[3]['cells']['mapel'])->toBe('Bahasa Arab')
+        ->and($rows[4]['errors'][0]['message'])->toContain('baris sebelumnya di file ini')
+        ->and($rows[5]['note'])->toContain('dengan pengampu lain')
+        ->and($rows[6]['errors'][0]['message'])->toContain('bukan untuk tingkat 7')
+        ->and($rows[7]['errors'][0]['message'])->toContain('Kelas "VII-Z" tidak ada')
+        ->and(DB::table('ac_class_subjects')->count())->toBe(2);
+
+    impUpload($this, $this->operator, 'mapel-kelas', $this->smp, [
+        'kelas,mapel,pengampu',
+        'VII-A,Fiqih,P-001',
+        'VII-A,BA,Budi Santoso',
+        'VII-A,Aqidah,Ani Rahma',
+    ]);
+
+    $this->actingAs($this->operator)
+        ->post(route('academic.setup-import.save', ['jenis' => 'mapel-kelas']))
+        ->assertSessionHasNoErrors()
+        ->assertRedirect('/kelas?lembaga='.$this->smp);
+
+    $teachers = DB::table('ac_class_subjects')->where('class_id', $classId)->pluck('teacher_employee_id', 'subject_id');
+    expect($teachers->count())->toBe(3)
+        ->and($teachers[$subjectId('Fiqih')])->toBe($this->ani->id)
+        ->and($teachers[$subjectId('Bahasa Arab')])->toBe($this->budi->id)
+        ->and($teachers[$subjectId('Aqidah')])->toBe($this->budi->id);
 });
 
 test('hak akses: hanya pengelola kelas; lembaga di luar cakupan 404; batal menghapus file', function () {

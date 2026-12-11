@@ -203,11 +203,17 @@ export default function Classes({
                                                 <Plus />
                                                 Tambah kelas
                                             </Button>
-                                            {/* Impor massal (AC-13a, PRD-002 §26). */}
+                                            {/* Impor massal (AC-13a/b, PRD-002 §26). */}
                                             <Button variant="outline" asChild>
                                                 <Link href="/akademik/impor/kelas">
                                                     <FileUp />
                                                     Impor kelas
+                                                </Link>
+                                            </Button>
+                                            <Button variant="outline" asChild>
+                                                <Link href="/akademik/impor/mapel-kelas">
+                                                    <FileUp />
+                                                    Impor mapel kelas
                                                 </Link>
                                             </Button>
                                         </div>

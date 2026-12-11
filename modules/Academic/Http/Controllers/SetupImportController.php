@@ -14,6 +14,7 @@ use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ClassDirectory;
 use Modules\Academic\Application\Import\ImportSaveException;
 use Modules\Academic\Application\Import\Setup\ClassImport;
+use Modules\Academic\Application\Import\Setup\ClassSubjectImport;
 use Modules\Academic\Application\Import\Setup\PendingSetupImport;
 use Modules\Academic\Application\Import\Setup\SetupImportContext;
 use Modules\Academic\Application\Import\Setup\SetupImportKind;
@@ -40,6 +41,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 final class SetupImportController
 {
+    /** Kunci jenis impor di alamat (route `jenis`). */
+    public const KINDS = ['kelas', 'mapel', 'mapel-kelas'];
+
     public const MAX_KILOBYTES = 2048;
 
     private const SAVE_TIME_LIMIT_SECONDS = 300;
@@ -54,8 +58,13 @@ final class SetupImportController
         private readonly ClassDirectory $directory,
         ClassImport $classes,
         SubjectImport $subjects,
+        ClassSubjectImport $classSubjects,
     ) {
-        $this->kinds = [$classes->key() => $classes, $subjects->key() => $subjects];
+        $this->kinds = [];
+
+        foreach ([$classes, $subjects, $classSubjects] as $kind) {
+            $this->kinds[$kind->key()] = $kind;
+        }
     }
 
     public function show(Request $request, SetupImportRunner $runner, string $jenis): Response

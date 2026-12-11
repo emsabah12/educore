@@ -80,6 +80,7 @@ const STATUS_LABEL: Record<Status, string> = {
 const BACK: Record<string, { href: string; label: string }> = {
     kelas: { href: '/kelas', label: 'Daftar kelas' },
     mapel: { href: '/akademik/mapel', label: 'Mata pelajaran' },
+    'mapel-kelas': { href: '/kelas', label: 'Daftar kelas' },
 };
 
 /**

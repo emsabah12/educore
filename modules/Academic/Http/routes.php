@@ -135,11 +135,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::delete('akademik/mapel/kelompok/{group}', [SubjectController::class, 'destroyGroup'])->whereUuid('group')->name('academic.subject-groups.destroy');
 
     // Impor data awal akademik (AC-13, PRD-002 §26): kelas & mata pelajaran (AC-13a).
-    Route::get('akademik/impor/{jenis}', [SetupImportController::class, 'show'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.show');
-    Route::get('akademik/impor/{jenis}/template', [SetupImportController::class, 'template'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.template');
-    Route::post('akademik/impor/{jenis}', [SetupImportController::class, 'upload'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.upload');
-    Route::post('akademik/impor/{jenis}/simpan', [SetupImportController::class, 'save'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.save');
-    Route::post('akademik/impor/{jenis}/batal', [SetupImportController::class, 'cancel'])->whereIn('jenis', ['kelas', 'mapel'])->name('academic.setup-import.cancel');
+    Route::get('akademik/impor/{jenis}', [SetupImportController::class, 'show'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.show');
+    Route::get('akademik/impor/{jenis}/template', [SetupImportController::class, 'template'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.template');
+    Route::post('akademik/impor/{jenis}', [SetupImportController::class, 'upload'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.upload');
+    Route::post('akademik/impor/{jenis}/simpan', [SetupImportController::class, 'save'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.save');
+    Route::post('akademik/impor/{jenis}/batal', [SetupImportController::class, 'cancel'])->whereIn('jenis', SetupImportController::KINDS)->name('academic.setup-import.cancel');
 
     // Menu "pilih kelas" (UX-10, PRD-000 §16): daftar kelas → halaman per kelas yang sudah ada.
     Route::get('akademik/presensi-kelas', [ClassHubController::class, 'show'])->defaults('feature', 'presensi')->name('academic.hub.attendance');

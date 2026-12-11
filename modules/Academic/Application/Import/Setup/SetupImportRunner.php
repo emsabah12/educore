@@ -97,6 +97,6 @@ final class SetupImportRunner
             return new SetupImportRow($line, SetupImportRow::ERROR, $plan->cells, [['label' => 'Baris', 'message' => $exception->getMessage()]], null);
         }
 
-        return new SetupImportRow($line, SetupImportRow::READY, $plan->cells, [], null);
+        return new SetupImportRow($line, SetupImportRow::READY, $plan->cells, [], $plan->note);
     }
 }

@@ -124,6 +124,10 @@ final class ClassImport implements SetupImportKind
             ->whereRaw('lower(name) = ?', [mb_strtolower($name)])
             ->exists();
 
+        if ($exists && $context->wasCreated("kelas:{$name}")) {
+            return new SetupImportPlan($cells, [['label' => 'Nama kelas', 'message' => "Kelas {$name} sudah ada di baris sebelumnya di file ini."]]);
+        }
+
         if ($exists) {
             return new SetupImportPlan($cells, skip: "Kelas {$name} sudah ada di tahun ajaran ini.");
         }
@@ -132,6 +136,7 @@ final class ClassImport implements SetupImportKind
 
         return new SetupImportPlan($cells, apply: function () use ($context, $yearId, $grade, $name, $homeroom): void {
             $this->classes->create($context->tenantId, $context->organization->id, $yearId, new ClassData($grade, $name, $homeroom['id'] ?? null));
+            $context->markCreated("kelas:{$name}");
         });
     }
 }

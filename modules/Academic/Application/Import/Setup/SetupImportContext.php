@@ -20,4 +20,18 @@ final class SetupImportContext
         public readonly Organization $organization,
         public readonly ?AcademicYear $year,
     ) {}
+
+    /**
+     * Tandai data yang dibuat baris file ini (dipanggil di akhir aksi simpan, jadi hanya bila berhasil),
+     * supaya baris berikutnya yang sama disebut dobel, bukan "sudah ada".
+     */
+    public function markCreated(string $key): void
+    {
+        $this->cache['created'][mb_strtolower($key)] = true;
+    }
+
+    public function wasCreated(string $key): bool
+    {
+        return isset($this->cache['created'][mb_strtolower($key)]);
+    }
 }

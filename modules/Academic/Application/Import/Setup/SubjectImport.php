@@ -139,6 +139,10 @@ final class SubjectImport implements SetupImportKind
             ->whereRaw('lower(name) = ?', [mb_strtolower($name)])
             ->exists();
 
+        if ($exists && $context->wasCreated("mapel:{$name}")) {
+            return new SetupImportPlan($cells, [['label' => 'Nama', 'message' => "Mata pelajaran {$name} sudah ada di baris sebelumnya di file ini."]]);
+        }
+
         if ($exists) {
             return new SetupImportPlan($cells, skip: "Mata pelajaran {$name} sudah ada.");
         }
@@ -154,6 +158,7 @@ final class SubjectImport implements SetupImportKind
 
         return new SetupImportPlan($cells, apply: function () use ($context, $data): void {
             $this->subjects->create($context->tenantId, $context->organization->id, $data);
+            $context->markCreated("mapel:{$data->name}");
         });
     }
 
