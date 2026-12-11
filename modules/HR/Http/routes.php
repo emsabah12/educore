@@ -11,6 +11,7 @@ use Modules\HR\Http\Controllers\EmployeeActionController;
 use Modules\HR\Http\Controllers\EmployeeController;
 use Modules\HR\Http\Controllers\EmployeeDocumentController;
 use Modules\HR\Http\Controllers\EmployeeImportController;
+use Modules\HR\Http\Controllers\EmployeePhotoController;
 use Modules\HR\Http\Controllers\EmployeeReportController;
 use Modules\HR\Http\Controllers\ExpiringDocumentController;
 use Modules\HR\Http\Controllers\KioskAdminController;
@@ -201,6 +202,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('pegawai/impor/simpan', [EmployeeImportController::class, 'save'])->name('hr.employees.import.save');
     Route::post('pegawai/impor/batal', [EmployeeImportController::class, 'cancel'])->name('hr.employees.import.cancel');
 
+    // Foto pegawai (PRD-012 KT-1): lihat/unggah/hapus per pegawai + halaman unggah foto massal.
+    Route::get('pegawai/foto-massal', [EmployeePhotoController::class, 'bulk'])->name('hr.employees.photos.bulk');
+    Route::get('pegawai/{employee}/foto', [EmployeePhotoController::class, 'show'])->whereUuid('employee')->name('hr.employees.photo');
+    Route::post('pegawai/{employee}/foto', [EmployeePhotoController::class, 'store'])->whereUuid('employee')->name('hr.employees.photo.store');
+    Route::delete('pegawai/{employee}/foto', [EmployeePhotoController::class, 'destroy'])->whereUuid('employee')->name('hr.employees.photo.destroy');
     Route::get('pegawai/{employee}', [EmployeeController::class, 'show'])->whereUuid('employee')->name('hr.employees.show');
 
     // Aksi di detail pegawai (HR-1d). Hanya Admin SDM / Admin Yayasan.

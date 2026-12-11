@@ -1,3 +1,5 @@
+import { PersonPhoto } from '@/components/person-photo';
+import type { PersonPhotoProps } from '@/components/person-photo';
 import { Head, Link } from '@inertiajs/react';
 import type { ProfileSection } from '@/components/profile-sections';
 import { ProfileSections } from '@/components/profile-sections';
@@ -105,6 +107,8 @@ type Employee = {
 
 type Props = {
     employee: Employee;
+    /** Foto (PRD-012 KT-1): url null bila belum ada / tidak boleh melihat data pribadi. */
+    photo: PersonPhotoProps;
     /** Bagian dari modul lain, mis. Asrama (PRD-010 DM-8). */
     profileSections: ProfileSection[];
     canManage: boolean;
@@ -212,6 +216,7 @@ export default function EmployeeDetail({
     ptk,
     canManageLeave,
     profileSections,
+    photo,
 }: Props) {
     const lastPeriod = employee.periods[0];
     const isActive = employee.status === 'AKTIF';
@@ -272,40 +277,45 @@ export default function EmployeeDetail({
                     </Link>
                 </div>
 
-                <div className="space-y-2">
-                    <Heading
-                        title={employee.name}
-                        description={
-                            employee.employee_number
-                                ? `Nomor induk ${employee.employee_number}`
-                                : 'Belum ada nomor induk'
-                        }
-                    />
-                    <div className="-mt-6 flex flex-wrap gap-1.5">
-                        <Badge
-                            variant={
-                                employee.status === 'AKTIF'
-                                    ? 'default'
-                                    : 'outline'
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    {(photo.url || photo.canEdit) && (
+                        <PersonPhoto photo={photo} name={employee.name} />
+                    )}
+                    <div className="min-w-0 flex-1 space-y-2">
+                        <Heading
+                            title={employee.name}
+                            description={
+                                employee.employee_number
+                                    ? `Nomor induk ${employee.employee_number}`
+                                    : 'Belum ada nomor induk'
                             }
-                        >
-                            {employee.status_label}
-                        </Badge>
-                        {lastPeriod && (
-                            <Badge variant="secondary">
-                                {lastPeriod.employment_type}
+                        />
+                        <div className="-mt-6 flex flex-wrap gap-1.5">
+                            <Badge
+                                variant={
+                                    employee.status === 'AKTIF'
+                                        ? 'default'
+                                        : 'outline'
+                                }
+                            >
+                                {employee.status_label}
                             </Badge>
-                        )}
-                        {lastPeriod?.classification && (
-                            <Badge variant="secondary">
-                                {lastPeriod.classification}
+                            {lastPeriod && (
+                                <Badge variant="secondary">
+                                    {lastPeriod.employment_type}
+                                </Badge>
+                            )}
+                            {lastPeriod?.classification && (
+                                <Badge variant="secondary">
+                                    {lastPeriod.classification}
+                                </Badge>
+                            )}
+                            <Badge variant="outline">
+                                {employee.has_account
+                                    ? 'Punya akun login'
+                                    : 'Belum punya akun login'}
                             </Badge>
-                        )}
-                        <Badge variant="outline">
-                            {employee.has_account
-                                ? 'Punya akun login'
-                                : 'Belum punya akun login'}
-                        </Badge>
+                        </div>
                     </div>
                 </div>
 

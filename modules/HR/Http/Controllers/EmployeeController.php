@@ -16,6 +16,7 @@ use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Authorization\MemberAccessSummary;
 use Modules\Core\Application\Identity\LoginAccountSummary;
 use Modules\Core\Application\Person\PersonNik;
+use Modules\Core\Application\Person\PersonPhotos;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Organization\Organization;
@@ -141,8 +142,18 @@ final class EmployeeController
         $canManage = $this->canManage();
         $viewer = $request->user();
 
+        $membershipId = (string) DB::table('hr_employees')->where('id', $employee)->value('membership_id');
+
         return Inertia::render('hr/employees/show', [
             'employee' => $data,
+            // Foto (PRD-012 KT-1): hanya bagi yang boleh melihat data pribadi pegawai ini.
+            'photo' => [
+                'url' => $withPersonal
+                    ? EmployeePhotoController::url($employee, app(PersonPhotos::class)->version($this->tenantContext->require()->tenantId, $membershipId))
+                    : null,
+                'canEdit' => $canManage,
+                'uploadUrl' => "/pegawai/{$employee}/foto",
+            ],
             // Bagian dari modul lain, mis. Asrama (PRD-010 DM-8), lewat registri Core.
             'profileSections' => app(ProfileSections::class)->for(
                 $this->tenantContext->require()->tenantId,

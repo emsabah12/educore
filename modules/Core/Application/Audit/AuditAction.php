@@ -69,6 +69,11 @@ final class AuditAction
 
     public const CARD_REVOKED = 'attendance_card.revoked';
 
+    /** PRD-012 KT-1 — foto orang diunggah/diganti atau dihapus (subjek keanggotaan; tanpa isi berkas). */
+    public const PERSON_PHOTO_UPDATED = 'person.photo_updated';
+
+    public const PERSON_PHOTO_REMOVED = 'person.photo_removed';
+
     /** PRD-009 — perangkat kios tap kartu: didaftarkan, kode aktivasi dibuat ulang, diaktifkan, dicabut. */
     public const KIOSK_CREATED = 'kiosk.created';
 
@@ -144,6 +149,8 @@ final class AuditAction
             self::AUDIT_PRUNED => 'Log audit lama dihapus',
             self::CARD_REGISTERED => 'Kartu presensi didaftarkan',
             self::CARD_REVOKED => 'Kartu presensi dicabut',
+            self::PERSON_PHOTO_UPDATED => 'Foto diunggah',
+            self::PERSON_PHOTO_REMOVED => 'Foto dihapus',
             self::WHATSAPP_CONSENT_GRANTED => 'Persetujuan notifikasi WhatsApp dicatat',
             self::WHATSAPP_CONSENT_REVOKED => 'Persetujuan notifikasi WhatsApp dicabut',
             self::WHATSAPP_LIMIT_CHANGED => 'Batas pesan WhatsApp bulanan diubah',

@@ -5,6 +5,7 @@ import {
     ChevronRight,
     Download,
     FileUp,
+    Images,
     Search,
     UserPlus,
 } from 'lucide-react';
@@ -139,6 +140,13 @@ export default function Employees({
                                     <Link href={`${BASE_URL}/impor`}>
                                         <FileUp />
                                         Impor
+                                    </Link>
+                                </Button>
+                                {/* PRD-012 KT-1: foto massal, nama file = nomor induk pegawai. */}
+                                <Button variant="outline" asChild>
+                                    <Link href={`${BASE_URL}/foto-massal`}>
+                                        <Images />
+                                        Foto massal
                                     </Link>
                                 </Button>
                                 <Button asChild>

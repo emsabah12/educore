@@ -1,3 +1,5 @@
+import { PersonPhoto } from '@/components/person-photo';
+import type { PersonPhotoProps } from '@/components/person-photo';
 import { GuardianWhatsApp } from '@/components/academic/guardian-whatsapp';
 import { Head, Link } from '@inertiajs/react';
 import type { ProfileSection } from '@/components/profile-sections';
@@ -105,6 +107,8 @@ type ClassRow = {
 
 type Props = {
     student: Student;
+    /** Foto (PRD-012 KT-1): url null bila belum ada / tidak boleh melihat data pribadi. */
+    photo: PersonPhotoProps;
     canCreate: boolean;
     manage: StudentManageData | null;
     today: string;
@@ -159,6 +163,7 @@ export default function StudentDetail({
     today,
     attendanceCards,
     profileSections,
+    photo,
 }: Props) {
     const [tab, setTabState] = usePageTab(TABS, 'data');
     const [action, setAction] = useState<OpenAction | null>(null);
@@ -217,7 +222,11 @@ export default function StudentDetail({
                     aria-label="Profil siswa"
                     className="flex flex-col gap-4 rounded-xl border p-5 sm:flex-row sm:items-start"
                 >
-                    <Initials name={student.name} />
+                    {photo.url || photo.canEdit ? (
+                        <PersonPhoto photo={photo} name={student.name} />
+                    ) : (
+                        <Initials name={student.name} />
+                    )}
 
                     <div className="min-w-0 flex-1 space-y-3">
                         <div className="space-y-1.5">

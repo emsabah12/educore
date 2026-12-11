@@ -26,6 +26,7 @@ use Modules\Academic\Http\Controllers\StudentCardController;
 use Modules\Academic\Http\Controllers\StudentController;
 use Modules\Academic\Http\Controllers\StudentGuardianController;
 use Modules\Academic\Http\Controllers\StudentImportController;
+use Modules\Academic\Http\Controllers\StudentPhotoController;
 use Modules\Academic\Http\Controllers\SubjectController;
 use Modules\Academic\Http\Controllers\TeachingController;
 
@@ -71,6 +72,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('siswa/impor/simpan', [StudentImportController::class, 'save'])->name('academic.students.import.save');
     Route::post('siswa/impor/batal', [StudentImportController::class, 'cancel'])->name('academic.students.import.cancel');
     Route::post('siswa', [StudentController::class, 'store'])->name('academic.students.store');
+    // Foto siswa (PRD-012 KT-1): lihat/unggah/hapus per siswa + halaman unggah foto massal.
+    Route::get('siswa/foto-massal', [StudentPhotoController::class, 'bulk'])->name('academic.students.photos.bulk');
+    Route::get('siswa/{student}/foto', [StudentPhotoController::class, 'show'])->whereUuid('student')->name('academic.students.photo');
+    Route::post('siswa/{student}/foto', [StudentPhotoController::class, 'store'])->whereUuid('student')->name('academic.students.photo.store');
+    Route::delete('siswa/{student}/foto', [StudentPhotoController::class, 'destroy'])->whereUuid('student')->name('academic.students.photo.destroy');
     Route::get('siswa/{student}', [StudentController::class, 'show'])->whereUuid('student')->name('academic.students.show');
 
     // Aksi di detail siswa (AC-1c-b1). Hak akses dicek per aksi di controller (OD-AC-09, §5.3).

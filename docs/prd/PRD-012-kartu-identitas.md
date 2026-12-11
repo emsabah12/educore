@@ -1,7 +1,8 @@
 # PRD-012 — Kartu identitas siswa/santri & pegawai (foto + cetak kartu)
 
-- **Versi:** 0.1 (2026-12-11: rancangan awal dari permintaan owner — menunggu persetujuan)
-- **Status:** USULAN. Bagian bertanda **[ASUMSI]** belum diputuskan owner.
+- **Versi:** 0.2 (2026-12-11: keputusan OD-KT-4 s.d. OD-KT-6; rincian KT-1 foto & unggah massal; KT-2 desain kartu unggahan sendiri)
+- **Versi sebelumnya:** 0.1 (rancangan awal)
+- **Status:** DISETUJUI owner 2026-12-11; KT-1 dibangun. Bagian bertanda **[ASUMSI]** boleh diubah owner.
 - **Terkait:** PRD-009 (kartu RFID presensi siswa/santri), PRD-001 §22 (kartu presensi pegawai, HR-11), PRD-002 §22.5 (logo lembaga di format rapor), PRD-003 §21.1 (QR cek keaslian kuitansi), PRD-000 §18 (menu Master data, UX-12).
 
 ## 1. Latar & keputusan owner
@@ -14,23 +15,40 @@ Permintaan owner (2026-12-11): **pembuatan/cetak kartu** masuk menu **Master dat
 | OD-KT-2 | Cara cetak | **Dua-duanya:** kertas **A4 berisi 10 kartu** ukuran KTP (85,6 × 54 mm) untuk digunting/dilaminasi, dan **printer kartu PVC** (satu kartu per halaman). |
 | OD-KT-3 | Isi kartu  | Nama, lembaga, logo, foto, **nomor induk/NISN** (pegawai: nomor induk pegawai), **kelas/jabatan**, **QR cek keaslian**, **masa berlaku**.               |
 
+| OD-KT-4 | Masa berlaku pegawai | **Tanggal diisi saat mencetak** (siswa tetap akhir tahun ajaran berjalan). |
+| OD-KT-5 | Desain kartu | **Desain diunggah sendiri** (gambar latar dari aplikasi desain); sistem hanya menyediakan **format letak** isian (foto, nama, nomor, QR, dll.). |
+| OD-KT-6 | Unggah foto massal | **Dibuat sekarang** (bersama KT-1). |
+
 Kartu cetak ini **terpisah** dari kartu RFID presensi (PRD-009/HR-11): nomor chip RFID tidak dicetak dan tidak disimpan mentah. Kartu cetak boleh dipakai sebagai kartu RFID bila kartunya kartu NFC kosong; pendaftarannya tetap lewat Master data → Kartu RFID.
 
-## 2. Tahapan [ASUMSI]
+## 2. Tahapan
 
-| Tahap    | Isi                                                                                                     |
-| -------- | ------------------------------------------------------------------------------------------------------- |
-| **KT-1** | Foto siswa & pegawai: unggah satu per satu di detail siswa/pegawai, potong otomatis 3:4, simpan privat. |
-| **KT-2** | Cetak kartu: Master data → **Cetak kartu** (tab Siswa / Pegawai), A4 10 kartu & PVC, QR cek keaslian.   |
-| KT-3     | (opsional) Unggah foto massal lewat .zip (nama file = nomor induk).                                     |
+| Tahap    | Isi                                                                                                                             |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **KT-1** | Foto siswa & pegawai: unggah/ganti/hapus di halaman detail + **unggah foto massal** per lembaga.                                |
+| **KT-2** | Desain kartu (unggah latar depan/belakang per lembaga & jenis kartu, format letak dari sistem) + cetak kartu + QR cek keaslian. |
 
-## 3. KT-1 Foto siswa & pegawai [ASUMSI]
+## 3. KT-1 Foto siswa & pegawai
 
-- **Tempat:** detail siswa (data diri) dan detail pegawai (data pribadi) → kotak foto dengan tombol **Unggah foto** / **Ganti** / **Hapus**. Bisa dari kamera HP (input file `accept="image/*" capture`).
-- **Siapa:** yang boleh mengubah data diri siswa (AC-1c-b1) / data pribadi pegawai (`hr.employees.manage`). Melihat foto: yang boleh melihat data pribadi orang itu. Orang tua/wali melihat foto anaknya sendiri.
-- **Berkas:** JPG/PNG/WEBP ≤ 5 MB; jenis dibaca dari isi file. Server memotong tengah ke rasio **3:4**, memperkecil ke **600 × 800 px**, menyimpan JPEG kualitas 85, **membuang metadata (EXIF, lokasi)**.
-- **Penyimpanan:** disk privat (pola lampiran pengeluaran), keluar lewat controller setelah izin dicek; tidak ada URL publik. Satu foto per orang (`persons.photo_path`): siswa yang juga pegawai memakai foto yang sama.
-- **Audit:** `person.photo_updated|removed` (tanpa isi berkas).
+### 3.1 Foto per orang
+
+- **Tempat:** detail siswa dan detail pegawai → kotak **Foto** (di samping nama) dengan tombol **Unggah foto** / **Ganti** / **Hapus**. Di HP bisa langsung dari kamera.
+- **Pengolahan di peramban [ASUMSI]:** foto dipotong tengah ke rasio **3:4**, diperkecil ke **600 × 800 px**, dan disimpan ulang sebagai JPEG sebelum dikirim (±60 KB). Alasannya: foto HP 3–8 MB melebihi batas unggah server, dan simpan ulang lewat kanvas peramban otomatis **membuang metadata (EXIF, lokasi GPS)**. Pratinjau tampil sebelum disimpan.
+- **Pemeriksaan di server:** jenis file dibaca dari isi file (JPEG/PNG/WEBP), ≤ 2 MB, ukuran gambar 150–2000 px. Bila ekstensi GD tersedia, server menyimpan ulang sebagai JPEG 600 × 800 (potong 3:4) sehingga foto dari luar aplikasi pun tetap bersih dari metadata.
+- **Penyimpanan:** disk privat `local` (`tenants/{yayasan}/core/person-photos/…`), kolom `persons.photo_path` & `photo_updated_at` (migrasi Core). **Satu foto per orang**: siswa yang juga pegawai memakai foto yang sama. Foto lama dihapus dari disk saat diganti/dihapus.
+- **Melihat foto:** lewat controller (`/siswa/{id}/foto`, `/pegawai/{id}/foto`) setelah izin dicek; tidak ada alamat publik. Siswa: yang boleh melihat **data pribadi** siswa itu (`academic.students.view_personal`); pegawai: `hr.employees.view_personal` atas pegawai itu. Selain itu → tanda inisial nama.
+- **Mengubah foto:** siswa — yang boleh mengubah data diri siswa (AC-1c-b1); pegawai — `hr.employees.manage` (Admin SDM / Admin Yayasan).
+- **Audit:** `person.photo_updated` / `person.photo_removed` (subjek orang; tanpa isi berkas).
+- Portal orang tua belum menampilkan foto [ASUMSI: menyusul bila diminta].
+
+### 3.2 Unggah foto massal
+
+- **Tempat:** Data siswa → tombol **Unggah foto massal** (`/siswa/foto-massal?lembaga=`), Pegawai → **Unggah foto massal** (`/pegawai/foto-massal?lembaga=`).
+- **Cara [ASUMSI, pengganti .zip]:** pilih **banyak file foto sekaligus** (Ctrl+A di folder) atau **satu folder**; nama file (tanpa ekstensi) = **nomor induk** siswa (atau **NISN**) / **nomor induk pegawai**, huruf besar-kecil & spasi di tepi diabaikan. File .zip **tidak** dipakai karena ratusan foto asli (100–200 MB) melewati batas unggah server dan Cloudflare (100 MB); bila foto sudah dalam .zip, ekstrak dulu (Windows: klik kanan → Extract All).
+- **Pratinjau** sebelum unggah: tiap file → **Cocok** (nama siswa/pegawai), **Sudah ada foto** (diganti bila "Ganti foto yang sudah ada" dicentang; bawaan tidak), **Tidak cocok**, **Bukan gambar**, **Dobel** (dua file untuk orang yang sama → hanya yang pertama).
+- **Unggah:** satu per satu ke alamat simpan foto per orang (aturan & izin sama dengan §3.1), dengan bilah kemajuan; gagal per foto dicatat dan bisa diulang; menutup halaman menghentikan sisa antrean (yang sudah terunggah tetap tersimpan). Tidak ada batas waktu permintaan karena tiap foto dikirim terpisah.
+- **Siswa yang dicocokkan:** yang punya pendaftaran berjalan di lembaga terpilih dan boleh diubah data dirinya oleh pengguna. **Pegawai:** yang berpenempatan aktif di lembaga terpilih (pengguna `hr.employees.manage`).
+- Batas satu kali pilih: **1.000 file** [ASUMSI].
 
 ## 4. KT-2 Cetak kartu [ASUMSI]
 
@@ -44,19 +62,27 @@ Master data → **Cetak kartu** (`/master/kartu`), dua tab:
 - Peringatan sebelum cetak bila ada yang belum berfoto (tetap bisa dicetak dengan kotak "Foto belum ada").
 - **Siapa:** siswa: pengelola data siswa/kelas di lembaga itu; pegawai: `hr.employees.manage` di lembaga itu.
 
-### 4.2 Isi & tata letak kartu (lanskap 85,6 × 54 mm)
+### 4.2 Desain kartu (OD-KT-5) [ASUMSI rincian]
+
+- Master data → Cetak kartu → **Desain kartu**: per **lembaga** dan **jenis** (Siswa / Pegawai) unggah **latar depan** (wajib untuk memakai desain sendiri) dan **latar belakang** (opsional, dicetak apa adanya). PNG/JPG, lanskap 85,6 × 54 mm, disarankan **1011 × 638 px (300 dpi)**, ≤ 2 MB.
+- Sistem menyediakan **format letak**: unduhan **panduan letak** (PNG 1011 × 638 + PDF) yang menandai kotak foto, nama, nomor, kelas/jabatan, lembaga, QR, dan masa berlaku, untuk dipakai sebagai lapisan acuan di aplikasi desain (CorelDRAW/Canva). Letak isian **tetap** (tidak bisa digeser) [ASUMSI].
+- Pilihan **warna teks**: gelap / putih (untuk latar gelap).
+- Tanpa desain unggahan: dipakai desain bawaan sederhana (pita biru merek, logo lembaga dari format rapor).
+- Sisi belakang (bila ada desainnya): pada cetak A4 halaman kedua berisi sisi belakang dengan urutan kolom dibalik supaya pas saat dicetak bolak-balik; pada PVC tiap kartu dua halaman (depan, belakang).
+
+### 4.3 Isi & tata letak kartu (lanskap 85,6 × 54 mm)
 
 - Kepala kartu: **logo lembaga** (dari format rapor AC-8c; bila kosong, tanda E Educore tidak dipakai — kosong saja) + nama lembaga + judul "KARTU PELAJAR" / "KARTU SANTRI" (mengikuti sebutan peserta didik AC-8c) / "KARTU PEGAWAI".
 - Kiri: foto 3:4. Tengah: nama, **nomor induk** & **NISN** (siswa) atau **nomor induk pegawai** (pegawai), **kelas** (siswa, tahun berjalan) atau **jabatan utama** (pegawai).
 - Kanan bawah: **QR cek keaslian** + teks "Berlaku s.d. {tanggal}".
 - Warna: biru merek (BRAND-001 v0.2) untuk pita kepala kartu; teks gelap di latar putih.
 
-### 4.3 Masa berlaku
+### 4.4 Masa berlaku
 
 - **Siswa:** sampai **tanggal akhir tahun ajaran berjalan**.
-- **Pegawai:** [Perlu keputusan] sampai akhir tahun ajaran berjalan, atau tanggal tertentu yang diisi saat cetak.
+- **Pegawai:** **tanggal yang diisi saat mencetak** (OD-KT-4), wajib, tidak boleh sebelum hari ini.
 
-### 4.4 QR cek keaslian
+### 4.5 QR cek keaslian
 
 - Setiap orang punya kode acak sendiri (32 heksadesimal, pola `verify_token` kuitansi PRD-003 §21.1), dibuat saat kartu pertama kali dicetak; **Buat ulang kode** membatalkan kartu lama yang hilang.
 - QR berisi `<APP_URL>/cek-kartu/{kode}` → halaman publik (tanpa login, `noindex`, 30 kali/menit): **ASLI / TIDAK BERLAKU**, jenis kartu, lembaga, **nama disamarkan** (mis. "Ah*** Fa***"), kelas/jabatan, masa berlaku. Tidak menampilkan foto, NIK, NISN, alamat, atau nomor HP.
@@ -69,6 +95,4 @@ Master data → **Cetak kartu** (`/master/kartu`), dua tab:
 
 ## 6. Hal yang perlu keputusan owner
 
-1. Masa berlaku kartu pegawai (§4.3).
-2. Sisi belakang kartu (mis. alamat lembaga, tata tertib singkat): perlu atau tidak? [ASUMSI: tidak, satu sisi saja.]
-3. Unggah foto massal (.zip) masuk tahap awal atau nanti (KT-3)?
+Semua sudah diputuskan (OD-KT-4 s.d. OD-KT-6). Rincian bertanda [ASUMSI] boleh diubah owner sebelum tiap tahap.

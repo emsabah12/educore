@@ -33,6 +33,7 @@ use Modules\Academic\Domain\Student\Exceptions\StudentException;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Person\PersonNik;
+use Modules\Core\Application\Person\PersonPhotos;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
@@ -164,8 +165,18 @@ final class StudentController
             ];
         }
 
+        $membershipId = (string) DB::table('ac_students')->where('id', $student)->value('membership_id');
+
         return Inertia::render('academic/students/show', [
             'student' => $data,
+            // Foto (PRD-012 KT-1): hanya bagi yang boleh melihat data pribadi siswa ini.
+            'photo' => [
+                'url' => $visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_PERSONAL)
+                    ? StudentPhotoController::url($student, app(PersonPhotos::class)->version($tenantId, $membershipId))
+                    : null,
+                'canEdit' => $managesAnywhere && $access->canEditProfile($student),
+                'uploadUrl' => "/siswa/{$student}/foto",
+            ],
             // Kartu presensi siswa/santri (PRD-009 KR-1): hanya bagi yang boleh mengelola kartu siswa ini.
             'attendanceCards' => app(StudentCardController::class)->forProfile($student),
             // Bagian dari modul lain, mis. Asrama (PRD-010 DM-8), lewat registri Core.

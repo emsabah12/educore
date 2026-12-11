@@ -518,7 +518,7 @@ Owner mengirim logo resmi (SVG, tanda E + "ducore") dan memutuskan: **tema ikut 
 - **Nama aplikasi:** `.env.example` `APP_NAME=Educore`. Server wajib mengganti `APP_NAME` lalu build ulang (nama di menu samping & judul tab memakai nilai ini).
 - Tanpa perubahan server/database.
 
-## 18. UX-12 Master data kartu RFID, detail kelas tanpa tombol menu, Proses akhir tahun, tampilan responsif [OWNER, 2026-12-11]
+## 18. UX-12 Master data kartu RFID, detail kelas tanpa tombol menu, Proses akhir tahun, tampilan responsif [OWNER, 2026-12-11] — SELESAI (`81a93a1`)
 
 Permintaan owner: (1) pembuatan/cetak kartu di Master data → **PRD-012** (fitur baru, menunggu persetujuan); (2) pendaftaran kartu RFID siswa & pegawai di Master data; (3) menu yang sudah keluar dari kelas tidak ada lagi di detail kelas; (4) Proses akhir tahun menjadi menu Akademik; (5) beberapa halaman tombolnya meluap keluar layar.
 
