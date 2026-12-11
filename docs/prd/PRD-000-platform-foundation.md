@@ -508,7 +508,7 @@ Permintaan owner: fitur yang selama ini hanya bisa dibuka dari detail kelas dike
 - Tombol di detail kelas tetap ada sebagai jalan pintas.
 - Di luar UX-10: Lembar nilai per mapel (tetap dari Kelas saya/detail kelas), Proses akhir tahun.
 
-## 17. UX-11 Logo resmi & warna biru [OWNER, 2026-12-11]
+## 17. UX-11 Logo resmi & warna biru [OWNER, 2026-12-11] — SELESAI (`f4f8aac`)
 
 Owner mengirim logo resmi (SVG, tanda E + "ducore") dan memutuskan: **tema ikut biru logo**; di menu samping **tanda E + nama aplikasi**. Rincian merek di BRAND-001 v0.2 (§3 logo, §4 warna).
 
