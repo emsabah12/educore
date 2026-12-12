@@ -1,0 +1,61 @@
+<?php
+
+namespace Modules\Inventory\Application\Audit;
+
+/**
+ * Aksi modul Inventory/Sarpras yang dicatat di audit log (PRD-013 §5.4), dengan label untuk halaman Log audit.
+ * Isi catatan tidak dicatat; cukup kode, tingkat, dan nama isian.
+ */
+final class InventoryAuditAction
+{
+    public const CATEGORY_CREATED = 'inventory.category_created';
+
+    public const CATEGORY_UPDATED = 'inventory.category_updated';
+
+    public const CATEGORY_DEACTIVATED = 'inventory.category_deactivated';
+
+    public const CATEGORY_REACTIVATED = 'inventory.category_reactivated';
+
+    public const LOCATION_CREATED = 'inventory.location_created';
+
+    public const LOCATION_UPDATED = 'inventory.location_updated';
+
+    public const LOCATION_MOVED = 'inventory.location_moved';
+
+    public const LOCATION_DEACTIVATED = 'inventory.location_deactivated';
+
+    public const LOCATION_REACTIVATED = 'inventory.location_reactivated';
+
+    public const LOCATION_DELETED = 'inventory.location_deleted';
+
+    public const PIC_ASSIGNED = 'inventory.pic_assigned';
+
+    public const PIC_ENDED = 'inventory.pic_ended';
+
+    public const SUBJECT_CATEGORY = 'inventory_category';
+
+    public const SUBJECT_LOCATION = 'inventory_location';
+
+    public const SUBJECT_PIC = 'inventory_room_pic';
+
+    /**
+     * @return array<string, string>
+     */
+    public static function labels(): array
+    {
+        return [
+            self::CATEGORY_CREATED => 'Kategori barang ditambahkan',
+            self::CATEGORY_UPDATED => 'Kategori barang diubah',
+            self::CATEGORY_DEACTIVATED => 'Kategori barang dinonaktifkan',
+            self::CATEGORY_REACTIVATED => 'Kategori barang diaktifkan kembali',
+            self::LOCATION_CREATED => 'Lokasi sarpras ditambahkan',
+            self::LOCATION_UPDATED => 'Lokasi sarpras diubah',
+            self::LOCATION_MOVED => 'Lokasi sarpras dipindahkan',
+            self::LOCATION_DEACTIVATED => 'Lokasi sarpras dinonaktifkan',
+            self::LOCATION_REACTIVATED => 'Lokasi sarpras diaktifkan kembali',
+            self::LOCATION_DELETED => 'Lokasi sarpras dihapus',
+            self::PIC_ASSIGNED => 'PIC ruangan ditugaskan',
+            self::PIC_ENDED => 'Penugasan PIC ruangan diakhiri',
+        ];
+    }
+}

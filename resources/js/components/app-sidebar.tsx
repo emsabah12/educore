@@ -32,6 +32,7 @@ import {
     Heart,
     IdCard,
     Landmark,
+    MapPin,
     LayoutGrid,
     ListChecks,
     MessageCircle,
@@ -519,6 +520,18 @@ const platformNavItem: NavItem = {
  * Pintasan menu bawah HP (PRD-000 §13, UX-7): urutan prioritas; diambil 3 pertama yang memang ada di menu
  * samping pengguna (aturan izin sama, tidak ada akses baru).
  */
+const inventoryCategoriesNavItem: NavItem = {
+    title: 'Kategori barang',
+    href: '/sarpras/kategori',
+    icon: Tags,
+};
+
+const inventoryLocationsNavItem: NavItem = {
+    title: 'Lokasi & PIC ruangan',
+    href: '/sarpras/lokasi',
+    icon: MapPin,
+};
+
 export const bottomNavShortcuts: { item: NavItem; label: string }[] = [
     { item: myChildrenNavItem, label: 'Anak saya' },
     { item: myClassesNavItem, label: 'Kelas saya' },
@@ -805,6 +818,15 @@ export function useNavGroups(): NavGroup[] {
                         permissions.includes('academic.calendar.manage'),
                     [academicCalendarNavItem],
                 ),
+                // Sarpras (PRD-013 IV-1): kategori tingkat Yayasan; lokasi per lembaga.
+                ...when(
+                    atTenantLevel &&
+                        permissions.includes('inventory.categories.manage'),
+                    [inventoryCategoriesNavItem],
+                ),
+                ...when(permissions.includes('inventory.items.view'), [
+                    inventoryLocationsNavItem,
+                ]),
                 ...when(
                     atTenantLevel &&
                         permissions.includes('core.settings.manage'),

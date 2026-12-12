@@ -9,6 +9,7 @@
  *   Academic → Core, HR (hanya kontrak publik: Contracts, DTO)
  *   Finance  → Core, Academic & Dormitory (hanya kontrak publik: Contracts) — PRD-003 §7, §20
  *   Dormitory → Core, Academic & HR (hanya kontrak publik: Contracts) — PRD-008 §0, §15
+ *   Inventory → Core, Academic & HR (hanya kontrak publik: Contracts) — PRD-013 OD-IV-04
  *
  * Test ini gagal otomatis bila ada kode yang melanggar,
  * sehingga batas modul tidak bergantung pada ingatan developer.
@@ -16,7 +17,7 @@
 
 arch('Core tidak boleh bergantung pada modul bisnis')
     ->expect('Modules\Core')
-    ->not->toUse(['Modules\HR', 'Modules\Academic', 'Modules\Finance', 'Modules\Dormitory']);
+    ->not->toUse(['Modules\HR', 'Modules\Academic', 'Modules\Finance', 'Modules\Dormitory', 'Modules\Inventory']);
 
 arch('HR & Academic tidak boleh bergantung pada Dormitory')
     ->expect(['Modules\HR', 'Modules\Academic'])
@@ -35,6 +36,25 @@ arch('Dormitory hanya boleh memakai kontrak publik Academic & HR, tanpa Finance'
     ->expect('Modules\Dormitory')
     ->not->toUse([
         'Modules\Finance',
+        'Modules\Academic\Domain',
+        'Modules\Academic\Application',
+        'Modules\Academic\Http',
+        'Modules\Academic\Database',
+        'Modules\HR\Domain',
+        'Modules\HR\Application',
+        'Modules\HR\Http',
+        'Modules\HR\Database',
+    ]);
+
+arch('Modul lain tidak boleh bergantung pada Inventory')
+    ->expect(['Modules\HR', 'Modules\Academic', 'Modules\Finance', 'Modules\Dormitory'])
+    ->not->toUse('Modules\Inventory');
+
+arch('Inventory hanya boleh memakai kontrak publik Academic & HR, tanpa Finance & Dormitory')
+    ->expect('Modules\Inventory')
+    ->not->toUse([
+        'Modules\Finance',
+        'Modules\Dormitory',
         'Modules\Academic\Domain',
         'Modules\Academic\Application',
         'Modules\Academic\Http',

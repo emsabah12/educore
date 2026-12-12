@@ -14,6 +14,7 @@ use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\HR\Application\Authorization\HrAccess;
+use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Tests\Support\AuthorizationProbe;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
@@ -235,6 +236,8 @@ test('daftar permission di lembaga kerja dikirim ke browser sebagai petunjuk men
             HrAccess::LEAVE_APPROVE,
             HrAccess::PERFORMANCE_ASSESS,
             HrAccess::RECRUITMENT_VIEW,
+            InventoryAccess::VIEW,
+            InventoryAccess::WRITEOFF_APPROVE,
         ]));
 });
 

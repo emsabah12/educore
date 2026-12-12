@@ -7,16 +7,18 @@ use Modules\Core\CoreServiceProvider;
 use Modules\Dormitory\DormitoryServiceProvider;
 use Modules\Finance\FinanceServiceProvider;
 use Modules\HR\HRServiceProvider;
+use Modules\Inventory\InventoryServiceProvider;
 
 return [
     AppServiceProvider::class,
     FortifyServiceProvider::class,
 
     // Modul EduCore — urutan mengikuti arah dependency (ADR-001 §2.2):
-    // Core → HR → Academic → Finance → Dormitory
+    // Core → HR → Academic → Finance → Dormitory → Inventory
     CoreServiceProvider::class,
     HRServiceProvider::class,
     AcademicServiceProvider::class,
     FinanceServiceProvider::class,
     DormitoryServiceProvider::class,
+    InventoryServiceProvider::class,
 ];
