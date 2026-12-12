@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Inventory\Http\Controllers\AssetController;
+use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\LocationController;
@@ -35,6 +36,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Aset tetap (IV-2a, §6.4): lihat = inventory.items.view atau PIC ruangan; ubah = inventory.items.manage.
     Route::get('sarpras/aset', [AssetController::class, 'index'])->name('inventory.assets.index');
+    // Impor aset lama (IV-2c, §6.6): inventory.items.manage di lembaga pemilik.
+    Route::get('sarpras/aset/impor', [AssetImportController::class, 'index'])->name('inventory.import.index');
+    Route::get('sarpras/aset/impor/template', [AssetImportController::class, 'template'])->name('inventory.import.template');
+    Route::post('sarpras/aset/impor', [AssetImportController::class, 'upload'])->name('inventory.import.upload');
+    Route::post('sarpras/aset/impor/simpan', [AssetImportController::class, 'save'])->name('inventory.import.save');
+    Route::post('sarpras/aset/impor/batal', [AssetImportController::class, 'cancel'])->name('inventory.import.cancel');
     Route::get('sarpras/aset/{asset}', [AssetController::class, 'show'])->whereUuid('asset')->name('inventory.assets.show');
     Route::patch('sarpras/aset/{asset}', [AssetController::class, 'update'])->whereUuid('asset')->name('inventory.assets.update');
     Route::post('sarpras/aset/{asset}/koreksi-kondisi', [AssetController::class, 'correctCondition'])->whereUuid('asset')->name('inventory.assets.condition');

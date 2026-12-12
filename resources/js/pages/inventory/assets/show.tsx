@@ -67,6 +67,17 @@ const FIELD_LABELS: Record<string, string> = {
 function describe(item: HistoryItem): string | null {
     const details = item.details;
 
+    if (item.type === 'DIIMPOR') {
+        const parts = [
+            typeof details.ruangan === 'string'
+                ? `Impor aset lama, di ${details.ruangan}`
+                : 'Impor aset lama',
+            typeof details.catatan === 'string' ? details.catatan : null,
+        ].filter(Boolean);
+
+        return parts.join(' · ');
+    }
+
     if (item.type === 'DITERIMA') {
         const parts = [
             typeof details.ruangan === 'string'

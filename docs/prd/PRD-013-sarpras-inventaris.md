@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 0.3 (2026-12-12)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b dibangun. IV-2 dirinci di §6 (keputusan baru OD-IV-16 s.d. OD-IV-18 [ASUMSI]).
+- **Versi:** 0.4 (2026-12-12)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c dibangun. IV-2 dirinci di §6 (keputusan baru OD-IV-16 s.d. OD-IV-18 [ASUMSI]).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -228,6 +228,14 @@ Jejak kronologis per barang, tidak bisa diubah/dihapus (catatan owner "Riwayat l
 - Template: lembar **Aset** + **Petunjuk** (arti kolom, daftar kode kategori aset aktif, daftar lokasi berupa jalur kode mis. `GA/L2/8A`).
 - Kolom: `kategori`_, `nama`_, `merek_tipe`, `nomor_seri`, `spesifikasi`, `dicatat`* (`Unit`/`Kolektif`), `jumlah`* (Unit dengan jumlah N → N barang; nomor seri hanya untuk jumlah 1), `jumlah_baik`, `jumlah_rusak_ringan`, `jumlah_rusak_berat` (kosong semua = semuanya Baik; bila diisi totalnya harus = jumlah), `lokasi`* (jalur kode ruangan), `tanggal_masuk` (kosong = hari ini; boleh bertahun-tahun lalu), `sumber` (kosong = Inventarisasi awal), `nilai_satuan`, `nomor_dokumen`, `catatan`.
 - Pemeriksaan sama dengan form penerimaan (kategori aktif berjenis aset, ruangan aktif & boleh menampung barang lembaga itu, angka bukan format Excel yang rusak). Barang tercatat dengan kejadian **Diimpor**; kode dibuat sistem.
+- Rincian IV-2c [ASUMSI]:
+    - Yang boleh mengimpor: pemegang `inventory.items.manage` di lembaga pemilik; menu **Impor aset lama** di halaman Aset.
+    - Batas: maks. 200 barang per baris Unit dan **2.000 barang per file**; tanggal masuk paling awal 1950-01-01.
+    - Unit berjumlah N dengan rincian kondisi: kondisi dibagi berurutan (Baik dulu, lalu rusak ringan, lalu rusak berat).
+    - `nomor_seri` yang tersimpan sebagai angka di Excel ditolak (angka panjang bisa rusak); nomor seri sama di dua baris file ditolak.
+    - `sumber` menerima kode atau sebutan (Pembelian, Hibah/bantuan, Wakaf, Sewa/pinjam, Inventarisasi awal); untuk impor, nomor dokumen **tidak** wajib walau sumbernya Pembelian.
+    - `catatan` disimpan di riwayat barang (kejadian Diimpor), bukan di data barang.
+    - Pratinjau tidak menulis apa pun (kode belum dipesan); kode dibuat saat Simpan.
 
 ### 6.7 Audit
 
@@ -262,3 +270,4 @@ Jejak kronologis per barang, tidak bisa diubah/dihapus (catatan owner "Riwayat l
 | 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                 |
 | 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                              |
 | 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI] |
+| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                          |

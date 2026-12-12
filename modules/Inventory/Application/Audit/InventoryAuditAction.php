@@ -42,6 +42,8 @@ final class InventoryAuditAction
 
     public const LABELS_PRINTED = 'inventory.labels_printed';
 
+    public const ASSETS_IMPORTED = 'inventory.assets_imported';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -75,6 +77,7 @@ final class InventoryAuditAction
             self::ASSET_UPDATED => 'Data aset diubah',
             self::ASSET_CONDITION_CORRECTED => 'Kondisi aset dikoreksi',
             self::LABELS_PRINTED => 'Label aset dicetak',
+            self::ASSETS_IMPORTED => 'Aset lama diimpor',
         ];
     }
 }

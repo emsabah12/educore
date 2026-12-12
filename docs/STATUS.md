@@ -1271,7 +1271,7 @@
 - Test baru `tests/Feature/Inventory/AssetReceiptTest.php` (awalan `iva`, 7 test: IV2-1 s.d. IV2-7, IV2-10). **1009 test (termasuk arsitektur) lulus** di salinan kerja Claude; Pint, Larastan, tsc, `vp check`, build lulus (font dimatikan sementara seperti IV-1); cek tampilan desktop & HP 390 px lulus, tanpa error konsol.
 - Sesudah tarik: `php artisan migrate` lalu `php artisan wayfinder:generate --with-form` (tidak ada permission baru).
 
-**IV-2b — Label QR & halaman cek aset: DIBANGUN (2026-12-12, menunggu uji owner)** — PRD-013 §6.5
+**IV-2b — Label QR & halaman cek aset: SELESAI (`f2631d7`, uji owner lancar)** — PRD-013 §6.5
 
 - **Cetak label** (tab baru, form POST seperti cetak kartu identitas): dari daftar aset (centang per halaman), detail aset, dan detail penerimaan (semua barangnya). Kertas **A4 stiker 3 × 7** (63,5 × 38,1 mm) dengan **Mulai di kotak** 1–21, **termal 58 mm** atau **80 mm** (label berurutan + garis potong); pilihan kertas diingat browser. Isi label: QR, lembaga pemilik, kode, nama barang. Maks. 210 label; hanya aset Aktif di lembaga berizin `inventory.items.manage`, sisanya dilewati dan disebut jumlahnya. Audit `inventory.labels_printed` (jumlah per lembaga).
 - Gambar QR lewat `sarpras/label/qr/{kode}` (wajib login, SVG; pola kartu identitas), bukan data URI, agar halaman 210 label tetap ringan.
@@ -1279,6 +1279,14 @@
 - `AssetLabels`, `AssetLabelController`; komponen `components/inventory/print-labels-form.tsx`, `AssetCode` (kode hanya dipenggal sesudah `-`, dipakai juga di daftar & detail); halaman `print/asset-labels`, `public/verify-asset`.
 - Test baru `tests/Feature/Inventory/AssetLabelTest.php` (3 test, termasuk IV2-8). **1012 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; PDF A4 = 1 halaman 210 × 297 mm, label termal tanpa teks keluar batas, halaman cek di HP tanpa geser samping.
 - Tanpa migrasi & permission baru. Sesudah tarik cukup `npm run build` (dan `optimize` seperti biasa).
+
+**IV-2c — Impor aset lama dari Excel: DIBANGUN (2026-12-12, menunggu uji owner)** — PRD-013 §6.6 (OD-IV-16)
+
+- Halaman **Impor aset lama** (`/sarpras/aset/impor`, tombol di halaman Aset; `inventory.items.manage` di lembaga pemilik): pilih lembaga → unduh template (lembar Aset + Petunjuk berisi kode kategori aset aktif dan jalur kode ruangan, mis. `GA/L2/8A`) → unggah .xlsx/.csv (maks. 2 MB, 1.000 baris) → pratinjau Siap/Salah → Simpan semua atau tidak / Batalkan.
+- `AssetImporter`: aturan sama dengan form penerimaan + nomor seri ganda di file, kondisi (kosong = semua Baik; bila diisi total = jumlah), tanggal masuk boleh bertahun-tahun lalu (tidak di masa depan), sumber kosong = Inventarisasi awal. Pratinjau tidak menulis apa pun; Simpan memeriksa ulang lalu menyimpan dalam satu transaksi; kode dibuat saat Simpan (tahun = tahun masuk). Kejadian **Diimpor** (+ catatan), audit `inventory.assets_imported` (jumlah baris & barang).
+- File sementara di `storage/app/private/inventory-imports`, dihapus otomatis > 24 jam (`inventory:prune-imports`, tiap jam).
+- Test baru `tests/Feature/Inventory/AssetImportTest.php` (3 test, awalan `ivi`, termasuk IV2-9). **1015 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (unduh template, unggah, pratinjau dengan baris salah, HP 390 px tanpa geser samping) lulus.
+- Tanpa migrasi & permission baru. Sesudah tarik: `npm run build`, `optimize`, restart seperti biasa (jadwal `schedule:run` sudah berjalan).
 
 ## Perapian tampilan
 

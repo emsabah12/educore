@@ -3,6 +3,7 @@ import {
     ChevronLeft,
     ChevronRight,
     FileText,
+    FileUp,
     Package,
     Plus,
     Search,
@@ -159,6 +160,14 @@ export default function InventoryAssets({
                                 Penerimaan
                             </Link>
                         </Button>
+                        {canReceive && (
+                            <Button asChild variant="outline">
+                                <Link href="/sarpras/aset/impor">
+                                    <FileUp />
+                                    Impor aset lama
+                                </Link>
+                            </Button>
+                        )}
                         {canReceive && (
                             <Button asChild>
                                 <Link href="/sarpras/penerimaan/baru">

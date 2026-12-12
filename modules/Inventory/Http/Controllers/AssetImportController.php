@@ -1,0 +1,187 @@
+<?php
+
+namespace Modules\Inventory\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Domain\Organization\Organization;
+use Modules\Core\Domain\Organization\OrganizationStatus;
+use Modules\Core\Support\ExecutionTime;
+use Modules\Core\Support\Import\ImportFileException;
+use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Import\AssetImportColumns;
+use Modules\Inventory\Application\Import\AssetImporter;
+use Modules\Inventory\Application\Import\AssetImportReader;
+use Modules\Inventory\Application\Import\AssetImportTemplate;
+use Modules\Inventory\Application\Import\PendingAssetImport;
+use Modules\Inventory\Application\Location\LocationDirectory;
+use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Impor aset lama dari Excel/CSV (PRD-013 §6.6, OD-IV-16): pilih lembaga pemilik → template → unggah → pratinjau →
+ * simpan (semua atau tidak) / batal. Pola impor penempatan asrama (PRD-008 §20). Butuh `inventory.items.manage` di
+ * lembaga pemilik: lembaga di luar daftar pilihan → 404.
+ */
+final class AssetImportController
+{
+    use HandlesInventoryActions;
+
+    public const MAX_KILOBYTES = 2048;
+
+    /** Seribu baris (sampai 2.000 barang) diperiksa & disimpan; lebih lama dari batas bawaan PHP. */
+    private const TIME_LIMIT_SECONDS = 300;
+
+    public function __construct(
+        private readonly PendingAssetImport $store,
+        private readonly AuthorizationService $authorization,
+    ) {}
+
+    public function index(Request $request, LocationDirectory $directory, AssetImportReader $reader, AssetImporter $importer): Response
+    {
+        $owners = $directory->ownerOptions($this->tenantId(), $this->authorization->visibleNodeIds(InventoryAccess::MANAGE));
+
+        if ($owners === []) {
+            abort(403);
+        }
+
+        $pending = $this->store->current($request->session(), $this->tenantId());
+        $requested = $request->query('lembaga');
+        $ownerId = is_string($requested) && in_array($requested, array_column($owners, 'value'), true)
+            ? $requested
+            : ($pending['organization_id'] ?? $directory->firstOwnerWithLocations($this->tenantId(), array_column($owners, 'value')) ?? $owners[0]['value']);
+        $owner = $this->owner($ownerId);
+        $pendingProps = null;
+        $preview = null;
+
+        // File milik lembaga lain di session tidak ditampilkan di sini (tetap tersimpan sampai diganti/kedaluwarsa).
+        if ($pending !== null && $pending['organization_id'] === $owner->id) {
+            try {
+                ExecutionTime::atLeast(self::TIME_LIMIT_SECONDS);
+                // Selalu diperiksa ulang: kategori dan lokasi bisa berubah sejak diunggah.
+                $preview = $importer->preview($this->tenantId(), $owner, $reader->read($pending['path'], $pending['extension']));
+                $pendingProps = ['name' => $pending['name']];
+            } catch (ImportFileException) {
+                $this->store->forget($request->session());
+            }
+        }
+
+        return Inertia::render('inventory/assets/import', [
+            'owners' => $owners,
+            'owner' => ['id' => $owner->id, 'name' => $owner->name, 'code' => $owner->code],
+            'pending' => $pendingProps,
+            'preview' => $preview,
+            'columns' => AssetImportColumns::all(),
+            'limits' => ['rows' => AssetImportReader::MAX_ROWS, 'assets' => AssetImporter::MAX_ASSETS, 'kilobytes' => self::MAX_KILOBYTES],
+        ]);
+    }
+
+    public function template(Request $request, AssetImportTemplate $template): BinaryFileResponse
+    {
+        $owner = $this->owner($request->query('lembaga'));
+        $path = tempnam(sys_get_temp_dir(), 'educore-template-');
+
+        if ($path === false) {
+            abort(500, 'Template tidak bisa dibuat.');
+        }
+
+        $template->write($this->tenantId(), $owner, $path);
+
+        return response()
+            ->download($path, AssetImportTemplate::fileName($owner), [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend();
+    }
+
+    public function upload(Request $request, AssetImportReader $reader): RedirectResponse
+    {
+        $owner = $this->owner($request->input('organization_id'));
+
+        $request->validate([
+            'file' => ['required', 'file', 'max:'.self::MAX_KILOBYTES, 'extensions:xlsx,csv'],
+        ], [
+            'file.required' => 'Pilih file .xlsx atau .csv.',
+            'file.max' => 'Ukuran file maksimal 2 MB.',
+            'file.extensions' => 'File harus berformat .xlsx atau .csv.',
+            'file.uploaded' => 'File gagal diunggah. Coba lagi; ukuran maksimal 2 MB.',
+        ]);
+
+        $file = $request->file('file');
+
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['file' => 'Pilih satu file .xlsx atau .csv.']);
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension()) === 'xlsx' ? 'xlsx' : 'csv';
+
+        // File yang tidak bisa dibaca sama sekali langsung ditolak dan tidak disimpan.
+        try {
+            $reader->read($file->getRealPath() ?: $file->getPathname(), $extension);
+        } catch (ImportFileException $exception) {
+            throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+        }
+
+        $this->store->put($request->session(), $file, $this->tenantId(), $owner->id);
+
+        return redirect()->route('inventory.import.index', ['lembaga' => $owner->id]);
+    }
+
+    public function save(Request $request, AssetImportReader $reader, AssetImporter $importer): RedirectResponse
+    {
+        $pending = $this->store->current($request->session(), $this->tenantId());
+
+        if ($pending === null) {
+            throw ValidationException::withMessages(['save' => 'Belum ada file impor. Unggah file terlebih dahulu.']);
+        }
+
+        $owner = $this->owner($pending['organization_id']);
+        ExecutionTime::atLeast(self::TIME_LIMIT_SECONDS);
+
+        try {
+            $result = $importer->save($this->tenantId(), $owner, $reader->read($pending['path'], $pending['extension']), $this->actorId());
+        } catch (ImportFileException $exception) {
+            throw ValidationException::withMessages(['save' => $exception->getMessage()]);
+        }
+
+        if ($result['errors'] > 0 || $result['ready'] === 0) {
+            throw ValidationException::withMessages(['save' => "Tidak ada yang disimpan: {$result['errors']} baris salah. Perbaiki file lalu unggah ulang."]);
+        }
+
+        $this->store->forget($request->session());
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$result['assets']} aset berhasil diimpor untuk {$owner->name}."]);
+
+        return redirect()->route('inventory.assets.index', ['lembaga' => $owner->id]);
+    }
+
+    public function cancel(Request $request): RedirectResponse
+    {
+        $pending = $this->store->current($request->session(), $this->tenantId());
+        $this->store->forget($request->session());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Impor dibatalkan. File sudah dihapus.']);
+
+        return redirect()->route('inventory.import.index', $pending === null ? [] : ['lembaga' => $pending['organization_id']]);
+    }
+
+    /** Lembaga pemilik aktif tempat pengguna berizin kelola; selain itu 404 (pola cakupan PRD-000 §7.1). */
+    private function owner(mixed $id): Organization
+    {
+        $owner = is_string($id) && Str::isUuid($id) ? Organization::query()->withoutGlobalScope('tenant')
+            ->where('tenant_id', $this->tenantId())
+            ->whereKey($id)
+            ->where('status', OrganizationStatus::Active->value)
+            ->first() : null;
+
+        if (! $owner instanceof Organization || ! $this->authorization->allows(InventoryAccess::MANAGE, $owner->id)) {
+            abort(404);
+        }
+
+        return $owner;
+    }
+}
