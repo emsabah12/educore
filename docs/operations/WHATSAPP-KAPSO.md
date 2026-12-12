@@ -94,6 +94,10 @@ Sejak DM-17 setiap pesan dikirim lewat **WA Web (WAHA)** dulu. Bila WA Web gagal
 **Risiko:** WA Web tidak resmi dan nomornya bisa diblokir permanen. Pakai **nomor khusus EduCore** yang siap hilang, ganti nama profilnya menjadi nama yayasan, dan biarkan HP-nya sesekali online.
 
 1. **Container WAHA terpisah** di network Docker yang sama dengan EduCore (mis. `waha-educore`, port host `127.0.0.1:3001`, network `educore_default`), sesi bernama `educore` berstatus **WORKING**. Jangan buka port WAHA ke internet; dashboard WAHA lewat Cloudflare Zero Trust wajib dilindungi Access.
+    - Compose di server: `/home/emsabah/waha-educore/docker-compose.yml`, data sesi di folder `sessions/` (di-mount ke `/app/.sessions`).
+    - **Mesin `GOWS`** (`WHATSAPP_DEFAULT_ENGINE=GOWS`): tanpa Chrome, tidak rusak saat tampilan WhatsApp Web berubah. Dipakai sejak 2026-12-12; sebelumnya WEBJS (lihat §8.1).
+    - `WHATSAPP_SWAGGER_PASSWORD` (dan kunci WAHA lain) **disimpan** di compose/`.env` WAHA; bila kosong WAHA membuat nilai acak baru setiap start.
+    - `shm_size: 1gb` (hanya berpengaruh bila kembali ke WEBJS).
 2. **`.env` EduCore** (lalu `docker exec educore-app php artisan config:clear`):
     ```
     WAHA_BASE_URL=http://waha-educore:3000
@@ -115,3 +119,14 @@ Aturan pengaman (PRD-010 OD-DA-42 s.d. OD-DA-44):
 - **Jeda acak 5–15 detik** antar pesan WA Web (otomatis; antrean scheduler tetap tiap menit).
 - **Batas bulanan** (§7) menghitung semua pesan, WA Web maupun Kapso. Perkiraan biaya hanya menghitung pesan Kapso.
 - Balasan **BERHENTI** ke nomor WA Web juga mencabut persetujuan; pengirim beralamat `…@lid` diterjemahkan ke nomor HP lewat WAHA.
+
+### 8.1 Sesi WA Web gagal terus (pemulihan)
+
+Kejadian 2026-12-12: sesi FAILED terus walau container di-restart. Log WEBJS `Waiting failed: 30000ms exceeded` (`whatsapp-web.js … inject`), lalu sesudah image diperbarui scan QR diterima tetapi `Failed to re-inject after navigation auth timeout` → logout. Penyebab: mesin WEBJS tertinggal dari perubahan WhatsApp Web. Selama sesi tidak WORKING, pesan otomatis lewat Kapso (berbayar).
+
+1. Cek server sehat (hanya membaca): `free -m`, `df -h /`, `docker inspect waha-educore --format 'OOM={{.State.OOMKilled}}'`, `docker logs --tail 80 waha-educore`.
+2. Cadangkan sesi: `cd /home/emsabah/waha-educore && sudo tar czf ~/backup-waha-sessions-$(date +%F-%H%M).tgz sessions`.
+3. Perbarui image & buat ulang container: `docker pull devlikeapro/waha:latest && docker compose up -d waha-educore`. Container `waha` milik layanan lain tidak ikut berubah.
+4. Bila masih gagal: di HP nomor EduCore hapus sesi lama di **Perangkat tertaut**, lalu pakai mesin **GOWS**. Data sesi disimpan per mesin, jadi di dashboard WAHA buat ulang sesi bernama **`educore`** (sama dengan nilai `WAHA_SESSION`), isi webhook seperti langkah 3 di atas, Start, scan QR **dari dashboard** (bukan dari terminal).
+5. Uji `whatsapp:test … --saluran=waweb`; galat `Session "educore" does not exist` berarti sesi belum dibuat atau namanya beda. Pastikan di Pemantauan WhatsApp sesi WORKING dan pesan uji naik ke Diterima/Dibaca (webhook terbaca).
+6. Kembali ke WEBJS: hapus baris `WHATSAPP_DEFAULT_ENGINE`, `docker compose up -d waha-educore` (sesi WEBJS lama masih di `sessions/webjs`).
