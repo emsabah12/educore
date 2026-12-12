@@ -179,6 +179,8 @@ final class ReceiptController
             ],
             'assets' => $directory->rows(array_values($assets->all())),
             'canManage' => ! $target->isVoided() && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
+            'csrfToken' => csrf_token(),
         ]);
     }
 

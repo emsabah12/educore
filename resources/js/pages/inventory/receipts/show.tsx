@@ -1,8 +1,13 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Download } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm-action';
-import { ConditionBadges, StatusBadge } from '@/components/inventory/asset';
+import {
+    AssetCode,
+    ConditionBadges,
+    StatusBadge,
+} from '@/components/inventory/asset';
 import type { AssetRow } from '@/components/inventory/asset';
+import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import {
     formatDate,
     formatNumber,
@@ -29,6 +34,7 @@ type Props = {
     };
     assets: AssetRow[];
     canManage: boolean;
+    csrfToken: string;
 };
 
 /**
@@ -39,6 +45,7 @@ export default function InventoryReceiptShow({
     receipt,
     assets,
     canManage,
+    csrfToken,
 }: Props) {
     const total = assets.reduce(
         (sum, asset) => sum + (asset.unit_value ?? 0) * asset.quantity,
@@ -109,6 +116,14 @@ export default function InventoryReceiptShow({
                                 </Button>
                             )}
                             {canManage && (
+                                <PrintLabelsForm
+                                    assetIds={assets.map((asset) => asset.id)}
+                                    csrfToken={csrfToken}
+                                    back={`/sarpras/penerimaan/${receipt.id}`}
+                                    label={`Cetak ${assets.length} label`}
+                                />
+                            )}
+                            {canManage && (
                                 <ConfirmAction
                                     trigger={
                                         <Button type="button" variant="outline">
@@ -170,8 +185,8 @@ export default function InventoryReceiptShow({
                                     className="flex flex-wrap items-start justify-between gap-3 p-4 hover:bg-muted/40"
                                 >
                                     <div className="min-w-0 space-y-1">
-                                        <p className="font-mono text-[13px] font-medium break-all text-primary">
-                                            {asset.code}
+                                        <p className="font-mono text-[13px] font-medium break-words text-primary">
+                                            <AssetCode code={asset.code} />
                                         </p>
                                         <p className="font-medium">
                                             {asset.name}

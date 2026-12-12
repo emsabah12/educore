@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Core\Application\Verification\VerificationLinks;
 use Modules\Inventory\Http\Controllers\AssetController;
+use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\LocationController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
@@ -44,4 +46,19 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/penerimaan/{receipt}', [ReceiptController::class, 'show'])->whereUuid('receipt')->name('inventory.receipts.show');
     Route::post('sarpras/penerimaan/{receipt}/batalkan', [ReceiptController::class, 'void'])->whereUuid('receipt')->name('inventory.receipts.void');
     Route::get('sarpras/penerimaan/{receipt}/nota', [ReceiptController::class, 'file'])->whereUuid('receipt')->name('inventory.receipts.file');
+
+    // Label QR (IV-2b, §6.5): cetak = inventory.items.manage di lembaga pemilik (disaring per aset).
+    Route::post('sarpras/label/cetak', [AssetLabelController::class, 'print'])->name('inventory.labels.print');
 });
+
+// Gambar QR label untuk halaman cetak: hanya mengubah alamat cek publik menjadi gambar (pola kartu identitas).
+Route::get('sarpras/label/qr/{token}', [AssetLabelController::class, 'qr'])
+    ->where('token', VerificationLinks::TOKEN_PATTERN)
+    ->middleware(['auth', 'throttle:3000,1'])
+    ->name('inventory.labels.qr');
+
+// Cek aset dari QR label (IV-2b, §6.5): terbuka tanpa login, isi minimal.
+Route::get('cek/aset/{token}', [AssetLabelController::class, 'verify'])
+    ->where('token', VerificationLinks::TOKEN_PATTERN)
+    ->middleware('throttle:30,1')
+    ->name('inventory.assets.verify');

@@ -1,4 +1,9 @@
-import { CONDITION_TONE, conditionParts } from '@/components/inventory/format';
+import { Fragment } from 'react';
+import {
+    CONDITION_TONE,
+    codeParts,
+    conditionParts,
+} from '@/components/inventory/format';
 import type { ConditionQty } from '@/components/inventory/format';
 
 /** Satu baris aset dari server (AssetDirectory::rows, PRD-013 §6.4). */
@@ -64,5 +69,19 @@ export function StatusBadge({
         >
             {label}
         </span>
+    );
+}
+
+/** Kode aset yang hanya turun baris sesudah tanda "-" (mis. U1-MTS-<wbr>KOM-<wbr>2026-<wbr>0001). */
+export function AssetCode({ code }: { code: string }) {
+    return (
+        <>
+            {codeParts(code).map((part, index) => (
+                <Fragment key={index}>
+                    {index > 0 && <wbr />}
+                    {part}
+                </Fragment>
+            ))}
+        </>
     );
 }

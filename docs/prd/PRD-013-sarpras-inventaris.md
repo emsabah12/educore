@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 0.2 (2026-12-12)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`). IV-2 dirinci di §6 (keputusan baru OD-IV-16 s.d. OD-IV-18 [ASUMSI]).
+- **Versi:** 0.3 (2026-12-12)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b dibangun. IV-2 dirinci di §6 (keputusan baru OD-IV-16 s.d. OD-IV-18 [ASUMSI]).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -215,6 +215,12 @@ Jejak kronologis per barang, tidak bisa diubah/dihapus (catatan owner "Riwayat l
 - **Cetak label**: dari daftar aset (centang), detail aset, atau detail penerimaan. Kertas **A4 stiker 3×7** (63,5 × 38,1 mm) dengan pilihan **mulai di kotak** (memakai sisa lembar), **termal 58 mm**, **termal 80 mm** (pola UX-4b, pilihan diingat browser). Isi label: QR, lembaga pemilik, kode, nama barang. Maks. 210 label sekali cetak.
 - **Halaman cek publik** (tanpa login, 30 permintaan/menit, `noindex`, kode tak dikenal → 404): kode, nama barang, kategori, lembaga pemilik, keadaan **Terdaftar aktif** / **Tidak aktif** (Dibatalkan, nanti juga Dihapuskan). **Tanpa** lokasi, PIC, nilai, nomor seri.
 - Pemindaian dari layar opname (IV-8) membaca token yang sama.
+- Rincian IV-2b [ASUMSI]:
+    - Yang boleh mencetak: pemegang `inventory.items.manage` di lembaga pemilik aset. Hanya aset **Aktif** yang dicetak; aset terpilih lain dilewati dan jumlahnya disebut di halaman cetak. Sekali cetak dicatat di audit per lembaga pemilik (jumlah label).
+    - Halaman cetak dibuka di **tab baru** (daftar tetap terbuka). Dari daftar aset: centang per halaman (25 aset). Dari detail penerimaan: semua barangnya sekaligus.
+    - Posisi A4 stiker: margin atas 15,15 mm, kiri 7,2 mm, jarak antarkolom 2,54 mm, tanpa jarak antarbaris (tata letak umum kertas label 21 per lembar). Disarankan uji satu lembar di kertas biasa.
+    - Termal: label berurutan di satu gulungan dengan garis potong (bukan satu halaman per label).
+    - Kode di label & layar hanya dipenggal sesudah tanda `-`.
 
 ### 6.6 Impor aset lama — IV-2c (OD-IV-16)
 
@@ -251,6 +257,8 @@ Jejak kronologis per barang, tidak bisa diubah/dihapus (catatan owner "Riwayat l
 
 ## 8. Riwayat versi
 
-| Versi | Tanggal    | Perubahan                                                             |
-| ----- | ---------- | --------------------------------------------------------------------- |
-| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun |
+| Versi | Tanggal    | Perubahan                                                                                             |
+| ----- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                 |
+| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                              |
+| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI] |

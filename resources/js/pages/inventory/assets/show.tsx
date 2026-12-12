@@ -3,7 +3,12 @@ import { ArrowLeft, Building2, MapPin, Pencil, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
-import { ConditionBadges, StatusBadge } from '@/components/inventory/asset';
+import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
+import {
+    AssetCode,
+    ConditionBadges,
+    StatusBadge,
+} from '@/components/inventory/asset';
 import type { AssetRow, Option } from '@/components/inventory/asset';
 import {
     formatDate,
@@ -40,6 +45,7 @@ type Props = {
     };
     history: HistoryItem[];
     canManage: boolean;
+    csrfToken: string;
     options: {
         categories: (Option & { active: boolean })[];
         conditions: Option[];
@@ -97,6 +103,7 @@ export default function InventoryAssetShow({
     asset,
     history,
     canManage,
+    csrfToken,
     options,
 }: Props) {
     const [dialog, setDialog] = useState<null | 'edit' | 'condition'>(null);
@@ -138,7 +145,7 @@ export default function InventoryAssetShow({
                 <section className="space-y-4 rounded-xl border p-5">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-md bg-accent px-2.5 py-1 font-mono text-sm font-medium text-accent-foreground">
-                            {asset.code}
+                            <AssetCode code={asset.code} />
                         </span>
                         <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
                             {asset.tracking_label}
@@ -195,6 +202,12 @@ export default function InventoryAssetShow({
                             >
                                 Koreksi kondisi
                             </Button>
+                            <PrintLabelsForm
+                                assetIds={[asset.id]}
+                                csrfToken={csrfToken}
+                                back={`/sarpras/aset/${asset.id}`}
+                                label="Cetak label"
+                            />
                         </div>
                     )}
                 </section>

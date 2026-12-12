@@ -65,3 +65,12 @@ export const CONDITION_TONE: Record<ConditionPart['tone'], string> = {
     minor: 'bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
     major: 'bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200',
 };
+
+/** Bagian kode aset untuk ditampilkan dengan pemenggalan hanya sesudah tanda "-" (dipakai dengan <wbr />). */
+export function codeParts(code: string): string[] {
+    return code
+        .split('-')
+        .map((part, index, all) =>
+            index < all.length - 1 ? `${part}-` : part,
+        );
+}

@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ChevronLeft,
     ChevronRight,
@@ -7,13 +7,20 @@ import {
     Plus,
     Search,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
-import { ConditionBadges, StatusBadge } from '@/components/inventory/asset';
+import {
+    AssetCode,
+    ConditionBadges,
+    StatusBadge,
+} from '@/components/inventory/asset';
 import type { AssetRow, Option } from '@/components/inventory/asset';
 import { formatNumber, formatRupiah } from '@/components/inventory/format';
+import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 
 type Filters = {
@@ -45,6 +52,7 @@ type Props = {
         sources: Option[];
     };
     canReceive: boolean;
+    csrfToken: string;
 };
 
 const BASE_URL = '/sarpras/aset';
@@ -60,7 +68,35 @@ export default function InventoryAssets({
     summary,
     options,
     canReceive,
+    csrfToken,
 }: Props) {
+    // Pilihan cetak label (IV-2b): hanya aset aktif di halaman ini; server memeriksa ulang izin kelola per aset.
+    const { url } = usePage();
+    const [selected, setSelected] = useState<Set<string>>(() => new Set());
+    const printable = assets.filter((asset) => asset.status === 'AKTIF');
+    const chosen = printable.filter((asset) => selected.has(asset.id));
+    const allChosen =
+        printable.length > 0 && chosen.length === printable.length;
+    const toggle = (id: string, on: boolean) =>
+        setSelected((current) => {
+            const next = new Set(current);
+
+            if (on) {
+                next.add(id);
+            } else {
+                next.delete(id);
+            }
+
+            return next;
+        });
+    const pickBox = (asset: AssetRow) =>
+        canReceive && asset.status === 'AKTIF' ? (
+            <Checkbox
+                aria-label={`Pilih ${asset.code}`}
+                checked={selected.has(asset.id)}
+                onCheckedChange={(value) => toggle(asset.id, value === true)}
+            />
+        ) : null;
     const visit = (next: Partial<Filters> & { page?: number }) => {
         const query = Object.fromEntries(
             Object.entries({ ...filters, ...next }).filter(
@@ -224,10 +260,52 @@ export default function InventoryAssets({
                         </p>
                     ) : (
                         <>
+                            {canReceive && printable.length > 0 && (
+                                <div className="flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+                                    <label className="flex items-center gap-2 text-sm">
+                                        <Checkbox
+                                            checked={allChosen}
+                                            onCheckedChange={(value) =>
+                                                setSelected(
+                                                    value === true
+                                                        ? new Set(
+                                                              printable.map(
+                                                                  (asset) =>
+                                                                      asset.id,
+                                                              ),
+                                                          )
+                                                        : new Set(),
+                                                )
+                                            }
+                                        />
+                                        Pilih semua di halaman ini (
+                                        {chosen.length}/{printable.length})
+                                    </label>
+                                    <PrintLabelsForm
+                                        assetIds={chosen.map(
+                                            (asset) => asset.id,
+                                        )}
+                                        csrfToken={csrfToken}
+                                        back={url}
+                                        label={`Cetak label (${chosen.length})`}
+                                        size="sm"
+                                    />
+                                </div>
+                            )}
                             <div className="hidden overflow-x-auto border-t md:block">
                                 <table className="w-full text-sm">
                                     <thead className="bg-muted/50 text-left text-xs tracking-wide text-muted-foreground uppercase">
                                         <tr>
+                                            {canReceive && (
+                                                <th
+                                                    scope="col"
+                                                    className="w-10 px-4 py-3"
+                                                >
+                                                    <span className="sr-only">
+                                                        Pilih
+                                                    </span>
+                                                </th>
+                                            )}
                                             <th
                                                 scope="col"
                                                 className="px-4 py-3 font-semibold"
@@ -272,12 +350,19 @@ export default function InventoryAssets({
                                                 key={asset.id}
                                                 className="align-top"
                                             >
+                                                {canReceive && (
+                                                    <td className="px-4 py-3">
+                                                        {pickBox(asset)}
+                                                    </td>
+                                                )}
                                                 <td className="px-4 py-3">
                                                     <Link
                                                         href={`${BASE_URL}/${asset.id}`}
                                                         className="font-mono text-[13px] font-medium text-primary hover:underline"
                                                     >
-                                                        {asset.code}
+                                                        <AssetCode
+                                                            code={asset.code}
+                                                        />
                                                     </Link>
                                                     <div className="text-xs text-muted-foreground">
                                                         {asset.source_label}
@@ -334,14 +419,24 @@ export default function InventoryAssets({
 
                             <ul className="divide-y border-t md:hidden">
                                 {assets.map((asset) => (
-                                    <li key={asset.id}>
+                                    <li
+                                        key={asset.id}
+                                        className="flex items-start gap-3 pl-4"
+                                    >
+                                        {canReceive && (
+                                            <div className="w-4 pt-4.5">
+                                                {pickBox(asset)}
+                                            </div>
+                                        )}
                                         <Link
                                             href={`${BASE_URL}/${asset.id}`}
-                                            className="block space-y-1.5 p-4 hover:bg-muted/40"
+                                            className="block min-w-0 flex-1 space-y-1.5 py-4 pr-4 hover:bg-muted/40"
                                         >
                                             <div className="flex flex-wrap items-start justify-between gap-2">
-                                                <span className="font-mono text-[13px] font-medium break-all text-primary">
-                                                    {asset.code}
+                                                <span className="font-mono text-[13px] font-medium break-words text-primary">
+                                                    <AssetCode
+                                                        code={asset.code}
+                                                    />
                                                 </span>
                                                 <ConditionBadges
                                                     qty={asset.qty}

@@ -64,6 +64,8 @@ final class AssetController
                 'sources' => array_map(fn (AcquisitionSource $case): array => ['value' => $case->value, 'label' => $case->label()], AcquisitionSource::cases()),
             ],
             'canReceive' => $manageable !== [],
+            // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
+            'csrfToken' => csrf_token(),
         ]);
     }
 
@@ -90,6 +92,8 @@ final class AssetController
             ],
             'history' => $history->forAsset($target->tenant_id, $target->id),
             'canManage' => $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
+            'csrfToken' => csrf_token(),
             'options' => [
                 'categories' => $this->categoryOptions(),
                 'conditions' => AssetCondition::options(),

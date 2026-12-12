@@ -1261,7 +1261,7 @@
 - Halaman: **Pengaturan → Kategori barang** (`/sarpras/kategori`, Seluruh Yayasan; tab Aset tetap · Habis pakai) dan **Pengaturan → Lokasi & PIC ruangan** (`/sarpras/lokasi`; pilih lembaga pemilik, pohon + panel lokasi, semua aksi lewat pop-up; di HP pohon & panel bertumpuk, tanpa geser samping).
 - Test baru `tests/Feature/Inventory/CategoryTest.php` (awalan `ivc`) & `LocationTest.php` (awalan `ivl`), 11 test; `AccessCatalogTest`, `MemberAccessTest`, `TreeAuthorizationTest` disesuaikan. **990 test + 12 arsitektur lulus** (salinan kerja Claude); Pint, Larastan, tsc, `vp check`, build lulus (build dengan plugin font dimatikan sementara karena `fonts.bunny.net` tidak terjangkau dari lingkungan Claude); cek tampilan desktop & HP 390 px lulus.
 
-**IV-2a — Penerimaan barang, daftar & detail aset: DIBANGUN (2026-12-12, menunggu uji owner)** — PRD-013 §6.1–6.4, §6.7
+**IV-2a — Penerimaan barang, daftar & detail aset: SELESAI (`114554b`, uji owner lancar)** — PRD-013 §6.1–6.4, §6.7
 
 - Migrasi `2026_12_12_500002_create_inv_asset_tables` (`inv_receipts`, `inv_code_counters`, `inv_assets`, `inv_asset_events`): aset per unit (jumlah kondisi = 1, nomor seri hanya untuk per unit) atau kolektif (≥ 2) dijaga CHECK; barang hanya boleh di lokasi tingkat ruangan (trigger); riwayat append-only (trigger); nomor dokumen wajib untuk Pembelian; token cek acak per aset (dipakai IV-2b).
 - Kode aset `{kode lembaga}-{kode kategori}-{tahun}-{urut 4 digit}` dari `AssetCodes` (`INSERT … ON CONFLICT … RETURNING`, aman bila dua petugas menyimpan bersamaan; nomor yang batal tidak dipakai ulang).
@@ -1270,6 +1270,15 @@
 - Menu baru kelompok **Sarpras**; prop bersama `inventory.roomPic` agar PIC ruangan tanpa izin tetap melihat menu Aset (halaman tetap dicek server).
 - Test baru `tests/Feature/Inventory/AssetReceiptTest.php` (awalan `iva`, 7 test: IV2-1 s.d. IV2-7, IV2-10). **1009 test (termasuk arsitektur) lulus** di salinan kerja Claude; Pint, Larastan, tsc, `vp check`, build lulus (font dimatikan sementara seperti IV-1); cek tampilan desktop & HP 390 px lulus, tanpa error konsol.
 - Sesudah tarik: `php artisan migrate` lalu `php artisan wayfinder:generate --with-form` (tidak ada permission baru).
+
+**IV-2b — Label QR & halaman cek aset: DIBANGUN (2026-12-12, menunggu uji owner)** — PRD-013 §6.5
+
+- **Cetak label** (tab baru, form POST seperti cetak kartu identitas): dari daftar aset (centang per halaman), detail aset, dan detail penerimaan (semua barangnya). Kertas **A4 stiker 3 × 7** (63,5 × 38,1 mm) dengan **Mulai di kotak** 1–21, **termal 58 mm** atau **80 mm** (label berurutan + garis potong); pilihan kertas diingat browser. Isi label: QR, lembaga pemilik, kode, nama barang. Maks. 210 label; hanya aset Aktif di lembaga berizin `inventory.items.manage`, sisanya dilewati dan disebut jumlahnya. Audit `inventory.labels_printed` (jumlah per lembaga).
+- Gambar QR lewat `sarpras/label/qr/{kode}` (wajib login, SVG; pola kartu identitas), bukan data URI, agar halaman 210 label tetap ringan.
+- **Halaman cek publik** `/cek/aset/{kode}` (tanpa login, 30/menit, `noindex`, kode tak dikenal 404): Terdaftar aktif / Tidak aktif, kode, nama, kategori, lembaga pemilik — tanpa lokasi, PIC, nilai, nomor seri.
+- `AssetLabels`, `AssetLabelController`; komponen `components/inventory/print-labels-form.tsx`, `AssetCode` (kode hanya dipenggal sesudah `-`, dipakai juga di daftar & detail); halaman `print/asset-labels`, `public/verify-asset`.
+- Test baru `tests/Feature/Inventory/AssetLabelTest.php` (3 test, termasuk IV2-8). **1012 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; PDF A4 = 1 halaman 210 × 297 mm, label termal tanpa teks keluar batas, halaman cek di HP tanpa geser samping.
+- Tanpa migrasi & permission baru. Sesudah tarik cukup `npm run build` (dan `optimize` seperti biasa).
 
 ## Perapian tampilan
 
