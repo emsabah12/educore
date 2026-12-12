@@ -214,6 +214,19 @@ export default function IdCardsIndex({
                             )}
                         </div>
 
+                        {/* Urutan kerja (permintaan owner): atur desain lembaga dulu, baru pilih orang & cetak. */}
+                        {design && organizationId && (
+                            <DesignPanel
+                                design={{
+                                    frontUrl: design.front,
+                                    backUrl: design.back,
+                                    textColor: design.textColor,
+                                }}
+                                saveUrl={urls.designSave}
+                                organizationId={organizationId}
+                            />
+                        )}
+
                         <section className="space-y-3 rounded-xl border p-4">
                             {people.length === 0 ? (
                                 <p className="text-sm text-muted-foreground">
@@ -410,18 +423,6 @@ export default function IdCardsIndex({
                                 </>
                             )}
                         </section>
-
-                        {design && organizationId && (
-                            <DesignPanel
-                                design={{
-                                    frontUrl: design.front,
-                                    backUrl: design.back,
-                                    textColor: design.textColor,
-                                }}
-                                saveUrl={urls.designSave}
-                                organizationId={organizationId}
-                            />
-                        )}
                     </>
                 )}
             </div>

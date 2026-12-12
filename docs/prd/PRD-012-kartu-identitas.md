@@ -2,7 +2,7 @@
 
 - **Versi:** 0.3 (2026-12-12: KT-1 selesai; rincian KT-2 sesuai yang dibangun — alamat halaman, pilihan kertas di halaman cetak, kode baru, desain bawaan tanpa logo)
 - **Versi sebelumnya:** 0.2 (2026-12-11: keputusan OD-KT-4 s.d. OD-KT-6; rincian KT-1 & desain unggahan), 0.1 (rancangan awal)
-- **Status:** DISETUJUI owner 2026-12-11; KT-1 SELESAI (`3ec692a`); KT-2 dibangun. Bagian bertanda **[ASUMSI]** boleh diubah owner.
+- **Status:** DISETUJUI owner 2026-12-11; KT-1 SELESAI (`3ec692a`); KT-2 SELESAI (`a3040e8`). Bagian bertanda **[ASUMSI]** boleh diubah owner.
 - **Terkait:** PRD-009 (kartu RFID presensi siswa/santri), PRD-001 §22 (kartu presensi pegawai, HR-11), PRD-002 §22.5 (logo lembaga di format rapor), PRD-003 §21.1 (QR cek keaslian kuitansi), PRD-000 §18 (menu Master data, UX-12).
 
 ## 1. Latar & keputusan owner
@@ -64,7 +64,7 @@ Master data → **Cetak kartu**, dua tab (tampil sesuai izin):
 
 ### 4.2 Desain kartu (OD-KT-5) [ASUMSI rincian]
 
-- Bagian **Desain kartu lembaga ini** di bawah daftar: per **lembaga** dan **jenis** (Siswa / Pegawai) unggah **latar depan** (wajib untuk memakai desain sendiri) dan **latar belakang** (opsional, dicetak apa adanya). PNG/JPG, lanskap 85,6 × 54 mm, disarankan **1011 × 638 px (300 dpi)**, ≤ 2 MB.
+- Bagian **Desain kartu lembaga ini** di **atas daftar** (urutan kerja: desain dulu, lalu pilih & cetak; owner 2026-12-12): per **lembaga** dan **jenis** (Siswa / Pegawai) unggah **latar depan** (wajib untuk memakai desain sendiri) dan **latar belakang** (opsional, dicetak apa adanya). PNG/JPG, lanskap 85,6 × 54 mm, disarankan **1011 × 638 px (300 dpi)**, ≤ 2 MB.
 - Sistem menyediakan **format letak**: unduhan **panduan letak** (PNG 1011 × 638 dengan garis aman 2 mm) yang menandai kotak foto, nama, nomor, kelas/jabatan, lembaga, QR, dan masa berlaku, untuk dipakai sebagai lapisan acuan di aplikasi desain (CorelDRAW/Canva). Letak isian **tetap** (tidak bisa digeser) [ASUMSI].
 - Pilihan **warna teks**: gelap / putih (untuk latar gelap).
 - Tanpa desain unggahan: dipakai desain bawaan sederhana (pita biru merek + nama lembaga + judul kartu; **tanpa logo** [ASUMSI] — logo dimasukkan lewat desain unggahan).
