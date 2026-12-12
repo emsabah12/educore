@@ -1,0 +1,199 @@
+<?php
+
+namespace Modules\Inventory\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Inventory\Application\Asset\AssetDirectory;
+use Modules\Inventory\Application\Asset\AssetHistory;
+use Modules\Inventory\Application\Asset\ManageAssets;
+use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Domain\Asset\AcquisitionSource;
+use Modules\Inventory\Domain\Asset\Asset;
+use Modules\Inventory\Domain\Asset\AssetCondition;
+use Modules\Inventory\Domain\Asset\AssetStatus;
+use Modules\Inventory\Domain\Category\Category;
+use Modules\Inventory\Domain\Category\CategoryKind;
+use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+
+/**
+ * Sarpras → Aset (PRD-013 §6.4): daftar, detail, ubah, koreksi kondisi. Lihat: `inventory.items.view` di lembaga
+ * pemilik atau PIC ruangan (AssetDirectory); ubah: `inventory.items.manage` di lembaga pemilik.
+ */
+final class AssetController
+{
+    use HandlesInventoryActions;
+
+    public function __construct(
+        private readonly AuthorizationService $authorization,
+        private readonly AssetDirectory $directory,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $this->assertCanBrowse();
+
+        $filters = [
+            'q' => mb_substr(trim((string) $request->query('q')), 0, 100),
+            'kategori' => self::uuid($request->query('kategori')),
+            'lokasi' => self::uuid($request->query('lokasi')),
+            'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
+            'status' => in_array($request->query('status'), ['DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
+            'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
+            'lembaga' => self::uuid($request->query('lembaga')),
+        ];
+        $result = $this->directory->list($filters, (int) $request->query('page', '1'));
+        $manageable = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE);
+
+        return Inertia::render('inventory/assets/index', [
+            'filters' => $filters,
+            'assets' => $result['rows'],
+            'page' => $result['page'],
+            'summary' => $result['summary'],
+            'options' => [
+                'categories' => $this->categoryOptions(),
+                'locations' => $this->directory->locationOptions(),
+                'organizations' => $this->organizationOptions(),
+                'conditions' => AssetCondition::options(),
+                'sources' => array_map(fn (AcquisitionSource $case): array => ['value' => $case->value, 'label' => $case->label()], AcquisitionSource::cases()),
+            ],
+            'canReceive' => $manageable !== [],
+        ]);
+    }
+
+    public function show(string $asset, AssetHistory $history): Response
+    {
+        $target = $this->visibleAsset($asset);
+        $row = $this->directory->rows([$target])[0];
+        $receipt = $target->receipt_id === null ? null : DB::table('inv_receipts')->where('id', $target->receipt_id)->first(['id', 'document_number', 'received_on', 'supplier']);
+
+        return Inertia::render('inventory/assets/show', [
+            'asset' => $row + [
+                'category_id' => $target->category_id,
+                'specification' => $target->specification,
+                'acquisition_source' => $target->acquisition_source->value,
+                'acquired_on' => $target->acquired_on->toDateString(),
+                'document_number' => $target->document_number,
+                'tracking_label' => $target->tracking->label(),
+                'receipt' => $receipt === null ? null : [
+                    'id' => (string) $receipt->id,
+                    'document_number' => $receipt->document_number === null ? null : (string) $receipt->document_number,
+                    'received_on' => (string) $receipt->received_on,
+                    'supplier' => $receipt->supplier === null ? null : (string) $receipt->supplier,
+                ],
+            ],
+            'history' => $history->forAsset($target->tenant_id, $target->id),
+            'canManage' => $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            'options' => [
+                'categories' => $this->categoryOptions(),
+                'conditions' => AssetCondition::options(),
+                'sources' => array_map(fn (AcquisitionSource $case): array => ['value' => $case->value, 'label' => $case->label()], AcquisitionSource::cases()),
+            ],
+        ]);
+    }
+
+    public function update(Request $request, string $asset, ManageAssets $assets): RedirectResponse
+    {
+        $target = $this->managedAsset($asset);
+        $request->validateWithBag('edit', [
+            'name' => ['required', 'string', 'max:150'],
+            'brand_model' => ['nullable', 'string', 'max:100'],
+            'serial_number' => ['nullable', 'string', 'max:100'],
+            'specification' => ['nullable', 'string', 'max:1000'],
+            'category_id' => ['required', 'uuid'],
+            'acquisition_source' => ['required', 'string'],
+            'unit_value' => ['nullable', 'string', 'max:20'],
+        ], ['name.required' => 'Nama barang wajib diisi.', 'category_id.required' => 'Pilih kategori.']);
+
+        $this->attempt(fn (): Asset => $assets->update($target, $request->only([
+            'name', 'brand_model', 'serial_number', 'specification', 'category_id', 'acquisition_source', 'unit_value',
+        ]), $this->actorId()), 'edit');
+
+        return $this->done('Data aset disimpan.');
+    }
+
+    public function correctCondition(Request $request, string $asset, ManageAssets $assets): RedirectResponse
+    {
+        $target = $this->managedAsset($asset);
+        $request->validateWithBag('condition', ['reason' => ['required', 'string', 'max:300']], ['reason.required' => 'Tulis alasan koreksi.']);
+
+        $this->attempt(fn (): Asset => $assets->correctCondition(
+            $target,
+            self::optional($request->input('condition')),
+            $request->input('qty_minor'),
+            $request->input('qty_major'),
+            $request->string('reason')->value(),
+            $this->actorId(),
+        ), 'condition');
+
+        return $this->done('Kondisi dikoreksi.');
+    }
+
+    /** Daftar aset terbuka bagi pemegang izin lihat di lembaga mana pun atau PIC ruangan. */
+    private function assertCanBrowse(): void
+    {
+        if (! $this->authorization->allows(InventoryAccess::VIEW) && ! $this->directory->visible()->exists()) {
+            abort(403);
+        }
+    }
+
+    private function visibleAsset(string $id): Asset
+    {
+        $asset = Str::isUuid($id) ? Asset::query()->find($id) : null;
+
+        if (! $asset instanceof Asset || ! $this->directory->canView($asset)) {
+            abort(404);
+        }
+
+        return $asset;
+    }
+
+    private function managedAsset(string $id): Asset
+    {
+        $asset = Str::isUuid($id) ? Asset::query()->find($id) : null;
+
+        if (! $asset instanceof Asset) {
+            abort(404);
+        }
+
+        Gate::authorize(InventoryAccess::MANAGE, $asset);
+
+        return $asset;
+    }
+
+    /**
+     * @return list<array{value: string, label: string, active: bool}>
+     */
+    private function categoryOptions(): array
+    {
+        return array_values(Category::query()
+            ->where('kind', CategoryKind::Asset->value)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Category $category): array => ['value' => $category->id, 'label' => $category->name, 'active' => $category->is_active])
+            ->all());
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function organizationOptions(): array
+    {
+        $ids = $this->directory->visible()->toBase()->distinct()->pluck('organization_id')->all();
+
+        return array_values(DB::table('organizations')->whereIn('id', $ids)->orderBy('name')->get(['id', 'name'])
+            ->map(fn (object $row): array => ['value' => (string) $row->id, 'label' => (string) $row->name])
+            ->all());
+    }
+
+    private static function uuid(mixed $value): ?string
+    {
+        return is_string($value) && Str::isUuid($value) ? $value : null;
+    }
+}

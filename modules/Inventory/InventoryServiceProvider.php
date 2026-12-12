@@ -2,9 +2,11 @@
 
 namespace Modules\Inventory;
 
+use Inertia\Inertia;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 
@@ -27,5 +29,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
 
         InventoryAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(InventoryAuditAction::labels());
+
+        // Menu Sarpras → Aset untuk PIC ruangan tanpa izin lihat inventaris (PRD-013 §6.4); halaman tetap dicek server.
+        Inertia::share('inventory', fn (): array => ['roomPic' => $this->app->make(AssetDirectory::class)->isRoomPic()]);
     }
 }

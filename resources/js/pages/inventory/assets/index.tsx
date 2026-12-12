@@ -1,0 +1,415 @@
+import { Head, Link, router } from '@inertiajs/react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    FileText,
+    Package,
+    Plus,
+    Search,
+} from 'lucide-react';
+import type { FormEvent } from 'react';
+import Heading from '@/components/heading';
+import { ConditionBadges, StatusBadge } from '@/components/inventory/asset';
+import type { AssetRow, Option } from '@/components/inventory/asset';
+import { formatNumber, formatRupiah } from '@/components/inventory/format';
+import { selectClass } from '@/components/native-select';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+type Filters = {
+    q: string;
+    kategori: string | null;
+    lokasi: string | null;
+    kondisi: string | null;
+    status: string;
+    sumber: string | null;
+    lembaga: string | null;
+};
+
+type Props = {
+    filters: Filters;
+    assets: AssetRow[];
+    page: {
+        current: number;
+        last: number;
+        total: number;
+        from: number | null;
+        to: number | null;
+    };
+    summary: { count: number; value: number };
+    options: {
+        categories: (Option & { active: boolean })[];
+        locations: Option[];
+        organizations: Option[];
+        conditions: Option[];
+        sources: Option[];
+    };
+    canReceive: boolean;
+};
+
+const BASE_URL = '/sarpras/aset';
+
+/**
+ * Sarpras → Aset (PRD-013 §6.4, kanvas "Daftar aset"): saringan di atas, ringkasan satu baris, tabel di layar lebar
+ * dan kartu di HP. Hak lihat (izin atau PIC ruangan) sudah disaring server.
+ */
+export default function InventoryAssets({
+    filters,
+    assets,
+    page,
+    summary,
+    options,
+    canReceive,
+}: Props) {
+    const visit = (next: Partial<Filters> & { page?: number }) => {
+        const query = Object.fromEntries(
+            Object.entries({ ...filters, ...next }).filter(
+                ([key, value]) =>
+                    value !== null &&
+                    value !== '' &&
+                    !(key === 'status' && value === 'AKTIF'),
+            ),
+        );
+        router.get(BASE_URL, query, {
+            preserveState: true,
+            preserveScroll: true,
+        });
+    };
+
+    const submit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        const value = data.get('q');
+        visit({ q: typeof value === 'string' ? value : '', page: 1 });
+    };
+
+    const select = (
+        name: keyof Filters,
+        label: string,
+        items: Option[],
+        allLabel: string,
+    ) => (
+        <select
+            aria-label={label}
+            className={selectClass}
+            value={filters[name] ?? ''}
+            onChange={(event) =>
+                visit({ [name]: event.target.value || null, page: 1 })
+            }
+        >
+            <option value="">{allLabel}</option>
+            {items.map((item) => (
+                <option key={item.value} value={item.value}>
+                    {item.label}
+                </option>
+            ))}
+        </select>
+    );
+
+    return (
+        <>
+            <Head title="Aset" />
+
+            <div className="flex flex-1 flex-col gap-4 p-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                    <Heading
+                        title="Aset"
+                        description="Aset tetap yang boleh Anda lihat, per unit atau kolektif."
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href="/sarpras/penerimaan">
+                                <FileText />
+                                Penerimaan
+                            </Link>
+                        </Button>
+                        {canReceive && (
+                            <Button asChild>
+                                <Link href="/sarpras/penerimaan/baru">
+                                    <Plus />
+                                    Terima barang
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-4 rounded-xl border p-4">
+                    <div className="grid size-10 place-items-center rounded-md bg-accent text-accent-foreground">
+                        <Package className="size-5" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p className="text-sm text-muted-foreground">
+                            {filters.status === 'AKTIF'
+                                ? 'Aset aktif (sesuai saringan)'
+                                : 'Aset (sesuai saringan)'}
+                        </p>
+                        <p className="text-xl font-semibold">
+                            {formatNumber(summary.count)}{' '}
+                            <span className="text-sm font-normal text-muted-foreground">
+                                · nilai perolehan {formatRupiah(summary.value)}
+                            </span>
+                        </p>
+                    </div>
+                </div>
+
+                <section className="rounded-xl border">
+                    <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                        <form
+                            onSubmit={submit}
+                            className="relative sm:col-span-2 lg:col-span-3"
+                            role="search"
+                        >
+                            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                            <Input
+                                name="q"
+                                type="search"
+                                defaultValue={filters.q}
+                                placeholder="Cari kode, nama, merek, nomor seri…"
+                                aria-label="Cari aset"
+                                className="pl-9"
+                                maxLength={100}
+                            />
+                        </form>
+                        {select(
+                            'kategori',
+                            'Kategori',
+                            options.categories,
+                            'Semua kategori',
+                        )}
+                        {select(
+                            'lokasi',
+                            'Lokasi',
+                            options.locations,
+                            'Semua lokasi',
+                        )}
+                        {select(
+                            'kondisi',
+                            'Kondisi',
+                            options.conditions,
+                            'Semua kondisi',
+                        )}
+                        {select(
+                            'sumber',
+                            'Sumber perolehan',
+                            options.sources,
+                            'Semua sumber',
+                        )}
+                        {options.organizations.length > 1 &&
+                            select(
+                                'lembaga',
+                                'Lembaga pemilik',
+                                options.organizations,
+                                'Semua lembaga',
+                            )}
+                        <select
+                            aria-label="Status"
+                            className={selectClass}
+                            value={filters.status}
+                            onChange={(event) =>
+                                visit({ status: event.target.value, page: 1 })
+                            }
+                        >
+                            <option value="AKTIF">Aktif</option>
+                            <option value="DIBATALKAN">Dibatalkan</option>
+                            <option value="semua">Semua status</option>
+                        </select>
+                    </div>
+
+                    {assets.length === 0 ? (
+                        <p className="border-t p-6 text-center text-sm text-muted-foreground">
+                            {page.total === 0 && filters.q === ''
+                                ? 'Belum ada aset. Catat barang lewat Terima barang.'
+                                : 'Tidak ada aset yang cocok dengan saringan.'}
+                        </p>
+                    ) : (
+                        <>
+                            <div className="hidden overflow-x-auto border-t md:block">
+                                <table className="w-full text-sm">
+                                    <thead className="bg-muted/50 text-left text-xs tracking-wide text-muted-foreground uppercase">
+                                        <tr>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 font-semibold"
+                                            >
+                                                Kode
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 font-semibold"
+                                            >
+                                                Barang
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 font-semibold"
+                                            >
+                                                Lokasi
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 font-semibold"
+                                            >
+                                                PIC
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 font-semibold"
+                                            >
+                                                Kondisi
+                                            </th>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 font-semibold"
+                                            >
+                                                Status
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y">
+                                        {assets.map((asset) => (
+                                            <tr
+                                                key={asset.id}
+                                                className="align-top"
+                                            >
+                                                <td className="px-4 py-3">
+                                                    <Link
+                                                        href={`${BASE_URL}/${asset.id}`}
+                                                        className="font-mono text-[13px] font-medium text-primary hover:underline"
+                                                    >
+                                                        {asset.code}
+                                                    </Link>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {asset.source_label}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Link
+                                                        href={`${BASE_URL}/${asset.id}`}
+                                                        className="font-medium hover:underline"
+                                                    >
+                                                        {asset.name}
+                                                    </Link>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {asset.category}
+                                                        {asset.tracking ===
+                                                        'KOLEKTIF'
+                                                            ? ` · Kolektif ${formatNumber(asset.quantity)}`
+                                                            : asset.serial_number
+                                                              ? ` · SN ${asset.serial_number}`
+                                                              : ''}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {asset.location}
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {asset.organization}
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    {asset.pic ?? (
+                                                        <span className="text-muted-foreground">
+                                                            —
+                                                        </span>
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <ConditionBadges
+                                                        qty={asset.qty}
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <StatusBadge
+                                                        status={asset.status}
+                                                        label={
+                                                            asset.status_label
+                                                        }
+                                                    />
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <ul className="divide-y border-t md:hidden">
+                                {assets.map((asset) => (
+                                    <li key={asset.id}>
+                                        <Link
+                                            href={`${BASE_URL}/${asset.id}`}
+                                            className="block space-y-1.5 p-4 hover:bg-muted/40"
+                                        >
+                                            <div className="flex flex-wrap items-start justify-between gap-2">
+                                                <span className="font-mono text-[13px] font-medium break-all text-primary">
+                                                    {asset.code}
+                                                </span>
+                                                <ConditionBadges
+                                                    qty={asset.qty}
+                                                />
+                                            </div>
+                                            <p className="font-semibold">
+                                                {asset.name}
+                                            </p>
+                                            <p className="text-sm text-muted-foreground">
+                                                {asset.location}
+                                            </p>
+                                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                                <span>
+                                                    {asset.pic
+                                                        ? `PIC: ${asset.pic}`
+                                                        : 'Belum ada PIC'}
+                                                </span>
+                                                <StatusBadge
+                                                    status={asset.status}
+                                                    label={asset.status_label}
+                                                />
+                                            </div>
+                                        </Link>
+                                    </li>
+                                ))}
+                            </ul>
+                        </>
+                    )}
+
+                    {page.total > 0 && (
+                        <nav
+                            aria-label="Halaman daftar aset"
+                            className="flex flex-wrap items-center justify-between gap-3 border-t p-4 text-sm"
+                        >
+                            <p className="text-muted-foreground">
+                                {page.from}–{page.to} dari{' '}
+                                {formatNumber(page.total)} aset
+                            </p>
+                            {page.last > 1 && (
+                                <div className="flex gap-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={page.current <= 1}
+                                        onClick={() =>
+                                            visit({ page: page.current - 1 })
+                                        }
+                                    >
+                                        <ChevronLeft />
+                                        Sebelumnya
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={page.current >= page.last}
+                                        onClick={() =>
+                                            visit({ page: page.current + 1 })
+                                        }
+                                    >
+                                        Berikutnya
+                                        <ChevronRight />
+                                    </Button>
+                                </div>
+                            )}
+                        </nav>
+                    )}
+                </section>
+            </div>
+        </>
+    );
+}

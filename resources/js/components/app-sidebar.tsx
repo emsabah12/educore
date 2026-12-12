@@ -33,6 +33,8 @@ import {
     IdCard,
     Landmark,
     MapPin,
+    Package,
+    PackagePlus,
     LayoutGrid,
     ListChecks,
     MessageCircle,
@@ -526,6 +528,18 @@ const inventoryCategoriesNavItem: NavItem = {
     icon: Tags,
 };
 
+const inventoryAssetsNavItem: NavItem = {
+    title: 'Aset',
+    href: '/sarpras/aset',
+    icon: Package,
+};
+
+const inventoryReceiptsNavItem: NavItem = {
+    title: 'Penerimaan barang',
+    href: '/sarpras/penerimaan',
+    icon: PackagePlus,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -555,7 +569,7 @@ export const homeNavItem: NavItem = mainNavItems[0];
  * Menu berkelompok sesuai izin & lembaga kerja; dipakai menu samping dan menu bawah HP (satu aturan).
  */
 export function useNavGroups(): NavGroup[] {
-    const { auth, permissions, context, academic, hr, dormitory } =
+    const { auth, permissions, context, academic, hr, dormitory, inventory } =
         usePage().props;
     // Halaman tingkat Yayasan (Katalog SDM, Pengaturan akademik, Log audit) hanya bisa dibuka dari lembaga kerja
     // "Seluruh Yayasan" (PRD-000 §6, §4.7). Di lembaga kerja lain menunya disembunyikan,
@@ -787,6 +801,21 @@ export function useNavGroups(): NavGroup[] {
                         permissions.includes('finance.ledger.manage'),
                     [ledgerSettingsNavItem],
                 ),
+            ],
+        },
+        {
+            // Sarpras (PRD-013 IV-2a): PIC ruangan melihat aset di ruangannya walau tanpa izin lihat inventaris.
+            key: 'inventory',
+            title: 'Sarpras',
+            items: [
+                ...when(
+                    permissions.includes('inventory.items.view') ||
+                        inventory?.roomPic,
+                    [inventoryAssetsNavItem],
+                ),
+                ...when(permissions.includes('inventory.items.view'), [
+                    inventoryReceiptsNavItem,
+                ]),
             ],
         },
         {

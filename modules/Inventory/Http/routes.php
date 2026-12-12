@@ -1,8 +1,10 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Inventory\Http\Controllers\AssetController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\LocationController;
+use Modules\Inventory\Http\Controllers\ReceiptController;
 
 /*
  * Route web modul Inventory/Sarpras (PRD-013). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
@@ -28,4 +30,18 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/lokasi/{location}/calon-pic', [LocationController::class, 'candidates'])->whereUuid('location')->middleware('throttle:60,1')->name('inventory.locations.pic-candidates');
     Route::post('sarpras/lokasi/{location}/pic', [LocationController::class, 'assignPic'])->whereUuid('location')->name('inventory.locations.pic.store');
     Route::post('sarpras/pic/{pic}/akhiri', [LocationController::class, 'endPic'])->whereUuid('pic')->name('inventory.pics.end');
+
+    // Aset tetap (IV-2a, §6.4): lihat = inventory.items.view atau PIC ruangan; ubah = inventory.items.manage.
+    Route::get('sarpras/aset', [AssetController::class, 'index'])->name('inventory.assets.index');
+    Route::get('sarpras/aset/{asset}', [AssetController::class, 'show'])->whereUuid('asset')->name('inventory.assets.show');
+    Route::patch('sarpras/aset/{asset}', [AssetController::class, 'update'])->whereUuid('asset')->name('inventory.assets.update');
+    Route::post('sarpras/aset/{asset}/koreksi-kondisi', [AssetController::class, 'correctCondition'])->whereUuid('asset')->name('inventory.assets.condition');
+
+    // Penerimaan barang (IV-2a, §6.2).
+    Route::get('sarpras/penerimaan', [ReceiptController::class, 'index'])->name('inventory.receipts.index');
+    Route::get('sarpras/penerimaan/baru', [ReceiptController::class, 'create'])->name('inventory.receipts.create');
+    Route::post('sarpras/penerimaan', [ReceiptController::class, 'store'])->name('inventory.receipts.store');
+    Route::get('sarpras/penerimaan/{receipt}', [ReceiptController::class, 'show'])->whereUuid('receipt')->name('inventory.receipts.show');
+    Route::post('sarpras/penerimaan/{receipt}/batalkan', [ReceiptController::class, 'void'])->whereUuid('receipt')->name('inventory.receipts.void');
+    Route::get('sarpras/penerimaan/{receipt}/nota', [ReceiptController::class, 'file'])->whereUuid('receipt')->name('inventory.receipts.file');
 });

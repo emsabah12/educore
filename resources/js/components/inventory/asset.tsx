@@ -1,0 +1,68 @@
+import { CONDITION_TONE, conditionParts } from '@/components/inventory/format';
+import type { ConditionQty } from '@/components/inventory/format';
+
+/** Satu baris aset dari server (AssetDirectory::rows, PRD-013 §6.4). */
+export type AssetRow = {
+    id: string;
+    code: string;
+    name: string;
+    brand_model: string | null;
+    serial_number: string | null;
+    category: string;
+    tracking: 'UNIT' | 'KOLEKTIF';
+    quantity: number;
+    qty: ConditionQty;
+    status: 'AKTIF' | 'DIBATALKAN';
+    status_label: string;
+    source_label: string;
+    location: string;
+    organization: string;
+    pic: string | null;
+    unit_value: number | null;
+};
+
+export type Option = { value: string; label: string };
+
+/**
+ * Kondisi aset: per unit satu lencana; kolektif rincian per kondisi ("22 Baik · 2 Rusak ringan").
+ */
+export function ConditionBadges({ qty }: { qty: ConditionQty }) {
+    const parts = conditionParts(qty);
+    const total = qty.good + qty.minor + qty.major;
+
+    return (
+        <span className="flex flex-wrap gap-1">
+            {parts.map((part) => (
+                <span
+                    key={part.tone}
+                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${CONDITION_TONE[part.tone]}`}
+                >
+                    {total > 1 ? `${part.count} ` : ''}
+                    {part.label}
+                </span>
+            ))}
+        </span>
+    );
+}
+
+/** Lencana status siklus (Aktif / Dibatalkan, PRD-013 OD-IV-06). */
+export function StatusBadge({
+    status,
+    label,
+}: {
+    status: AssetRow['status'];
+    label: string;
+}) {
+    return (
+        <span
+            className={
+                'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ' +
+                (status === 'AKTIF'
+                    ? 'bg-muted text-foreground'
+                    : 'bg-foreground text-background')
+            }
+        >
+            {label}
+        </span>
+    );
+}

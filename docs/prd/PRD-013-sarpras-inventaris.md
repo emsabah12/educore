@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 0.1 (2026-12-12, draf pertama)
-- **Status:** **DRAF**. OD-IV-01 s.d. OD-IV-03 sudah diputuskan owner (2026-12-12); sisanya usulan [ASUMSI] yang perlu persetujuan. **IV-1 dibangun di atas draf ini.**
+- **Versi:** 0.2 (2026-12-12)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`). IV-2 dirinci di §6 (keputusan baru OD-IV-16 s.d. OD-IV-18 [ASUMSI]).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -21,33 +21,36 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-01 | Inventaris kamar asrama DM-12 (`dm_inventory_items`) **disatukan ke Sarpras di tahap akhir (IV-10)**. Sampai saat itu keduanya berjalan terpisah                                                                                 | [OWNER]  |
 | OD-IV-02 | Aset tetap boleh dicatat **per unit** (kode, nomor seri, label QR sendiri) **atau kolektif** (satu kode & label untuk sekelompok barang sejenis, jumlah per kondisi seperti DM-12). Barang kolektif tidak bisa dipinjam per unit | [OWNER]  |
 | OD-IV-03 | **Tanpa alur pengadaan baru.** Penerimaan barang mencatat nomor nota/dokumen, sumber perolehan, dan nilai. Tautan ke Pengeluaran (PRD-004) serta penyusutan & jurnal otomatis (PRD-007) menjadi tahap terpisah sesudah IV-10     | [OWNER]  |
-| OD-IV-04 | Modul baru `modules/Inventory`, nama menu **Sarpras**. Inventory → Core + kontrak HR/Academic; modul lain tidak bergantung ke Inventory                                                                                          | [ASUMSI] |
-| OD-IV-05 | **Kode barang tidak memuat lokasi** dan tetap seumur hidup: `{kode lembaga}-{kode kategori}-{tahun masuk}-{urut 4 digit}`, mis. `MTS1-ELK-2026-0012`. Barang dimutasi → label QR tidak perlu dicetak ulang                       | [ASUMSI] |
-| OD-IV-06 | **Kondisi** (Baik / Rusak ringan / Rusak berat) dipisah dari **status siklus** (Aktif / Dipinjam / Dalam perbaikan / Diajukan dihapus / Dihapuskan / Hilang)                                                                     | [ASUMSI] |
-| OD-IV-07 | Pohon lokasi 3 tingkat: **Gedung → Lantai → Ruangan** (ruangan boleh langsung di bawah gedung, mis. Masjid). **Jenis ruang** adalah atribut ruangan, bukan tingkat pohon                                                         | [ASUMSI] |
-| OD-IV-08 | Pohon lokasi dimiliki satu **node lembaga** (mis. Unit 1). Ruangannya boleh menampung barang milik node itu dan turunannya. Hak akses mengikuti node pemilik (di luar cakupan 404, tanpa izin 403)                               | [ASUMSI] |
-| OD-IV-09 | **PIC ruangan tanpa role**: haknya dari data penugasan PIC aktif (pola wali kamar DM-3). **Satu PIC aktif per ruangan**. PIC = pegawai aktif                                                                                     | [ASUMSI] |
-| OD-IV-10 | Role penugasan baru **Admin Sarpras**. Pimpinan & Kepala Lembaga: lihat + setujui penghapusan. Admin Yayasan: semua                                                                                                              | [ASUMSI] |
-| OD-IV-11 | **Kategori barang** berlaku untuk seluruh yayasan (seperti Katalog SDM), dikelola dari lembaga kerja **Seluruh Yayasan**. Setiap kategori bertanda **Aset tetap** atau **Habis pakai** (tidak bisa diubah sesudah dipakai)       | [ASUMSI] |
-| OD-IV-12 | Peminjam = pegawai atau siswa/santri yang aktif (penanggung jawab), dengan isian teks "untuk kegiatan". Peminjaman dicatat Admin Sarpras; PIC boleh **mengajukan**                                                               | [ASUMSI] |
-| OD-IV-13 | Barang habis pakai berkurang lewat **barang keluar** (dicatat petugas) dan **permintaan barang** (diajukan pegawai, diserahkan petugas). Saldo dihitung dari riwayat, tidak boleh minus                                          | [ASUMSI] |
-| OD-IV-14 | Penghapusan: pengaju ≠ penyetuju; berjenjang menurut nilai perolehan (aturan berjenjang, bawaan **Rp5.000.000** naik ke Yayasan), pola KS-5                                                                                      | [ASUMSI] |
-| OD-IV-15 | Label QR berisi tautan `/cek/aset/{kode acak}` (pola UX-4a/KT-2): dipindai HP biasa → halaman publik berinformasi minimal; dipindai dari layar opname → barang langsung tercentang                                               | [ASUMSI] |
+| OD-IV-04 | Modul baru `modules/Inventory`, nama menu **Sarpras**. Inventory → Core + kontrak HR/Academic; modul lain tidak bergantung ke Inventory                                                                                          | [OWNER]  |
+| OD-IV-05 | **Kode barang tidak memuat lokasi** dan tetap seumur hidup: `{kode lembaga}-{kode kategori}-{tahun masuk}-{urut 4 digit}`, mis. `MTS1-ELK-2026-0012`. Barang dimutasi → label QR tidak perlu dicetak ulang                       | [OWNER]  |
+| OD-IV-06 | **Kondisi** (Baik / Rusak ringan / Rusak berat) dipisah dari **status siklus** (Aktif / Dipinjam / Dalam perbaikan / Diajukan dihapus / Dihapuskan / Hilang)                                                                     | [OWNER]  |
+| OD-IV-07 | Pohon lokasi 3 tingkat: **Gedung → Lantai → Ruangan** (ruangan boleh langsung di bawah gedung, mis. Masjid). **Jenis ruang** adalah atribut ruangan, bukan tingkat pohon                                                         | [OWNER]  |
+| OD-IV-08 | Pohon lokasi dimiliki satu **node lembaga** (mis. Unit 1). Ruangannya boleh menampung barang milik node itu dan turunannya. Hak akses mengikuti node pemilik (di luar cakupan 404, tanpa izin 403)                               | [OWNER]  |
+| OD-IV-09 | **PIC ruangan tanpa role**: haknya dari data penugasan PIC aktif (pola wali kamar DM-3). **Satu PIC aktif per ruangan**. PIC = pegawai aktif                                                                                     | [OWNER]  |
+| OD-IV-10 | Role penugasan baru **Admin Sarpras**. Pimpinan & Kepala Lembaga: lihat + setujui penghapusan. Admin Yayasan: semua                                                                                                              | [OWNER]  |
+| OD-IV-11 | **Kategori barang** berlaku untuk seluruh yayasan (seperti Katalog SDM), dikelola dari lembaga kerja **Seluruh Yayasan**. Setiap kategori bertanda **Aset tetap** atau **Habis pakai** (tidak bisa diubah sesudah dipakai)       | [OWNER]  |
+| OD-IV-12 | Peminjam = pegawai atau siswa/santri yang aktif (penanggung jawab), dengan isian teks "untuk kegiatan". Peminjaman dicatat Admin Sarpras; PIC boleh **mengajukan**                                                               | [OWNER]  |
+| OD-IV-13 | Barang habis pakai berkurang lewat **barang keluar** (dicatat petugas) dan **permintaan barang** (diajukan pegawai, diserahkan petugas). Saldo dihitung dari riwayat, tidak boleh minus                                          | [OWNER]  |
+| OD-IV-14 | Penghapusan: pengaju ≠ penyetuju; berjenjang menurut nilai perolehan (aturan berjenjang, bawaan **Rp5.000.000** naik ke Yayasan), pola KS-5                                                                                      | [OWNER]  |
+| OD-IV-15 | Label QR berisi tautan `/cek/aset/{kode acak}` (pola UX-4a/KT-2): dipindai HP biasa → halaman publik berinformasi minimal; dipindai dari layar opname → barang langsung tercentang                                               | [OWNER]  |
+| OD-IV-16 | **Data aset lama** dimasukkan lewat **impor Excel** di IV-2 (sumber perolehan "Inventarisasi awal"; nilai & nomor dokumen boleh kosong)                                                                                          | [OWNER]  |
+| OD-IV-17 | Penerimaan **barang habis pakai** dibangun di **IV-4** bersama stok; IV-2 menerima aset tetap saja                                                                                                                               | [OWNER]  |
+| OD-IV-18 | Penerimaan yang salah **dibatalkan** (alasan wajib), bukan diubah; barangnya berstatus **Dibatalkan** dan hilang dari daftar aktif. Hanya bila semua barangnya belum pernah dimutasi/dipinjam/dilaporkan rusak                   | [ASUMSI] |
 
 ## 3. Tahapan
 
-| Tahap | Isi                                                                                                                        | Status        |
-| ----- | -------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                   | **Dibangun**  |
-| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek | Dirinci nanti |
-| IV-3  | Mutasi lokasi + riwayat per barang                                                                                         | Dirinci nanti |
-| IV-4  | Habis pakai: stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi                    | Dirinci nanti |
-| IV-5  | Peminjaman & pengembalian, tanda terlambat                                                                                 | Dirinci nanti |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                               | Dirinci nanti |
-| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                  | Dirinci nanti |
-| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                               | Dirinci nanti |
-| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                               | Dirinci nanti |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                         | Dirinci nanti |
+| Tahap | Isi                                                                                                                                                  | Status                             |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                       |
+| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Dirinci**: IV-2a → IV-2b → IV-2c |
+| IV-3  | Mutasi lokasi + riwayat per barang                                                                                                                   | Dirinci nanti                      |
+| IV-4  | Habis pakai: stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi                                              | Dirinci nanti                      |
+| IV-5  | Peminjaman & pengembalian, tanda terlambat                                                                                                           | Dirinci nanti                      |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                      |
+| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                      |
+| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                      |
+| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                      |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                      |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -144,14 +147,109 @@ Aturan:
 | IV1-8 | Ganti PIC                                                                | Lama berakhir, baru aktif         |
 | IV1-9 | Pengguna lembaga lain membuka lokasi di luar cakupannya                  | 404                               |
 
-## 6. Di luar ruang lingkup PRD ini
+## 6. IV-2 — Aset tetap, penerimaan barang, label QR, impor
+
+Dibagi tiga paket: **IV-2a** data aset + penerimaan + daftar & detail, **IV-2b** label QR + halaman cek publik, **IV-2c** impor aset lama.
+
+### 6.1 Data aset (`inv_assets`) — IV-2a
+
+| Kolom                          | Aturan                                                                                                                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| organization_id                | **Lembaga pemilik** barang. Harus node pemilik pohon lokasi tempat barang berada **atau turunannya** (OD-IV-08). Hak akses mengikuti kolom ini                                                                      |
+| category_id                    | Kategori aktif berjenis **Aset tetap** (OD-IV-11)                                                                                                                                                                   |
+| code                           | Dibuat sistem, unik per yayasan, tetap: `{kode lembaga pemilik}-{kode kategori}-{tahun masuk}-{urut ≥ 4 digit}`, mis. `U1-MTS-ELK-2026-0012` (OD-IV-05). Urutan per lembaga + kategori + tahun, tidak dipakai ulang |
+| name                           | Wajib, maks. 150                                                                                                                                                                                                    |
+| brand_model                    | Merek/tipe, opsional, maks. 100                                                                                                                                                                                     |
+| serial_number                  | Opsional, maks. 100; **hanya** untuk barang per unit                                                                                                                                                                |
+| specification                  | Opsional, maks. 1.000                                                                                                                                                                                               |
+| tracking                       | `UNIT` \| `KOLEKTIF` (OD-IV-02). Tidak bisa diubah                                                                                                                                                                  |
+| qty_good, qty_minor, qty_major | Jumlah per kondisi Baik / Rusak ringan / Rusak berat (pola DM-12). **Jumlah** = totalnya. Per unit: totalnya tepat 1. Kolektif: total ≥ 2                                                                           |
+| status                         | `AKTIF` \| `DIBATALKAN` di IV-2. Status lain (Dipinjam, Dalam perbaikan, Diajukan dihapus, Dihapuskan, Hilang) ditambah di tahapnya (OD-IV-06)                                                                      |
+| location_id                    | **Ruangan** aktif (tingkat Ruangan). Pindah hanya lewat mutasi (IV-3)                                                                                                                                               |
+| acquisition_source             | `PEMBELIAN` \| `HIBAH` \| `WAKAF` \| `SEWA_PINJAM` \| `INVENTARISASI_AWAL`                                                                                                                                          |
+| acquired_on                    | Tanggal masuk, ≤ hari ini                                                                                                                                                                                           |
+| unit_value                     | Nilai perolehan per satuan (rupiah, bilangan bulat ≥ 0), opsional. Nilai barang = nilai satuan × jumlah                                                                                                             |
+| receipt_id                     | Penerimaan asal; kosong untuk hasil impor                                                                                                                                                                           |
+| verify_token                   | Kode acak 32 heksadesimal untuk QR (IV-2b), dibuat database                                                                                                                                                         |
+
+**Kondisi** yang tampil: per unit = kondisi satu-satunya; kolektif = rincian "22 Baik · 2 Rusak ringan".
+
+### 6.2 Penerimaan barang (`inv_receipts`) — IV-2a
+
+Satu penerimaan = satu nota/dokumen dengan banyak baris (OD-IV-03, kanvas "Penerimaan barang").
+
+| Isian                   | Aturan                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Tanggal masuk           | Wajib, ≤ hari ini, paling jauh 1 tahun lalu (barang yang lebih lama → impor, §6.6)                                          |
+| Sumber perolehan        | Wajib (kecuali `INVENTARISASI_AWAL`, yang hanya untuk impor)                                                                |
+| Nomor nota/dokumen      | Wajib untuk Pembelian; opsional untuk sumber lain. Maks. 60                                                                 |
+| Pemasok/pemberi         | Opsional, maks. 150                                                                                                         |
+| Lembaga pemilik         | Wajib; dalam cakupan izin kelola                                                                                            |
+| Diterima di             | Ruangan aktif di pohon lokasi yang boleh menampung barang lembaga itu                                                       |
+| File nota               | Opsional; PDF/JPG/PNG maks. 5 MB, disk privat, diperiksa dari isi file (pola dokumen HR-2a)                                 |
+| Catatan                 | Opsional, maks. 300                                                                                                         |
+| **Baris barang** (1–50) | Kategori, nama, merek/tipe, spesifikasi, dicatat sebagai **Per unit** atau **Kolektif**, jumlah, nilai satuan, kondisi awal |
+
+- **Per unit** dengan jumlah N membuat **N barang**, masing-masing kode sendiri. Nomor seri diisi per unit (boleh kosong, dilengkapi nanti lewat Ubah).
+- **Kolektif** dengan jumlah N membuat **1 barang** berjumlah N (kode & label satu). Kondisi awal dirinci per jumlah.
+- Maks. **200 barang** per penerimaan. Semua tersimpan atau tidak sama sekali.
+- Sesudah disimpan, penerimaan **tidak bisa diubah**. Salah catat → **Batalkan penerimaan** (alasan 5–300 karakter, OD-IV-18): semua barangnya jadi **Dibatalkan**. Ditolak bila ada barangnya yang sudah punya kejadian selain Diterima/Diubah.
+- Halaman **Sarpras → Penerimaan**: daftar penerimaan (tanggal, nomor, sumber, lembaga, jumlah barang, nilai) + detail berisi baris barang & tombol **Cetak label** (IV-2b) dan **Batalkan**.
+
+### 6.3 Riwayat barang (`inv_asset_events`) — IV-2a
+
+Jejak kronologis per barang, tidak bisa diubah/dihapus (catatan owner "Riwayat lengkap"). IV-2 mencatat **Diterima**, **Diimpor**, **Diubah** (nama isian), **Koreksi kondisi**, **Dibatalkan**. Tahap berikutnya menambah Mutasi, Dipinjam/Dikembalikan, Kerusakan, Perawatan, Opname, Dihapuskan.
+
+### 6.4 Daftar, detail, ubah — IV-2a
+
+- Menu baru kelompok **Sarpras**: **Aset** dan **Penerimaan** (tata letak kanvas "Daftar aset", "Detail aset").
+- **Daftar aset**: cari kode/nama/nomor seri; saringan kategori, lokasi (gedung/ruangan), kondisi, status, sumber, lembaga pemilik; 25 per halaman; tabel di layar lebar, kartu di HP; ringkasan satu baris (jumlah aset aktif & nilai). Kartu "dipinjam", "rusak", "menunggu penghapusan" dari kanvas muncul di tahapnya.
+- **Detail aset**: identitas, lokasi + PIC ruangan, pemilik & sumber, data barang, riwayat. Tombol **Ubah** dan **Koreksi kondisi** (pop-up). Mutasi/Pinjamkan/Lapor kerusakan muncul di tahapnya.
+- **Ubah**: nama, merek/tipe, nomor seri, spesifikasi, kategori (sesama Aset tetap; kode tidak berubah), sumber, nilai satuan. Nomor dokumen tidak diubah di sini (milik penerimaan). Tercatat sebagai kejadian Diubah.
+- **Koreksi kondisi**: untuk salah catat (alasan wajib); perubahan kondisi karena rusak lewat laporan kerusakan (IV-6) dan opname (IV-8).
+- **Hak lihat**: pemilik `inventory.items.view` di lembaga pemilik barang, **dan PIC aktif** untuk barang di ruangannya (hanya lihat, OD-IV-09). Di luar itu 404.
+
+### 6.5 Label QR & halaman cek — IV-2b
+
+- QR berisi `APP_URL/cek/aset/{verify_token}` (OD-IV-15, `VerificationLinks`).
+- **Cetak label**: dari daftar aset (centang), detail aset, atau detail penerimaan. Kertas **A4 stiker 3×7** (63,5 × 38,1 mm) dengan pilihan **mulai di kotak** (memakai sisa lembar), **termal 58 mm**, **termal 80 mm** (pola UX-4b, pilihan diingat browser). Isi label: QR, lembaga pemilik, kode, nama barang. Maks. 210 label sekali cetak.
+- **Halaman cek publik** (tanpa login, 30 permintaan/menit, `noindex`, kode tak dikenal → 404): kode, nama barang, kategori, lembaga pemilik, keadaan **Terdaftar aktif** / **Tidak aktif** (Dibatalkan, nanti juga Dihapuskan). **Tanpa** lokasi, PIC, nilai, nomor seri.
+- Pemindaian dari layar opname (IV-8) membaca token yang sama.
+
+### 6.6 Impor aset lama — IV-2c (OD-IV-16)
+
+- Alur seperti impor siswa: **unduh template** per lembaga pemilik → **unggah** .xlsx/.csv (maks. 2 MB, 1.000 baris) → **pratinjau** Siap/Salah per baris → **Simpan** (semua atau tidak) / Batalkan. File sementara dibuang otomatis.
+- Template: lembar **Aset** + **Petunjuk** (arti kolom, daftar kode kategori aset aktif, daftar lokasi berupa jalur kode mis. `GA/L2/8A`).
+- Kolom: `kategori`_, `nama`_, `merek_tipe`, `nomor_seri`, `spesifikasi`, `dicatat`* (`Unit`/`Kolektif`), `jumlah`* (Unit dengan jumlah N → N barang; nomor seri hanya untuk jumlah 1), `jumlah_baik`, `jumlah_rusak_ringan`, `jumlah_rusak_berat` (kosong semua = semuanya Baik; bila diisi totalnya harus = jumlah), `lokasi`* (jalur kode ruangan), `tanggal_masuk` (kosong = hari ini; boleh bertahun-tahun lalu), `sumber` (kosong = Inventarisasi awal), `nilai_satuan`, `nomor_dokumen`, `catatan`.
+- Pemeriksaan sama dengan form penerimaan (kategori aktif berjenis aset, ruangan aktif & boleh menampung barang lembaga itu, angka bukan format Excel yang rusak). Barang tercatat dengan kejadian **Diimpor**; kode dibuat sistem.
+
+### 6.7 Audit
+
+`inventory.receipt_created|voided`, `inventory.asset_updated|condition_corrected`, `inventory.assets_imported`, `inventory.labels_printed`. Ringkasan saja (nomor, jumlah barang, nama isian), tanpa catatan/alasan.
+
+### 6.8 Skenario uji wajib IV-2
+
+| No.    | Skenario                                                                                       | Hasil                                            |
+| ------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| IV2-1  | Penerimaan 3 laptop per unit + 40 kursi kolektif                                               | 4 barang: 3 kode berurutan + 1 kode berjumlah 40 |
+| IV2-2  | Dua petugas menyimpan penerimaan kategori & tahun yang sama bersamaan                          | Kode tidak ada yang kembar                       |
+| IV2-3  | Baris berkategori Habis pakai / kategori nonaktif / ruangan lantai / ruangan nonaktif          | Ditolak, tidak ada yang tersimpan                |
+| IV2-4  | Pemilik U1-MTS, diterima di ruangan pohon milik Unit 3                                         | Ditolak                                          |
+| IV2-5  | Kolektif dengan rincian kondisi tidak sama dengan jumlah; per unit dengan total ≠ 1 (database) | Ditolak                                          |
+| IV2-6  | Batalkan penerimaan; barang lalu tidak tampil di daftar aktif; kode tidak dipakai ulang        | Sesuai                                           |
+| IV2-7  | PIC membuka barang ruangannya; barang ruangan lain                                             | Boleh lihat; 404                                 |
+| IV2-8  | Halaman cek untuk barang aktif, dibatalkan, kode acak                                          | Terdaftar aktif; Tidak aktif; 404                |
+| IV2-9  | Impor 3 baris, baris ke-2 lokasi tidak dikenal                                                 | Baris 2 Salah, Simpan tidak aktif                |
+| IV2-10 | Pengguna lembaga lain membuka aset di luar cakupan                                             | 404                                              |
+
+## 7. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 7. Riwayat versi
+## 8. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                             |
 | ----- | ---------- | --------------------------------------------------------------------- |

@@ -32,11 +32,23 @@ final class InventoryAuditAction
 
     public const PIC_ENDED = 'inventory.pic_ended';
 
+    public const RECEIPT_CREATED = 'inventory.receipt_created';
+
+    public const RECEIPT_VOIDED = 'inventory.receipt_voided';
+
+    public const ASSET_UPDATED = 'inventory.asset_updated';
+
+    public const ASSET_CONDITION_CORRECTED = 'inventory.asset_condition_corrected';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
 
     public const SUBJECT_PIC = 'inventory_room_pic';
+
+    public const SUBJECT_RECEIPT = 'inventory_receipt';
+
+    public const SUBJECT_ASSET = 'inventory_asset';
 
     /**
      * @return array<string, string>
@@ -56,6 +68,10 @@ final class InventoryAuditAction
             self::LOCATION_DELETED => 'Lokasi sarpras dihapus',
             self::PIC_ASSIGNED => 'PIC ruangan ditugaskan',
             self::PIC_ENDED => 'Penugasan PIC ruangan diakhiri',
+            self::RECEIPT_CREATED => 'Penerimaan barang dicatat',
+            self::RECEIPT_VOIDED => 'Penerimaan barang dibatalkan',
+            self::ASSET_UPDATED => 'Data aset diubah',
+            self::ASSET_CONDITION_CORRECTED => 'Kondisi aset dikoreksi',
         ];
     }
 }

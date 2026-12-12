@@ -1,0 +1,593 @@
+import { Form, Head, Link } from '@inertiajs/react';
+import { ArrowLeft, Building2, MapPin, Pencil, UserRound } from 'lucide-react';
+import { useState } from 'react';
+import { FormDialog } from '@/components/form-dialog';
+import InputError from '@/components/input-error';
+import { ConditionBadges, StatusBadge } from '@/components/inventory/asset';
+import type { AssetRow, Option } from '@/components/inventory/asset';
+import {
+    formatDate,
+    formatNumber,
+    formatRupiah,
+} from '@/components/inventory/format';
+import { selectClass } from '@/components/native-select';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+type HistoryItem = {
+    id: string;
+    type: string;
+    label: string;
+    happened_on: string;
+    details: Record<string, unknown>;
+    actor: string | null;
+};
+
+type Props = {
+    asset: AssetRow & {
+        category_id: string;
+        specification: string | null;
+        acquisition_source: string;
+        acquired_on: string;
+        document_number: string | null;
+        tracking_label: string;
+        receipt: {
+            id: string;
+            document_number: string | null;
+            received_on: string;
+            supplier: string | null;
+        } | null;
+    };
+    history: HistoryItem[];
+    canManage: boolean;
+    options: {
+        categories: (Option & { active: boolean })[];
+        conditions: Option[];
+        sources: Option[];
+    };
+};
+
+const FIELD_LABELS: Record<string, string> = {
+    nama: 'nama',
+    merek_tipe: 'merek/tipe',
+    nomor_seri: 'nomor seri',
+    spesifikasi: 'spesifikasi',
+    kategori: 'kategori',
+    sumber: 'sumber',
+    nilai: 'nilai',
+};
+
+/** Keterangan singkat satu kejadian riwayat (PRD-013 §6.3). */
+function describe(item: HistoryItem): string | null {
+    const details = item.details;
+
+    if (item.type === 'DITERIMA') {
+        const parts = [
+            typeof details.ruangan === 'string'
+                ? `di ${details.ruangan}`
+                : null,
+            typeof details.nota === 'string' ? `nota ${details.nota}` : null,
+        ].filter(Boolean);
+
+        return parts.length > 0 ? parts.join(' · ') : null;
+    }
+
+    if (item.type === 'DIUBAH' && Array.isArray(details.isian)) {
+        return `Isian: ${details.isian.map((field) => FIELD_LABELS[String(field)] ?? String(field)).join(', ')}`;
+    }
+
+    if (
+        item.type === 'KOREKSI_KONDISI' &&
+        details.sesudah &&
+        typeof details.sesudah === 'object'
+    ) {
+        const after = details.sesudah as Record<string, number>;
+
+        return `Menjadi ${after.baik ?? 0} baik, ${after.rusak_ringan ?? 0} rusak ringan, ${after.rusak_berat ?? 0} rusak berat`;
+    }
+
+    return null;
+}
+
+/**
+ * Detail aset (PRD-013 §6.4, kanvas "Detail aset"): identitas, lokasi & PIC, data barang, riwayat. Ubah & koreksi
+ * kondisi lewat pop-up (UX-3). Mutasi, peminjaman, kerusakan menyusul di tahapnya.
+ */
+export default function InventoryAssetShow({
+    asset,
+    history,
+    canManage,
+    options,
+}: Props) {
+    const [dialog, setDialog] = useState<null | 'edit' | 'condition'>(null);
+    const value =
+        asset.unit_value === null ? null : asset.unit_value * asset.quantity;
+    const fields: [string, string][] = [
+        ['Kategori', asset.category],
+        ['Merek / tipe', asset.brand_model ?? '—'],
+        ...(asset.tracking === 'UNIT'
+            ? ([['Nomor seri', asset.serial_number ?? '—']] as [
+                  string,
+                  string,
+              ][])
+            : ([
+                  ['Jumlah', `${formatNumber(asset.quantity)} buah (kolektif)`],
+              ] as [string, string][])),
+        ['Sumber perolehan', asset.source_label],
+        ['Tanggal masuk', formatDate(asset.acquired_on)],
+        ['Nilai satuan', formatRupiah(asset.unit_value)],
+        ...(asset.tracking === 'KOLEKTIF'
+            ? ([['Nilai total', formatRupiah(value)]] as [string, string][])
+            : []),
+        ['Nomor nota / dokumen', asset.document_number ?? '—'],
+    ];
+
+    return (
+        <>
+            <Head title={`${asset.name} · ${asset.code}`} />
+
+            <div className="flex flex-1 flex-col gap-4 p-4">
+                <Link
+                    href="/sarpras/aset"
+                    className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
+                >
+                    <ArrowLeft className="size-4" />
+                    Kembali ke daftar aset
+                </Link>
+
+                <section className="space-y-4 rounded-xl border p-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-accent px-2.5 py-1 font-mono text-sm font-medium text-accent-foreground">
+                            {asset.code}
+                        </span>
+                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium">
+                            {asset.tracking_label}
+                        </span>
+                        <ConditionBadges qty={asset.qty} />
+                        <StatusBadge
+                            status={asset.status}
+                            label={asset.status_label}
+                        />
+                    </div>
+                    <div>
+                        <h1 className="text-2xl font-semibold break-words">
+                            {asset.name}
+                        </h1>
+                        {asset.specification && (
+                            <p className="mt-1 text-sm whitespace-pre-line text-muted-foreground">
+                                {asset.specification}
+                            </p>
+                        )}
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                        <InfoBox
+                            icon={MapPin}
+                            label="Lokasi"
+                            value={asset.location}
+                        />
+                        <InfoBox
+                            icon={UserRound}
+                            label="PIC ruangan"
+                            value={asset.pic ?? 'Belum ada PIC'}
+                        />
+                        <InfoBox
+                            icon={Building2}
+                            label="Lembaga pemilik"
+                            value={asset.organization}
+                        />
+                    </div>
+
+                    {canManage && (
+                        <div className="flex flex-wrap gap-2 border-t pt-4">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDialog('edit')}
+                            >
+                                <Pencil />
+                                Ubah data
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDialog('condition')}
+                            >
+                                Koreksi kondisi
+                            </Button>
+                        </div>
+                    )}
+                </section>
+
+                <div className="flex flex-wrap items-start gap-4">
+                    <section className="min-w-0 flex-[999_1_28rem] rounded-xl border p-5">
+                        <h2 className="mb-3 text-base font-semibold">
+                            Data barang
+                        </h2>
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                            {fields.map(([label, text]) => (
+                                <div
+                                    key={label}
+                                    className="rounded-lg border p-3"
+                                >
+                                    <dt className="text-xs text-muted-foreground">
+                                        {label}
+                                    </dt>
+                                    <dd className="text-sm font-medium break-words">
+                                        {text}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                        {asset.receipt && (
+                            <p className="mt-3 text-sm">
+                                <Link
+                                    href={`/sarpras/penerimaan/${asset.receipt.id}`}
+                                    className="font-medium text-primary hover:underline"
+                                >
+                                    Lihat penerimaan{' '}
+                                    {asset.receipt.document_number ?? ''} (
+                                    {formatDate(asset.receipt.received_on)}) →
+                                </Link>
+                            </p>
+                        )}
+                    </section>
+
+                    <section className="min-w-0 flex-[1_1_20rem] rounded-xl border p-5">
+                        <h2 className="mb-3 text-base font-semibold">
+                            Riwayat
+                        </h2>
+                        {history.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada riwayat.
+                            </p>
+                        ) : (
+                            <ol className="space-y-4">
+                                {history.map((item) => {
+                                    const detail = describe(item);
+
+                                    return (
+                                        <li
+                                            key={item.id}
+                                            className="relative border-l-2 pl-4"
+                                        >
+                                            <span className="absolute top-1 -left-[7px] size-3 rounded-full border-2 border-primary bg-background" />
+                                            <p className="text-xs text-muted-foreground">
+                                                {formatDate(item.happened_on)} ·{' '}
+                                                {item.label}
+                                            </p>
+                                            {detail && (
+                                                <p className="text-sm font-medium">
+                                                    {detail}
+                                                </p>
+                                            )}
+                                            {item.actor && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    Oleh {item.actor}
+                                                </p>
+                                            )}
+                                        </li>
+                                    );
+                                })}
+                            </ol>
+                        )}
+                    </section>
+                </div>
+            </div>
+
+            {canManage && (
+                <>
+                    <FormDialog
+                        open={dialog === 'edit'}
+                        onOpenChange={(open) => setDialog(open ? 'edit' : null)}
+                        title="Ubah data aset"
+                        description="Kode, cara catat, lokasi, dan lembaga pemilik tidak berubah di sini."
+                    >
+                        <Form
+                            action={`/sarpras/aset/${asset.id}`}
+                            method="patch"
+                            errorBag="edit"
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => setDialog(null)}
+                            className="space-y-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <Field
+                                        label="Nama barang"
+                                        error={errors.name}
+                                    >
+                                        <Input
+                                            name="name"
+                                            defaultValue={asset.name}
+                                            maxLength={150}
+                                            required
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Kategori"
+                                        error={errors.category_id}
+                                    >
+                                        <select
+                                            name="category_id"
+                                            defaultValue={asset.category_id}
+                                            className={selectClass}
+                                        >
+                                            {options.categories
+                                                .filter(
+                                                    (category) =>
+                                                        category.active ||
+                                                        category.value ===
+                                                            asset.category_id,
+                                                )
+                                                .map((category) => (
+                                                    <option
+                                                        key={category.value}
+                                                        value={category.value}
+                                                    >
+                                                        {category.label}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </Field>
+                                    <Field
+                                        label="Merek / tipe"
+                                        error={errors.brand_model}
+                                    >
+                                        <Input
+                                            name="brand_model"
+                                            defaultValue={
+                                                asset.brand_model ?? ''
+                                            }
+                                            maxLength={100}
+                                        />
+                                    </Field>
+                                    {asset.tracking === 'UNIT' && (
+                                        <Field
+                                            label="Nomor seri"
+                                            error={errors.serial_number}
+                                        >
+                                            <Input
+                                                name="serial_number"
+                                                defaultValue={
+                                                    asset.serial_number ?? ''
+                                                }
+                                                maxLength={100}
+                                            />
+                                        </Field>
+                                    )}
+                                    <Field
+                                        label="Spesifikasi"
+                                        error={errors.specification}
+                                    >
+                                        <textarea
+                                            name="specification"
+                                            defaultValue={
+                                                asset.specification ?? ''
+                                            }
+                                            maxLength={1000}
+                                            rows={3}
+                                            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+                                        />
+                                    </Field>
+                                    <Field
+                                        label="Sumber perolehan"
+                                        error={errors.acquisition_source}
+                                    >
+                                        <select
+                                            name="acquisition_source"
+                                            defaultValue={
+                                                asset.acquisition_source
+                                            }
+                                            className={selectClass}
+                                        >
+                                            {options.sources.map((source) => (
+                                                <option
+                                                    key={source.value}
+                                                    value={source.value}
+                                                >
+                                                    {source.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </Field>
+                                    <Field
+                                        label="Nilai satuan (Rp)"
+                                        error={errors.unit_value}
+                                    >
+                                        <Input
+                                            name="unit_value"
+                                            inputMode="numeric"
+                                            defaultValue={
+                                                asset.unit_value ?? ''
+                                            }
+                                            placeholder="Kosongkan bila tidak diketahui"
+                                        />
+                                    </Field>
+                                    <InputError message={errors.form} />
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            Simpan
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setDialog(null)}
+                                        >
+                                            Batal
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </FormDialog>
+
+                    <FormDialog
+                        open={dialog === 'condition'}
+                        onOpenChange={(open) =>
+                            setDialog(open ? 'condition' : null)
+                        }
+                        title="Koreksi kondisi"
+                        description="Untuk membetulkan salah catat. Kerusakan baru dicatat lewat laporan kerusakan (menyusul)."
+                    >
+                        <Form
+                            action={`/sarpras/aset/${asset.id}/koreksi-kondisi`}
+                            method="post"
+                            errorBag="condition"
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => setDialog(null)}
+                            className="space-y-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    {asset.tracking === 'UNIT' ? (
+                                        <Field
+                                            label="Kondisi"
+                                            error={errors.condition}
+                                        >
+                                            <select
+                                                name="condition"
+                                                defaultValue={
+                                                    asset.qty.good
+                                                        ? 'BAIK'
+                                                        : asset.qty.minor
+                                                          ? 'RUSAK_RINGAN'
+                                                          : 'RUSAK_BERAT'
+                                                }
+                                                className={selectClass}
+                                            >
+                                                {options.conditions.map(
+                                                    (condition) => (
+                                                        <option
+                                                            key={
+                                                                condition.value
+                                                            }
+                                                            value={
+                                                                condition.value
+                                                            }
+                                                        >
+                                                            {condition.label}
+                                                        </option>
+                                                    ),
+                                                )}
+                                            </select>
+                                        </Field>
+                                    ) : (
+                                        <>
+                                            <p className="text-sm text-muted-foreground">
+                                                Total{' '}
+                                                {formatNumber(asset.quantity)}{' '}
+                                                buah; sisanya dihitung Baik.
+                                            </p>
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <Field
+                                                    label="Rusak ringan"
+                                                    error={errors.qty_minor}
+                                                >
+                                                    <Input
+                                                        name="qty_minor"
+                                                        inputMode="numeric"
+                                                        defaultValue={
+                                                            asset.qty.minor
+                                                        }
+                                                    />
+                                                </Field>
+                                                <Field
+                                                    label="Rusak berat"
+                                                    error={errors.qty_major}
+                                                >
+                                                    <Input
+                                                        name="qty_major"
+                                                        inputMode="numeric"
+                                                        defaultValue={
+                                                            asset.qty.major
+                                                        }
+                                                    />
+                                                </Field>
+                                            </div>
+                                            <InputError
+                                                message={errors.condition}
+                                            />
+                                        </>
+                                    )}
+                                    <Field
+                                        label="Alasan koreksi"
+                                        error={errors.reason}
+                                    >
+                                        <Input
+                                            name="reason"
+                                            maxLength={300}
+                                            required
+                                            placeholder="mis. Salah hitung saat terima"
+                                        />
+                                    </Field>
+                                    <InputError message={errors.form} />
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            Simpan koreksi
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setDialog(null)}
+                                        >
+                                            Batal
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </FormDialog>
+                </>
+            )}
+        </>
+    );
+}
+
+function InfoBox({
+    icon: Icon,
+    label,
+    value,
+}: {
+    icon: typeof MapPin;
+    label: string;
+    value: string;
+}) {
+    return (
+        <div className="flex gap-3 rounded-lg border p-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-md bg-accent text-accent-foreground">
+                <Icon className="size-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">{label}</p>
+                <p className="text-sm font-medium break-words">{value}</p>
+            </div>
+        </div>
+    );
+}
+
+function Field({
+    label,
+    error,
+    children,
+}: {
+    label: string;
+    error?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <div className="grid gap-1.5">
+            <label className="grid gap-1.5 text-sm font-medium">
+                {label}
+                {children}
+            </label>
+            <InputError message={error} />
+        </div>
+    );
+}
