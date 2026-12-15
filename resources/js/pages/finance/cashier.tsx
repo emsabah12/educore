@@ -3,6 +3,7 @@ import {
     ArrowDownToLine,
     ArrowUpFromLine,
     CircleAlert,
+    FileUp,
     Printer,
     XCircle,
 } from 'lucide-react';
@@ -160,7 +161,19 @@ export default function Cashier({
                         title="Kasir"
                         description="Catat pembayaran tagihan siswa (tunai atau transfer) dan cetak kuitansinya. Boleh dicicil; kelebihan bayar belum bisa diterima."
                     />
-                    <CashierShortcutsHelp />
+                    <div className="flex flex-wrap justify-end gap-2">
+                        {canPay && organizationId !== null && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link
+                                    href={`/keuangan/pembayaran/impor?lembaga=${encodeURIComponent(organizationId)}`}
+                                >
+                                    <FileUp />
+                                    Impor pembayaran
+                                </Link>
+                            </Button>
+                        )}
+                        <CashierShortcutsHelp />
+                    </div>
                 </div>
 
                 <div className="grid gap-1.5 sm:max-w-sm">

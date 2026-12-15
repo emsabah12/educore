@@ -40,6 +40,7 @@ use Modules\Finance\Application\Online\OnlinePaymentList;
 use Modules\Finance\Application\Report\Arrears;
 use Modules\Finance\Application\Savings\SavingsReport;
 use Modules\Finance\Console\ProcessLedgerCommand;
+use Modules\Finance\Console\PrunePaymentImportsCommand;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
 /**
@@ -77,11 +78,13 @@ class FinanceServiceProvider extends ModuleServiceProvider
 
         // Jurnal otomatis pembukuan dari antrean (PRD-007 §4, PB-1).
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcessLedgerCommand::class]);
+            $this->commands([ProcessLedgerCommand::class, PrunePaymentImportsCommand::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('finance:ledger-process')->everyMinute()->withoutOverlapping();
+            // File impor pembayaran yang tertinggal > 24 jam (PRD-003 §22.1).
+            $schedule->command('finance:prune-imports')->hourly()->withoutOverlapping();
         });
 
         // Pengaman kedua kunci periode (PB-4): penolakan trigger database ditampilkan sebagai pesan ramah, bukan galat 500.

@@ -37,6 +37,9 @@ final class FinanceAuditAction
 
     public const PAYMENT_VOIDED = 'finance.payment_voided';
 
+    /** Impor pembayaran dari file (PRD-003 §22, FN-8a). */
+    public const PAYMENTS_IMPORTED = 'finance.payments_imported';
+
     public const CASH_CATEGORY_CREATED = 'finance.cash_category_created';
 
     public const CASH_CATEGORY_UPDATED = 'finance.cash_category_updated';
@@ -143,6 +146,8 @@ final class FinanceAuditAction
 
     public const SUBJECT_PAYMENT = 'fn_payment';
 
+    public const SUBJECT_PAYMENT_IMPORT = 'fn_payment_import';
+
     public const SUBJECT_INVOICE = 'fn_invoice';
 
     /** Pendaftaran siswa di lembaga (ac_enrollments) — tagihan & potongan melekat di sini. */
@@ -168,6 +173,7 @@ final class FinanceAuditAction
             self::INVOICES_VOIDED_ON_DORMITORY_EXIT => 'Biaya asrama dibatalkan otomatis (keluar asrama)',
             self::PAYMENT_RECORDED => 'Pembayaran dicatat',
             self::PAYMENT_VOIDED => 'Pembayaran dibatalkan',
+            self::PAYMENTS_IMPORTED => 'Pembayaran diimpor',
             self::CASH_CATEGORY_CREATED => 'Kategori kas ditambahkan',
             self::CASH_CATEGORY_UPDATED => 'Kategori kas diubah',
             self::CASH_CATEGORY_DEACTIVATED => 'Kategori kas dinonaktifkan',

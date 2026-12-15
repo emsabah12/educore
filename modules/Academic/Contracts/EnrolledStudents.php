@@ -23,6 +23,17 @@ interface EnrolledStudents
     public function search(string $tenantId, string $organizationId, string $query, int $limit, bool $includeClosed = false): array;
 
     /**
+     * Cari siswa di lembaga berdasarkan NISN atau nomor induk yang **persis sama** (impor pembayaran, PRD-003 §22.1).
+     * Termasuk pendaftaran yang sudah ditutup. Untuk tiap nilai: bila ada siswa dengan NISN itu, hasilnya siswa ber-NISN
+     * itu saja (NISN didahulukan); bila tidak, siswa dengan nomor induk itu. Satu siswa diwakili satu pendaftaran
+     * (yang masih terbuka, kalau tidak yang terbaru). Lebih dari satu hasil = nilai itu ganda di lembaga.
+     *
+     * @param  list<string>  $identifiers
+     * @return array<string, list<EnrolledStudent>> nilai (sudah dipangkas) → siswa yang cocok; nilai tanpa hasil tidak muncul
+     */
+    public function findByIdentifiers(string $tenantId, string $organizationId, array $identifiers): array;
+
+    /**
      * Data pendaftaran (terbuka maupun sudah ditutup) milik yayasan ini; id lain diabaikan.
      *
      * @param  list<string>  $enrollmentIds

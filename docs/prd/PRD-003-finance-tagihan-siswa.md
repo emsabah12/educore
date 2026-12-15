@@ -1,8 +1,8 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.13 (2026-12-01: UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir dibangun, §21.3)
-- **Versi sebelumnya:** 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**
+- **Versi:** 0.16 (2026-12-15: FN-8a impor pembayaran dari template DIBANGUN, §22.1)
+- **Versi sebelumnya:** 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) DIBANGUN, menunggu uji owner**; FN-8b impor mutasi Bank BJB & Sitrendi (§22.2) dirinci, menunggu persetujuan rincian teknis
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
 
@@ -38,6 +38,7 @@ Prinsip:
 | **FN-3** | Catat pembayaran (cicil boleh), kuitansi bernomor + cetak, batalkan pembayaran; halaman tagihan per siswa                                                                                                                                                                                                                                                         |
 | **FN-4** | Tunggakan per kelas/lembaga, rekap penerimaan harian/bulanan, unduh .xlsx, kartu Beranda — dipecah **FN-4a** (tunggakan + kartu Beranda) dan **FN-4b** (rekap penerimaan)                                                                                                                                                                                         |
 | **FN-5** | Portal orang tua: menu **Tagihan** di Anak saya (sisa tagihan, riwayat bayar, kuitansi)                                                                                                                                                                                                                                                                           |
+| **FN-8** | Impor pembayaran massal (§22): **FN-8a** dari template EduCore (migrasi data lama & transfer rutin), **FN-8b** langsung dari mutasi **Bank BJB** & buku besar **Sitrendi** dengan pencocokan siswa & pemetaan yang diingat                                                                                                                                        |
 | Menyusul | Payment gateway (VA/QRIS), kas umum & pengeluaran, pembukuan (COA, jurnal), tabungan siswa, notifikasi WA                                                                                                                                                                                                                                                         |
 
 Setiap tahap dirinci teknis sebelum dibangun, lalu dipecah lagi (a/b) bila besar — sama dengan HR & Akademik.
@@ -124,9 +125,11 @@ Admin Keuangan dibuat sebagai role terpisah dari Admin SDM agar petugas tagihan 
 | OD-FN-07 | Siswa keluar → tagihan bulan berikutnya     | **DIPUTUSKAN** — dibatalkan otomatis bila belum dibayar [OWNER, 2026-10-28]              |
 | OD-FN-08 | Denda keterlambatan                         | **DIPUTUSKAN** — tidak ada di tahap awal [OWNER, 2026-10-28]                             |
 
+OD-FN-09 s.d. OD-FN-15 (impor pembayaran) ada di §22.3.
+
 ## 11. Di luar tahap awal
 
-Payment gateway (VA/QRIS) & rekonsiliasi mutasi bank, kas umum/pengeluaran, pembukuan (COA, jurnal, neraca), tabungan siswa, denda, pengingat WA/SMS, integrasi akuntansi, pajak.
+Payment gateway (VA/QRIS) & rekonsiliasi mutasi bank, kas umum/pengeluaran, pembukuan (COA, jurnal, neraca), tabungan siswa, denda, pengingat WA/SMS, integrasi akuntansi, pajak. (Impor pembayaran & pencocokan mutasi bank kini dirinci di §22.)
 
 ## 12. FN-1a Kerangka modul, hak akses, jenis biaya & tarif [ASUMSI disetujui 2026-10-28 — rincian teknis]
 
@@ -257,3 +260,109 @@ Asal: usulan dari mockup UX-3 (STATUS § Usulan, butir 1, 3, 4). Keputusan owner
 - `Esc` → menutup pop-up (bawaan pop-up), atau keluar dari kotak isian agar pintasan huruf aktif lagi.
 - `?` atau tombol **Pintasan** (layar lebar) → pop-up daftar pintasan.
 - Pintasan huruf **tidak aktif** saat kursor di kotak isian, saat ada pop-up terbuka, atau bila ditekan bersama Ctrl/Alt/⌘. Komponen `components/finance/cashier-shortcuts.tsx`. Tanpa perubahan server.
+
+## 22. FN-8 Impor pembayaran [OWNER 2026-12-13: FN-8a & OD-FN-09 s.d. 15 disetujui; FN-8b dirinci dari contoh file; rincian teknis ASUMSI]
+
+Asal: permintaan owner 2026-12-13. Dua kebutuhan [OWNER]: **(A) migrasi** pembayaran lama yang dicatat di luar EduCore (mis. Excel sebelum memakai aplikasi), dan **(B) transfer rutin** orang tua. Sumber data (B) [OWNER]: mutasi rekening **Bank BJB** (giro yayasan) dan buku besar dompet digital santri **Sitrendi**. Tahap dipecah: **FN-8a** (template EduCore, melayani A dan B) → **FN-8b** (membaca file BJB & Sitrendi langsung + pencocokan siswa).
+
+### 22.1 FN-8a Impor pembayaran dari template — DIBANGUN (2026-12-15, menunggu uji owner)
+
+- **Halaman & akses**: tombol **Impor pembayaran** di Kasir (hanya bagi yang boleh mencatat pembayaran) → `/keuangan/pembayaran/impor`. Hanya bagi `finance.payments.manage` di lembaga yang dipilih (Bendahara lembaganya, Admin Keuangan, Admin Yayasan); lembaga di luar cakupan lihat tagihan → 404, terlihat tetapi tanpa izin kelola → 403. **Tanpa izin baru.**
+- **Alur**: pilih lembaga → unduh template → unggah .xlsx/.csv (maks. 2 MB, 1.000 baris; pemisah `,`/`;`, seperti impor lain) → **pratinjau Siap / Peringatan / Salah** → **Simpan semua atau tidak sama sekali** / Batalkan.
+- **Template** (`template-impor-pembayaran-<kode lembaga>.xlsx`): lembar **Pembayaran** (NIS/NISN, cara bayar, kode, bulan, referensi, catatan berformat Teks; tanggal berformat tanggal; jumlah angka) + lembar **Petunjuk** (arti kolom, aturan penting, kode jenis biaya aktif).
+
+| Kolom              | Wajib | Isi                                                                                                                                       |
+| ------------------ | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `nis_atau_nisn`    | ✔     | Siswa **aktif atau sudah keluar** di lembaga itu (sama dengan Kasir); dicocokkan persis (huruf besar, tanpa spasi); NISN didahulukan      |
+| `tanggal_bayar`    | ✔     | Tidak di masa depan, **maks. 1 tahun ke belakang** (OD-FN-10); format `DD/MM/YYYY`, `YYYY-MM-DD`, atau sel tanggal Excel                  |
+| `jumlah`           | ✔     | Rp 1 – 1.000.000.000 (format "150.000", "Rp 150000", "150000,00" diterima)                                                                |
+| `cara_bayar`       | ✔     | `TUNAI` / `TRANSFER`                                                                                                                      |
+| `kode_jenis_biaya` | –     | Kosong = semua tagihan belum lunas. Kode saja = tagihan belum lunas **jenis itu** (terlama dulu). Kode + `bulan` = tagihan bulan itu saja |
+| `bulan`            | –     | `YYYY-MM`, `MM/YYYY`, atau "Agustus 2026"; hanya bersama `kode_jenis_biaya` bulanan                                                       |
+| `no_referensi`     | –     | Nomor referensi transfer / nomor kuitansi lama (OD-FN-12), maks. 60 karakter; mencegah dobel                                              |
+| `catatan`          | –     | ≤ 200 karakter                                                                                                                            |
+
+- **Alokasi**: sama dengan Kasir — ke tagihan yang dituju mulai **jatuh tempo terlama**; cicil boleh. Baris siswa yang sama diproses **berurutan menurut tanggal bayar lalu nomor baris**, sehingga baris berikutnya memakai sisa tagihan sesudah baris sebelumnya; urutan yang sama dipakai saat menyimpan (nomor kuitansi urut tanggal bayar).
+- **Salah** (baris ditolak, file tidak bisa disimpan sampai diperbaiki): siswa tidak dikenal / NIS dipakai lebih dari satu siswa; tidak ada tagihan belum lunas (yang dituju); **jumlah melebihi sisa tagihan** yang dituju (OD-FN-06, OD-FN-09; pesan menyebut sisanya); kode jenis biaya tidak dikenal; bulan tanpa kode / untuk jenis sekali bayar; tanggal di periode **tutup buku** (PRD-007 PB-4); `no_referensi` sudah dipakai pembayaran **Sah** lain di lembaga itu, atau muncul dua kali di file; isian wajib kosong / format salah. NIS/NISN yang tidak ditemukan dan berupa sel angka Excel diberi petunjuk (angka 0 di depan bisa hilang).
+- **Peringatan** (wajib centang konfirmasi sebelum simpan): siswa sudah keluar; sudah ada pembayaran **Sah** siswa itu dengan tanggal bayar & jumlah yang sama; atau baris lain di file dengan siswa, tanggal & jumlah yang sama (kemungkinan dobel). Baris yang sudah Salah tidak ikut dibandingkan.
+- **Pratinjau** tidak menulis apa pun dan dihitung ulang setiap halaman dibuka. **Simpan** membaca & memeriksa ulang file lalu menyimpan semua baris dalam **satu transaksi**; bila satu baris gagal saat disimpan (mis. kasir mencatat bersamaan), tidak ada yang tersimpan dan pesan menyebut barisnya.
+- **Hasil simpan**:
+    - **Satu baris = satu kuitansi** lewat `ManagePayments::record` yang sama dengan Kasir: nomor `KODE-LEMBAGA/TAHUN/000001` urut per tahun **tanggal bayar** (OD-FN-12: nomor baru dari sistem, nomor lama di `no_referensi`), petugas = pengimpor, QR cek keaslian, bisa dicetak A4/struk; audit `finance.payment_recorded` per kuitansi.
+    - **Buku kas & jurnal** otomatis seperti Kasir: Tunai → Kas tunai, Transfer → rekening **penerima transfer siswa** (PRD-004 §13); kuitansi bertanggal **sebelum** tanggal saldo awal rekening tidak dicerminkan (sudah termasuk saldo awal), sehingga migrasi data lama tidak membuat saldo dobel. Jurnal mengikuti PRD-007.
+    - Tagihan yang menjadi lunas berstatus **Lunas**; portal orang tua, Tunggakan, Rekap penerimaan ikut berubah.
+- **Data baru** (migrasi `2026_12_13_300022_create_fn_payment_imports`): `fn_payment_imports` (lembaga, sumber TEMPLATE/BJB/SITRENDI, nama file asli, jumlah baris, jumlah kuitansi, total rupiah, pengimpor, waktu) dan kolom `fn_payments.import_id` (nullable, FK gabungan per yayasan) + `fn_payments.reference_no` (nullable, indeks unik parsial `fn_payments_reference_unique` per lembaga untuk pembayaran **Sah**; kuitansi yang dibatalkan melepas nomornya). `ManagePayments::record` menerima nomor referensi & id impor (Kasir belum mengisi nomor referensi [ASUMSI, di luar FN-8a]).
+- **Riwayat impor** di halaman impor (20 terbaru per lembaga): nama file, waktu, jumlah kuitansi, total, **rentang nomor kuitansi** yang dihasilkan, pengimpor, dan jumlah kuitansi yang sudah dibatalkan sesudahnya. _Penyesuaian dari rencana_: tautan ke Rekap penerimaan tidak dibuat karena rekap bekerja per bulan sedangkan satu impor bisa melintasi bulan; nomor kuitansi bisa dicari di Rekap penerimaan / Kasir.
+- **Koreksi** tetap **per kuitansi** (Batalkan di Kasir, §16). Batal massal per impor **belum termasuk** [ASUMSI].
+- **Kontrak Academic baru** `EnrolledStudents::findByIdentifiers` (NISN atau nomor induk persis, termasuk pendaftaran yang sudah ditutup; satu siswa diwakili pendaftaran terbuka, kalau tidak yang terbaru).
+- **Audit**: `finance.payments_imported` (sumber, nama file, baris, total) dengan subjek impor.
+- **File sementara** di disk privat `finance-imports`, dihapus otomatis > 24 jam (`finance:prune-imports`, tiap jam).
+- **Kode**: `modules/Finance/Application/Import/{PaymentImportColumns, PaymentImportReader, PaymentImportTemplate, PaymentImporter, PaymentImportHistory, PendingPaymentImport}`, `Http/Controllers/PaymentImportController`, `Console/PrunePaymentImportsCommand`, halaman `pages/finance/payment-import.tsx`.
+- **Uji**: `tests/Feature/Finance/PaymentImportTest.php` (awalan `fpi`, 6 test): (1) NIS & NISN, tunai + transfer, jenis + bulan → 3 kuitansi urut, referensi, riwayat, audit, buku kas; (2) dua baris siswa yang sama dialokasikan urut tanggal; (3) kelebihan bayar, siswa/kode tidak dikenal, tanggal, cara bayar, referensi dobel (di file & sudah ada), bulan tanpa kode, tagihan dituju sudah lunas, tutup buku → Salah, tidak ada yang tersimpan; (4) siswa keluar & kemungkinan dobel → Peringatan, wajib konfirmasi; file yang sama diunggah ulang → Salah semua; (5) hak akses 403/404 & batal; (6) template.
+
+### 22.2 FN-8b Impor langsung dari mutasi Bank BJB & buku besar Sitrendi [format diperiksa dari contoh file owner 2026-12-13; rincian teknis ASUMSI]
+
+**Halaman & cakupan**
+
+- Halaman yang sama dengan FN-8a; pilihan **Sumber**: _Template EduCore_ · _Mutasi Bank BJB_ · _Buku besar Sitrendi_. Jenis file dikenali dari **isinya**, bukan ekstensinya (contoh BJB berekstensi `.xls` tetapi isinya `.xlsx`); file yang tidak cocok dengan sumber yang dipilih ditolak dengan pesan jelas.
+- Berbeda dengan FN-8a, satu file BJB/Sitrendi bisa memuat siswa **beberapa lembaga** (rekening yayasan). Pencocokan dilakukan di **semua lembaga tempat pengguna memegang `finance.payments.manage`**; kuitansi dibuat di lembaga pendaftaran siswa. Siswa yang punya lebih dari satu pendaftaran dalam cakupan (mis. SMP + MDA) → dipilih manual.
+
+**Format Bank BJB** (unduhan _Account Activity_ internet banking corporate)
+
+- Kepala file: _Period_, _Corporate_, _Account_ (nomor & nama rekening), _Print Date_. Nomor rekening ditampilkan di pratinjau agar tidak salah unggah file rekening lain.
+- Tabel mulai baris berjudul `No | Posting Date | Effective Date | Narasi | Debit Transaction | Credit Transaction | Balance` (sel bergabung). Tanggal `01 Nov 2026`; nominal gaya Inggris `50,000.00` (desimal selalu `.00`, dibulatkan ke rupiah).
+- Dipakai hanya baris **Credit > 0**; tanggal bayar = _Posting Date_; `no_referensi` = kata pertama narasi (mis. `FAST010490020588`, `MBL-M001-565636`).
+- Narasi yang dikenali sebagai **calon pembayaran siswa**:
+    - transfer: `TRF DARI <kode bank>/<nama pengirim> NO REK <nomor VA>`;
+    - bayar VA: `PAY VA MBL <nomor VA>/<nama VA> …`.
+- Lainnya otomatis **Bukan pembayaran siswa** (setor tunai, `KU Masuk RTGS`, bunga, transfer tanpa `NO REK`), bisa diubah bendahara. Baris debit (tarik cek, biaya administrasi) tidak ditampilkan, hanya disebut jumlahnya.
+- **VA per santri belum ada** (OD-FN-13): nomor VA saat ini bisa milik perorangan atau kelompok (mis. VA bernama "MANTIQOH B"); karena itu nomor VA **tidak** dipakai sebagai pencocok otomatis kecuali sudah dipetakan bendahara.
+- Berita transfer **tidak** ada di file BJB, sehingga NIS di berita tidak bisa dipakai.
+
+**Format Sitrendi** (_Laporan Buku Besar_)
+
+- Judul, baris periode, lalu kolom `TANGGAL TRANSAKSI | KODE | NO.BUKTI | DESKRIPSI | DEBIT | KREDIT | SALDO`; baris terakhir `JUMLAH` diabaikan. Tanggal `2026-12-12 04:21:45` (tanggal bayar = bagian tanggal); nominal gaya Indonesia `1.000.000`; `no_referensi` = `NO.BUKTI`.
+- Dipakai baris **KREDIT > 0** yang masuk ke **Rekening SPP**:
+    - `Mutasi dari Rekening Top Up - a.n <pembayar>, ke Rekening SPP - a.n <nama santri>`;
+    - `Setoran [Tunai] <no. rekening Sitrendi> (2 - SPP) - a.n <nama santri>`.
+- Uang masuk ke Rekening SPP Sitrendi **dianggap SPP lunas** (OD-FN-14) → dicatat sebagai **pembayaran tagihan**, bukan tabungan. Jenis biaya bawaan sumber Sitrendi = SPP (dipilih bendahara sekali, diingat per lembaga); cara bayar = Transfer.
+- **Penarikan** dari Rekening SPP (debit) dan baris ke rekening Sitrendi selain SPP **tidak diimpor**; pratinjau menyebut jumlah & nominalnya agar bendahara bisa mengoreksi kuitansi terkait secara manual bila penarikan itu berarti pengembalian SPP [ASUMSI].
+
+**Pencocokan siswa** (urut, berlaku untuk kedua sumber)
+
+1. **Pemetaan tersimpan** → _Cocok_. Tabel baru `fn_payment_source_aliases`: yayasan, sumber (BJB / SITRENDI), jenis kunci (`VA_BJB`, `PENGIRIM_BJB`, `NAMA_SITRENDI`, `REKENING_SITRENDI`), nilai yang dirapikan (huruf besar, spasi tunggal), pendaftaran, dibuat oleh/kapan; unik per yayasan × sumber × jenis kunci × nilai.
+2. **Sitrendi**: nama santri yang dirapikan **sama persis** dengan tepat satu siswa (aktif atau sudah keluar) dalam cakupan → _Cocok_. Nama kembar / tidak ditemukan → _Perlu dipilih_.
+3. **BJB**: nama pengirim yang dirapikan sama dengan **tepat satu orang tua/wali tercatat** yang punya **tepat satu anak** dalam cakupan → _Saran_ (wajib dicentang konfirmasi, karena nama orang tua bisa kembar). Selain itu → _Perlu dipilih_. (Butuh kontrak Academic baru untuk mencari orang tua/wali berdasarkan nama beserta anaknya; Finance tetap tidak membaca tabel Akademik langsung.)
+4. **Perlu dipilih**: bendahara mencari siswa (pencarian Kasir, lintas lembaga dalam cakupan) atau menandai _Bukan pembayaran siswa_ / _Lewati (selesaikan manual)_. Pilihan manual punya centang **Ingat untuk impor berikutnya** (bawaan aktif; untuk BJB bisa memilih mengingat **nama pengirim** atau **nomor VA**) dan disimpan sebagai pemetaan saat Simpan.
+
+- Pemetaan bisa dilihat & dihapus di tab **Pemetaan** halaman impor. Audit `finance.payment_alias_saved|removed` (sumber, jenis kunci; tanpa nilai nama).
+- Bila kelak yayasan menerapkan **VA per santri**, cukup petakan nomor VA sekali per santri; pencocokan berikutnya otomatis.
+
+**Pemrosesan**
+
+- Baris _Cocok_, _Saran_ yang dikonfirmasi, dan yang dipilih manual menjadi baris FN-8a (jenis biaya bawaan sumber bila diatur; lainnya ke tagihan terlama) lalu diperiksa dengan aturan §22.1: kelebihan bayar **Salah** (OD-FN-09), tutup buku **Salah**, kemungkinan dobel **Peringatan**.
+- `no_referensi` yang **sudah pernah diimpor** (pembayaran Sah) → status **Sudah diimpor** dan dilewati otomatis, bukan Salah, sehingga file dengan rentang tanggal tumpang tindih aman diunggah ulang.
+- Baris _Salah_ boleh diubah bendahara menjadi _Lewati (selesaikan manual)_; **Simpan** menyimpan semua baris yang tidak dilewati dalam satu transaksi (semua atau tidak sama sekali untuk baris yang dipilih). Pratinjau akhir menyebut jumlah baris disimpan, dilewati, sudah diimpor, bukan pembayaran siswa.
+- File mutasi memuat transaksi lain milik yayasan → **tidak disimpan** sesudah selesai (aturan file sementara §22.1); yang tersimpan hanya kuitansi hasil dan pemetaan nama/nomor.
+
+**Uji wajib** (memakai salinan contoh file yang disamarkan)
+
+1. BJB: transfer `TRF DARI …` dan `PAY VA MBL …` terbaca sebagai calon; setor tunai, RTGS, bunga otomatis _Bukan pembayaran siswa_; baris debit tidak diimpor; nominal `1,600,000.00` → Rp 1.600.000.
+2. Sitrendi: hanya kredit ke Rekening SPP yang terbaca; penarikan disebut tetapi tidak diimpor; nominal `1.000.000` → Rp 1.000.000; baris `JUMLAH` diabaikan.
+3. Nama santri dengan spasi ganda tetap cocok; nama kembar → _Perlu dipilih_.
+4. Pilihan manual dengan "Ingat" → unggahan kedua langsung _Cocok_.
+5. File yang sama diunggah ulang → semua baris _Sudah diimpor_, tidak ada kuitansi baru.
+6. Kelebihan bayar → _Salah_; diubah _Lewati_ → baris lain tersimpan.
+7. Siswa di lembaga di luar cakupan pengguna tidak pernah dicocokkan.
+8. File Sitrendi diunggah dengan sumber BJB → ditolak dengan pesan jelas.
+
+### 22.3 Keputusan
+
+| ID       | Topik                                        | Keputusan                                                                                                                                                                                  |
+| -------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-FN-09 | Kelebihan bayar di impor                     | **DIPUTUSKAN** — ditolak (baris Salah), konsisten OD-FN-06 [OWNER, 2026-12-13]                                                                                                             |
+| OD-FN-10 | Tanggal bayar lebih dari 1 tahun ke belakang | **DIPUTUSKAN** — tetap maks. 1 tahun; data lebih lama lewat saldo awal pembukuan (PRD-007 PB-2a) [OWNER, 2026-12-13]                                                                       |
+| OD-FN-11 | Sumber mutasi FN-8b                          | **DIPUTUSKAN** — Bank BJB (_Account Activity_) + Sitrendi (_Laporan Buku Besar_); contoh file diterima & diperiksa [OWNER, 2026-12-13]                                                     |
+| OD-FN-12 | Nomor kuitansi lama (migrasi)                | **DIPUTUSKAN** — nomor baru dari sistem; nomor lama disimpan di `no_referensi` [OWNER, 2026-12-13]                                                                                         |
+| OD-FN-13 | VA BJB per santri                            | **DIPUTUSKAN** — belum ada [OWNER, 2026-12-13]; pencocokan BJB lewat pemetaan tersimpan + saran dari nama orang tua/wali tercatat + pilihan manual                                         |
+| OD-FN-14 | Arti uang masuk ke Rekening SPP Sitrendi     | **DIPUTUSKAN** — dianggap **SPP lunas** → pembayaran tagihan, bukan setoran tabungan [OWNER, 2026-12-13]                                                                                   |
+| OD-FN-15 | Data induk rekening santri Sitrendi          | **TERBUKA** — ditanyakan owner ke tim pengembang Sitrendi: ekspor daftar rekening (no. rekening + nama + NIS/NISN) & cakupan lembaga per akun. Bila tersedia → impor pemetaan sekali jalan |

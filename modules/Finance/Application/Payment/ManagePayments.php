@@ -29,6 +29,8 @@ use Modules\Finance\Domain\Payment\PaymentStatus;
  * - nomor kuitansi `KODE-LEMBAGA/TAHUN/000001`, urut per lembaga per tahun tanggal bayar, tidak lompat/dobel
  *   walau dua petugas menyimpan bersamaan (kunci per lembaga × tahun);
  * - batal: alasan wajib; alokasinya dikembalikan sehingga tagihan terbuka lagi; kuitansi tetap ada (BATAL).
+ * - nomor referensi (PRD-003 §22, FN-8a) opsional, maks. 60 karakter; tidak boleh sama dengan pembayaran SAH lain di
+ *   lembaga itu (dijaga juga indeks unik parsial `fn_payments_reference_unique`). `importId` diisi impor pembayaran.
  * - cara bayar Tabungan (PRD-005 TB-3): saldo tabungan siswa di lembaga itu berkurang di transaksi yang sama (kurang →
  *   ditolak); kuitansi dibatalkan → saldo kembali. Hak akses tabungan dicek pemanggil.
  */
@@ -39,6 +41,8 @@ final class ManagePayments
     public const NOTE_MAX_LENGTH = 200;
 
     public const REASON_MAX_LENGTH = 200;
+
+    public const REFERENCE_MAX_LENGTH = 60;
 
     public function __construct(
         private readonly EnrolledStudents $students,
@@ -54,7 +58,7 @@ final class ManagePayments
      *
      * @throws FinanceException
      */
-    public function record(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $paidOn, string $method, ?string $note, ?array $invoiceIds, ?string $membershipId): string
+    public function record(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $paidOn, string $method, ?string $note, ?array $invoiceIds, ?string $membershipId, ?string $referenceNo = null, ?string $importId = null): string
     {
         $value = Rupiah::parse($amount, 'amount', 'jumlah bayar', 1, self::MAX_AMOUNT);
         $methodCase = PaymentMethod::tryFrom($method) ?? throw FinanceException::make('method', 'Pilih cara bayar: tunai, transfer, atau tabungan.');
@@ -67,13 +71,24 @@ final class ManagePayments
             throw FinanceException::make('note', 'Catatan maksimal '.self::NOTE_MAX_LENGTH.' karakter.');
         }
 
+        $referenceNo = self::reference($referenceNo);
+
         $student = $this->students->describe($tenantId, [$enrollmentId])[$enrollmentId] ?? null;
 
         if ($student === null || $student['organization_id'] !== $organizationId) {
             throw FinanceException::make('enrollment_id', 'Pilih siswa lembaga ini.');
         }
 
-        return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $value, $methodCase, $date, $note, $invoiceIds, $membershipId): string {
+        return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $value, $methodCase, $date, $note, $invoiceIds, $membershipId, $referenceNo, $importId): string {
+            if ($referenceNo !== null) {
+                // Kunci per lembaga × nomor referensi agar dua penyimpanan bersamaan tidak lolos keduanya.
+                DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["finance-reference:{$organizationId}:{$referenceNo}"]);
+
+                if ($this->referenceTaken($organizationId, $referenceNo)) {
+                    throw FinanceException::make('reference_no', "Nomor referensi {$referenceNo} sudah dipakai pembayaran lain di lembaga ini.");
+                }
+            }
+
             $invoices = DB::table('fn_invoices')
                 ->where('tenant_id', $tenantId)
                 ->where('organization_id', $organizationId)
@@ -123,6 +138,8 @@ final class ManagePayments
                 'note' => $note,
                 'status' => PaymentStatus::Valid->value,
                 'recorded_by_membership_id' => $membershipId,
+                'reference_no' => $referenceNo,
+                'import_id' => $importId,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -175,6 +192,38 @@ final class ManagePayments
 
             return $paymentId;
         });
+    }
+
+    /**
+     * Nomor referensi sudah dipakai pembayaran SAH di lembaga itu (PRD-003 §22.1).
+     */
+    public function referenceTaken(string $organizationId, string $referenceNo): bool
+    {
+        return DB::table('fn_payments')
+            ->where('organization_id', $organizationId)
+            ->where('reference_no', $referenceNo)
+            ->where('status', PaymentStatus::Valid->value)
+            ->exists();
+    }
+
+    /**
+     * Nomor referensi yang dirapikan (spasi tunggal, dipangkas); kosong → null.
+     *
+     * @throws FinanceException
+     */
+    public static function reference(?string $value): ?string
+    {
+        $value = $value === null ? '' : trim((string) preg_replace('/\s+/u', ' ', $value));
+
+        if ($value === '') {
+            return null;
+        }
+
+        if (mb_strlen($value) > self::REFERENCE_MAX_LENGTH) {
+            throw FinanceException::make('reference_no', 'Nomor referensi maksimal '.self::REFERENCE_MAX_LENGTH.' karakter.');
+        }
+
+        return $value;
     }
 
     /**

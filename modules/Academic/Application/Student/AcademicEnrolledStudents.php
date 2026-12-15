@@ -47,6 +47,57 @@ final class AcademicEnrolledStudents implements EnrolledStudents
         return $result;
     }
 
+    public function findByIdentifiers(string $tenantId, string $organizationId, array $identifiers): array
+    {
+        $values = array_values(array_unique(array_filter(array_map('trim', $identifiers), fn (string $value): bool => $value !== '')));
+
+        if ($values === [] || ! Str::isUuid($organizationId)) {
+            return [];
+        }
+
+        $lookup = array_flip($values);
+        // Kunci: "nisn|nilai" atau "nis|nilai" → id siswa → baris pendaftaran terpilih.
+        $found = [];
+
+        foreach (array_chunk($values, 500) as $chunk) {
+            $rows = $this->base($tenantId)
+                ->where('e.organization_id', $organizationId)
+                ->where(fn (Builder $where) => $where->whereIn('s.nisn', $chunk)->orWhereIn('e.student_number', $chunk))
+                ->get([...$this->columns(), 'e.start_date']);
+
+            foreach ($rows as $row) {
+                foreach (['nisn' => $row->nisn, 'nis' => $row->student_number] as $kind => $raw) {
+                    $value = $raw === null ? null : (string) $raw;
+
+                    if ($value === null || ! isset($lookup[$value])) {
+                        continue;
+                    }
+
+                    $key = $kind.'|'.$value;
+                    $studentId = (string) $row->student_id;
+                    $current = $found[$key][$studentId] ?? null;
+
+                    if ($current === null || self::preferred($row, $current)) {
+                        $found[$key][$studentId] = $row;
+                    }
+                }
+            }
+        }
+
+        $result = [];
+
+        foreach ($values as $value) {
+            // NISN didahulukan; nomor induk hanya bila tidak ada siswa ber-NISN itu.
+            $matches = $found['nisn|'.$value] ?? $found['nis|'.$value] ?? [];
+
+            if ($matches !== []) {
+                $result[$value] = array_values(array_map(fn (stdClass $row): array => $this->row($row), $matches));
+            }
+        }
+
+        return $result;
+    }
+
     public function describe(string $tenantId, array $enrollmentIds): array
     {
         $ids = array_values(array_filter($enrollmentIds, fn (string $id): bool => Str::isUuid($id)));
@@ -147,6 +198,21 @@ final class AcademicEnrolledStudents implements EnrolledStudents
             ->orderByDesc('cm.start_date')
             ->limit(1)
             ->select($column);
+    }
+
+    /**
+     * Pendaftaran $candidate lebih cocok mewakili siswa daripada $current: yang masih terbuka dulu, lalu yang paling baru mulai.
+     */
+    private static function preferred(stdClass $candidate, stdClass $current): bool
+    {
+        $candidateOpen = $candidate->end_date === null;
+        $currentOpen = $current->end_date === null;
+
+        if ($candidateOpen !== $currentOpen) {
+            return $candidateOpen;
+        }
+
+        return (string) $candidate->start_date > (string) $current->start_date;
     }
 
     private function base(string $tenantId): Builder

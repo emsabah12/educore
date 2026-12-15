@@ -21,6 +21,7 @@ use Modules\Finance\Http\Controllers\LedgerReportController;
 use Modules\Finance\Http\Controllers\LedgerSettingsController;
 use Modules\Finance\Http\Controllers\MidtransWebhookController;
 use Modules\Finance\Http\Controllers\OnlinePaymentController;
+use Modules\Finance\Http\Controllers\PaymentImportController;
 use Modules\Finance\Http\Controllers\ReceiptRecapController;
 use Modules\Finance\Http\Controllers\SavingsController;
 use Modules\Finance\Http\Controllers\SavingsReportController;
@@ -60,6 +61,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('keuangan/pembayaran', [CashierController::class, 'store'])->name('finance.payments.store');
     Route::post('keuangan/pembayaran/{payment}/batalkan', [CashierController::class, 'void'])->whereUuid('payment')->name('finance.payments.void');
     Route::get('keuangan/kuitansi/{payment}', [CashierController::class, 'receipt'])->whereUuid('payment')->name('finance.receipts.show');
+    // Impor pembayaran dari template (PRD-003 §22.1, FN-8a): finance.payments.manage di lembaga itu.
+    Route::get('keuangan/pembayaran/impor', [PaymentImportController::class, 'index'])->name('finance.payment-import.index');
+    Route::get('keuangan/pembayaran/impor/template', [PaymentImportController::class, 'template'])->middleware('throttle:10,1')->name('finance.payment-import.template');
+    Route::post('keuangan/pembayaran/impor', [PaymentImportController::class, 'upload'])->middleware('throttle:20,1')->name('finance.payment-import.upload');
+    Route::post('keuangan/pembayaran/impor/simpan', [PaymentImportController::class, 'save'])->name('finance.payment-import.save');
+    Route::post('keuangan/pembayaran/impor/batal', [PaymentImportController::class, 'cancel'])->name('finance.payment-import.cancel');
 
     // Tabungan siswa di Kasir (PRD-005 TB-1). Catat & batal: finance.savings.manage; slip: finance.savings.view.
     Route::post('keuangan/tabungan/setor', [SavingsController::class, 'deposit'])->name('finance.savings.deposit');
