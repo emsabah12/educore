@@ -3,6 +3,7 @@
 namespace Modules\Finance\Application\Import;
 
 use Carbon\CarbonImmutable;
+use Closure;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -80,22 +81,38 @@ final class PaymentImporter
             return ['result' => $result, 'import_id' => null, 'failure' => "Ada {$result['warnings']} baris berperingatan. Periksa lalu centang konfirmasi sebelum menyimpan."];
         }
 
+        $saved = $this->persist($tenantId, $organizationId, self::SOURCE_TEMPLATE, $plans, count($result['rows']), $result['total'], $fileName, $membershipId);
+
+        return ['result' => $result, 'import_id' => $saved['import_id'], 'failure' => $saved['failure']];
+    }
+
+    /**
+     * Simpan rencana pembayaran yang sudah diperiksa dalam satu transaksi: catatan impor, satu kuitansi per rencana lewat
+     * jalur Kasir, dan audit. Dipakai impor template (FN-8a) dan impor mutasi (FN-8b). `$inside` dijalankan di transaksi
+     * yang sama sesudah kuitansi tersimpan (mis. menyimpan pemetaan); bila gagal, semuanya dibatalkan.
+     *
+     * @param  list<Plan>  $plans
+     * @param  (Closure(string): void)|null  $inside  menerima id impor
+     * @return array{import_id: string|null, failure: string|null}
+     */
+    public function persist(string $tenantId, string $organizationId, string $source, array $plans, int $rowCount, int $total, string $fileName, ?string $membershipId, ?Closure $inside = null): array
+    {
         $importId = (string) Str::uuid7();
         $line = 0;
 
         try {
-            DB::transaction(function () use ($tenantId, $organizationId, $plans, $result, $fileName, $membershipId, $importId, &$line): void {
+            DB::transaction(function () use ($tenantId, $organizationId, $source, $plans, $rowCount, $total, $fileName, $membershipId, $importId, $inside, &$line): void {
                 $now = now();
 
                 DB::table('fn_payment_imports')->insert([
                     'id' => $importId,
                     'tenant_id' => $tenantId,
                     'organization_id' => $organizationId,
-                    'source' => self::SOURCE_TEMPLATE,
+                    'source' => $source,
                     'file_name' => mb_substr($fileName, 0, 200),
-                    'row_count' => count($result['rows']),
+                    'row_count' => max(1, $rowCount),
                     'payment_count' => count($plans),
-                    'total_amount' => $result['total'],
+                    'total_amount' => $total,
                     'imported_by_membership_id' => $membershipId,
                     'created_at' => $now,
                     'updated_at' => $now,
@@ -118,21 +135,86 @@ final class PaymentImporter
                     );
                 }
 
+                if ($inside !== null) {
+                    $inside($importId);
+                }
+
                 $this->audit->record(
                     FinanceAuditAction::PAYMENTS_IMPORTED,
                     FinanceAuditAction::SUBJECT_PAYMENT_IMPORT,
                     $importId,
-                    ['sumber' => self::SOURCE_TEMPLATE, 'file' => mb_substr($fileName, 0, 200), 'baris' => count($plans), 'total' => $result['total']],
+                    ['sumber' => $source, 'file' => mb_substr($fileName, 0, 200), 'baris' => count($plans), 'total' => $total],
                     organizationId: $organizationId,
                     tenantId: $tenantId,
                 );
             });
         } catch (FinanceException $exception) {
             // Data berubah di antara pemeriksaan dan penyimpanan (mis. kasir mencatat bersamaan): semua dibatalkan.
-            return ['result' => $result, 'import_id' => null, 'failure' => "Tidak ada yang disimpan: baris {$line} gagal — {$exception->getMessage()} Muat ulang halaman untuk memeriksa ulang file."];
+            return ['import_id' => null, 'failure' => "Tidak ada yang disimpan: baris {$line} gagal — {$exception->getMessage()} Muat ulang halaman untuk memeriksa ulang file."];
         }
 
-        return ['result' => $result, 'import_id' => $importId, 'failure' => null];
+        return ['import_id' => $importId, 'failure' => null];
+    }
+
+    /**
+     * Jenis biaya yayasan menurut kode (huruf besar).
+     *
+     * @return array<string, array{id: string, code: string, name: string, kind: string}>
+     */
+    public function feeTypes(string $tenantId): array
+    {
+        $feeTypes = [];
+
+        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->orderBy('code')->get(['id', 'code', 'name', 'kind']) as $type) {
+            $feeTypes[mb_strtoupper((string) $type->code)] = ['id' => (string) $type->id, 'code' => (string) $type->code, 'name' => (string) $type->name, 'kind' => (string) $type->kind];
+        }
+
+        return $feeTypes;
+    }
+
+    /**
+     * Baris dari sumber lain (file mutasi, FN-8b) yang siswanya sudah diketahui: tanggal diperiksa dengan aturan yang
+     * sama dengan template (tidak di masa depan, paling lama 1 tahun lalu, bukan periode tutup buku).
+     *
+     * @param  array{enrollment_id: string, name: string, class: string|null, active: bool}  $student
+     * @param  array{id: string, code: string, name: string, kind: string}|null  $feeType
+     */
+    public function externalLine(string $tenantId, int $line, ?string $date, int $amount, string $method, ?array $feeType, string $reference, ?string $note, array $student): PaymentImportLine
+    {
+        $today = BusinessClock::todayString();
+        $earliest = (CarbonImmutable::createFromFormat('!Y-m-d', $today) ?: CarbonImmutable::today())->subYear()->toDateString();
+        $errors = [];
+
+        if ($date === null) {
+            $errors[] = 'Tanggal transaksi tidak terbaca.';
+        } elseif ($date > $today || $date < $earliest) {
+            $errors[] = 'Tanggal bayar tidak boleh di masa depan atau lebih dari 1 tahun lalu.';
+            $date = null;
+        } elseif ($this->lock->isLocked($tenantId, $date)) {
+            $errors[] = 'Tanggal '.$date.' sudah masuk periode tutup buku. Minta pengelola pembukuan Yayasan membuka kuncinya, atau catat lewat Kasir.';
+        }
+
+        $importLine = new PaymentImportLine(
+            line: $line,
+            identifier: '',
+            numeric: false,
+            date: $date,
+            amount: $amount > 0 && $amount <= ManagePayments::MAX_AMOUNT ? $amount : null,
+            method: $method,
+            feeType: $feeType,
+            month: null,
+            target: $feeType['name'] ?? null,
+            reference: mb_substr($reference, 0, ManagePayments::REFERENCE_MAX_LENGTH),
+            note: $note === null ? null : mb_substr($note, 0, ManagePayments::NOTE_MAX_LENGTH),
+            errors: $errors,
+        );
+        $importLine->student = $student;
+
+        if ($importLine->amount === null) {
+            $importLine->errors[] = 'Jumlah di luar batas Rp 1 – Rp 1.000.000.000.';
+        }
+
+        return $importLine;
     }
 
     /**
@@ -143,11 +225,7 @@ final class PaymentImporter
     {
         $today = CarbonImmutable::createFromFormat('!Y-m-d', BusinessClock::todayString()) ?: CarbonImmutable::today();
         $earliest = $today->subYear();
-        $feeTypes = [];
-
-        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->get(['id', 'code', 'name', 'kind']) as $type) {
-            $feeTypes[mb_strtoupper((string) $type->code)] = ['id' => (string) $type->id, 'code' => (string) $type->code, 'name' => (string) $type->name, 'kind' => (string) $type->kind];
-        }
+        $feeTypes = $this->feeTypes($tenantId);
 
         // 1. Baca isi tiap baris.
         /** @var list<PaymentImportLine> $lines */
@@ -157,11 +235,23 @@ final class PaymentImporter
             $lines[] = $this->parse($tenantId, $row, $feeTypes, $today, $earliest);
         }
 
+        return $this->evaluate($tenantId, $organizationId, $lines);
+    }
+
+    /**
+     * Periksa baris yang sudah dibaca: cari siswa (bila belum diketahui), nomor referensi, kemungkinan dobel, lalu
+     * simulasikan alokasi ke tagihan terbuka. Isi tiap baris (pesan salah/peringatan, alokasi) ikut diperbarui.
+     *
+     * @param  list<PaymentImportLine>  $lines
+     * @return array{result: ImportResult, plans: list<Plan>}
+     */
+    public function evaluate(string $tenantId, string $organizationId, array $lines): array
+    {
         // 2. Cari siswa sekaligus.
         $identifiers = [];
 
         foreach ($lines as $line) {
-            if ($line->identifier !== '') {
+            if ($line->student === null && $line->identifier !== '') {
                 $identifiers[] = $line->identifier;
             }
         }
@@ -169,7 +259,7 @@ final class PaymentImporter
         $students = $this->students->findByIdentifiers($tenantId, $organizationId, $identifiers);
 
         foreach ($lines as $line) {
-            if ($line->identifier === '') {
+            if ($line->student !== null || $line->identifier === '') {
                 continue;
             }
 

@@ -9,6 +9,15 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import {
+    AliasSection,
+    MutationPreviewSection,
+    MutationUploadForm,
+} from '@/components/finance/mutation-import';
+import type {
+    AliasRow,
+    MutationPreview,
+} from '@/components/finance/mutation-import';
 import { formatDateTime } from '@/components/finance/online-order';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -67,12 +76,18 @@ type HistoryRow = {
 type Props = {
     organizations: Option[];
     organization: { id: string; name: string; code: string };
-    pending: { name: string } | null;
+    pending: { name: string; kind: 'TEMPLATE' | 'MUTASI' } | null;
     preview: Preview | null;
+    mutation: MutationPreview | null;
+    aliases: AliasRow[];
+    feeTypes: Option[];
+    defaultFeeType: string;
     history: HistoryRow[];
     columns: Column[];
-    limits: { rows: number; kilobytes: number };
+    limits: { rows: number; mutation_rows: number; kilobytes: number };
 };
+
+type Mode = 'TEMPLATE' | 'MUTASI';
 
 type Filter = 'ALL' | RowStatus;
 
@@ -90,18 +105,25 @@ function formatDate(value: string): string {
 }
 
 /**
- * Impor pembayaran dari template (PRD-003 §22.1, FN-8a): 1) pilih lembaga & unduh template, 2) unggah, 3) pratinjau
- * Siap/Peringatan/Salah, simpan semua atau tidak. Satu baris = satu kuitansi lewat jalur Kasir.
+ * Impor pembayaran (PRD-003 §22): dari template (§22.1, FN-8a) atau dari file mutasi Bank BJB / Sitrendi (§22.2,
+ * FN-8b-1). 1) pilih lembaga, 2) unggah, 3) pratinjau, simpan semua atau tidak. Satu baris = satu kuitansi lewat
+ * jalur Kasir.
  */
 export default function PaymentImport({
     organizations,
     organization,
     pending,
     preview,
+    mutation,
+    aliases,
+    feeTypes,
+    defaultFeeType,
     history,
     columns,
     limits,
 }: Props) {
+    const [mode, setMode] = useState<Mode>(pending?.kind ?? 'TEMPLATE');
+
     return (
         <>
             <Head title="Impor pembayaran" />
@@ -117,10 +139,45 @@ export default function PaymentImport({
 
                 <Heading
                     title="Impor pembayaran"
-                    description="Masukkan banyak pembayaran sekaligus dari file Excel/CSV: data lama sebelum memakai aplikasi, atau rekap transfer orang tua. Setiap baris menjadi satu kuitansi."
+                    description="Masukkan banyak pembayaran sekaligus: dari template Excel/CSV (data lama, rekap manual), atau langsung dari file mutasi Bank BJB / buku besar Sitrendi. Setiap baris menjadi satu kuitansi."
                 />
 
-                <Step number={1} title="Pilih lembaga & unduh template">
+                <div
+                    className="flex flex-wrap gap-2"
+                    role="group"
+                    aria-label="Sumber impor"
+                >
+                    {(
+                        [
+                            { value: 'TEMPLATE', label: 'Dari template' },
+                            {
+                                value: 'MUTASI',
+                                label: 'Dari mutasi BJB / Sitrendi',
+                            },
+                        ] as const
+                    ).map((item) => (
+                        <Button
+                            key={item.value}
+                            type="button"
+                            variant={
+                                mode === item.value ? 'default' : 'outline'
+                            }
+                            aria-pressed={mode === item.value}
+                            onClick={() => setMode(item.value)}
+                        >
+                            {item.label}
+                        </Button>
+                    ))}
+                </div>
+
+                <Step
+                    number={1}
+                    title={
+                        mode === 'TEMPLATE'
+                            ? 'Pilih lembaga & unduh template'
+                            : 'Pilih lembaga'
+                    }
+                >
                     {organizations.length > 1 && (
                         <div className="grid max-w-md gap-1.5">
                             <Label htmlFor="import-organization">Lembaga</Label>
@@ -142,97 +199,152 @@ export default function PaymentImport({
                             </select>
                         </div>
                     )}
-                    <p className="text-sm text-muted-foreground">
-                        Template berisi daftar kode jenis biaya. Maks.{' '}
-                        {number.format(limits.rows)} baris per file. Kelebihan
-                        bayar tidak diterima; tanggal bayar paling lama 1 tahun
-                        lalu.
-                    </p>
-                    <Button variant="outline" asChild>
-                        <a
-                            href={`${BASE}/template?lembaga=${encodeURIComponent(organization.id)}`}
-                        >
-                            <Download />
-                            Unduh template .xlsx
-                        </a>
-                    </Button>
-                    <details className="text-sm">
-                        <summary className="cursor-pointer text-muted-foreground">
-                            Arti kolom
-                        </summary>
-                        <ul className="mt-2 space-y-1">
-                            {columns.map((column) => (
-                                <li key={column.key}>
-                                    <span className="font-mono text-xs">
-                                        {column.key}
-                                    </span>
-                                    {column.required && (
-                                        <span className="text-destructive">
-                                            {' '}
-                                            *
-                                        </span>
-                                    )}{' '}
-                                    — {column.hint}
-                                </li>
-                            ))}
-                        </ul>
-                    </details>
+                    {mode === 'TEMPLATE' ? (
+                        <>
+                            <p className="text-sm text-muted-foreground">
+                                Template berisi daftar kode jenis biaya. Maks.{' '}
+                                {number.format(limits.rows)} baris per file.
+                                Kelebihan bayar tidak diterima; tanggal bayar
+                                paling lama 1 tahun lalu.
+                            </p>
+                            <Button variant="outline" asChild>
+                                <a
+                                    href={`${BASE}/template?lembaga=${encodeURIComponent(organization.id)}`}
+                                >
+                                    <Download />
+                                    Unduh template .xlsx
+                                </a>
+                            </Button>
+                            <details className="text-sm">
+                                <summary className="cursor-pointer text-muted-foreground">
+                                    Arti kolom
+                                </summary>
+                                <ul className="mt-2 space-y-1">
+                                    {columns.map((column) => (
+                                        <li key={column.key}>
+                                            <span className="font-mono text-xs">
+                                                {column.key}
+                                            </span>
+                                            {column.required && (
+                                                <span className="text-destructive">
+                                                    {' '}
+                                                    *
+                                                </span>
+                                            )}{' '}
+                                            — {column.hint}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </details>
+                        </>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            Impor mutasi berjalan per lembaga. Baris yang
+                            pemetaannya milik lembaga lain dilewati otomatis.
+                        </p>
+                    )}
                 </Step>
 
                 <Step number={2} title="Unggah file">
-                    <Form
-                        action={BASE}
-                        method="post"
-                        options={{ preserveScroll: true }}
-                        resetOnSuccess
-                        className="space-y-3"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <input
-                                    type="hidden"
-                                    name="organization_id"
-                                    value={organization.id}
-                                />
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="import-file">
-                                        File .xlsx atau .csv untuk{' '}
-                                        {organization.name} (maks.{' '}
-                                        {limits.kilobytes / 1024} MB)
-                                    </Label>
+                    {mode === 'MUTASI' ? (
+                        <MutationUploadForm
+                            organization={organization}
+                            feeTypes={feeTypes}
+                            defaultFeeType={defaultFeeType}
+                            hasPending={pending !== null}
+                            limits={limits}
+                        />
+                    ) : (
+                        <Form
+                            action={BASE}
+                            method="post"
+                            options={{ preserveScroll: true }}
+                            resetOnSuccess
+                            className="space-y-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
                                     <input
-                                        id="import-file"
-                                        name="file"
-                                        type="file"
-                                        accept=".xlsx,.csv"
-                                        required
-                                        className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-sm"
+                                        type="hidden"
+                                        name="organization_id"
+                                        value={organization.id}
                                     />
-                                    <InputError message={errors.file} />
-                                </div>
-                                <Button type="submit" disabled={processing}>
-                                    <FileUp />
-                                    {processing
-                                        ? 'Memeriksa…'
-                                        : pending
-                                          ? 'Ganti file & periksa'
-                                          : 'Unggah & periksa'}
-                                </Button>
-                                <p className="text-xs text-muted-foreground">
-                                    Belum ada pembayaran yang dicatat pada
-                                    langkah ini.
-                                </p>
-                            </>
-                        )}
-                    </Form>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="import-file">
+                                            File .xlsx atau .csv untuk{' '}
+                                            {organization.name} (maks.{' '}
+                                            {limits.kilobytes / 1024} MB)
+                                        </Label>
+                                        <input
+                                            id="import-file"
+                                            name="file"
+                                            type="file"
+                                            accept=".xlsx,.csv"
+                                            required
+                                            className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-input file:bg-transparent file:px-3 file:py-1.5 file:text-sm"
+                                        />
+                                        <InputError message={errors.file} />
+                                    </div>
+                                    <Button type="submit" disabled={processing}>
+                                        <FileUp />
+                                        {processing
+                                            ? 'Memeriksa…'
+                                            : pending
+                                              ? 'Ganti file & periksa'
+                                              : 'Unggah & periksa'}
+                                    </Button>
+                                    <p className="text-xs text-muted-foreground">
+                                        Belum ada pembayaran yang dicatat pada
+                                        langkah ini.
+                                    </p>
+                                </>
+                            )}
+                        </Form>
+                    )}
                 </Step>
 
-                {pending && preview && (
-                    <PreviewSection
-                        key={`${pending.name}-${preview.ready}-${preview.errors}-${preview.warnings}`}
-                        organizationName={organization.name}
-                        pending={pending}
-                        preview={preview}
+                {pending && mode !== pending.kind && (
+                    <p className="text-sm text-muted-foreground">
+                        Ada file{' '}
+                        {pending.kind === 'MUTASI' ? 'mutasi' : 'template'} yang
+                        belum disimpan ({pending.name}).{' '}
+                        <button
+                            type="button"
+                            className="underline"
+                            onClick={() => setMode(pending.kind)}
+                        >
+                            Lihat pratinjaunya
+                        </button>
+                        .
+                    </p>
+                )}
+
+                {mode === 'MUTASI' &&
+                    pending?.kind === 'MUTASI' &&
+                    mutation && (
+                        <MutationPreviewSection
+                            key={`${pending.name}-${mutation.rows.length}`}
+                            organization={organization}
+                            fileName={pending.name}
+                            preview={mutation}
+                        />
+                    )}
+
+                {mode === 'TEMPLATE' &&
+                    pending?.kind === 'TEMPLATE' &&
+                    preview && (
+                        <PreviewSection
+                            key={`${pending.name}-${preview.ready}-${preview.errors}-${preview.warnings}`}
+                            organizationName={organization.name}
+                            pending={pending}
+                            preview={preview}
+                        />
+                    )}
+
+                {mode === 'MUTASI' && (
+                    <AliasSection
+                        organizationId={organization.id}
+                        aliases={aliases}
                     />
                 )}
 
@@ -248,7 +360,7 @@ function PreviewSection({
     preview,
 }: {
     organizationName: string;
-    pending: { name: string };
+    pending: { name: string; kind: 'TEMPLATE' | 'MUTASI' };
     preview: Preview;
 }) {
     const [filter, setFilter] = useState<Filter>(

@@ -40,6 +40,11 @@ final class FinanceAuditAction
     /** Impor pembayaran dari file (PRD-003 §22, FN-8a). */
     public const PAYMENTS_IMPORTED = 'finance.payments_imported';
 
+    /** Pemetaan impor mutasi disimpan / dihapus (PRD-003 §22.2, FN-8b). */
+    public const PAYMENT_ALIASES_SAVED = 'finance.payment_aliases_saved';
+
+    public const PAYMENT_ALIAS_REMOVED = 'finance.payment_alias_removed';
+
     public const CASH_CATEGORY_CREATED = 'finance.cash_category_created';
 
     public const CASH_CATEGORY_UPDATED = 'finance.cash_category_updated';
@@ -148,6 +153,8 @@ final class FinanceAuditAction
 
     public const SUBJECT_PAYMENT_IMPORT = 'fn_payment_import';
 
+    public const SUBJECT_PAYMENT_ALIAS = 'fn_payment_source_alias';
+
     public const SUBJECT_INVOICE = 'fn_invoice';
 
     /** Pendaftaran siswa di lembaga (ac_enrollments) — tagihan & potongan melekat di sini. */
@@ -174,6 +181,8 @@ final class FinanceAuditAction
             self::PAYMENT_RECORDED => 'Pembayaran dicatat',
             self::PAYMENT_VOIDED => 'Pembayaran dibatalkan',
             self::PAYMENTS_IMPORTED => 'Pembayaran diimpor',
+            self::PAYMENT_ALIASES_SAVED => 'Pemetaan impor mutasi disimpan',
+            self::PAYMENT_ALIAS_REMOVED => 'Pemetaan impor mutasi dihapus',
             self::CASH_CATEGORY_CREATED => 'Kategori kas ditambahkan',
             self::CASH_CATEGORY_UPDATED => 'Kategori kas diubah',
             self::CASH_CATEGORY_DEACTIVATED => 'Kategori kas dinonaktifkan',

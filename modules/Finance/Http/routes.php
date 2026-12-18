@@ -67,6 +67,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('keuangan/pembayaran/impor', [PaymentImportController::class, 'upload'])->middleware('throttle:20,1')->name('finance.payment-import.upload');
     Route::post('keuangan/pembayaran/impor/simpan', [PaymentImportController::class, 'save'])->name('finance.payment-import.save');
     Route::post('keuangan/pembayaran/impor/batal', [PaymentImportController::class, 'cancel'])->name('finance.payment-import.cancel');
+    Route::post('keuangan/pembayaran/impor/mutasi', [PaymentImportController::class, 'uploadMutation'])->middleware('throttle:20,1')->name('finance.payment-import.mutation');
+    Route::post('keuangan/pembayaran/impor/pilih', [PaymentImportController::class, 'decide'])->middleware('throttle:120,1')->name('finance.payment-import.decide');
+    Route::post('keuangan/pembayaran/impor/pilih-massal', [PaymentImportController::class, 'decideBulk'])->middleware('throttle:20,1')->name('finance.payment-import.decide-bulk');
+    Route::delete('keuangan/pembayaran/impor/pemetaan/{alias}', [PaymentImportController::class, 'removeAlias'])->middleware('throttle:60,1')->name('finance.payment-import.alias.destroy');
 
     // Tabungan siswa di Kasir (PRD-005 TB-1). Catat & batal: finance.savings.manage; slip: finance.savings.view.
     Route::post('keuangan/tabungan/setor', [SavingsController::class, 'deposit'])->name('finance.savings.deposit');
