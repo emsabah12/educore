@@ -132,7 +132,7 @@ final class ManageOpeningInvoices
 
         $billedOn = $this->date($billedOn, 'billed_on', 'Tanggal tagihan');
         $today = BusinessClock::todayString();
-        $earliest = (CarbonImmutable::createFromFormat('!Y-m-d', $today) ?: CarbonImmutable::today())->subYears(self::MAX_YEARS_BACK)->toDateString();
+        $earliest = self::earliestBilledOn();
 
         if ($billedOn > $today) {
             throw FinanceException::make('billed_on', 'Tanggal tagihan tidak boleh di masa depan.');
@@ -161,33 +161,8 @@ final class ManageOpeningInvoices
             throw FinanceException::make('confirm_duplicate', 'Siswa ini sudah punya tunggakan awal '.(string) $feeType->name.' dengan nominal yang sama. Centang "Tetap simpan" bila memang berbeda.');
         }
 
-        $id = (string) Str::uuid7();
-        $now = now();
-
-        DB::transaction(function () use ($id, $tenantId, $organizationId, $enrollmentId, $yearId, $feeType, $description, $amount, $billedOn, $dueDate, $membershipId, $student, $now): void {
-            DB::table('fn_invoices')->insert([
-                'id' => $id,
-                'tenant_id' => $tenantId,
-                'organization_id' => $organizationId,
-                'enrollment_id' => $enrollmentId,
-                'academic_year_id' => $yearId,
-                'fee_type_id' => (string) $feeType->id,
-                'period' => null,
-                'description' => $description,
-                'grade' => null,
-                'base_amount' => $amount,
-                'discount_amount' => 0,
-                'discount_label' => null,
-                'amount' => $amount,
-                'paid_amount' => 0,
-                'due_date' => $dueDate,
-                'status' => InvoiceStatus::Open->value,
-                'is_opening' => true,
-                'billed_on' => $billedOn,
-                'created_by_membership_id' => $membershipId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
+        return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $yearId, $feeType, $description, $amount, $billedOn, $dueDate, $membershipId, $student): string {
+            $id = $this->insert($tenantId, $organizationId, $enrollmentId, $yearId, (string) $feeType->id, $description, $amount, $billedOn, $dueDate, $membershipId);
 
             // Keterangan tidak dicatat (bisa memuat keadaan pribadi); jenis, nominal, tanggal cukup sebagai jejak.
             $this->audit->record(
@@ -198,15 +173,64 @@ final class ManageOpeningInvoices
                 organizationId: $organizationId,
                 tenantId: $tenantId,
             );
+
+            return $id;
         });
+    }
+
+    /**
+     * Simpan satu tunggakan awal yang sudah diperiksa (dipakai `create` dan impor FN-9b, di dalam transaksi pemanggil).
+     * Pengaman database tetap berlaku: kunci periode (trigger PB-4) dan CHECK tunggakan awal.
+     *
+     * @return string id tagihan baru
+     */
+    public function insert(string $tenantId, string $organizationId, string $enrollmentId, string $yearId, string $feeTypeId, string $description, int $amount, string $billedOn, string $dueDate, ?string $membershipId, ?string $importId = null): string
+    {
+        $id = (string) Str::uuid7();
+        $now = now();
+
+        DB::table('fn_invoices')->insert([
+            'id' => $id,
+            'tenant_id' => $tenantId,
+            'organization_id' => $organizationId,
+            'enrollment_id' => $enrollmentId,
+            'academic_year_id' => $yearId,
+            'fee_type_id' => $feeTypeId,
+            'period' => null,
+            'description' => $description,
+            'grade' => null,
+            'base_amount' => $amount,
+            'discount_amount' => 0,
+            'discount_label' => null,
+            'amount' => $amount,
+            'paid_amount' => 0,
+            'due_date' => $dueDate,
+            'status' => InvoiceStatus::Open->value,
+            'is_opening' => true,
+            'billed_on' => $billedOn,
+            'import_id' => $importId,
+            'created_by_membership_id' => $membershipId,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
 
         return $id;
     }
 
     /**
+     * Tanggal tagihan paling awal yang diterima (10 tahun ke belakang dari hari ini).
+     */
+    public static function earliestBilledOn(): string
+    {
+        $today = BusinessClock::todayString();
+
+        return (CarbonImmutable::createFromFormat('!Y-m-d', $today) ?: CarbonImmutable::today())->subYears(self::MAX_YEARS_BACK)->toDateString();
+    }
+
+    /**
      * Tahun ajaran kalender lembaga yang memuat tanggal itu; bila tidak ada, tahun ajaran berjalan / terbaru [ASUMSI].
      */
-    private function yearFor(string $tenantId, string $organizationId, string $date): ?string
+    public function yearFor(string $tenantId, string $organizationId, string $date): ?string
     {
         $years = $this->years->forOrganization($tenantId, $organizationId);
 

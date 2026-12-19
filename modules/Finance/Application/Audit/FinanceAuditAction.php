@@ -30,6 +30,9 @@ final class FinanceAuditAction
     /** Tunggakan awal dicatat (PRD-003 §23, FN-9a). */
     public const OPENING_INVOICE_CREATED = 'finance.opening_invoice_created';
 
+    /** Tunggakan awal diimpor massal (PRD-003 §23, FN-9b). */
+    public const OPENING_INVOICES_IMPORTED = 'finance.opening_invoices_imported';
+
     /** Tagihan bulan sesudah siswa keluar dibatalkan otomatis (OD-FN-07, FN-2b). */
     public const INVOICES_VOIDED_ON_EXIT = 'finance.invoices_voided_on_exit';
 
@@ -156,6 +159,8 @@ final class FinanceAuditAction
 
     public const SUBJECT_PAYMENT_IMPORT = 'fn_payment_import';
 
+    public const SUBJECT_INVOICE_IMPORT = 'fn_invoice_import';
+
     public const SUBJECT_PAYMENT_ALIAS = 'fn_payment_source_alias';
 
     public const SUBJECT_INVOICE = 'fn_invoice';
@@ -180,6 +185,7 @@ final class FinanceAuditAction
             self::INVOICES_GENERATED => 'Tagihan dibuat',
             self::INVOICE_VOIDED => 'Tagihan dibatalkan',
             self::OPENING_INVOICE_CREATED => 'Tunggakan awal dicatat',
+            self::OPENING_INVOICES_IMPORTED => 'Tunggakan awal diimpor',
             self::INVOICES_VOIDED_ON_EXIT => 'Tagihan dibatalkan otomatis (siswa keluar)',
             self::INVOICES_VOIDED_ON_DORMITORY_EXIT => 'Biaya asrama dibatalkan otomatis (keluar asrama)',
             self::PAYMENT_RECORDED => 'Pembayaran dicatat',

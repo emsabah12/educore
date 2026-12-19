@@ -1,5 +1,5 @@
-import { Form, Head, router } from '@inertiajs/react';
-import { FilePlus2, Search, XCircle } from 'lucide-react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { FilePlus2, FileUp, Search, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import type { StudentHit } from '@/components/finance/student-search';
 import { StudentSearch } from '@/components/finance/student-search';
@@ -238,6 +238,14 @@ export default function Invoices({
                                     >
                                         <FilePlus2 />
                                         Buat tagihan sekali bayar
+                                    </Button>
+                                    <Button variant="outline" asChild>
+                                        <Link
+                                            href={`/keuangan/tunggakan-awal/impor?lembaga=${encodeURIComponent(organizationId ?? '')}`}
+                                        >
+                                            <FileUp />
+                                            Impor tunggakan awal
+                                        </Link>
                                     </Button>
                                 </div>
                             </>
