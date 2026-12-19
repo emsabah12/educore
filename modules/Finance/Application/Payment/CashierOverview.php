@@ -11,7 +11,7 @@ use Modules\Finance\Domain\Payment\PaymentMethod;
  * Data layar kasir untuk satu siswa (pendaftaran) di lembaga (PRD-003 §6, FN-3): tagihan yang belum
  * lunas (semua tahun ajaran) dan riwayat pembayaran. Hak akses dicek pemanggil.
  *
- * @phpstan-type OpenInvoice array{id: string, description: string, due_date: string, amount: int, paid_amount: int, outstanding: int, overdue: bool}
+ * @phpstan-type OpenInvoice array{id: string, description: string, opening: bool, due_date: string, amount: int, paid_amount: int, outstanding: int, overdue: bool}
  * @phpstan-type PaymentRow array{id: string, receipt_number: string, paid_on: string, method: string, amount: int, status: string, void_reason: string|null, items: list<string>}
  */
 final class CashierOverview
@@ -46,7 +46,7 @@ final class CashierOverview
             ->orderByRaw('period NULLS LAST')
             ->orderBy('created_at')
             ->orderBy('id')
-            ->get(['id', 'description', 'due_date', 'amount', 'paid_amount']) as $invoice) {
+            ->get(['id', 'description', 'due_date', 'amount', 'paid_amount', 'is_opening']) as $invoice) {
             $due = (int) $invoice->amount - (int) $invoice->paid_amount;
             $dueDate = substr((string) $invoice->due_date, 0, 10);
             $outstanding += $due;
@@ -54,6 +54,7 @@ final class CashierOverview
             $invoices[] = [
                 'id' => (string) $invoice->id,
                 'description' => (string) $invoice->description,
+                'opening' => (bool) $invoice->is_opening,
                 'due_date' => $dueDate,
                 'amount' => (int) $invoice->amount,
                 'paid_amount' => (int) $invoice->paid_amount,

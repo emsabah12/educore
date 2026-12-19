@@ -24,6 +24,9 @@ type InvoiceRow = {
     active: boolean;
     fee_type: string;
     description: string;
+    /** Tunggakan awal (PRD-003 §23, FN-9a) beserta tanggal tagihannya. */
+    opening: boolean;
+    billed_on: string | null;
     period: string | null;
     base_amount: number;
     discount_amount: number;
@@ -436,8 +439,15 @@ function InvoiceItem({
                         }
                     >
                         {invoice.description}
+                        {invoice.opening && (
+                            <Badge variant="secondary" className="ml-2">
+                                Tunggakan awal
+                            </Badge>
+                        )}
                     </p>
                     <p className="text-xs text-muted-foreground">
+                        {invoice.billed_on &&
+                            `Tanggal tagihan ${formatDate(invoice.billed_on)} · `}
                         Jatuh tempo {formatDate(invoice.due_date)}
                         {invoice.discount_amount > 0 &&
                             ` · tarif ${formatRupiah(invoice.base_amount)}, potongan ${invoice.discount_label ?? formatRupiah(invoice.discount_amount)}`}

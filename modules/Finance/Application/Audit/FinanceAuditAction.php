@@ -27,6 +27,9 @@ final class FinanceAuditAction
 
     public const INVOICE_VOIDED = 'finance.invoice_voided';
 
+    /** Tunggakan awal dicatat (PRD-003 §23, FN-9a). */
+    public const OPENING_INVOICE_CREATED = 'finance.opening_invoice_created';
+
     /** Tagihan bulan sesudah siswa keluar dibatalkan otomatis (OD-FN-07, FN-2b). */
     public const INVOICES_VOIDED_ON_EXIT = 'finance.invoices_voided_on_exit';
 
@@ -176,6 +179,7 @@ final class FinanceAuditAction
             self::DISCOUNT_REMOVED => 'Potongan siswa dihapus',
             self::INVOICES_GENERATED => 'Tagihan dibuat',
             self::INVOICE_VOIDED => 'Tagihan dibatalkan',
+            self::OPENING_INVOICE_CREATED => 'Tunggakan awal dicatat',
             self::INVOICES_VOIDED_ON_EXIT => 'Tagihan dibatalkan otomatis (siswa keluar)',
             self::INVOICES_VOIDED_ON_DORMITORY_EXIT => 'Biaya asrama dibatalkan otomatis (keluar asrama)',
             self::PAYMENT_RECORDED => 'Pembayaran dicatat',

@@ -1,8 +1,8 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.21 (2026-12-19: FN-8b-2 saran BJB dari nama orang tua/wali SELESAI `c2cd284`, §22.2 — **FN-8 SELESAI**)
-- **Versi sebelumnya:** 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali SELESAI (`c2cd284`)** — **FN-8 SELESAI**
+- **Versi:** 0.22 (2026-12-19: FN-9 tunggakan awal dirinci & disetujui owner, §23; OD-FN-16 s.d. 19; FN-9a dibangun)
+- **Versi sebelumnya:** 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali SELESAI (`c2cd284`)** — **FN-8 SELESAI**; FN-9 tunggakan awal (§23) **disetujui 2026-12-19**; **FN-9a dibangun, menunggu uji owner**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
 
@@ -39,6 +39,7 @@ Prinsip:
 | **FN-4** | Tunggakan per kelas/lembaga, rekap penerimaan harian/bulanan, unduh .xlsx, kartu Beranda — dipecah **FN-4a** (tunggakan + kartu Beranda) dan **FN-4b** (rekap penerimaan)                                                                                                                                                                                         |
 | **FN-5** | Portal orang tua: menu **Tagihan** di Anak saya (sisa tagihan, riwayat bayar, kuitansi)                                                                                                                                                                                                                                                                           |
 | **FN-8** | Impor pembayaran massal (§22): **FN-8a** dari template EduCore (migrasi data lama & transfer rutin), **FN-8b** langsung dari mutasi **Bank BJB** & buku besar **Sitrendi** dengan pencocokan siswa & pemetaan yang diingat                                                                                                                                        |
+| **FN-9** | Tunggakan awal (§23): tagihan dari masa sebelum memakai EduCore — **FN-9a** input per siswa, **FN-9b** impor massal dari template                                                                                                                                                                                                                                 |
 | Menyusul | Payment gateway (VA/QRIS), kas umum & pengeluaran, pembukuan (COA, jurnal), tabungan siswa, notifikasi WA                                                                                                                                                                                                                                                         |
 
 Setiap tahap dirinci teknis sebelum dibangun, lalu dipecah lagi (a/b) bila besar — sama dengan HR & Akademik.
@@ -385,3 +386,53 @@ Asal: permintaan owner 2026-12-13. Dua kebutuhan [OWNER]: **(A) migrasi** pembay
 | OD-FN-13 | VA BJB per santri                            | **DIPUTUSKAN** — belum ada [OWNER, 2026-12-13]; pencocokan BJB lewat pemetaan tersimpan + saran dari nama orang tua/wali tercatat + pilihan manual                                         |
 | OD-FN-14 | Arti uang masuk ke Rekening SPP Sitrendi     | **DIPUTUSKAN** — dianggap **SPP lunas** → pembayaran tagihan, bukan setoran tabungan [OWNER, 2026-12-13]                                                                                   |
 | OD-FN-15 | Data induk rekening santri Sitrendi          | **TERBUKA** — ditanyakan owner ke tim pengembang Sitrendi: ekspor daftar rekening (no. rekening + nama + NIS/NISN) & cakupan lembaga per akun. Bila tersedia → impor pemetaan sekali jalan |
+
+## 23. FN-9 Tunggakan awal [OWNER 2026-12-19: OD-FN-16 s.d. 19 disetujui; rincian teknis ASUMSI]
+
+Asal: pertanyaan owner 2026-12-18 ("apakah sudah bisa input data tunggakan di periode yang sudah terlewat") dan jawabannya "keduanya" untuk dua kasus berikut.
+
+### 23.1 Dua kasus
+
+- **Kasus 1 — bulan yang sudah lewat di tahun ajaran yang ada di EduCore** (mis. sekarang Desember, SPP Juli–November belum pernah ditagihkan). **Sudah bisa tanpa fitur baru**: _Tagihan → Buat tagihan bulanan_, pilih rentang Juli–November (§14). Syarat: tahun ajaran & tarifnya ada, tanggal masuk pendaftaran siswa tidak sesudah bulan itu, dan bulan itu belum ditutup buku (PRD-007 PB-4). Tagihan langsung lewat jatuh tempo sehingga tampil di Tunggakan. Bila bulan yang dimaksud ada di **tahun ajaran sebelumnya** dan tahun itu terdaftar di kalender lembaga beserta tarifnya, cara yang sama berlaku dengan memilih tahun itu.
+- **Kasus 2 — tunggakan dari sebelum memakai EduCore** (dicatat di buku/Excel lama, tahun ajaran atau tarifnya tidak ada di EduCore, atau nominalnya berupa total). **Belum bisa** → FN-9.
+
+### 23.2 Tagihan "Tunggakan awal"
+
+- Tagihan biasa (`fn_invoices`) bertanda **Tunggakan awal**, sehingga ikut di Kasir (bisa dibayar/dicicil), daftar Tagihan, Tunggakan, kartu Beranda, Rekap per jenis biaya, impor pembayaran, dan portal orang tua (§19) tanpa perubahan alur.
+- Isian: **siswa** (aktif atau sudah keluar di lembaga itu, seperti Kasir), **jenis biaya** (jenis yang ada, aktif atau nonaktif — untuk pemetaan pendapatan & rekap), **keterangan** wajib 1–150 (mis. "SPP Jan–Jun 2026 (sebelum EduCore)"; terlihat orang tua), **nominal** Rp 1 – 100.000.000 (bebas, tanpa tarif & potongan), **tanggal tagihan** (wajib; tidak di masa depan; bawaan sehari sebelum tanggal mulai pembukuan bila ada, kalau tidak hari ini), **jatuh tempo** (bawaan = tanggal tagihan, sehingga langsung terhitung tunggakan).
+- Tahun ajaran tagihan = tahun ajaran kalender lembaga yang memuat tanggal tagihan; bila tidak ada, tahun ajaran berjalan [ASUMSI] (kolom tahun ajaran wajib di database).
+- **Boleh lebih dari satu** per siswa × jenis biaya (mis. per semester); aturan "satu tagihan sekali bayar per siswa × jenis × tahun" (§15) tidak berlaku untuk tunggakan awal. Peringatan bila sudah ada tunggakan awal siswa itu dengan jenis & nominal yang sama.
+- **Batal** sama dengan tagihan lain (§14): alasan wajib, hanya bila belum ada pembayaran.
+- Siswa yang sudah keluar **sebelum** memakai EduCore dan belum tercatat di EduCore harus ditambahkan dulu sebagai siswa (dengan pendaftaran yang sudah ditutup) — di luar FN-9.
+
+### 23.3 Pembukuan (PRD-007, akrual OD-PB-03)
+
+- Saat ini tanggal jurnal tagihan sekali bayar = tanggal dibuat. Untuk tunggakan awal dipakai **tanggal tagihan** (kolom baru), sehingga:
+    - tanggal tagihan **sebelum tanggal mulai pembukuan** → tidak dijurnal sebagai pendapatan, melainkan masuk **saldo awal piutang siswa** (PB-2a: lawan Aset neto). Ini perlakuan yang benar untuk tunggakan lama: pendapatannya milik periode sebelum pembukuan.
+    - tanggal tagihan **pada/sesudah** tanggal mulai → jurnal biasa (Dr Piutang siswa / Cr pendapatan jenis biaya) pada tanggal itu.
+- Tanggal di periode **tutup buku** (PB-4) ditolak; tanggal sebelum tanggal mulai ditolak bila bulan tanggal mulai sudah dikunci (saldo awal ikut terkunci) [ASUMSI].
+
+### 23.4 Tahap
+
+- **FN-9a** — kolom & aturan di atas, form **Tambah tunggakan awal** per siswa (di Kasir pada siswa terpilih, dan di halaman Tagihan), label "Tunggakan awal" di semua daftar & kuitansi, pembukuan §23.3. Hak akses `finance.invoices.manage` di lembaga itu. Audit `finance.opening_invoice_created`.
+- **FN-9b** — **impor massal** dari template (pola FN-8a): kolom `nis_atau_nisn`, `kode_jenis_biaya`, `keterangan`, `nominal`, `tanggal_tagihan`, `jatuh_tempo` (opsional); pratinjau Siap/Peringatan/Salah; simpan semua atau tidak; riwayat impor. Audit `finance.opening_invoices_imported`.
+
+### 23.5 Yang dibangun di FN-9a (2026-12-19, menunggu uji owner)
+
+- **Kasir** → siswa terpilih → tombol **Tambah tunggakan awal** (hanya bagi `finance.invoices.manage` di lembaga itu) → pop-up: jenis biaya (aktif dulu, lalu nonaktif), keterangan, nominal, tanggal tagihan (bawaan sehari sebelum tanggal mulai pembukuan, kalau tidak hari ini), jatuh tempo (kosong = tanggal tagihan). Sesudah simpan kembali ke Kasir siswa itu. _Penyesuaian_: form di halaman Tagihan belum dibuat; Kasir dipilih karena bendahara langsung melihat sisa tagihan siswa.
+- Tanggal tagihan: tidak di masa depan, paling lama **10 tahun** ke belakang [ASUMSI], bukan periode tutup buku. Nominal sama dengan tunggakan awal lain siswa itu untuk jenis yang sama → wajib centang **Tetap simpan**.
+- Tanda **Tunggakan awal** tampil di daftar tagihan Kasir dan halaman Tagihan (beserta tanggal tagihan). Kuitansi, Tunggakan, dan portal orang tua menampilkan keterangannya seperti tagihan lain.
+- Tunggakan awal tidak menghalangi _Buat tagihan sekali bayar_ untuk jenis yang sama di tahun berjalan; tidak disentuh batal otomatis saat siswa keluar (hanya tagihan bulanan).
+- **Data**: migrasi `2026_12_19_300024_add_opening_to_fn_invoices` — `fn_invoices.is_opening`, `fn_invoices.billed_on` (CHECK: tunggakan awal wajib bertanggal tagihan, tanpa periode & potongan); indeks `fn_invoices_once_unique` mengecualikan tunggakan awal; fungsi database `fn_ledger_row_date` memakai tanggal tagihan.
+- **Pembukuan**: `LedgerLock::invoiceDate` (periode → tanggal tagihan → tanggal dibuat) dipakai jurnal tagihan, saldo awal piutang, dan pembatalan.
+- **Kode**: `Application/Invoice/ManageOpeningInvoices`, `Http/Controllers/OpeningInvoiceController` (route `finance.opening-invoices.store`, `POST /keuangan/tunggakan-awal`), komponen `components/finance/opening-invoice-dialog.tsx`. Audit `finance.opening_invoice_created` (siswa, jenis, nominal, tanggal; tanpa keterangan). Tanpa izin baru.
+- **Uji**: `tests/Feature/Finance/OpeningInvoiceTest.php` (awalan `fna`, 2 test).
+
+### 23.6 Keputusan
+
+| ID       | Topik                      | Keputusan                                                                                                                   |
+| -------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| OD-FN-16 | Jenis biaya tunggakan awal | **DIPUTUSKAN** — memakai jenis biaya yang ada (SPP, Seragam, …), bukan satu jenis khusus [OWNER, 2026-12-19]                |
+| OD-FN-17 | Rincian                    | **DIPUTUSKAN** — bebas: per bulan atau total per jenis biaya; keterangan menjelaskan isinya [OWNER, 2026-12-19]             |
+| OD-FN-18 | Perlakuan pembukuan        | **DIPUTUSKAN** — tanggal tagihan sebelum tanggal mulai pembukuan → saldo awal piutang, bukan pendapatan [OWNER, 2026-12-19] |
+| OD-FN-19 | Urutan                     | **DIPUTUSKAN** — FN-9a (input per siswa) dulu, lalu FN-9b (impor massal) [OWNER, 2026-12-19]                                |

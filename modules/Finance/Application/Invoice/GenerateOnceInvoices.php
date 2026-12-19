@@ -253,6 +253,8 @@ final class GenerateOnceInvoices
             ->where('academic_year_id', $yearId)
             ->where('status', '!=', InvoiceStatus::Void->value)
             ->whereNull('period')
+            // Tunggakan awal (FN-9a) tidak menghalangi tagihan sekali bayar tahun berjalan.
+            ->where('is_opening', false)
             ->pluck('enrollment_id') as $enrollmentId) {
             $existing[(string) $enrollmentId] = true;
         }

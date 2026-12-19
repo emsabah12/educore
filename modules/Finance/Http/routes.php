@@ -21,6 +21,7 @@ use Modules\Finance\Http\Controllers\LedgerReportController;
 use Modules\Finance\Http\Controllers\LedgerSettingsController;
 use Modules\Finance\Http\Controllers\MidtransWebhookController;
 use Modules\Finance\Http\Controllers\OnlinePaymentController;
+use Modules\Finance\Http\Controllers\OpeningInvoiceController;
 use Modules\Finance\Http\Controllers\PaymentImportController;
 use Modules\Finance\Http\Controllers\ReceiptRecapController;
 use Modules\Finance\Http\Controllers\SavingsController;
@@ -58,6 +59,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // Kasir & kuitansi (FN-3). Lihat: finance.billing.view; catat & batal: finance.payments.manage di lembaga itu.
     Route::get('keuangan/kasir', [CashierController::class, 'index'])->name('finance.cashier.index');
     Route::get('keuangan/kasir/cari', [CashierController::class, 'searchStudents'])->middleware('throttle:30,1')->name('finance.cashier.search');
+    Route::post('keuangan/tunggakan-awal', [OpeningInvoiceController::class, 'store'])->middleware('throttle:60,1')->name('finance.opening-invoices.store');
     Route::post('keuangan/pembayaran', [CashierController::class, 'store'])->name('finance.payments.store');
     Route::post('keuangan/pembayaran/{payment}/batalkan', [CashierController::class, 'void'])->whereUuid('payment')->name('finance.payments.void');
     Route::get('keuangan/kuitansi/{payment}', [CashierController::class, 'receipt'])->whereUuid('payment')->name('finance.receipts.show');

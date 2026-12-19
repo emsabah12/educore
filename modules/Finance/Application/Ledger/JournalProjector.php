@@ -473,7 +473,8 @@ final class JournalProjector
 
     /**
      * Tagihan terbit (akrual, OD-PB-03): Dr Piutang siswa (nominal akhir) + Dr Potongan & beasiswa (potongan) /
-     * Cr pendapatan jenis biaya (tarif, OD-PB-06). Tanggal: bulan periode (bulanan) atau tanggal dibuat (sekali bayar).
+     * Cr pendapatan jenis biaya (tarif, OD-PB-06). Tanggal: `LedgerLock::invoiceDate` — bulan periode (bulanan), tanggal
+     * tagihan (tunggakan awal, FN-9a), atau tanggal dibuat (sekali bayar). Sebelum tanggal mulai → masuk saldo awal.
      *
      * @param  list<string>  $ids
      * @return array<string, Desired>
@@ -483,7 +484,7 @@ final class JournalProjector
         $rows = DB::table('fn_invoices')
             ->where('tenant_id', $tenantId)
             ->whereIn('id', $ids)
-            ->get(['id', 'organization_id', 'enrollment_id', 'fee_type_id', 'period', 'description', 'discount_amount', 'amount', 'status', 'void_reason', 'created_at']);
+            ->get(['id', 'organization_id', 'enrollment_id', 'fee_type_id', 'period', 'description', 'discount_amount', 'amount', 'status', 'void_reason', 'billed_on', 'created_at']);
 
         $enrollmentIds = [];
 
@@ -495,9 +496,11 @@ final class JournalProjector
         $desired = [];
 
         foreach ($rows as $row) {
-            $date = $row->period !== null
-                ? substr((string) $row->period, 0, 10)
-                : CarbonImmutable::parse((string) $row->created_at)->setTimezone(BusinessClock::timezone())->toDateString();
+            $date = LedgerLock::invoiceDate(
+                $row->period === null ? null : (string) $row->period,
+                (string) $row->created_at,
+                $row->billed_on === null ? null : (string) $row->billed_on,
+            );
 
             if ($date < $start) {
                 continue;
@@ -796,7 +799,10 @@ final class JournalProjector
                     ->where('tenant_id', $tenantId)
                     ->where('organization_id', $organizationId)
                     ->where('status', '!=', InvoiceStatus::Void->value)
-                    ->where(fn ($query) => $query->where('period', '<', $start)->orWhere(fn ($once) => $once->whereNull('period')->where('created_at', '<', $startUtc)))
+                    // Bulanan menurut periode, tunggakan awal menurut tanggal tagihan, sekali bayar menurut tanggal dibuat.
+                    ->where(fn ($query) => $query->where('period', '<', $start)
+                        ->orWhere(fn ($opening) => $opening->whereNull('period')->whereNotNull('billed_on')->where('billed_on', '<', $start))
+                        ->orWhere(fn ($once) => $once->whereNull('period')->whereNull('billed_on')->where('created_at', '<', $startUtc)))
                     ->sum('amount');
                 $paid = (int) DB::table('fn_payments')
                     ->where('tenant_id', $tenantId)

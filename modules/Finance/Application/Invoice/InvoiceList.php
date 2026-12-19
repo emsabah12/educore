@@ -13,7 +13,7 @@ use Modules\Finance\Domain\Invoice\InvoiceStatus;
  * Saringan: jenis biaya, bulan (tagihan bulanan), status, dan nama/NISN/nomor induk siswa (hanya siswa
  * yang masih aktif di lembaga — dicari lewat kontrak Academic). Urut nama siswa, lalu bulan.
  *
- * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null}
+ * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, opening: bool, billed_on: string|null, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null}
  * @phpstan-type Filters array{type: string|null, month: string|null, status: string|null, q: string|null}
  */
 final class InvoiceList
@@ -40,7 +40,7 @@ final class InvoiceList
         // berasal dari Academic (kontrak), bukan dari tabel Finance.
         $items = $query->get([
             'i.id', 'i.enrollment_id', 'i.description', 'i.period', 'i.base_amount', 'i.discount_amount', 'i.discount_label',
-            'i.amount', 'i.paid_amount', 'i.due_date', 'i.status', 'i.void_reason', 'i.created_at', 't.name as fee_type',
+            'i.amount', 'i.paid_amount', 'i.due_date', 'i.status', 'i.void_reason', 'i.created_at', 'i.is_opening', 'i.billed_on', 't.name as fee_type',
         ]);
 
         $enrollmentIds = [];
@@ -73,6 +73,9 @@ final class InvoiceList
                 'active' => $student['active'] ?? false,
                 'fee_type' => (string) $item->fee_type,
                 'description' => (string) $item->description,
+                // Tunggakan awal (FN-9a) beserta tanggal tagihannya.
+                'opening' => (bool) $item->is_opening,
+                'billed_on' => $item->billed_on === null ? null : substr((string) $item->billed_on, 0, 10),
                 'period' => $item->period === null ? null : substr((string) $item->period, 0, 7),
                 'base_amount' => (int) $item->base_amount,
                 'discount_amount' => (int) $item->discount_amount,

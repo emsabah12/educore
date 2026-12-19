@@ -89,12 +89,17 @@ final class LedgerLock
     }
 
     /**
-     * Tanggal jurnal sebuah tagihan: tanggal 1 bulan periode (bulanan) atau tanggal dibuat (sekali bayar).
+     * Tanggal jurnal sebuah tagihan: tanggal 1 bulan periode (bulanan), tanggal tagihan (tunggakan awal, FN-9a), atau
+     * tanggal dibuat (sekali bayar). Sama dengan fungsi database `fn_ledger_row_date`.
      */
-    public static function invoiceDate(?string $period, string $createdAt): string
+    public static function invoiceDate(?string $period, string $createdAt, ?string $billedOn = null): string
     {
         if ($period !== null && $period !== '') {
             return substr($period, 0, 10);
+        }
+
+        if ($billedOn !== null && $billedOn !== '') {
+            return substr($billedOn, 0, 10);
         }
 
         return CarbonImmutable::parse($createdAt, 'UTC')->setTimezone(BusinessClock::timezone())->toDateString();

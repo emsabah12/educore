@@ -15,6 +15,7 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Fee\Rupiah;
+use Modules\Finance\Application\Invoice\ManageOpeningInvoices;
 use Modules\Finance\Application\Online\OnlinePaymentList;
 use Modules\Finance\Application\Payment\CashierOverview;
 use Modules\Finance\Application\Payment\ManagePayments;
@@ -43,7 +44,7 @@ final class CashierController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function index(Request $request, CashierOverview $overview, SavingsOverview $savings, OnlinePaymentList $online): Response
+    public function index(Request $request, CashierOverview $overview, SavingsOverview $savings, OnlinePaymentList $online, ManageOpeningInvoices $openings): Response
     {
         $organizations = $this->organizations();
 
@@ -76,6 +77,14 @@ final class CashierController
                 'reason' => ManageSavings::REASON_MAX_LENGTH,
             ],
             'canPay' => $organizationId !== null && $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $organizationId),
+            // Tunggakan awal (PRD-003 §23, FN-9a): bagi pemilik finance.invoices.manage di lembaga ini.
+            'opening' => $student !== null && $this->authorization->allows(FinanceAccess::INVOICES_MANAGE, (string) $organizationId)
+                ? [
+                    'feeTypes' => $openings->feeTypeOptions($this->tenantId()),
+                    'defaultBilledOn' => $openings->defaultBilledOn($this->tenantId()),
+                    'descriptionMax' => ManageOpeningInvoices::DESCRIPTION_MAX_LENGTH,
+                ]
+                : null,
             'today' => BusinessClock::todayString(),
             'methods' => array_map(fn (PaymentMethod $method): array => ['value' => $method->value, 'label' => $method->label()], PaymentMethod::cashier()),
             'noteMax' => ManagePayments::NOTE_MAX_LENGTH,

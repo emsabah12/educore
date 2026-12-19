@@ -53,7 +53,7 @@ final class ManageInvoices
 
         DB::transaction(function () use ($tenantId, $invoiceId, $reason, $membershipId): void {
             $invoice = Str::isUuid($invoiceId)
-                ? DB::table('fn_invoices')->where('tenant_id', $tenantId)->where('id', $invoiceId)->lockForUpdate()->first(['id', 'organization_id', 'enrollment_id', 'description', 'status', 'paid_amount', 'amount', 'period', 'created_at'])
+                ? DB::table('fn_invoices')->where('tenant_id', $tenantId)->where('id', $invoiceId)->lockForUpdate()->first(['id', 'organization_id', 'enrollment_id', 'description', 'status', 'paid_amount', 'amount', 'period', 'billed_on', 'created_at'])
                 : null;
 
             if ($invoice === null) {
@@ -68,7 +68,7 @@ final class ManageInvoices
                 throw FinanceException::make('form', 'Tagihan ini sudah ada pembayarannya. Batalkan pembayarannya dulu.');
             }
 
-            $this->lock->assertChangeable($tenantId, LedgerLock::invoiceDate($invoice->period === null ? null : (string) $invoice->period, (string) $invoice->created_at));
+            $this->lock->assertChangeable($tenantId, LedgerLock::invoiceDate($invoice->period === null ? null : (string) $invoice->period, (string) $invoice->created_at, $invoice->billed_on === null ? null : (string) $invoice->billed_on));
 
             DB::table('fn_invoices')->where('id', $invoice->id)->update([
                 'status' => InvoiceStatus::Void->value,

@@ -16,6 +16,8 @@ import {
 } from '@/components/finance/cashier-shortcuts';
 import { FormDialog } from '@/components/form-dialog';
 import { formatDateTime } from '@/components/finance/online-order';
+import { OpeningInvoiceButton } from '@/components/finance/opening-invoice-dialog';
+import type { OpeningSettings } from '@/components/finance/opening-invoice-dialog';
 import type { OnlineOrder } from '@/components/finance/online-order';
 import { StudentSearch } from '@/components/finance/student-search';
 import Heading from '@/components/heading';
@@ -33,6 +35,8 @@ type Option = { value: string; label: string };
 type OpenInvoice = {
     id: string;
     description: string;
+    /** Tunggakan awal (PRD-003 §23, FN-9a). */
+    opening: boolean;
     due_date: string;
     amount: number;
     paid_amount: number;
@@ -99,6 +103,8 @@ type Props = {
     /** Pesanan bayar online siswa ini yang masih menunggu (PRD-006 MG-3). */
     onlinePending: OnlineOrder | null;
     canPay: boolean;
+    /** Tambah tunggakan awal (FN-9a); null bila tanpa izin kelola tagihan. */
+    opening: OpeningSettings | null;
     today: string;
     methods: Option[];
     noteMax: number;
@@ -131,6 +137,7 @@ export default function Cashier({
     savingsLimits,
     onlinePending,
     canPay,
+    opening,
     today,
     methods,
     noteMax,
@@ -244,6 +251,7 @@ export default function Cashier({
                             savingsLimits={savingsLimits}
                             organizationId={organizationId ?? ''}
                             canPay={canPay}
+                            opening={opening}
                             today={today}
                             methods={methods}
                             noteMax={noteMax}
@@ -263,6 +271,7 @@ function StudentPanel({
     savingsLimits,
     organizationId,
     canPay,
+    opening,
     today,
     methods,
     noteMax,
@@ -274,6 +283,7 @@ function StudentPanel({
     savingsLimits: SavingsLimits;
     organizationId: string;
     canPay: boolean;
+    opening: OpeningSettings | null;
     today: string;
     methods: Option[];
     noteMax: number;
@@ -337,6 +347,16 @@ function StudentPanel({
                         </p>
                     </div>
                 </div>
+
+                {opening !== null && (
+                    <OpeningInvoiceButton
+                        organizationId={organizationId}
+                        enrollmentId={student.enrollment_id}
+                        studentName={student.name}
+                        settings={opening}
+                        today={today}
+                    />
+                )}
 
                 <PageTabs
                     label="Bagian kasir"
@@ -439,6 +459,11 @@ function InvoiceText({ invoice }: { invoice: OpenInvoice }) {
     return (
         <span className="min-w-0 break-words">
             {invoice.description}
+            {invoice.opening && (
+                <Badge variant="secondary" className="ml-2">
+                    Tunggakan awal
+                </Badge>
+            )}
             <span className="block text-xs text-muted-foreground">
                 Jatuh tempo {formatDate(invoice.due_date)}
                 {invoice.paid_amount > 0 &&
