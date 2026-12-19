@@ -240,7 +240,8 @@ final class OpeningImporter
                 'messages' => $messages,
             ];
 
-            if ($status === 'SALAH' || ! $line->usable()) {
+            // `$usable` sudah memuat `$line->usable()`; Larastan mengingat hasilnya, jadi isian baris di bawah pasti terisi.
+            if (! $usable) {
                 $result['errors']++;
 
                 continue;
