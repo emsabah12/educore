@@ -439,7 +439,7 @@ Asal: pertanyaan owner 2026-12-18 ("apakah sudah bisa input data tunggakan di pe
 - **Riwayat impor** (20 terbaru per lembaga): file, waktu, jumlah tagihan, total, pengimpor, jumlah yang sudah lunas & dibatalkan. Koreksi per tagihan lewat halaman Tagihan (Batalkan tagihan).
 - **Data**: migrasi `2026_12_19_300025_create_fn_invoice_imports` — tabel `fn_invoice_imports` dan kolom `fn_invoices.import_id` (hanya untuk tunggakan awal, dijaga CHECK). File sementara di folder impor yang sama dengan FN-8a (disapu `finance:prune-imports`).
 - **Kode**: `Application/Invoice/Import/{OpeningImportColumns, OpeningImportReader, OpeningImportTemplate, OpeningImportLine, OpeningImporter, OpeningImportHistory, PendingOpeningImport}`, `Http/Controllers/OpeningImportController` (route `finance.opening-import.{index,template,upload,save,cancel}`), halaman `pages/finance/opening-import.tsx`. `ManageOpeningInvoices` kini punya `insert()`, `yearFor()`, `earliestBilledOn()` yang dipakai bersama.
-- **Uji**: `tests/Feature/Finance/OpeningImportTest.php` (awalan `fno`, 3 test).
+- **Uji**: `tests/Feature/Finance/OpeningImportTest.php` (awalan `fta`, 3 test).
 
 ### 23.7 Keputusan
 

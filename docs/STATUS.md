@@ -1121,7 +1121,7 @@
 
 - Tagihan → **Impor tunggakan awal** → template (NIS/NISN, kode jenis biaya, keterangan, nominal, tanggal tagihan, jatuh tempo) → pratinjau Siap/Peringatan/Salah → simpan semua atau tidak; riwayat impor. Aturan baris = FN-9a. Unggah ulang file sama → peringatan dobel.
 - **Migrasi baru** `2026_12_19_300025_create_fn_invoice_imports` (`fn_invoice_imports`, `fn_invoices.import_id`). Kelas di `Application/Invoice/Import/`, `OpeningImportController`, halaman `finance/opening-import`. Audit `finance.opening_invoices_imported`. Tanpa izin baru.
-- Test baru `tests/Feature/Finance/OpeningImportTest.php` (3 test, awalan `fno`).
+- Test baru `tests/Feature/Finance/OpeningImportTest.php` (3 test, awalan `fta`).
 
 ## Tabungan siswa (PRD-005)
 
@@ -1655,6 +1655,7 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 - **Audit keamanan dependensi PHP**: dari server (hanya baca) `docker exec educore-app composer audit --locked --no-dev`; dari Windows `composer audit --locked`. Bila ada temuan: `composer update <paket…> --with-all-dependencies` di Windows → push → CI hijau → server `git pull` + `docker exec educore-app composer install --no-dev --optimize-autoloader` + `php artisan optimize` + restart.
 - **Cadangan DB sebelum deploy**: `docker exec educore-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/backup-educore-$(date +%F).sql` (nama user & DB dibaca dari env container).
 - **CI GitHub (`composer ci:check`) menjalankan `vp check`** (format oxfmt + lint) untuk **semua** file termasuk Markdown di `docs/` dan README, lalu `types:check` dan test. Sebelum push jalankan `npm run check` (atau `npm run check:fix`) di laptop; **peringatan lint juga menggagalkan CI** (`vp check` keluar dengan kode 1), jadi hasilnya harus 0 error dan 0 peringatan. CI sempat gagal 2026-11-11 karena 11 file belum rapi formatnya (commit `754fe11`) dan 2 peringatan tipe di `components/finance/ledger.ts` (commit `4ce7fb5`).
+- Awalan fungsi bantu test Pest harus unik di **seluruh** `tests/` (bukan hanya di folder modul): cek `grep -rhoE "^function [a-zA-Z0-9_]+" tests | sort | uniq -d` sebelum menyerahkan test baru (FN-9b fix2: `fno` sudah dipakai `OnceInvoicesTest`).
 - Membaca tanggal: ikuti pola repo (`preg_match` format lalu `CarbonImmutable::createFromFormat` → cek `null`, lalu bandingkan hasilnya). Carbon 3 mengembalikan `null`, bukan `false` (FN-9a fix1).
 - Jangan commit file `*.patch` ke repo; simpan patch di luar folder repo (FN-8b-1 sempat ikut ter-commit, dikeluarkan sebelum push).
 - Data yang dibangun bertahap (mis. baris impor yang diberi pesan, siswa, alokasi di beberapa langkah) jangan disimpan sebagai array shape yang diubah di tempat: Larastan kehilangan bentuknya (`offsetAccess.notFound`). Pakai kelas kecil berproperti bertipe, dan simpan nilai yang berubah (mis. sisa tagihan) di peta terpisah (FN-8a fix1).
