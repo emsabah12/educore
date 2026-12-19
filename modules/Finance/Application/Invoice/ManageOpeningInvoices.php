@@ -230,9 +230,12 @@ final class ManageOpeningInvoices
      */
     private function date(string $value, string $field, string $label): string
     {
-        $parsed = CarbonImmutable::createFromFormat('!Y-m-d', trim($value));
+        // Sama dengan ManualJournals: pola dicek dulu (Carbon bisa melempar pengecualian untuk teks yang salah format),
+        // lalu tanggal mustahil (mis. 2026-02-30) ditolak lewat perbandingan hasilnya.
+        $value = trim($value);
+        $parsed = preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1 ? CarbonImmutable::createFromFormat('!Y-m-d', $value) : null;
 
-        if ($parsed === false || $parsed->toDateString() !== trim($value)) {
+        if ($parsed === null || $parsed->toDateString() !== $value) {
             throw FinanceException::make($field, "{$label} tidak valid.");
         }
 
