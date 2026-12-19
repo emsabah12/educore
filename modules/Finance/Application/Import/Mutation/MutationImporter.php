@@ -15,7 +15,8 @@ use Modules\Finance\Domain\Payment\PaymentStatus;
  *
  * Tiap baris uang masuk dicocokkan ke siswa lembaga ini lewat: (1) pilihan bendahara di pratinjau, (2) pemetaan yang
  * pernah disimpan, (3) untuk Sitrendi, nama santri yang sama persis dengan tepat satu siswa lembaga ini (yang sudah keluar
- * diberi peringatan). Sisanya PERLU_DIPILIH.
+ * diberi peringatan), (4) untuk BJB, saran dari nama orang tua/wali tercatat (FN-8b-2; selalu Peringatan, wajib
+ * dikonfirmasi). Sisanya PERLU_DIPILIH.
  * Baris yang siswanya diketahui lalu diperiksa & dialokasikan dengan aturan yang sama dengan impor template
  * (`PaymentImporter::evaluate`) dan disimpan lewat jalur Kasir (`PaymentImporter::persist`). Simpan semua atau tidak sama
  * sekali; pratinjau tidak menulis apa pun.
@@ -56,6 +57,11 @@ final class MutationImporter
     public const MATCH_NAME = 'NAMA';
 
     public const MATCH_CHOICE = 'PILIHAN';
+
+    /** BJB: nama pengirim sama dengan tepat satu orang tua/wali tercatat yang punya tepat satu anak di lembaga ini. */
+    public const MATCH_SUGGESTION = 'SARAN';
+
+    private const RELATION_LABELS = ['AYAH' => 'Ayah', 'IBU' => 'Ibu', 'WALI' => 'Wali'];
 
     /** Kode jenis biaya bawaan untuk Sitrendi (Rekening SPP, OD-FN-13). */
     public const DEFAULT_FEE_TYPE = 'SPP';
@@ -305,6 +311,49 @@ final class MutationImporter
             }
         }
 
+        // 5b. BJB (FN-8b-2): saran dari nama orang tua/wali tercatat. Hanya bila tepat satu orang tua/wali bernama itu
+        // dan ia punya tepat satu anak di lembaga ini (yang masih aktif didahulukan); selalu wajib dikonfirmasi.
+        if ($file->source === MutationFile::SOURCE_BJB) {
+            $payers = [];
+
+            foreach ($rows as $row) {
+                if ($state[$row->key]->status === self::STATUS_CHOOSE && ! $state[$row->key]->decided && $row->payer !== null) {
+                    $payers[] = $row->payer;
+                }
+            }
+
+            $guardians = $this->students->guardiansNamed($tenantId, $organizationId, array_values(array_unique($payers)));
+
+            foreach ($rows as $row) {
+                if ($state[$row->key]->status !== self::STATUS_CHOOSE || $state[$row->key]->decided || $row->payer === null) {
+                    continue;
+                }
+
+                $named = $guardians[$row->payer] ?? [];
+
+                if (count($named) > 1) {
+                    $state[$row->key]->messages = ['Ada '.count($named).' orang tua/wali tercatat bernama sama dengan pengirim. Pilih siswanya.'];
+
+                    continue;
+                }
+
+                if ($named === []) {
+                    continue;
+                }
+
+                $children = $named[0]['children'];
+                $active = array_values(array_filter($children, fn (array $child): bool => $child['active']));
+                $candidates = $active !== [] ? $active : $children;
+
+                if (count($candidates) === 1) {
+                    $state[$row->key]->matched(self::MATCH_SUGGESTION, $candidates[0]['enrollment_id']);
+                    $state[$row->key]->suggestion = self::RELATION_LABELS[$named[0]['relation']] ?? 'Orang tua/wali';
+                } else {
+                    $state[$row->key]->messages = ['Pengirim cocok dengan orang tua/wali tercatat yang punya '.count($candidates).' anak di lembaga ini. Pilih siswanya.'];
+                }
+            }
+        }
+
         foreach ($rows as $row) {
             if ($state[$row->key]->status === self::STATUS_CHOOSE && $state[$row->key]->messages === []) {
                 $state[$row->key]->messages = ['Siswa belum dikenali. Pilih siswanya, atau tandai Bukan pembayaran siswa / Lewati.'];
@@ -358,6 +407,10 @@ final class MutationImporter
 
             if (! $student['active']) {
                 $line->warnings[] = 'Siswa sudah keluar dari lembaga ini.';
+            }
+
+            if ($item->match === self::MATCH_SUGGESTION) {
+                $line->warnings[] = "Saran: nama pengirim sama dengan {$item->suggestion} siswa ini yang tercatat. Pastikan benar; bila salah, pilih siswa lain.";
             }
 
             $lines[$row->line] = $line;

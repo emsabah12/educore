@@ -3,6 +3,7 @@
 namespace Modules\Academic\Application\Student;
 
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\EnrolledStudents;
@@ -110,6 +111,60 @@ final class AcademicEnrolledStudents implements EnrolledStudents
 
         foreach ($this->base($tenantId)->whereIn('e.id', $ids)->get($this->columns()) as $row) {
             $result[(string) $row->enrollment_id] = $this->row($row);
+        }
+
+        return $result;
+    }
+
+    public function guardiansNamed(string $tenantId, string $organizationId, array $names): array
+    {
+        $values = array_values(array_unique(array_filter($names, fn (string $name): bool => $name !== '' && mb_strlen($name) <= 150)));
+
+        if ($values === [] || ! Str::isUuid($organizationId)) {
+            return [];
+        }
+
+        // Nama orang tua/wali dirapikan di database dengan aturan yang sama dengan pemanggil (huruf besar, spasi tunggal).
+        $normalized = "upper(regexp_replace(btrim(gp.name), '\\s+', ' ', 'g'))";
+        // Dua peta terpisah (bukan satu array bertingkat yang diisi bertahap, agar tipenya tetap jelas bagi Larastan):
+        // nama → id orang tua/wali → hubungan, dan nama → id orang tua/wali → id siswa → pendaftaran terpilih.
+        /** @var array<string, array<string, string>> $relations */
+        $relations = [];
+        /** @var array<string, array<string, array<string, stdClass>>> $children */
+        $children = [];
+
+        foreach (array_chunk($values, 500) as $chunk) {
+            $rows = $this->base($tenantId)
+                ->join('ac_student_guardians as g', fn (JoinClause $join): JoinClause => $join->on('g.student_id', '=', 's.id')->on('g.tenant_id', '=', 'e.tenant_id'))
+                ->join('memberships as gm', 'gm.id', '=', 'g.guardian_membership_id')
+                ->join('persons as gp', 'gp.id', '=', 'gm.person_id')
+                ->where('e.organization_id', $organizationId)
+                ->whereIn(DB::raw($normalized), $chunk)
+                ->get([...$this->columns(), 'e.start_date', 'g.guardian_membership_id', 'g.relation', DB::raw("{$normalized} AS guardian_name")]);
+
+            foreach ($rows as $row) {
+                $name = (string) $row->guardian_name;
+                $guardianId = (string) $row->guardian_membership_id;
+                $studentId = (string) $row->student_id;
+                $relations[$name][$guardianId] = (string) $row->relation;
+                $current = $children[$name][$guardianId][$studentId] ?? null;
+
+                if ($current === null || self::preferred($row, $current)) {
+                    $children[$name][$guardianId][$studentId] = $row;
+                }
+            }
+        }
+
+        $result = [];
+
+        foreach ($relations as $name => $guardians) {
+            foreach ($guardians as $guardianId => $relation) {
+                $result[(string) $name][] = [
+                    'guardian_membership_id' => (string) $guardianId,
+                    'relation' => $relation,
+                    'children' => array_values(array_map(fn (stdClass $row): array => $this->row($row), $children[$name][$guardianId] ?? [])),
+                ];
+            }
         }
 
         return $result;

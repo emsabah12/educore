@@ -1,8 +1,8 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.19 (2026-12-19: FN-8b-1 impor mutasi BJB & Sitrendi SELESAI `619d94d`, §22.2)
-- **Versi sebelumnya:** 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; FN-8b-2 (saran BJB dari nama orang tua/wali) belum
+- **Versi:** 0.20 (2026-12-19: FN-8b-2 saran BJB dari nama orang tua/wali dibangun, §22.2)
+- **Versi sebelumnya:** 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali dibangun, menunggu uji owner**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
 
@@ -363,7 +363,16 @@ Asal: permintaan owner 2026-12-13. Dua kebutuhan [OWNER]: **(A) migrasi** pembay
 - **Kunci "ingat"**: BJB hanya **nama pengirim**; Sitrendi **nomor rekening** (baris setoran) atau **nama santri**. Nomor `NO REK` / `PAY VA` BJB **tidak** ditawarkan: di contoh file owner, nomor itu rekening tujuan lembaga yang dipakai banyak pengirim, bukan VA per santri. Jenis kunci `VA_BJB` tetap disiapkan untuk saat VA per santri ada (OD-FN-13).
 - Status pratinjau: _Siap, Peringatan, Salah, Perlu dipilih, Bukan pembayaran siswa, Dilewati, Sudah diimpor, Lembaga lain_. _Perlu dipilih_ dan _Salah_ menahan Simpan; keduanya bisa diubah menjadi _Lewati_ (satu per satu atau massal untuk _Perlu dipilih_). Pilihan bendahara bisa dikembalikan ke otomatis.
 - Nama santri Sitrendi dicocokkan dengan siswa aktif maupun yang sudah keluar (yang keluar → _Peringatan_).
-- **Belum (FN-8b-2):** saran BJB dari nama orang tua/wali (butir 3 pencocokan) beserta kontrak Academic barunya.
+- FN-8b-2 dikerjakan terpisah (di bawah).
+
+**FN-8b-2 Saran BJB dari nama orang tua/wali (dibangun 2026-12-19, menunggu uji owner)** — mewujudkan butir 3 pencocokan
+
+- Berlaku untuk baris BJB yang masih _Perlu dipilih_ sesudah pilihan bendahara dan pemetaan tersimpan. Nama pengirim (dirapikan) dibandingkan dengan nama **orang tua/wali tercatat** (huruf besar, spasi tunggal, sama persis) yang punya anak terdaftar di **lembaga ini**.
+- **Saran** hanya bila tepat **satu** orang tua/wali bernama itu dan ia punya tepat **satu** anak di lembaga ini (anak yang masih aktif didahulukan; anak yang sudah keluar dipakai hanya bila tidak ada yang aktif). Baris menjadi **Peringatan** dengan pesan "Saran: nama pengirim sama dengan Ayah/Ibu/Wali siswa ini…" sehingga wajib dicentang konfirmasi sebelum simpan (_penyesuaian_: tidak dibuat status tersendiri, memakai Peringatan yang sudah ada). Penanda di pratinjau: "saran dari nama orang tua/wali".
+- Dua orang tua/wali atau lebih bernama sama → tetap _Perlu dipilih_ dengan pesan "Ada N orang tua/wali tercatat bernama sama…". Satu orang tua/wali dengan beberapa anak di lembaga ini → _Perlu dipilih_ dengan pesan jumlah anaknya.
+- Saran yang diterima **tidak** otomatis menjadi pemetaan; untuk mengingat pengirim, bendahara memakai _Ganti siswa_ → pilih siswa → "Ingat".
+- **Kontrak Academic baru** `EnrolledStudents::guardiansNamed` (nama → orang tua/wali bernama itu + anaknya di lembaga; satu baris per anak). Finance tetap tidak membaca tabel Akademik langsung.
+- **Uji**: `MutationImportTest` test ke-4 (saran + wajib konfirmasi, orang tua dua anak, nama tidak dikenal, nama orang tua kembar).
 
 ### 22.3 Keputusan
 

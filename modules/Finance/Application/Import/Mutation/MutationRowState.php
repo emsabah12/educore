@@ -11,13 +11,16 @@ final class MutationRowState
     /** @var list<string> */
     public array $messages = [];
 
-    /** Sumber kecocokan siswa: PEMETAAN / NAMA / PILIHAN. */
+    /** Sumber kecocokan siswa: PEMETAAN / NAMA / SARAN / PILIHAN. */
     public ?string $match = null;
 
     public ?string $enrollmentId = null;
 
     /** Baris punya pilihan bendahara yang berlaku. */
     public bool $decided = false;
+
+    /** Keterangan saran (FN-8b-2), mis. "Ayah"; diisi hanya bila kecocokan berasal dari nama orang tua/wali. */
+    public ?string $suggestion = null;
 
     public function __construct(
         public string $status,
@@ -44,5 +47,6 @@ final class MutationRowState
         $this->messages = $messages;
         $this->match = null;
         $this->enrollmentId = null;
+        $this->suggestion = null;
     }
 }

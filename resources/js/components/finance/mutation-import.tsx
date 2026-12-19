@@ -48,7 +48,7 @@ export type MutationRow = {
     virtual_account: string | null;
     account: string | null;
     status: MutationStatus;
-    match: 'PEMETAAN' | 'NAMA' | 'PILIHAN' | null;
+    match: 'PEMETAAN' | 'NAMA' | 'SARAN' | 'PILIHAN' | null;
     student: string | null;
     class: string | null;
     enrollment_id: string | null;
@@ -113,6 +113,7 @@ const STATUS_LABEL: Record<MutationStatus, string> = {
 const MATCH_LABEL = {
     PEMETAAN: 'dari pemetaan',
     NAMA: 'nama santri cocok',
+    SARAN: 'saran dari nama orang tua/wali',
     PILIHAN: 'dipilih',
 } as const;
 

@@ -337,3 +337,79 @@ test('file & pilihan tidak valid ditolak; pemetaan bisa dihapus; bendahara lemba
     expect(DB::table('fn_payment_source_aliases')->count())->toBe(0)
         ->and(DB::table('audit_logs')->where('action', FinanceAuditAction::PAYMENT_ALIAS_REMOVED)->count())->toBe(1);
 });
+
+/**
+ * Siswa baru di SMP, opsional dengan orang tua/wali baru (tanpa HP).
+ *
+ * @param  list<array{relation: string, name: string}>  $guardians
+ */
+function fmiStudent(mixed $test, string $name, array $guardians = []): void
+{
+    $data = ['name' => $name, 'gender' => 'L', 'organization_id' => $test->smp->id, 'start_date' => '2026-07-13', 'entry_type' => 'BARU'];
+
+    if ($guardians !== []) {
+        $data['guardians'] = array_map(fn (array $guardian): array => $guardian + ['gender' => '', 'phone' => ''], $guardians);
+        $data['primary_guardian'] = 0;
+    }
+
+    $test->post(route('academic.students.store'), $data)->assertSessionHasNoErrors();
+}
+
+function fmiStudentId(string $name): string
+{
+    return (string) DB::table('ac_students as s')->join('memberships as m', 'm.id', '=', 's.membership_id')->join('persons as p', 'p.id', '=', 'm.person_id')->where('p.name', $name)->value('s.id');
+}
+
+test('bjb fn-8b-2: saran dari nama orang tua/wali (wajib konfirmasi); orang tua dua anak / nama kembar tetap perlu dipilih', function () {
+    fmiStudent($this, 'Dewi Rahma', [['relation' => 'AYAH', 'name' => 'Hasan Basri']]);
+    fmiStudent($this, 'Eko Prasetyo', [['relation' => 'IBU', 'name' => 'Nur Aini']]);
+    fmiStudent($this, 'Fitri Prasetyo');
+    $nurAini = (string) DB::table('ac_student_guardians as g')->join('memberships as m', 'm.id', '=', 'g.guardian_membership_id')->join('persons as p', 'p.id', '=', 'm.person_id')->where('p.name', 'Nur Aini')->value('m.id');
+    $this->post(route('academic.guardians.store', ['student' => fmiStudentId('Fitri Prasetyo')]), ['mode' => 'ada', 'membership_id' => $nurAini, 'relation' => 'IBU'])->assertSessionHasNoErrors();
+
+    $spp = (string) DB::table('fn_fee_types')->where('code', 'SPP')->value('id');
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->smp->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $spp, 'from' => '2026-07', 'to' => '2026-10',
+    ])->assertSessionHasNoErrors();
+
+    fmiUpload($this, fmiBjb([
+        ['26 Oct 2026', 'FAST0301 TRF DARI BRI/Hasan  Basri NO REK 0001234567890', '', '150,000.00'],
+        ['26 Oct 2026', 'FAST0302 TRF DARI BNI/NUR AINI NO REK 0001234567890', '', '300,000.00'],
+        ['27 Oct 2026', 'FAST0303 TRF DARI BRI/JOKO WIDODO NO REK 0001234567890', '', '150,000.00'],
+    ]))->assertSessionHasNoErrors();
+
+    fmiPreview($this)->assertInertia(fn (Assert $page) => $page
+        ->where('mutation.counts.PERINGATAN', 1)
+        ->where('mutation.counts.PERLU_DIPILIH', 2)
+        ->where('mutation.rows.0.status', 'PERINGATAN')
+        ->where('mutation.rows.0.match', 'SARAN')
+        ->where('mutation.rows.0.student', 'Dewi Rahma')
+        ->where('mutation.rows.0.remember', null)
+        ->where('mutation.rows.0.messages', fn ($messages) => str_contains((string) collect($messages)->implode(' '), 'Saran: nama pengirim sama dengan Ayah siswa ini'))
+        ->where('mutation.rows.1.status', 'PERLU_DIPILIH')
+        ->where('mutation.rows.1.messages.0', 'Pengirim cocok dengan orang tua/wali tercatat yang punya 2 anak di lembaga ini. Pilih siswanya.')
+        ->where('mutation.rows.2.messages.0', 'Siswa belum dikenali. Pilih siswanya, atau tandai Bukan pembayaran siswa / Lewati.'));
+
+    // Saran tidak tersimpan tanpa konfirmasi.
+    $this->post(route('finance.payment-import.decide-bulk'), ['action' => 'LEWATI'])->assertSessionHasNoErrors();
+    $this->post(route('finance.payment-import.save'))->assertSessionHasErrors('save');
+    expect(DB::table('fn_payments')->count())->toBe(0);
+
+    $this->post(route('finance.payment-import.save'), ['confirm_warnings' => '1'])->assertSessionHasNoErrors();
+
+    expect(DB::table('fn_payments')->pluck('reference_no')->all())->toBe(['FAST0301'])
+        ->and(fmiState('Dewi Rahma')[0])->toBe('2026-07 150000 LUNAS')
+        // Saran yang diterima tidak otomatis menjadi pemetaan.
+        ->and(DB::table('fn_payment_source_aliases')->count())->toBe(0);
+
+    // Orang tua/wali lain dengan nama yang sama → tidak ada saran lagi.
+    fmiStudent($this, 'Gilang Ramadhan', [['relation' => 'AYAH', 'name' => 'HASAN BASRI']]);
+    fmiUpload($this, fmiBjb([
+        ['28 Oct 2026', 'FAST0304 TRF DARI BRI/HASAN BASRI NO REK 0001234567890', '', '150,000.00'],
+    ]))->assertSessionHasNoErrors();
+
+    fmiPreview($this)->assertInertia(fn (Assert $page) => $page
+        ->where('mutation.counts.PERLU_DIPILIH', 1)
+        ->where('mutation.rows.0.match', null)
+        ->where('mutation.rows.0.messages.0', 'Ada 2 orang tua/wali tercatat bernama sama dengan pengirim. Pilih siswanya.'));
+});

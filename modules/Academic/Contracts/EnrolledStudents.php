@@ -11,6 +11,7 @@ namespace Modules\Academic\Contracts;
  * @phpstan-type EnrolledStudent array{enrollment_id: string, student_id: string, organization_id: string, name: string, nisn: string|null, student_number: string|null, class: string|null, active: bool}
  * @phpstan-type BillableEnrollment array{enrollment_id: string, membership_id: string, name: string, start_date: string, end_date: string|null, class_id: string|null, class: string|null, grade: int|null}
  * @phpstan-type SchoolClassOption array{id: string, name: string, grade: int}
+ * @phpstan-type GuardianWithChildren array{guardian_membership_id: string, relation: string, children: list<EnrolledStudent>}
  */
 interface EnrolledStudents
 {
@@ -40,6 +41,17 @@ interface EnrolledStudents
      * @return array<string, EnrolledStudent> id pendaftaran → data
      */
     public function describe(string $tenantId, array $enrollmentIds): array;
+
+    /**
+     * Orang tua/wali tercatat yang namanya — dirapikan: huruf besar, spasi tunggal — sama persis dengan salah satu nama
+     * yang diberikan, beserta anaknya yang punya pendaftaran di lembaga ini (satu baris per anak: pendaftaran terbuka
+     * didahulukan, kalau tidak yang terbaru). Orang tua/wali tanpa anak di lembaga ini tidak muncul. Dipakai saran
+     * pencocokan transfer bank (PRD-003 §22.2, FN-8b-2).
+     *
+     * @param  list<string>  $names  sudah dirapikan
+     * @return array<string, list<GuardianWithChildren>> nama → orang tua/wali bernama itu; nama tanpa hasil tidak muncul
+     */
+    public function guardiansNamed(string $tenantId, string $organizationId, array $names): array;
 
     /**
      * Pendaftaran di lembaga yang aktif pada sebagian rentang [$from, $to] (tanggal Y-m-d, inklusif),
