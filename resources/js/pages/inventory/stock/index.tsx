@@ -2,6 +2,7 @@ import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ChevronLeft,
     ChevronRight,
+    PackageMinus,
     PackagePlus,
     Pencil,
     Plus,
@@ -15,6 +16,11 @@ import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import type { Option } from '@/components/inventory/asset';
 import { formatNumber } from '@/components/inventory/format';
+import type {
+    IssuePage,
+    RequestRow,
+} from '@/components/inventory/stock-activity';
+import { IssuesTab, RequestsTab } from '@/components/inventory/stock-activity';
 import { selectClass } from '@/components/native-select';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
@@ -58,14 +64,20 @@ type Props = {
     };
     catalog: CatalogItem[];
     canManage: boolean;
+    issues: IssuePage;
+    requests: RequestRow[];
+    requestStatus: string | null;
+    requestStatuses: Option[];
+    pendingRequests: number;
 };
 
 const BASE = '/sarpras/stok';
-const TABS = ['stok', 'katalog'] as const;
+const TABS = ['stok', 'keluar', 'permintaan', 'katalog'] as const;
 
 /**
  * Sarpras → Stok habis pakai (PRD-013 §8.1–§8.2, IV-4a): tab Stok (saldo per lembaga × gudang × barang) dan tab
- * Katalog (barang habis pakai seluruh yayasan). Barang keluar & permintaan menyusul di IV-4b.
+ * Katalog (barang habis pakai seluruh yayasan). IV-4b: tab Keluar (catatan barang keluar) dan Permintaan (antrean
+ * permintaan pegawai, khusus petugas; lencana = jumlah Diajukan).
  */
 export default function InventoryStock({
     filters,
@@ -74,8 +86,16 @@ export default function InventoryStock({
     options,
     catalog,
     canManage,
+    issues,
+    requests,
+    requestStatus,
+    requestStatuses,
+    pendingRequests,
 }: Props) {
-    const [tab, setTab] = usePageTab(TABS, 'stok', 'tab');
+    const [requestedTab, setTab] = usePageTab(TABS, 'stok', 'tab');
+    // Tab Permintaan hanya untuk petugas; alamat lama ?tab=permintaan jatuh ke Stok.
+    const tab =
+        requestedTab === 'permintaan' && !canManage ? 'stok' : requestedTab;
     const [creating, setCreating] = useState(false);
 
     const visit = (next: Partial<Filters> & { page?: number }) =>
@@ -131,7 +151,15 @@ export default function InventoryStock({
                         title="Stok habis pakai"
                         description="ATK, bahan praktik, kebersihan, dan barang lain yang habis dipakai. Stok dicatat per gudang."
                     />
-                    {canManage && (
+                    {canManage && tab === 'keluar' && (
+                        <Button asChild>
+                            <Link href="/sarpras/keluar/baru">
+                                <PackageMinus />
+                                Catat barang keluar
+                            </Link>
+                        </Button>
+                    )}
+                    {canManage && (tab === 'stok' || tab === 'katalog') && (
                         <Button asChild>
                             <Link href="/sarpras/penerimaan/baru-habis-pakai">
                                 <PackagePlus />
@@ -147,6 +175,16 @@ export default function InventoryStock({
                     onChange={setTab}
                     tabs={[
                         { value: 'stok', label: 'Stok' },
+                        { value: 'keluar', label: 'Keluar' },
+                        ...(canManage
+                            ? [
+                                  {
+                                      value: 'permintaan' as const,
+                                      label: 'Permintaan',
+                                      badge: pendingRequests,
+                                  },
+                              ]
+                            : []),
                         {
                             value: 'katalog',
                             label: 'Katalog',
@@ -331,6 +369,14 @@ export default function InventoryStock({
                             </nav>
                         )}
                     </section>
+                ) : tab === 'keluar' ? (
+                    <IssuesTab issues={issues} />
+                ) : tab === 'permintaan' ? (
+                    <RequestsTab
+                        requests={requests}
+                        status={requestStatus}
+                        statuses={requestStatuses}
+                    />
                 ) : (
                     <section className="rounded-xl border">
                         <div className="flex flex-wrap items-center justify-between gap-3 p-4">

@@ -9,9 +9,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Stock\IssueDirectory;
 use Modules\Inventory\Application\Stock\ManageSupplies;
+use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
 use Modules\Inventory\Application\Stock\SupplyCatalog;
+use Modules\Inventory\Domain\Stock\RequestStatus;
 use Modules\Inventory\Domain\Stock\Supply;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 
@@ -30,7 +33,7 @@ final class StockController
         private readonly SupplyCatalog $catalog,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, IssueDirectory $issues, RequestDirectory $requests): Response
     {
         if (! $this->directory->canBrowse()) {
             abort(403);
@@ -45,6 +48,7 @@ final class StockController
         ];
         $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'));
         $canManage = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE) !== [];
+        $status = RequestStatus::tryFrom(is_string($request->query('status')) ? $request->query('status') : '');
 
         return Inertia::render('inventory/stock/index', [
             'filters' => $filters,
@@ -55,6 +59,12 @@ final class StockController
             ],
             'catalog' => $this->catalog->all($this->tenantId()),
             'canManage' => $canManage,
+            // IV-4b: tab Keluar (izin lihat) & Permintaan (petugas)
+            'issues' => $issues->list($this->tenantId(), (int) $request->query('hk', '1')),
+            'requests' => $canManage ? $requests->queue($this->tenantId(), $status) : [],
+            'requestStatus' => $status?->value,
+            'requestStatuses' => array_map(fn (RequestStatus $s): array => ['value' => $s->value, 'label' => $s->label()], RequestStatus::cases()),
+            'pendingRequests' => $requests->pendingCount($this->tenantId()),
         ]);
     }
 

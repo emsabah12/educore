@@ -15,6 +15,7 @@ type Movement = {
     happened_on: string;
     unit_price: number | null;
     receipt: { id: string; document_number: string | null } | null;
+    issue_id: string | null;
     actor: string | null;
 };
 
@@ -101,6 +102,17 @@ export default function InventoryStockCard({ balance, movements }: Props) {
                                                         {movement.receipt
                                                             .document_number ??
                                                             'penerimaan'}
+                                                    </Link>
+                                                </>
+                                            )}
+                                            {movement.issue_id && (
+                                                <>
+                                                    {' · '}
+                                                    <Link
+                                                        href={`/sarpras/keluar/${movement.issue_id}`}
+                                                        className="font-normal text-primary hover:underline"
+                                                    >
+                                                        lihat catatan
                                                     </Link>
                                                 </>
                                             )}

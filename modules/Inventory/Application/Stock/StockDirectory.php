@@ -99,7 +99,7 @@ final class StockDirectory
      * Kartu stok satu barang di satu gudang: riwayat terbaru dulu dengan saldo sesudahnya. Null bila tidak boleh
      * dilihat (controller → 404).
      *
-     * @return array{balance: array{id: string, supply: string, unit: string, category: string, warehouse: string, organization: string, organization_id: string, quantity: int}, movements: list<array{id: string, type: string, type_label: string, quantity: int, balance_after: int, happened_on: string, unit_price: int|null, receipt: array{id: string, document_number: string|null}|null, actor: string|null}>}|null
+     * @return array{balance: array{id: string, supply: string, unit: string, category: string, warehouse: string, organization: string, organization_id: string, quantity: int}, movements: list<array{id: string, type: string, type_label: string, quantity: int, balance_after: int, happened_on: string, unit_price: int|null, receipt: array{id: string, document_number: string|null}|null, issue_id: string|null, actor: string|null}>}|null
      */
     public function card(string $tenantId, string $balanceId): ?array
     {
@@ -125,7 +125,7 @@ final class StockDirectory
             ->orderByDesc('m.happened_on')
             ->orderByDesc('m.id')
             ->limit(200)
-            ->get(['m.id', 'm.type', 'm.quantity', 'm.balance_after', 'm.happened_on', 'm.unit_price', 'r.id as receipt_id', 'r.document_number', 'p.name as actor']);
+            ->get(['m.id', 'm.type', 'm.quantity', 'm.balance_after', 'm.happened_on', 'm.unit_price', 'r.id as receipt_id', 'r.document_number', 'm.issue_id', 'p.name as actor']);
 
         $movements = [];
 
@@ -140,6 +140,7 @@ final class StockDirectory
                 'happened_on' => (string) $row->happened_on,
                 'unit_price' => $row->unit_price === null ? null : (int) $row->unit_price,
                 'receipt' => $row->receipt_id === null ? null : ['id' => (string) $row->receipt_id, 'document_number' => $row->document_number === null ? null : (string) $row->document_number],
+                'issue_id' => $row->issue_id === null ? null : (string) $row->issue_id,
                 'actor' => $row->actor === null ? null : (string) $row->actor,
             ];
         }

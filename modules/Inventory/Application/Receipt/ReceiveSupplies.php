@@ -6,15 +6,13 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
-use Modules\Inventory\Application\Asset\AssetPlacement;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Stock\StockLedger;
+use Modules\Inventory\Application\Stock\Warehouses;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Receipt;
 use Modules\Inventory\Domain\Asset\ReceiptKind;
 use Modules\Inventory\Domain\InventoryException;
-use Modules\Inventory\Domain\Location\Location;
-use Modules\Inventory\Domain\Location\RoomType;
 use Modules\Inventory\Domain\Stock\StockMovementType;
 use Modules\Inventory\Domain\Stock\Supply;
 use Throwable;
@@ -35,7 +33,7 @@ final class ReceiveSupplies
 
     public function __construct(
         private readonly AuditLogger $audit,
-        private readonly AssetPlacement $placement,
+        private readonly Warehouses $warehouses,
         private readonly ReceiptFileStore $files,
         private readonly StockLedger $ledger,
     ) {}
@@ -69,7 +67,7 @@ final class ReceiveSupplies
 
         try {
             return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $owner, $parsed, $stored, $actorId): Receipt {
-                $warehouse = $this->warehouse($tenantId, self::text($data['location_id'] ?? null), $owner->id);
+                $warehouse = $this->warehouses->assertWarehouse($tenantId, self::text($data['location_id'] ?? null), $owner->id);
 
                 $receipt = new Receipt;
                 $receipt->fill([
@@ -127,30 +125,6 @@ final class ReceiveSupplies
 
             throw $exception;
         }
-    }
-
-    /**
-     * Gudang: ruangan aktif berjenis Gudang yang boleh menampung barang lembaga pemilik (OD-IV-22).
-     *
-     * @throws InventoryException
-     */
-    private function warehouse(string $tenantId, ?string $locationId, string $ownerId): Location
-    {
-        $warehouse = $locationId !== null && Str::isUuid($locationId)
-            ? Location::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($locationId)->sharedLock()->first()
-            : null;
-
-        if (! $warehouse instanceof Location) {
-            throw InventoryException::make('location_id', 'Pilih gudang tempat barang diterima.');
-        }
-
-        $this->placement->assertCanHost($warehouse, $ownerId, 'location_id');
-
-        if ($warehouse->room_type !== RoomType::Warehouse) {
-            throw InventoryException::make('location_id', "{$warehouse->name} bukan gudang. Barang habis pakai disimpan di ruangan berjenis Gudang.");
-        }
-
-        return $warehouse;
     }
 
     /**

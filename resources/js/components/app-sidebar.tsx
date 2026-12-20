@@ -40,6 +40,7 @@ import {
     Network,
     Nfc,
     Package,
+    PackageOpen,
     PackagePlus,
     Percent,
     PiggyBank,
@@ -207,6 +208,13 @@ const myLeaveNavItem: NavItem = {
     title: 'Cuti saya',
     href: '/cuti-saya',
     icon: Plane,
+};
+
+/** Untuk saya → Permintaan barang (PRD-013 §8.5): pegawai aktif minta barang habis pakai. */
+const mySupplyRequestsNavItem: NavItem = {
+    title: 'Permintaan barang',
+    href: '/permintaan-barang',
+    icon: PackageOpen,
 };
 
 const myDocumentsNavItem: NavItem = {
@@ -606,6 +614,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(hr?.isEmployee, [
                     myAttendanceNavItem,
                     myLeaveNavItem,
+                    mySupplyRequestsNavItem,
                     myDocumentsNavItem,
                     myTrainingsNavItem,
                     myPerformanceNavItem,

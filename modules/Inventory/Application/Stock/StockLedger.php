@@ -34,6 +34,7 @@ final class StockLedger
         CarbonImmutable $date,
         string $actorId,
         ?string $receiptId = null,
+        ?string $issueId = null,
         ?int $unitPrice = null,
         string $field = 'quantity',
         string $label = 'Barang',
@@ -78,6 +79,7 @@ final class StockLedger
             'balance_after' => $after,
             'happened_on' => $date->toDateString(),
             'receipt_id' => $receiptId,
+            'issue_id' => $issueId,
             'unit_price' => $unitPrice,
             'created_by' => $actorId,
         ]);

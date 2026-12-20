@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 0.8 (2026-12-20)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a dibangun.
+- **Versi:** 0.9 (2026-12-20)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b dibangun.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -45,18 +45,18 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 
 ## 3. Tahapan
 
-| Tahap | Isi                                                                                                                                                  | Status                             |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                       |
-| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c)  |
-| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)            |
-| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **IV-4a dibangun** → IV-4b → IV-4c |
-| IV-5  | Peminjaman & pengembalian, tanda terlambat                                                                                                           | Dirinci nanti                      |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                      |
-| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                      |
-| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                      |
-| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                      |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                      |
+| Tahap | Isi                                                                                                                                                  | Status                                     |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                               |
+| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c)          |
+| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)                    |
+| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | IV-4a selesai → **IV-4b dibangun** → IV-4c |
+| IV-5  | Peminjaman & pengembalian, tanda terlambat                                                                                                           | Dirinci nanti                              |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                              |
+| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                              |
+| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                              |
+| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                              |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                              |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -366,6 +366,8 @@ Dibangun bertahap: **IV-4a** katalog, penerimaan, stok & kartu stok → **IV-4b*
 
 - Dicatat petugas (`inventory.items.manage` di lembaga pemilik): gudang, tanggal (≤ hari ini, paling jauh 30 hari lalu), penerima (pegawai aktif, dipilih) **atau** nama penerima bebas (mis. panitia), keperluan (wajib, 5–200), baris barang & jumlah (≤ saldo gudang).
 - Satu catatan barang keluar = satu dokumen (`inv_stock_issues`) dengan banyak baris; semua tersimpan atau tidak. Tidak bisa diubah; salah catat → **Batalkan** (alasan) yang mengembalikan stok.
+- Daftar barang keluar tampil di tab **Keluar** halaman Stok habis pakai (izin lihat); pencari penerima = pegawai aktif seluruh yayasan (nama, minimal 2 huruf). [ASUMSI IV-4b]
+- Barang keluar hasil penyerahan permintaan yang **dibatalkan** mengembalikan stok **dan** mengembalikan permintaan ke **Diajukan** (jumlah diberikan dikosongkan), supaya petugas bisa menyerahkan ulang dari gudang yang benar. [Penjelasan IV-4b]
 
 ### 8.5 Permintaan barang — IV-4b (OD-IV-23)
 
@@ -408,13 +410,14 @@ Dibangun bertahap: **IV-4a** katalog, penerimaan, stok & kartu stok → **IV-4b*
 
 ## 10. Riwayat versi
 
-| Versi | Tanggal    | Perubahan                                                                                                                 |
-| ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                                     |
-| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                                                  |
-| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI]                     |
-| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                                              |
-| 0.5   | 2026-12-20 | IV-2 selesai; IV-3 mutasi lokasi dirinci (§7): OD-IV-19–21 [OWNER], rincian lain [ASUMSI]; bab lama 7–8 menjadi 8–9       |
-| 0.6   | 2026-12-20 | Rincian IV-3 disetujui owner; IV-3 dibangun (tombol cepat Semua/Kosongkan di pop-up kolektif)                             |
-| 0.7   | 2026-12-20 | IV-3 selesai; IV-4 barang habis pakai dirinci (§8): OD-IV-22–24 [OWNER], rincian lain [ASUMSI]; bab lama 8–9 menjadi 9–10 |
-| 0.8   | 2026-12-20 | Rincian IV-4 disetujui owner; IV-4a dibangun; kunci jenis kategori terpakai (§5.1) ditegakkan                             |
+| Versi | Tanggal    | Perubahan                                                                                                                      |
+| ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                                          |
+| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                                                       |
+| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI]                          |
+| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                                                   |
+| 0.5   | 2026-12-20 | IV-2 selesai; IV-3 mutasi lokasi dirinci (§7): OD-IV-19–21 [OWNER], rincian lain [ASUMSI]; bab lama 7–8 menjadi 8–9            |
+| 0.6   | 2026-12-20 | Rincian IV-3 disetujui owner; IV-3 dibangun (tombol cepat Semua/Kosongkan di pop-up kolektif)                                  |
+| 0.7   | 2026-12-20 | IV-3 selesai; IV-4 barang habis pakai dirinci (§8): OD-IV-22–24 [OWNER], rincian lain [ASUMSI]; bab lama 8–9 menjadi 9–10      |
+| 0.8   | 2026-12-20 | Rincian IV-4 disetujui owner; IV-4a dibangun; kunci jenis kategori terpakai (§5.1) ditegakkan                                  |
+| 0.9   | 2026-12-20 | IV-4a selesai; IV-4b dibangun; penjelasan §8.4 (tab Keluar, batal barang keluar dari permintaan → permintaan kembali Diajukan) |

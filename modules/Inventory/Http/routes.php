@@ -6,9 +6,12 @@ use Modules\Inventory\Http\Controllers\AssetController;
 use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
+use Modules\Inventory\Http\Controllers\IssueController;
 use Modules\Inventory\Http\Controllers\LocationController;
+use Modules\Inventory\Http\Controllers\MySupplyRequestController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
 use Modules\Inventory\Http\Controllers\StockController;
+use Modules\Inventory\Http\Controllers\SupplyRequestController;
 use Modules\Inventory\Http\Controllers\TransferController;
 
 /*
@@ -64,6 +67,21 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/katalog/{supply}/status', [StockController::class, 'supplyStatus'])->whereUuid('supply')->name('inventory.supplies.status');
     Route::get('sarpras/penerimaan/baru-habis-pakai', [ReceiptController::class, 'createSupplies'])->name('inventory.receipts.create-supplies');
     Route::post('sarpras/penerimaan/habis-pakai', [ReceiptController::class, 'storeSupplies'])->name('inventory.receipts.store-supplies');
+
+    // IV-4b — barang keluar & permintaan barang (§8.4–§8.5)
+    Route::get('sarpras/keluar/baru', [IssueController::class, 'create'])->name('inventory.issues.create');
+    Route::get('sarpras/keluar/calon-penerima', [IssueController::class, 'recipients'])->middleware('throttle:60,1')->name('inventory.issues.recipients');
+    Route::post('sarpras/keluar', [IssueController::class, 'store'])->name('inventory.issues.store');
+    Route::get('sarpras/keluar/{issue}', [IssueController::class, 'show'])->whereUuid('issue')->name('inventory.issues.show');
+    Route::post('sarpras/keluar/{issue}/batalkan', [IssueController::class, 'void'])->whereUuid('issue')->name('inventory.issues.void');
+    Route::get('sarpras/permintaan/{supplyRequest}', [SupplyRequestController::class, 'show'])->whereUuid('supplyRequest')->name('inventory.requests.show');
+    Route::post('sarpras/permintaan/{supplyRequest}/serahkan', [SupplyRequestController::class, 'fulfill'])->whereUuid('supplyRequest')->name('inventory.requests.fulfill');
+    Route::post('sarpras/permintaan/{supplyRequest}/tolak', [SupplyRequestController::class, 'reject'])->whereUuid('supplyRequest')->name('inventory.requests.reject');
+    Route::get('permintaan-barang', [MySupplyRequestController::class, 'index'])->name('inventory.my-requests.index');
+    Route::get('permintaan-barang/baru', [MySupplyRequestController::class, 'create'])->name('inventory.my-requests.create');
+    Route::post('permintaan-barang', [MySupplyRequestController::class, 'store'])->name('inventory.my-requests.store');
+    Route::get('permintaan-barang/{supplyRequest}', [MySupplyRequestController::class, 'show'])->whereUuid('supplyRequest')->name('inventory.my-requests.show');
+    Route::post('permintaan-barang/{supplyRequest}/batalkan', [MySupplyRequestController::class, 'cancel'])->whereUuid('supplyRequest')->name('inventory.my-requests.cancel');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');

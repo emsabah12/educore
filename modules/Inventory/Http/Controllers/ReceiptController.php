@@ -12,7 +12,6 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Organization\OrganizationTree;
-use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
@@ -22,6 +21,7 @@ use Modules\Inventory\Application\Receipt\ReceiveAssets;
 use Modules\Inventory\Application\Receipt\ReceiveSupplies;
 use Modules\Inventory\Application\Receipt\VoidReceipt;
 use Modules\Inventory\Application\Stock\SupplyCatalog;
+use Modules\Inventory\Application\Stock\Warehouses;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
@@ -29,9 +29,9 @@ use Modules\Inventory\Domain\Asset\Receipt;
 use Modules\Inventory\Domain\Asset\ReceiptKind;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
-use Modules\Inventory\Domain\Location\RoomType;
 use Modules\Inventory\Domain\Stock\StockMovementType;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+use Modules\Inventory\Http\Controllers\Concerns\OffersManagedOwners;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -41,6 +41,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 final class ReceiptController
 {
     use HandlesInventoryActions;
+    use OffersManagedOwners;
 
     public function __construct(private readonly AuthorizationService $authorization) {}
 
@@ -173,10 +174,7 @@ final class ReceiptController
             abort(403);
         }
 
-        $warehouses = array_values(array_filter(
-            app(LocationDirectory::class)->roomOptions($this->tenantId()),
-            fn (array $room): bool => $room['type'] === RoomType::Warehouse->value,
-        ));
+        $warehouses = app(Warehouses::class)->options($this->tenantId());
 
         return Inertia::render('inventory/receipts/create-supplies', [
             'owners' => $owners,
@@ -301,33 +299,6 @@ final class ReceiptController
         }
 
         return $receipt;
-    }
-
-    /**
-     * Lembaga yang boleh menerima barang (izin kelola), dengan induk-induknya untuk menyaring ruangan di layar.
-     *
-     * @return list<array{value: string, label: string, ancestors: list<string>}>
-     */
-    private function ownerOptions(OrganizationTree $tree): array
-    {
-        $ids = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE);
-
-        if ($ids === []) {
-            return [];
-        }
-
-        $options = [];
-
-        foreach (DB::table('organizations')->where('tenant_id', $this->tenantId())->whereIn('id', $ids)
-            ->where('status', OrganizationStatus::Active->value)->orderBy('name')->get(['id', 'name']) as $row) {
-            $options[] = [
-                'value' => (string) $row->id,
-                'label' => (string) $row->name,
-                'ancestors' => array_values(array_map('strval', $tree->ancestorIds($this->tenantId(), (string) $row->id))),
-            ];
-        }
-
-        return $options;
     }
 
     /**

@@ -58,6 +58,18 @@ final class InventoryAuditAction
 
     public const SUPPLY_RECEIPT_VOIDED = 'inventory.supply_receipt_voided';
 
+    public const STOCK_ISSUED = 'inventory.stock_issued';
+
+    public const STOCK_ISSUE_VOIDED = 'inventory.stock_issue_voided';
+
+    public const REQUEST_SUBMITTED = 'inventory.request_submitted';
+
+    public const REQUEST_FULFILLED = 'inventory.request_fulfilled';
+
+    public const REQUEST_REJECTED = 'inventory.request_rejected';
+
+    public const REQUEST_CANCELLED = 'inventory.request_cancelled';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -71,6 +83,10 @@ final class InventoryAuditAction
     public const SUBJECT_TRANSFER = 'inventory_transfer';
 
     public const SUBJECT_SUPPLY = 'inventory_supply';
+
+    public const SUBJECT_ISSUE = 'inventory_issue';
+
+    public const SUBJECT_REQUEST = 'inventory_request';
 
     /**
      * @return array<string, string>
@@ -103,6 +119,12 @@ final class InventoryAuditAction
             self::SUPPLY_REACTIVATED => 'Barang habis pakai diaktifkan kembali',
             self::SUPPLY_RECEIPT_CREATED => 'Penerimaan barang habis pakai dicatat',
             self::SUPPLY_RECEIPT_VOIDED => 'Penerimaan barang habis pakai dibatalkan',
+            self::STOCK_ISSUED => 'Barang habis pakai keluar',
+            self::STOCK_ISSUE_VOIDED => 'Barang keluar dibatalkan',
+            self::REQUEST_SUBMITTED => 'Permintaan barang diajukan',
+            self::REQUEST_FULFILLED => 'Permintaan barang diserahkan',
+            self::REQUEST_REJECTED => 'Permintaan barang ditolak',
+            self::REQUEST_CANCELLED => 'Permintaan barang dibatalkan',
         ];
     }
 }
