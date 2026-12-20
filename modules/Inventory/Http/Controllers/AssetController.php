@@ -10,10 +10,14 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Application\Organization\OrganizationTree;
+use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Asset\ManageAssets;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Location\LocationDirectory;
+use Modules\Inventory\Application\Transfer\MoveAssets;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
@@ -33,6 +37,8 @@ final class AssetController
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly AssetDirectory $directory,
+        private readonly LocationDirectory $locations,
+        private readonly OrganizationTree $tree,
     ) {}
 
     public function index(Request $request): Response
@@ -66,6 +72,13 @@ final class AssetController
             'canReceive' => $manageable !== [],
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),
+            // Pop-up Pindahkan (IV-3): layar menyaring ruangan yang bisa menampung semua barang terpilih.
+            'move' => $manageable === [] ? null : [
+                'rooms' => $this->locations->roomOptions($this->tenantId()),
+                'ancestors' => $this->ancestorsOf(array_values(array_unique(array_column($result['rows'], 'organization_id')))),
+                'max' => MoveAssets::MAX_ASSETS,
+                'today' => BusinessClock::todayString(),
+            ],
         ]);
     }
 
@@ -91,9 +104,12 @@ final class AssetController
                 ],
             ],
             'history' => $history->forAsset($target->tenant_id, $target->id),
-            'canManage' => $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            'canManage' => $canManage = $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),
+            // Pop-up Pindahkan (IV-3): ruangan yang bisa menampung barang lembaga ini, selain ruangan sekarang.
+            'moveRooms' => $canManage ? $this->moveRooms($target) : [],
+            'today' => BusinessClock::todayString(),
             'options' => [
                 'categories' => $this->categoryOptions(),
                 'conditions' => AssetCondition::options(),
@@ -199,5 +215,39 @@ final class AssetController
     private static function uuid(mixed $value): ?string
     {
         return is_string($value) && Str::isUuid($value) ? $value : null;
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function moveRooms(Asset $asset): array
+    {
+        $ancestors = array_map('strval', $this->tree->ancestorIds($asset->tenant_id, $asset->organization_id));
+        $rooms = [];
+
+        foreach ($this->locations->roomOptions($asset->tenant_id) as $room) {
+            if ($room['value'] !== $asset->location_id && in_array($room['owner'], $ancestors, true)) {
+                $rooms[] = ['value' => $room['value'], 'label' => $room['label']];
+            }
+        }
+
+        return $rooms;
+    }
+
+    /**
+     * Induk (termasuk diri sendiri) setiap lembaga pemilik barang di halaman ini.
+     *
+     * @param  list<string>  $organizationIds
+     * @return array<string, list<string>>
+     */
+    private function ancestorsOf(array $organizationIds): array
+    {
+        $result = [];
+
+        foreach ($organizationIds as $organizationId) {
+            $result[$organizationId] = array_values(array_map('strval', $this->tree->ancestorIds($this->tenantId(), $organizationId)));
+        }
+
+        return $result;
     }
 }

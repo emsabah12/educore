@@ -1,5 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
+    ArrowRightLeft,
     ChevronLeft,
     ChevronRight,
     FileText,
@@ -18,6 +19,7 @@ import {
 } from '@/components/inventory/asset';
 import type { AssetRow, Option } from '@/components/inventory/asset';
 import { formatNumber, formatRupiah } from '@/components/inventory/format';
+import { MoveDialog } from '@/components/inventory/move-dialog';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
@@ -54,6 +56,13 @@ type Props = {
     };
     canReceive: boolean;
     csrfToken: string;
+    /** Pop-up Pindahkan (IV-3); null bila pengguna tidak mengelola barang di lembaga mana pun. */
+    move: {
+        rooms: (Option & { owner: string })[];
+        ancestors: Record<string, string[]>;
+        max: number;
+        today: string;
+    } | null;
 };
 
 const BASE_URL = '/sarpras/aset';
@@ -70,7 +79,9 @@ export default function InventoryAssets({
     options,
     canReceive,
     csrfToken,
+    move,
 }: Props) {
+    const [moving, setMoving] = useState(false);
     // Pilihan cetak label (IV-2b): hanya aset aktif di halaman ini; server memeriksa ulang izin kelola per aset.
     const { url } = usePage();
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -290,16 +301,53 @@ export default function InventoryAssets({
                                         Pilih semua di halaman ini (
                                         {chosen.length}/{printable.length})
                                     </label>
-                                    <PrintLabelsForm
-                                        assetIds={chosen.map(
-                                            (asset) => asset.id,
+                                    <div className="flex flex-wrap gap-2">
+                                        {move && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={
+                                                    chosen.length === 0 ||
+                                                    chosen.length > move.max
+                                                }
+                                                onClick={() => setMoving(true)}
+                                            >
+                                                <ArrowRightLeft />
+                                                {`Pindahkan (${chosen.length})`}
+                                            </Button>
                                         )}
-                                        csrfToken={csrfToken}
-                                        back={url}
-                                        label={`Cetak label (${chosen.length})`}
-                                        size="sm"
-                                    />
+                                        <PrintLabelsForm
+                                            assetIds={chosen.map(
+                                                (asset) => asset.id,
+                                            )}
+                                            csrfToken={csrfToken}
+                                            back={url}
+                                            label={`Cetak label (${chosen.length})`}
+                                            size="sm"
+                                        />
+                                    </div>
                                 </div>
+                            )}
+                            {move && moving && (
+                                <MoveDialog
+                                    open={moving}
+                                    onOpenChange={setMoving}
+                                    action="/sarpras/mutasi"
+                                    title={`Pindahkan ${chosen.length} barang`}
+                                    description="Semua barang terpilih pindah utuh ke satu ruangan. Kode tidak berubah; label lama tetap berlaku. Barang kolektif yang mau dipindah sebagian: buka detailnya."
+                                    rooms={move.rooms.filter((room) =>
+                                        chosen.every((asset) =>
+                                            (
+                                                move.ancestors[
+                                                    asset.organization_id
+                                                ] ?? []
+                                            ).includes(room.owner),
+                                        ),
+                                    )}
+                                    today={move.today}
+                                    assetIds={chosen.map((asset) => asset.id)}
+                                />
                             )}
                             <div className="hidden overflow-x-auto border-t md:block">
                                 <table className="w-full text-sm">

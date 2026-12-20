@@ -44,6 +44,8 @@ final class InventoryAuditAction
 
     public const ASSETS_IMPORTED = 'inventory.assets_imported';
 
+    public const ASSETS_MOVED = 'inventory.assets_moved';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -53,6 +55,8 @@ final class InventoryAuditAction
     public const SUBJECT_RECEIPT = 'inventory_receipt';
 
     public const SUBJECT_ASSET = 'inventory_asset';
+
+    public const SUBJECT_TRANSFER = 'inventory_transfer';
 
     /**
      * @return array<string, string>
@@ -78,6 +82,7 @@ final class InventoryAuditAction
             self::ASSET_CONDITION_CORRECTED => 'Kondisi aset dikoreksi',
             self::LABELS_PRINTED => 'Label aset dicetak',
             self::ASSETS_IMPORTED => 'Aset lama diimpor',
+            self::ASSETS_MOVED => 'Aset dipindah (mutasi)',
         ];
     }
 }

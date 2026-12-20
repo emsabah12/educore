@@ -19,7 +19,7 @@ use Modules\Inventory\Domain\Location\RoomPic;
  * lembaga pemilik barang, **atau** PIC aktif untuk barang di ruangannya (OD-IV-09). Saringan dijalankan di SQL
  * sebelum paginasi.
  *
- * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, status: string, status_label: string, source_label: string, location: string, organization: string, pic: string|null, unit_value: int|null}
+ * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, status: string, status_label: string, source_label: string, location: string, organization_id: string, organization: string, pic: string|null, unit_value: int|null}
  */
 final class AssetDirectory
 {
@@ -148,6 +148,7 @@ final class AssetDirectory
                 'status_label' => $asset->status->label(),
                 'source_label' => $asset->acquisition_source->label(),
                 'location' => $this->path($asset->location_id),
+                'organization_id' => $asset->organization_id,
                 'organization' => (string) ($organizations[$asset->organization_id] ?? '—'),
                 'pic' => $pics[$asset->location_id] ?? null,
                 'unit_value' => $asset->unit_value,

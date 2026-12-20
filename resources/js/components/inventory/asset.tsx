@@ -21,6 +21,7 @@ export type AssetRow = {
     status_label: string;
     source_label: string;
     location: string;
+    organization_id: string;
     organization: string;
     pic: string | null;
     unit_value: number | null;

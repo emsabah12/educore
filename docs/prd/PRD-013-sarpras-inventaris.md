@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 0.4 (2026-12-12)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c dibangun. IV-2 dirinci di §6 (keputusan baru OD-IV-16 s.d. OD-IV-18 [ASUMSI]).
+- **Versi:** 0.6 (2026-12-20)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20) dan dibangun.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -36,21 +36,24 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-16 | **Data aset lama** dimasukkan lewat **impor Excel** di IV-2 (sumber perolehan "Inventarisasi awal"; nilai & nomor dokumen boleh kosong)                                                                                          | [OWNER]  |
 | OD-IV-17 | Penerimaan **barang habis pakai** dibangun di **IV-4** bersama stok; IV-2 menerima aset tetap saja                                                                                                                               | [OWNER]  |
 | OD-IV-18 | Penerimaan yang salah **dibatalkan** (alasan wajib), bukan diubah; barangnya berstatus **Dibatalkan** dan hilang dari daftar aktif. Hanya bila semua barangnya belum pernah dimutasi/dipinjam/dilaporkan rusak                   | [ASUMSI] |
+| OD-IV-19 | **Mutasi = pindah ruangan saja**; lembaga pemilik tetap. Pindah kepemilikan antar lembaga di luar IV-3                                                                                                                           | [OWNER]  |
+| OD-IV-20 | Mutasi **dicatat langsung** oleh pemegang `inventory.items.manage` di lembaga pemilik barang, tanpa alur pengajuan/persetujuan. PIC ruangan hanya melihat                                                                        | [OWNER]  |
+| OD-IV-21 | Barang **kolektif boleh dipindah sebagian**: bagian yang dipindah menjadi **aset baru berkode sendiri** di ruang tujuan (label baru dicetak); sisanya tetap di kode lama                                                         | [OWNER]  |
 
 ## 3. Tahapan
 
-| Tahap | Isi                                                                                                                                                  | Status                             |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                       |
-| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Dirinci**: IV-2a → IV-2b → IV-2c |
-| IV-3  | Mutasi lokasi + riwayat per barang                                                                                                                   | Dirinci nanti                      |
-| IV-4  | Habis pakai: stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi                                              | Dirinci nanti                      |
-| IV-5  | Peminjaman & pengembalian, tanda terlambat                                                                                                           | Dirinci nanti                      |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                      |
-| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                      |
-| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                      |
-| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                      |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                      |
+| Tahap | Isi                                                                                                                                                  | Status                            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                      |
+| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c) |
+| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Dibangun**                      |
+| IV-4  | Habis pakai: stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi                                              | Dirinci nanti                     |
+| IV-5  | Peminjaman & pengembalian, tanda terlambat                                                                                                           | Dirinci nanti                     |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                     |
+| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                     |
+| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                     |
+| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                     |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -256,18 +259,87 @@ Jejak kronologis per barang, tidak bisa diubah/dihapus (catatan owner "Riwayat l
 | IV2-9  | Impor 3 baris, baris ke-2 lokasi tidak dikenal                                                 | Baris 2 Salah, Simpan tidak aktif                |
 | IV2-10 | Pengguna lembaga lain membuka aset di luar cakupan                                             | 404                                              |
 
-## 7. Di luar ruang lingkup PRD ini
+## 7. IV-3 — Mutasi lokasi
+
+Memindahkan aset tetap **antar ruangan** (OD-IV-19), dicatat langsung oleh petugas (OD-IV-20), dengan riwayat per barang. Kode aset tidak berubah (OD-IV-05), jadi label lama tetap berlaku; hanya hasil pecahan kolektif yang mendapat kode & label baru (OD-IV-21).
+
+### 7.1 Data
+
+**`inv_transfers`** — satu kali pindah (boleh banyak barang ke satu ruangan tujuan):
+
+| Kolom       | Aturan                                                     |
+| ----------- | ---------------------------------------------------------- |
+| tenant_id   | Yayasan                                                    |
+| to_location | Ruangan tujuan: aktif, tingkat Ruangan                     |
+| moved_on    | Tanggal pindah: ≤ hari ini, paling jauh 1 tahun lalu       |
+| reason      | Wajib, 5–300 karakter (mis. "Ruang 8A dipakai lab bahasa") |
+| created_by  | Petugas                                                    |
+
+**`inv_transfer_items`** — barang di dalam mutasi:
+
+| Kolom                | Aturan                                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------------------- |
+| asset_id             | Barang yang dipindah (untuk pecahan kolektif: barang asal)                                               |
+| from_location        | Ruangan asal saat dipindah                                                                               |
+| qty_good/minor/major | Jumlah per kondisi yang dipindah (per unit: kondisinya; kolektif utuh: semuanya; sebagian: yang dipilih) |
+| new_asset_id         | Kosong bila barang pindah utuh; terisi aset baru bila kolektif dipindah sebagian                         |
+
+Mutasi **tidak bisa dibatalkan atau diubah** (dijaga trigger database); salah pindah → buat mutasi baru kembali ke ruangan semula (riwayat tetap jujur).
+
+### 7.2 Aturan
+
+1. Barang harus berstatus **Aktif**; pengguna wajib berizin `inventory.items.manage` di **lembaga pemilik** setiap barang (di luar cakupan → 404, tanpa izin → 403).
+2. Ruangan tujuan harus **boleh menampung barang lembaga pemiliknya** (pohon lokasi milik lembaga itu atau induknya, OD-IV-08 — aturan sama dengan penerimaan) dan **berbeda** dari ruangan asal.
+3. Tanggal pindah tidak boleh sebelum tanggal masuk barang dan tidak boleh sebelum mutasi terakhir barang itu, agar urutan riwayat tetap benar.
+4. Maks. **100 barang** per mutasi; semua tersimpan atau tidak sama sekali.
+5. **Kolektif sebagian** (OD-IV-21), hanya dari detail aset:
+    - Petugas mengisi jumlah yang dipindah **per kondisi** (Baik / Rusak ringan / Rusak berat), tidak melebihi yang ada.
+    - Sisa di kode lama harus **0 (berarti pindah utuh) atau minimal 2**, karena barang kolektif minimal 2 buah.
+    - Bagian yang dipindah menjadi aset baru: **kolektif** bila ≥ 2 buah, **per unit** bila 1 buah. Kode baru `{kode lembaga}-{kode kategori}-{tahun masuk asal}-{urut}`; nama, merek/tipe, spesifikasi, kategori, sumber, tanggal masuk, nilai satuan, nomor dokumen, dan penerimaan asal disalin dari barang asal.
+    - Sesudah simpan, muncul tombol **Cetak label** untuk kode baru (IV-2b).
+6. Penerimaan yang barangnya sudah pernah dimutasi tidak bisa dibatalkan (OD-IV-18, sudah berlaku).
+7. **Ruangan yang masih berisi barang aktif tidak bisa dinonaktifkan** (menutup celah IV-1); pesan menyebut jumlah barang dan meminta mutasi dulu.
+
+### 7.3 Riwayat & audit
+
+- Riwayat barang (§6.3) mendapat kejadian **Dipindah** (dari → ke, alasan) dan, untuk pecahan, **Dipecah** di barang asal ("10 buah menjadi {kode baru}") serta **Dipecah dari** di barang baru ("dari {kode asal}").
+- Audit `inventory.assets_moved` per lembaga pemilik: jumlah barang & ruangan tujuan, tanpa alasan (pola §6.7).
+
+### 7.4 Tampilan
+
+- **Detail aset**: tombol **Pindahkan** (pop-up): ruangan tujuan (disaring sesuai pemilik), tanggal (bawaan hari ini), alasan; untuk kolektif ditambah **jumlah per kondisi** (bawaan semuanya, dengan tombol cepat **Semua** / **Kosongkan**). Sesudah pecahan disimpan, layar membuka aset baru agar labelnya langsung dicetak.
+- **Daftar aset**: centangan yang sama dengan Cetak label (IV-2b) mendapat tombol **Pindahkan (n)** → pop-up ruangan tujuan, tanggal, alasan. Dari daftar, barang selalu pindah utuh.
+- Menu baru **Sarpras → Mutasi**: daftar mutasi terbaru (tanggal, ruangan tujuan, jumlah barang, petugas, alasan; saringan bulan & ruangan) dan detail berisi barang beserta ruangan asalnya. Tampilan kartu di HP.
+- PIC ruangan asal tidak lagi melihat barang yang sudah dipindah keluar; PIC ruangan tujuan melihatnya (aturan lihat §6.4 tidak berubah).
+
+### 7.5 Skenario uji wajib IV-3
+
+| No.   | Skenario                                                                             | Hasil                                                    |
+| ----- | ------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| IV3-1 | Pindahkan 3 laptop dari Kelas 8A ke Lab Komputer                                     | Lokasi berubah, kode tetap, riwayat Dipindah di 3 barang |
+| IV3-2 | Kolektif 40 kursi, pindahkan 10 (8 Baik, 2 Rusak ringan) ke Aula                     | Kode lama 30 kursi; kode baru kolektif 10 di Aula        |
+| IV3-3 | Kolektif 40 kursi, pindahkan 39                                                      | Ditolak (sisa 1)                                         |
+| IV3-4 | Tujuan ruangan di pohon lokasi Unit 3 untuk barang MTs Unit 1; tujuan = ruangan asal | Ditolak                                                  |
+| IV3-5 | Barang dibatalkan ikut dipilih; pengguna tanpa izin kelola di lembaga pemilik        | Ditolak; 404/403                                         |
+| IV3-6 | Tanggal pindah sebelum mutasi terakhir / di masa depan                               | Ditolak                                                  |
+| IV3-7 | Nonaktifkan ruangan yang masih berisi barang aktif                                   | Ditolak                                                  |
+| IV3-8 | Batalkan penerimaan yang barangnya sudah dipindah                                    | Ditolak                                                  |
+
+## 8. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
+- Pindah kepemilikan aset antar lembaga (OD-IV-19) dan cetak berita acara mutasi — dicatat sebagai usulan.
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 8. Riwayat versi
+## 9. Riwayat versi
 
-| Versi | Tanggal    | Perubahan                                                                                             |
-| ----- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                 |
-| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                              |
-| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI] |
-| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                          |
+| Versi | Tanggal    | Perubahan                                                                                                           |
+| ----- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                               |
+| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                                            |
+| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI]               |
+| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                                        |
+| 0.5   | 2026-12-20 | IV-2 selesai; IV-3 mutasi lokasi dirinci (§7): OD-IV-19–21 [OWNER], rincian lain [ASUMSI]; bab lama 7–8 menjadi 8–9 |
+| 0.6   | 2026-12-20 | Rincian IV-3 disetujui owner; IV-3 dibangun (tombol cepat Semua/Kosongkan di pop-up kolektif)                       |

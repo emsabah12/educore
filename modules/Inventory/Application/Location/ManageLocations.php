@@ -189,6 +189,13 @@ final class ManageLocations
                 if ($activeChildren > 0) {
                     throw InventoryException::make('form', "{$target->name} masih punya {$activeChildren} lokasi aktif di bawahnya. Nonaktifkan atau pindahkan dulu.");
                 }
+
+                // Barang aktif tidak boleh tertinggal di ruangan nonaktif (PRD-013 §7.2 butir 7).
+                $activeAssets = DB::table('inv_assets')->where('location_id', $target->id)->where('status', 'AKTIF')->count();
+
+                if ($activeAssets > 0) {
+                    throw InventoryException::make('form', "{$target->name} masih berisi {$activeAssets} barang aktif. Pindahkan dulu lewat mutasi (Sarpras → Aset → Pindahkan).");
+                }
             }
 
             $target->is_active = $active;

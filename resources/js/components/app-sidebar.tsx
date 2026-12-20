@@ -540,6 +540,12 @@ const inventoryReceiptsNavItem: NavItem = {
     icon: PackagePlus,
 };
 
+const inventoryTransfersNavItem: NavItem = {
+    title: 'Mutasi',
+    href: '/sarpras/mutasi',
+    icon: ArrowRightLeft,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -815,6 +821,7 @@ export function useNavGroups(): NavGroup[] {
                 ),
                 ...when(permissions.includes('inventory.items.view'), [
                     inventoryReceiptsNavItem,
+                    inventoryTransfersNavItem,
                 ]),
             ],
         },

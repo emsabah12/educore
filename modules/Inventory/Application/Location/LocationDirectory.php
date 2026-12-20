@@ -228,4 +228,38 @@ final class LocationDirectory
     {
         return $date->toDateString();
     }
+
+    /**
+     * Semua ruangan aktif beserta lembaga pemilik pohonnya ("Gedung A › Lantai 2 › Kelas 8A"). Layar menyaring yang
+     * bisa menampung barang lembaga tertentu (pemilik pohon = lembaga itu atau induknya); server memeriksa ulang.
+     * Dipakai form penerimaan (IV-2a) dan pop-up mutasi (IV-3).
+     *
+     * @return list<array{value: string, label: string, owner: string}>
+     */
+    public function roomOptions(string $tenantId): array
+    {
+        $all = Location::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->where('is_active', true)
+            ->get(['id', 'parent_id', 'organization_id', 'level', 'name'])->keyBy('id');
+        $options = [];
+
+        foreach ($all as $location) {
+            if ($location->level !== LocationLevel::Room) {
+                continue;
+            }
+
+            $names = [$location->name];
+            $parent = $location->parent_id === null ? null : $all->get($location->parent_id);
+
+            while ($parent instanceof Location) {
+                array_unshift($names, $parent->name);
+                $parent = $parent->parent_id === null ? null : $all->get($parent->parent_id);
+            }
+
+            $options[] = ['value' => $location->id, 'label' => implode(' › ', $names), 'owner' => $location->organization_id];
+        }
+
+        usort($options, fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
+
+        return $options;
+    }
 }

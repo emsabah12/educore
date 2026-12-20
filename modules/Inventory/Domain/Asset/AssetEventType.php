@@ -3,7 +3,7 @@
 namespace Modules\Inventory\Domain\Asset;
 
 /**
- * Jenis kejadian di riwayat barang (PRD-013 §6.3). Tahap berikutnya menambah mutasi, peminjaman, kerusakan, dst.
+ * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3); tahap berikutnya peminjaman, kerusakan, dst.
  */
 enum AssetEventType: string
 {
@@ -12,6 +12,9 @@ enum AssetEventType: string
     case Updated = 'DIUBAH';
     case ConditionCorrected = 'KOREKSI_KONDISI';
     case Voided = 'DIBATALKAN';
+    case Moved = 'DIPINDAH';
+    case Split = 'DIPECAH';
+    case SplitFrom = 'DIPECAH_DARI';
 
     public function label(): string
     {
@@ -21,6 +24,9 @@ enum AssetEventType: string
             self::Updated => 'Data diubah',
             self::ConditionCorrected => 'Koreksi kondisi',
             self::Voided => 'Penerimaan dibatalkan',
+            self::Moved => 'Dipindah',
+            self::Split => 'Dipecah',
+            self::SplitFrom => 'Hasil pecahan',
         };
     }
 }

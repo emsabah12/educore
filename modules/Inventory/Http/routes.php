@@ -8,6 +8,7 @@ use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\LocationController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
+use Modules\Inventory\Http\Controllers\TransferController;
 
 /*
  * Route web modul Inventory/Sarpras (PRD-013). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
@@ -53,6 +54,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/penerimaan/{receipt}', [ReceiptController::class, 'show'])->whereUuid('receipt')->name('inventory.receipts.show');
     Route::post('sarpras/penerimaan/{receipt}/batalkan', [ReceiptController::class, 'void'])->whereUuid('receipt')->name('inventory.receipts.void');
     Route::get('sarpras/penerimaan/{receipt}/nota', [ReceiptController::class, 'file'])->whereUuid('receipt')->name('inventory.receipts.file');
+
+    // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
+    Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');
+    Route::post('sarpras/mutasi', [TransferController::class, 'store'])->name('inventory.transfers.store');
+    Route::get('sarpras/mutasi/{transfer}', [TransferController::class, 'show'])->whereUuid('transfer')->name('inventory.transfers.show');
+    Route::post('sarpras/aset/{asset}/pindahkan', [TransferController::class, 'storeOne'])->whereUuid('asset')->name('inventory.assets.move');
 
     // Label QR (IV-2b, §6.5): cetak = inventory.items.manage di lembaga pemilik (disaring per aset).
     Route::post('sarpras/label/cetak', [AssetLabelController::class, 'print'])->name('inventory.labels.print');

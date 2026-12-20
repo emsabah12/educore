@@ -1,8 +1,16 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Building2, MapPin, Pencil, UserRound } from 'lucide-react';
+import {
+    ArrowLeft,
+    ArrowRightLeft,
+    Building2,
+    MapPin,
+    Pencil,
+    UserRound,
+} from 'lucide-react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { MoveDialog } from '@/components/inventory/move-dialog';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import {
     AssetCode,
@@ -46,6 +54,8 @@ type Props = {
     history: HistoryItem[];
     canManage: boolean;
     csrfToken: string;
+    moveRooms: Option[];
+    today: string;
     options: {
         categories: (Option & { active: boolean })[];
         conditions: Option[];
@@ -63,9 +73,32 @@ const FIELD_LABELS: Record<string, string> = {
     nilai: 'nilai',
 };
 
+/** Isian riwayat sebagai teks (hanya teks/angka; selain itu pengganti). */
+function detailText(value: unknown, fallback: string): string {
+    return typeof value === 'string' || typeof value === 'number'
+        ? String(value)
+        : fallback;
+}
+
 /** Keterangan singkat satu kejadian riwayat (PRD-013 §6.3). */
 function describe(item: HistoryItem): string | null {
     const details = item.details;
+
+    if (item.type === 'DIPINDAH') {
+        const route = `Dari ${detailText(details.dari, '-')} ke ${detailText(details.ke, '-')}`;
+
+        return typeof details.alasan === 'string'
+            ? `${route} · ${details.alasan}`
+            : route;
+    }
+
+    if (item.type === 'DIPECAH') {
+        return `${detailText(details.jumlah, '')} buah dipindah ke ${detailText(details.ke, '-')} sebagai ${detailText(details.kode_baru, '')}`;
+    }
+
+    if (item.type === 'DIPECAH_DARI') {
+        return `${detailText(details.jumlah, '')} buah dari ${detailText(details.kode_asal, '')} (${detailText(details.dari, '-')}) ke ${detailText(details.ke, '-')}`;
+    }
 
     if (item.type === 'DIIMPOR') {
         const parts = [
@@ -108,16 +141,20 @@ function describe(item: HistoryItem): string | null {
 
 /**
  * Detail aset (PRD-013 §6.4, kanvas "Detail aset"): identitas, lokasi & PIC, data barang, riwayat. Ubah & koreksi
- * kondisi lewat pop-up (UX-3). Mutasi, peminjaman, kerusakan menyusul di tahapnya.
+ * kondisi lewat pop-up (UX-3). Pindahkan (IV-3, §7.4) lewat pop-up; peminjaman & kerusakan menyusul di tahapnya.
  */
 export default function InventoryAssetShow({
     asset,
     history,
     canManage,
     csrfToken,
+    moveRooms,
+    today,
     options,
 }: Props) {
-    const [dialog, setDialog] = useState<null | 'edit' | 'condition'>(null);
+    const [dialog, setDialog] = useState<null | 'edit' | 'condition' | 'move'>(
+        null,
+    );
     const value =
         asset.unit_value === null ? null : asset.unit_value * asset.quantity;
     const fields: [string, string][] = [
@@ -198,6 +235,14 @@ export default function InventoryAssetShow({
 
                     {canManage && (
                         <div className="flex flex-wrap gap-2 border-t pt-4">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDialog('move')}
+                            >
+                                <ArrowRightLeft />
+                                Pindahkan
+                            </Button>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -448,6 +493,22 @@ export default function InventoryAssetShow({
                             )}
                         </Form>
                     </FormDialog>
+
+                    <MoveDialog
+                        key={`move-${dialog === 'move'}`}
+                        open={dialog === 'move'}
+                        onOpenChange={(open) => setDialog(open ? 'move' : null)}
+                        action={`/sarpras/aset/${asset.id}/pindahkan`}
+                        title={`Pindahkan ${asset.code}`}
+                        description={`Sekarang di ${asset.location}. Kode tidak berubah; label lama tetap berlaku.`}
+                        rooms={moveRooms}
+                        today={today}
+                        collective={
+                            asset.tracking === 'KOLEKTIF'
+                                ? asset.qty
+                                : undefined
+                        }
+                    />
 
                     <FormDialog
                         open={dialog === 'condition'}

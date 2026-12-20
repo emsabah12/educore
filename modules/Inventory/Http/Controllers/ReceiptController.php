@@ -16,6 +16,7 @@ use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Receipt\ReceiptFileStore;
 use Modules\Inventory\Application\Receipt\ReceiveAssets;
 use Modules\Inventory\Application\Receipt\VoidReceipt;
@@ -25,8 +26,6 @@ use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Asset\Receipt;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
-use Modules\Inventory\Domain\Location\Location;
-use Modules\Inventory\Domain\Location\LocationLevel;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -91,7 +90,7 @@ final class ReceiptController
 
         return Inertia::render('inventory/receipts/create', [
             'owners' => $owners,
-            'rooms' => $this->roomOptions(),
+            'rooms' => app(LocationDirectory::class)->roomOptions($this->tenantId()),
             'categories' => array_values(Category::query()
                 ->where('kind', CategoryKind::Asset->value)
                 ->where('is_active', true)
@@ -241,38 +240,6 @@ final class ReceiptController
                 'ancestors' => array_values(array_map('strval', $tree->ancestorIds($this->tenantId(), (string) $row->id))),
             ];
         }
-
-        return $options;
-    }
-
-    /**
-     * Semua ruangan aktif beserta lembaga pemilik pohonnya; layar menyaring yang bisa menampung barang lembaga
-     * terpilih (pemilik pohon = lembaga itu atau induknya). Server memeriksa ulang saat menyimpan.
-     *
-     * @return list<array{value: string, label: string, owner: string}>
-     */
-    private function roomOptions(): array
-    {
-        $all = Location::query()->where('is_active', true)->get(['id', 'parent_id', 'organization_id', 'level', 'name'])->keyBy('id');
-        $options = [];
-
-        foreach ($all as $location) {
-            if ($location->level !== LocationLevel::Room) {
-                continue;
-            }
-
-            $names = [$location->name];
-            $parent = $location->parent_id === null ? null : $all->get($location->parent_id);
-
-            while ($parent instanceof Location) {
-                array_unshift($names, $parent->name);
-                $parent = $parent->parent_id === null ? null : $all->get($parent->parent_id);
-            }
-
-            $options[] = ['value' => $location->id, 'label' => implode(' › ', $names), 'owner' => $location->organization_id];
-        }
-
-        usort($options, fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
 
         return $options;
     }
