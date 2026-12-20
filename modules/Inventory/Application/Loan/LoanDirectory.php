@@ -6,6 +6,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Support\BusinessClock;
+use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Domain\Asset\AssetTracking;
 use Modules\Inventory\Domain\Loan\BorrowerKind;
@@ -17,37 +18,88 @@ use Modules\Inventory\Domain\Loan\LoanStatus;
  * barang yang bisa dipinjam, dan pinjaman berjalan per aset (untuk detail aset).
  *
  * @phpstan-type LoanRow array{id: string, borrower: string, borrower_kind: string, borrower_kind_label: string, responsible: string|null, organization: string, loaned_on: string|null, due_on: string, finished_on: string|null, status: string, status_label: string, late: bool, items: int, outstanding: int}
- * @phpstan-type LendableAsset array{id: string, code: string, name: string, tracking: string, available: int, location: string}
+ * @phpstan-type LendableAsset array{id: string, code: string, name: string, tracking: string, available: int, location: string, organization_id: string}
  */
 final class LoanDirectory
 {
     public const PER_PAGE = 25;
 
-    public const TABS = ['dipinjam', 'selesai'];
+    public const TABS = ['dipinjam', 'pengajuan', 'selesai'];
 
-    public function __construct(private readonly AuthorizationService $authorization) {}
+    public function __construct(
+        private readonly AuthorizationService $authorization,
+        private readonly AssetDirectory $assets,
+    ) {}
 
+    /** Pemegang izin lihat, atau PIC ruangan aktif (IV-5b: pengajuannya & pinjaman barang ruangannya). */
     public function canBrowse(): bool
     {
-        return $this->authorization->visibleNodeIds(InventoryAccess::VIEW) !== [];
+        return $this->authorization->visibleNodeIds(InventoryAccess::VIEW) !== [] || $this->assets->picRoomIds() !== [];
+    }
+
+    /**
+     * Boleh melihat satu peminjaman? Izin lihat di lembaga pemilik, pengajunya sendiri, atau PIC ruangan salah satu
+     * barangnya (PRD-013 §9.3).
+     */
+    public function canView(Loan $loan, string $membershipId): bool
+    {
+        if ($this->authorization->allows(InventoryAccess::VIEW, $loan->organization_id) || $loan->requested_by === $membershipId) {
+            return true;
+        }
+
+        $rooms = $this->assets->picRoomIds();
+
+        return $rooms !== [] && DB::table('inv_loan_items as i')->join('inv_assets as a', 'a.id', '=', 'i.asset_id')
+            ->where('i.loan_id', $loan->id)->whereIn('a.location_id', $rooms)->exists();
+    }
+
+    /**
+     * @param  list<string>  $organizationIds
+     */
+    public function lateCount(string $tenantId, array $organizationIds): int
+    {
+        return $organizationIds === [] ? 0 : DB::table('inv_loans as l')
+            ->where('l.tenant_id', $tenantId)->whereIn('l.organization_id', $organizationIds)
+            ->where('l.status', LoanStatus::OnLoan->value)->where('l.due_on', '<', BusinessClock::todayString())
+            ->whereExists(fn (Builder $sub) => $sub->from('inv_loan_items as i')->whereColumn('i.loan_id', 'l.id')->whereNull('i.returned_on'))
+            ->count();
+    }
+
+    /**
+     * @param  list<string>  $organizationIds
+     */
+    public function requestedCount(string $tenantId, array $organizationIds): int
+    {
+        return $organizationIds === [] ? 0 : DB::table('inv_loans')
+            ->where('tenant_id', $tenantId)->whereIn('organization_id', $organizationIds)
+            ->where('status', LoanStatus::Requested->value)->count();
     }
 
     /**
      * @param  array{tab: string, q: string, lembaga: string|null}  $filters
      * @return array{rows: list<LoanRow>, page: array{current: int, last: int, total: int}}
      */
-    public function list(string $tenantId, array $filters, int $page): array
+    public function list(string $tenantId, array $filters, int $page, ?string $membershipId = null): array
     {
         $organizations = $this->authorization->visibleNodeIds(InventoryAccess::VIEW);
+        $rooms = $this->assets->picRoomIds();
 
-        if ($organizations === []) {
+        if ($organizations === [] && $rooms === [] && $membershipId === null) {
             return ['rows' => [], 'page' => ['current' => 1, 'last' => 1, 'total' => 0]];
         }
 
-        $query = $this->base($tenantId)->whereIn('l.organization_id', $organizations);
-        $filters['tab'] === 'selesai'
-            ? $query->where('l.status', LoanStatus::Finished->value)
-            : $query->where('l.status', LoanStatus::OnLoan->value);
+        // Cakupan: lembaga berizin lihat, pengajuan milik sendiri, dan pinjaman barang di ruangan yang di-PIC-i.
+        $query = $this->base($tenantId)->where(fn (Builder $scope) => $scope
+            ->whereIn('l.organization_id', $organizations)
+            ->when($membershipId !== null, fn (Builder $own) => $own->orWhere('l.requested_by', $membershipId))
+            ->when($rooms !== [], fn (Builder $pic) => $pic->orWhereExists(fn (Builder $sub) => $sub->from('inv_loan_items as ri')
+                ->join('inv_assets as ra', 'ra.id', '=', 'ri.asset_id')->whereColumn('ri.loan_id', 'l.id')->whereIn('ra.location_id', $rooms))));
+        $statuses = match ($filters['tab']) {
+            'selesai' => [LoanStatus::Finished->value],
+            'pengajuan' => [LoanStatus::Requested->value],
+            default => [LoanStatus::OnLoan->value],
+        };
+        $query->whereIn('l.status', $statuses);
 
         if ($filters['lembaga'] !== null) {
             $query->where('l.organization_id', $filters['lembaga']);
@@ -65,9 +117,11 @@ final class LoanDirectory
         $total = (clone $query)->count();
         $last = max(1, (int) ceil($total / self::PER_PAGE));
         $current = min(max(1, $page), $last);
-        $filters['tab'] === 'selesai'
-            ? $query->orderByDesc('l.finished_on')->orderByDesc('l.id')
-            : $query->orderBy('l.due_on')->orderBy('l.id');
+        match ($filters['tab']) {
+            'selesai' => $query->orderByDesc('l.finished_on')->orderByDesc('l.id'),
+            'pengajuan' => $query->orderBy('l.created_at')->orderBy('l.id'),
+            default => $query->orderBy('l.due_on')->orderBy('l.id'),
+        };
 
         return ['rows' => $this->map($query->forPage($current, self::PER_PAGE)->get()), 'page' => ['current' => $current, 'last' => $last, 'total' => $total]];
     }
@@ -77,7 +131,8 @@ final class LoanDirectory
      */
     public function show(Loan $loan): array
     {
-        $row = $this->base($loan->tenant_id)->where('l.id', $loan->id)->addSelect(['l.purpose', 'l.reject_reason', 'pc.name as creator'])
+        $row = $this->base($loan->tenant_id)->where('l.id', $loan->id)->addSelect(['l.purpose', 'l.reject_reason', 'l.requested_by', 'pc.name as creator', 'pq.name as requester'])
+            ->leftJoin('memberships as mq', 'mq.id', '=', 'l.requested_by')->leftJoin('persons as pq', 'pq.id', '=', 'mq.person_id')
             ->leftJoin('memberships as mc', 'mc.id', '=', 'l.created_by')->leftJoin('persons as pc', 'pc.id', '=', 'mc.person_id')
             ->first();
         $mapped = $this->map(collect([$row]))[0];
@@ -93,6 +148,8 @@ final class LoanDirectory
                 'purpose' => (string) $row?->purpose,
                 'created_by' => $row?->creator === null ? null : (string) $row->creator,
                 'reject_reason' => $row?->reject_reason === null ? null : (string) $row->reject_reason,
+                'requested_by' => $row?->requested_by === null ? null : (string) $row->requested_by,
+                'requester' => $row?->requester === null ? null : (string) $row->requester,
             ],
             'items' => array_values($items->map(fn (object $item): array => [
                 'id' => (string) $item->id,
@@ -112,14 +169,17 @@ final class LoanDirectory
      * Barang yang bisa dipinjam dari satu lembaga: Aktif, kondisi Baik, belum dipinjam (cari kode/nama; atau id tertentu).
      *
      * @param  list<string>|null  $ids
+     * @param  list<string>|null  $rooms
      * @return list<LendableAsset>
      */
-    public function lendable(string $tenantId, string $organizationId, string $query, ?array $ids = null, int $limit = 20): array
+    public function lendable(string $tenantId, ?string $organizationId, string $query, ?array $ids = null, int $limit = 20, ?array $rooms = null): array
     {
         $builder = DB::table('inv_assets as a')
             ->join('inv_locations as r', 'r.id', '=', 'a.location_id')
             ->where('a.tenant_id', $tenantId)
-            ->where('a.organization_id', $organizationId)
+            ->when($organizationId !== null, fn (Builder $inner) => $inner->where('a.organization_id', $organizationId))
+            // PIC (IV-5b): hanya barang di ruangan yang di-PIC-i.
+            ->when($rooms !== null, fn (Builder $inner) => $inner->whereIn('a.location_id', $rooms ?? []))
             ->where('a.status', 'AKTIF')
             ->whereRaw('a.qty_good - a.qty_loaned > 0');
 
@@ -131,7 +191,7 @@ final class LoanDirectory
         }
 
         return array_values($builder->orderBy('a.code')->limit($ids === null ? $limit : 50)
-            ->get(['a.id', 'a.code', 'a.name', 'a.tracking', 'a.qty_good', 'a.qty_loaned', 'r.name as location'])
+            ->get(['a.id', 'a.code', 'a.name', 'a.tracking', 'a.qty_good', 'a.qty_loaned', 'a.organization_id', 'r.name as location'])
             ->map(fn (object $row): array => [
                 'id' => (string) $row->id,
                 'code' => (string) $row->code,
@@ -139,6 +199,7 @@ final class LoanDirectory
                 'tracking' => (string) $row->tracking,
                 'available' => (string) $row->tracking === AssetTracking::Unit->value ? 1 : (int) $row->qty_good - (int) $row->qty_loaned,
                 'location' => (string) $row->location,
+                'organization_id' => (string) $row->organization_id,
             ])->all());
     }
 

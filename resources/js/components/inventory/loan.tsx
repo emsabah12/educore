@@ -59,6 +59,7 @@ export function RemoteSearch<T>({
     onChoose,
     minLength = 2,
     emptyText,
+    filter,
 }: {
     label: string;
     placeholder: string;
@@ -69,12 +70,18 @@ export function RemoteSearch<T>({
     onChoose: (item: T) => void;
     minLength?: number;
     emptyText: string;
+    /** Saringan tambahan di sisi tampilan (mis. satu lembaga per pengajuan). */
+    filter?: (item: T) => boolean;
 }) {
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<T[] | null>(null);
     const [loading, setLoading] = useState(false);
     const [failed, setFailed] = useState(false);
     const term = query.trim();
+    const shown =
+        results === null || filter === undefined
+            ? results
+            : results.filter(filter);
     const address = term.length >= minLength ? url(term) : null;
 
     useEffect(() => {
@@ -141,13 +148,13 @@ export function RemoteSearch<T>({
                     Gagal mencari. Coba lagi.
                 </p>
             )}
-            {results !== null &&
+            {shown !== null &&
                 !loading &&
-                (results.length === 0 ? (
+                (shown.length === 0 ? (
                     <p className="text-xs text-muted-foreground">{emptyText}</p>
                 ) : (
                     <ul className="max-h-64 divide-y overflow-y-auto rounded-md border">
-                        {results.map((item) => (
+                        {shown.map((item) => (
                             <li key={keyOf(item)}>
                                 <button
                                     type="button"

@@ -29,7 +29,7 @@ type LoanRow = {
 };
 
 type Filters = {
-    tab: 'dipinjam' | 'selesai';
+    tab: 'dipinjam' | 'pengajuan' | 'selesai';
     q: string;
     lembaga: string | null;
 };
@@ -40,13 +40,15 @@ type Props = {
     page: { current: number; last: number; total: number };
     organizations: Option[];
     canManage: boolean;
+    pendingRequests: number;
+    isPic: boolean;
 };
 
 const BASE = '/sarpras/peminjaman';
 
 /**
  * Sarpras → Peminjaman (PRD-013 §9.4, IV-5a): tab Dipinjam (urut batas kembali, tanda Terlambat) dan Selesai.
- * Tab Pengajuan (PIC) menyusul di IV-5b.
+ * IV-5b: tab Pengajuan (lencana = Diajukan di lembaga yang dikelola) dan tombol Ajukan pinjam untuk PIC ruangan.
  */
 export default function InventoryLoans({
     filters,
@@ -54,6 +56,8 @@ export default function InventoryLoans({
     page,
     organizations,
     canManage,
+    pendingRequests,
+    isPic,
 }: Props) {
     const visit = (next: Partial<Filters> & { page?: number }) =>
         router.get(
@@ -94,6 +98,14 @@ export default function InventoryLoans({
                             </Link>
                         </Button>
                     )}
+                    {!canManage && isPic && (
+                        <Button asChild>
+                            <Link href={`${BASE}/ajukan`}>
+                                <HandCoins />
+                                Ajukan pinjam
+                            </Link>
+                        </Button>
+                    )}
                 </div>
 
                 <PageTabs
@@ -102,6 +114,11 @@ export default function InventoryLoans({
                     onChange={(tab) => visit({ tab, page: 1 })}
                     tabs={[
                         { value: 'dipinjam', label: 'Dipinjam' },
+                        {
+                            value: 'pengajuan',
+                            label: 'Pengajuan',
+                            badge: pendingRequests,
+                        },
                         { value: 'selesai', label: 'Selesai' },
                     ]}
                 />
@@ -151,7 +168,9 @@ export default function InventoryLoans({
                             {filters.q === '' && !filters.lembaga
                                 ? filters.tab === 'dipinjam'
                                     ? 'Tidak ada barang yang sedang dipinjam.'
-                                    : 'Belum ada peminjaman yang selesai.'
+                                    : filters.tab === 'pengajuan'
+                                      ? 'Tidak ada pengajuan yang menunggu.'
+                                      : 'Belum ada peminjaman yang selesai.'
                                 : 'Tidak ada peminjaman yang cocok dengan saringan.'}
                         </p>
                     ) : (
@@ -196,7 +215,9 @@ export default function InventoryLoans({
                                             <span className="text-xs text-muted-foreground">
                                                 {loan.status === 'SELESAI'
                                                     ? `Selesai ${formatDate(loan.finished_on)}`
-                                                    : `Kembali ${formatDate(loan.due_on)}`}
+                                                    : loan.status === 'DIAJUKAN'
+                                                      ? `Rencana kembali ${formatDate(loan.due_on)}`
+                                                      : `Kembali ${formatDate(loan.due_on)}`}
                                             </span>
                                             {loan.status === 'DIPINJAM' &&
                                                 loan.outstanding <

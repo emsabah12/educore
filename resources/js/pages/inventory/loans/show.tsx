@@ -1,6 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Undo2 } from 'lucide-react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { ArrowLeft, HandCoins, Undo2 } from 'lucide-react';
 import { useState } from 'react';
+import { ConfirmAction } from '@/components/confirm-action';
+import { FormDialog } from '@/components/form-dialog';
+import InputError from '@/components/input-error';
 import { formatDate, formatNumber } from '@/components/inventory/format';
 import type { ReturnItem } from '@/components/inventory/loan';
 import {
@@ -9,6 +12,7 @@ import {
     ReturnDialog,
 } from '@/components/inventory/loan';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type Item = ReturnItem & {
     asset_id: string;
@@ -32,22 +36,32 @@ type Props = {
         late: boolean;
         purpose: string;
         created_by: string | null;
+        requester: string | null;
+        reject_reason: string | null;
     };
     items: Item[];
     canManage: boolean;
+    /** PIC pengaju, selama Diajukan (IV-5b). */
+    canCancel: boolean;
+    maxDays: number;
     today: string;
 };
 
 /**
  * Detail peminjaman (PRD-013 §9.4): peminjam, penanggung jawab, barang & status kembalinya. Petugas mengembalikan
  * per barang atau semua sekaligus (pop-up kondisi). Catatan peminjaman tidak bisa diubah atau dihapus.
+ * IV-5b: pengajuan PIC — petugas Serahkan (batas kembali boleh disesuaikan) / Tolak (alasan); pengaju Batalkan.
  */
 export default function InventoryLoanShow({
     loan,
     items,
     canManage,
+    canCancel,
+    maxDays,
     today,
 }: Props) {
+    const [handing, setHanding] = useState(false);
+    const requested = loan.status === 'DIAJUKAN';
     const outstanding = items.filter((item) => item.returned_on === null);
     const [returning, setReturning] = useState<ReturnItem[] | null>(null);
     const canReturn = canManage && loan.status === 'DIPINJAM';
@@ -88,7 +102,67 @@ export default function InventoryLoanShow({
                                 Kembalikan semua
                             </Button>
                         )}
+                        {requested && (canManage || canCancel) && (
+                            <div className="flex flex-wrap gap-2">
+                                {canManage && (
+                                    <>
+                                        <Button
+                                            onClick={() => setHanding(true)}
+                                        >
+                                            <HandCoins />
+                                            Serahkan
+                                        </Button>
+                                        <ConfirmAction
+                                            trigger={
+                                                <Button variant="outline">
+                                                    Tolak
+                                                </Button>
+                                            }
+                                            title="Tolak pengajuan?"
+                                            description={`${loan.requester ?? 'Pengaju'} akan melihat alasan penolakan.`}
+                                            action={`/sarpras/peminjaman/${loan.id}/tolak`}
+                                            confirmLabel="Tolak pengajuan"
+                                            errorBag="reject"
+                                            reason={{
+                                                label: 'Alasan penolakan',
+                                                max: 300,
+                                                placeholder:
+                                                    'mis. Laptop dipakai ujian',
+                                                required: true,
+                                            }}
+                                        />
+                                    </>
+                                )}
+                                {canCancel && (
+                                    <ConfirmAction
+                                        trigger={
+                                            <Button variant="outline">
+                                                Batalkan pengajuan
+                                            </Button>
+                                        }
+                                        title="Batalkan pengajuan?"
+                                        description="Petugas tidak akan memproses pengajuan ini. Anda bisa mengajukan lagi kapan saja."
+                                        action={`/sarpras/peminjaman/${loan.id}/batalkan`}
+                                        confirmLabel="Batalkan pengajuan"
+                                        errorBag="cancel"
+                                    />
+                                )}
+                            </div>
+                        )}
                     </div>
+                    {requested && (
+                        <p className="rounded-lg border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                            Diajukan {loan.requester ?? 'PIC ruangan'} (PIC
+                            ruangan). Barang belum dikunci; ketersediaannya
+                            diperiksa ulang saat diserahkan.
+                        </p>
+                    )}
+                    {loan.status === 'DITOLAK' && loan.reject_reason && (
+                        <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+                            <span className="font-semibold">Ditolak:</span>{' '}
+                            {loan.reject_reason}
+                        </p>
+                    )}
                     <dl className="grid gap-3 text-sm sm:grid-cols-2">
                         <Detail label="Untuk kegiatan" value={loan.purpose} />
                         <Detail
@@ -97,7 +171,11 @@ export default function InventoryLoanShow({
                         />
                         <Detail
                             label="Tanggal serah"
-                            value={formatDate(loan.loaned_on)}
+                            value={
+                                loan.loaned_on
+                                    ? formatDate(loan.loaned_on)
+                                    : 'Belum diserahkan'
+                            }
                         />
                         <Detail
                             label={
@@ -180,6 +258,74 @@ export default function InventoryLoanShow({
                 </section>
             </div>
 
+            {requested && canManage && (
+                <FormDialog
+                    open={handing}
+                    onOpenChange={setHanding}
+                    title="Serahkan pengajuan"
+                    description="Barang berstatus Dipinjam mulai hari ini. Ketersediaan barang diperiksa ulang saat disimpan."
+                >
+                    <Form
+                        action={`/sarpras/peminjaman/${loan.id}/serahkan`}
+                        method="post"
+                        errorBag="handover"
+                        options={{ preserveScroll: true }}
+                        onSuccess={() => setHanding(false)}
+                        className="grid gap-4"
+                    >
+                        {({ processing, errors }) => {
+                            // Kesalahan per barang (items.N.*) ditampilkan sebagai satu pesan umum.
+                            const itemError = Object.entries(
+                                errors as Record<string, string | undefined>,
+                            ).find(([key]) => key.startsWith('items.'))?.[1];
+
+                            return (
+                                <>
+                                    <label className="grid gap-1.5 text-sm font-medium">
+                                        Batas kembali
+                                        <Input
+                                            type="date"
+                                            name="due_on"
+                                            defaultValue={
+                                                loan.due_on < today
+                                                    ? today
+                                                    : loan.due_on
+                                            }
+                                            min={today}
+                                            max={shiftDays(today, maxDays)}
+                                            required
+                                        />
+                                        <span className="text-xs font-normal text-muted-foreground">
+                                            Rencana dari pengaju; paling lama{' '}
+                                            {maxDays} hari.
+                                        </span>
+                                    </label>
+                                    <InputError message={errors.due_on} />
+                                    <InputError
+                                        message={errors.form ?? itemError}
+                                    />
+                                    <div className="flex justify-end gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setHanding(false)}
+                                        >
+                                            Batal
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            Serahkan
+                                        </Button>
+                                    </div>
+                                </>
+                            );
+                        }}
+                    </Form>
+                </FormDialog>
+            )}
+
             {canReturn && loan.loaned_on && returning && (
                 <ReturnDialog
                     key={returning.map((item) => item.id).join(',')}
@@ -219,4 +365,11 @@ function Detail({ label, value }: { label: string; value: React.ReactNode }) {
             <dd className="font-medium break-words">{value}</dd>
         </div>
     );
+}
+
+function shiftDays(date: string, days: number): string {
+    const value = new Date(`${date}T00:00:00Z`);
+    value.setUTCDate(value.getUTCDate() + days);
+
+    return value.toISOString().slice(0, 10);
 }

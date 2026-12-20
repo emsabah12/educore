@@ -18,11 +18,14 @@ type Lendable = {
     tracking: 'UNIT' | 'KOLEKTIF';
     available: number;
     location: string;
+    organization_id: string;
 };
 
 type Person = { membership_id: string; name: string; detail: string };
 
 type Props = {
+    /** `lend` = petugas catat langsung; `request` = PIC mengajukan barang ruangannya (IV-5b). */
+    mode: 'lend' | 'request';
     owners: Option[];
     owner: string | null;
     preselected: Lendable[];
@@ -51,8 +54,11 @@ const readAssets = (json: unknown): Lendable[] =>
 /**
  * Catat peminjaman langsung (PRD-013 §9.2 butir 1–2, IV-5a): barang langsung berstatus Dipinjam. Hanya barang Aktif
  * kondisi Baik yang bisa dipilih; kolektif dipinjam per jumlah (OD-IV-25). Server memeriksa ulang semuanya.
+ * Mode `request` (IV-5b, OD-IV-26): PIC mengajukan barang di ruangannya; tanpa tanggal serah (diisi saat diserahkan),
+ * satu lembaga pemilik per pengajuan (mengikuti barang pertama).
  */
 export default function InventoryLoanCreate({
+    mode,
     owners,
     owner,
     preselected,
@@ -87,6 +93,9 @@ export default function InventoryLoanCreate({
                       },
                   ],
         );
+    const isRequest = mode === 'request';
+    // Mode ajukan: lembaga pemilik mengikuti barang pertama yang dipilih.
+    const requestOwner = lines[0]?.organization_id ?? null;
     const ready =
         borrower !== null &&
         (kind === 'PEGAWAI' || responsible !== null) &&
@@ -94,7 +103,7 @@ export default function InventoryLoanCreate({
 
     return (
         <>
-            <Head title="Catat peminjaman" />
+            <Head title={isRequest ? 'Ajukan pinjam' : 'Catat peminjaman'} />
 
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 <Link
@@ -106,20 +115,28 @@ export default function InventoryLoanCreate({
                 </Link>
 
                 <Heading
-                    title="Catat peminjaman"
-                    description="Barang langsung berstatus Dipinjam saat disimpan. Hanya barang aktif dalam kondisi Baik yang bisa dipinjam."
+                    title={isRequest ? 'Ajukan pinjam' : 'Catat peminjaman'}
+                    description={
+                        isRequest
+                            ? 'Ajukan peminjaman barang di ruangan yang Anda pegang. Petugas sarpras menyerahkan atau menolak pengajuan ini.'
+                            : 'Barang langsung berstatus Dipinjam saat disimpan. Hanya barang aktif dalam kondisi Baik yang bisa dipinjam.'
+                    }
                 />
 
                 {skipped > 0 && (
                     <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
                         {formatNumber(skipped)} barang terpilih tidak bisa
-                        dipinjam (sedang dipinjam, tidak Baik, atau milik
-                        lembaga lain) dan dilewati.
+                        dipinjam (sedang dipinjam, tidak Baik, atau di luar
+                        cakupan Anda) dan dilewati.
                     </p>
                 )}
 
                 <Form
-                    action="/sarpras/peminjaman"
+                    action={
+                        isRequest
+                            ? '/sarpras/peminjaman/ajukan'
+                            : '/sarpras/peminjaman'
+                    }
                     method="post"
                     errorBag="loan"
                     className="flex flex-col gap-4"
@@ -229,30 +246,34 @@ export default function InventoryLoanCreate({
                                                 message={errors.purpose}
                                             />
                                         </label>
+                                        {!isRequest && (
+                                            <label className="grid content-start gap-1.5 text-sm font-medium">
+                                                Tanggal serah
+                                                <Input
+                                                    type="date"
+                                                    name="loaned_on"
+                                                    value={loanedOn}
+                                                    onChange={(event) =>
+                                                        setLoanedOn(
+                                                            event.target.value,
+                                                        )
+                                                    }
+                                                    min={shiftDays(
+                                                        today,
+                                                        -backdateDays,
+                                                    )}
+                                                    max={today}
+                                                    required
+                                                />
+                                                <InputError
+                                                    message={errors.loaned_on}
+                                                />
+                                            </label>
+                                        )}
                                         <label className="grid content-start gap-1.5 text-sm font-medium">
-                                            Tanggal serah
-                                            <Input
-                                                type="date"
-                                                name="loaned_on"
-                                                value={loanedOn}
-                                                onChange={(event) =>
-                                                    setLoanedOn(
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                min={shiftDays(
-                                                    today,
-                                                    -backdateDays,
-                                                )}
-                                                max={today}
-                                                required
-                                            />
-                                            <InputError
-                                                message={errors.loaned_on}
-                                            />
-                                        </label>
-                                        <label className="grid content-start gap-1.5 text-sm font-medium">
-                                            Batas kembali
+                                            {isRequest
+                                                ? 'Rencana batas kembali'
+                                                : 'Batas kembali'}
                                             <Input
                                                 type="date"
                                                 name="due_on"
@@ -260,15 +281,15 @@ export default function InventoryLoanCreate({
                                                     today,
                                                     7,
                                                 )}
-                                                min={loanedOn}
-                                                max={
-                                                    loanedOn
-                                                        ? shiftDays(
-                                                              loanedOn,
-                                                              maxDays,
-                                                          )
-                                                        : undefined
+                                                min={
+                                                    isRequest ? today : loanedOn
                                                 }
+                                                max={shiftDays(
+                                                    isRequest
+                                                        ? today
+                                                        : loanedOn || today,
+                                                    maxDays,
+                                                )}
                                                 required
                                             />
                                             <span className="text-xs font-normal text-muted-foreground">
@@ -286,30 +307,39 @@ export default function InventoryLoanCreate({
                                         <h2 className="text-base font-semibold">
                                             Barang ({lines.length})
                                         </h2>
-                                        <label className="grid gap-1.5 text-sm font-medium sm:w-72">
-                                            Lembaga pemilik
-                                            <select
-                                                name="organization_id"
-                                                value={ownerId}
-                                                onChange={(event) => {
-                                                    setOwnerId(
-                                                        event.target.value,
-                                                    );
-                                                    setLines([]);
-                                                }}
-                                                className={selectClass}
-                                            >
-                                                {owners.map((item) => (
-                                                    <option
-                                                        key={item.value}
-                                                        value={item.value}
-                                                    >
-                                                        {item.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </label>
+                                        {!isRequest && (
+                                            <label className="grid gap-1.5 text-sm font-medium sm:w-72">
+                                                Lembaga pemilik
+                                                <select
+                                                    name="organization_id"
+                                                    value={ownerId}
+                                                    onChange={(event) => {
+                                                        setOwnerId(
+                                                            event.target.value,
+                                                        );
+                                                        setLines([]);
+                                                    }}
+                                                    className={selectClass}
+                                                >
+                                                    {owners.map((item) => (
+                                                        <option
+                                                            key={item.value}
+                                                            value={item.value}
+                                                        >
+                                                            {item.label}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                        )}
                                     </div>
+                                    {isRequest && (
+                                        <p className="text-xs text-muted-foreground">
+                                            Hanya barang di ruangan yang Anda
+                                            pegang (PIC), satu lembaga pemilik
+                                            per pengajuan.
+                                        </p>
+                                    )}
                                     <InputError
                                         message={
                                             errors.organization_id ??
@@ -323,11 +353,20 @@ export default function InventoryLoanCreate({
                                             placeholder="Ketik kode atau nama barang"
                                             minLength={1}
                                             url={(term) =>
-                                                ownerId === ''
-                                                    ? null
-                                                    : `/sarpras/peminjaman/calon-barang?${new URLSearchParams({ lembaga: ownerId, q: term })}`
+                                                isRequest
+                                                    ? `/sarpras/peminjaman/calon-barang?${new URLSearchParams({ mode: 'pic', q: term })}`
+                                                    : ownerId === ''
+                                                      ? null
+                                                      : `/sarpras/peminjaman/calon-barang?${new URLSearchParams({ lembaga: ownerId, q: term })}`
                                             }
                                             read={readAssets}
+                                            filter={
+                                                isRequest && requestOwner
+                                                    ? (asset) =>
+                                                          asset.organization_id ===
+                                                          requestOwner
+                                                    : undefined
+                                            }
                                             keyOf={(asset) => asset.id}
                                             onChoose={addAsset}
                                             emptyText="Tidak ada barang yang bisa dipinjam dengan kata itu."
@@ -486,7 +525,9 @@ export default function InventoryLoanCreate({
                                         type="submit"
                                         disabled={processing || !ready}
                                     >
-                                        Simpan peminjaman
+                                        {isRequest
+                                            ? 'Kirim pengajuan'
+                                            : 'Simpan peminjaman'}
                                     </Button>
                                 </section>
                             </>

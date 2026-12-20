@@ -9,6 +9,7 @@ use Modules\Core\Application\Notification\EmailRecipients;
 use Modules\Core\Application\Notification\SendEmailNotification;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Stock\SupplyRequests;
+use Modules\Inventory\Domain\Loan\LoanStatus;
 use Modules\Inventory\Domain\Stock\RequestStatus;
 
 /**
@@ -19,6 +20,7 @@ use Modules\Inventory\Domain\Stock\RequestStatus;
  *   lagi di atas minimum (penanda di `inv_stock_balances.low_notified_at`, diatur StockLedger). [ASUMSI IV-4c] Pelaku
  *   yang mengeluarkan barang ikut menerima, karena ini peringatan keadaan stok, bukan kabar aksinya.
  * - Permintaan diserahkan/ditolak → pengaju.
+ * - IV-5b: pengajuan peminjaman → petugas; diserahkan/ditolak → PIC pengaju; terlambat → petugas + penanggung jawab.
  *
  * Isi email tanpa catatan pengaju & alasan penolakan; rinciannya dibuka di aplikasi. Email dikirim sesudah transaksi
  * pemicunya selesai (EmailNotice::afterCommit), jadi aksi yang batal tidak mengirim apa pun.
@@ -30,6 +32,12 @@ final class InventoryEmails
     public const STOCK_LOW = 'inventory.stock_low';
 
     public const REQUEST_DECIDED = 'inventory.request_decided';
+
+    public const LOAN_REQUEST_PENDING = 'inventory.loan_request_pending';
+
+    public const LOAN_REQUEST_DECIDED = 'inventory.loan_request_decided';
+
+    public const LOAN_LATE = 'inventory.loan_late';
 
     public function __construct(
         private readonly SendEmailNotification $sender,
@@ -48,6 +56,128 @@ final class InventoryEmails
         $kinds->register(self::REQUEST_DECIDED, 'Permintaan barang saya diproses', 'Saat permintaan barang Anda diserahkan atau ditolak petugas sarpras.', EmailNotificationKinds::GROUP_PERSONAL,
             fn (string $tenantId, string $membershipId): bool => DB::table('inv_supply_requests')->where('tenant_id', $tenantId)->where('requester_id', $membershipId)->exists()
                 || app(SupplyRequests::class)->organizationsOf($tenantId, $membershipId) !== []);
+
+        // IV-5b (PRD-013 §9.5): peminjaman aset.
+        $kinds->register(self::LOAN_REQUEST_PENDING, 'Pengajuan peminjaman masuk', 'Saat PIC ruangan mengajukan peminjaman aset lembaga yang Anda kelola.', EmailNotificationKinds::GROUP_STAFF, $petugas);
+        $pic = fn (string $tenantId, string $membershipId): bool => DB::table('inv_room_pics as p')->join('inv_locations as l', 'l.id', '=', 'p.location_id')
+            ->where('l.tenant_id', $tenantId)->where('p.membership_id', $membershipId)->exists();
+        $kinds->register(self::LOAN_REQUEST_DECIDED, 'Pengajuan peminjaman saya diproses', 'Saat pengajuan peminjaman yang Anda ajukan sebagai PIC ruangan diserahkan atau ditolak.', EmailNotificationKinds::GROUP_PERSONAL, $pic);
+        // Terlambat → petugas lembaga pemilik & pegawai penanggung jawab (pegawai aktif mana pun bisa menjadi penanggung jawab).
+        $kinds->register(self::LOAN_LATE, 'Peminjaman aset terlambat', 'Saat aset yang dipinjam lewat batas kembali (untuk petugas sarpras dan pegawai penanggung jawab).', EmailNotificationKinds::GROUP_STAFF,
+            fn (string $tenantId, string $membershipId): bool => $petugas($tenantId, $membershipId)
+                || DB::table('inv_loans')->where('tenant_id', $tenantId)->where('responsible_id', $membershipId)->exists()
+                || app(SupplyRequests::class)->organizationsOf($tenantId, $membershipId) !== []);
+    }
+
+    public function loanRequested(string $loanId): void
+    {
+        $loan = $this->loan($loanId);
+
+        if ($loan === null || $loan->requested_by === null) {
+            return;
+        }
+
+        $this->sender->send($loan->tenant_id, self::LOAN_REQUEST_PENDING, $this->recipients->holders($loan->tenant_id, InventoryAccess::MANAGE, $loan->organization_id), new EmailMessage(
+            "Pengajuan peminjaman dari {$loan->requester}",
+            ["{$loan->requester} (PIC ruangan) mengajukan peminjaman {$loan->items} barang {$loan->organization} untuk {$loan->borrower}. Pengajuan menunggu diserahkan atau ditolak."],
+            'Buka pengajuan',
+            "/sarpras/peminjaman/{$loan->id}",
+        ), $loan->requested_by);
+    }
+
+    public function loanDecided(string $loanId, string $actorId): void
+    {
+        $loan = $this->loan($loanId);
+
+        if ($loan === null || $loan->requested_by === null || ! in_array($loan->status, [LoanStatus::OnLoan->value, LoanStatus::Rejected->value], true)) {
+            return;
+        }
+
+        $handed = $loan->status === LoanStatus::OnLoan->value;
+        $this->sender->send($loan->tenant_id, self::LOAN_REQUEST_DECIDED, [$loan->requested_by], new EmailMessage(
+            $handed ? 'Pengajuan peminjaman Anda sudah diserahkan' : 'Pengajuan peminjaman Anda ditolak',
+            [$handed
+                ? "Pengajuan peminjaman {$loan->items} barang untuk {$loan->borrower} sudah diserahkan petugas sarpras. Batas kembali bisa dilihat di aplikasi."
+                : "Pengajuan peminjaman {$loan->items} barang untuk {$loan->borrower} ditolak petugas sarpras. Alasannya bisa dilihat di aplikasi."],
+            'Lihat pengajuan',
+            "/sarpras/peminjaman/{$loan->id}",
+        ), $actorId);
+    }
+
+    /**
+     * Email "peminjaman terlambat" sekali per peminjaman (OD-IV-27): petugas lembaga pemilik + penanggung jawab.
+     * Dipanggil perintah terjadwal tiap pagi; penanda diklaim dulu (UPDATE … WHERE NULL) supaya tidak terkirim dua kali.
+     */
+    public function lateLoans(string $today): int
+    {
+        $count = 0;
+
+        foreach (DB::table('inv_loans as l')
+            ->where('l.status', LoanStatus::OnLoan->value)
+            ->where('l.due_on', '<', $today)
+            ->whereNull('l.late_notified_at')
+            ->whereExists(fn ($sub) => $sub->from('inv_loan_items as i')->whereColumn('i.loan_id', 'l.id')->whereNull('i.returned_on'))
+            ->orderBy('l.due_on')->limit(200)
+            ->pluck('l.id') as $loanId) {
+            if (DB::table('inv_loans')->where('id', $loanId)->whereNull('late_notified_at')->update(['late_notified_at' => now()]) === 0) {
+                continue;
+            }
+
+            $loan = $this->loan((string) $loanId);
+
+            if ($loan === null) {
+                continue;
+            }
+
+            $recipients = $this->recipients->holders($loan->tenant_id, InventoryAccess::MANAGE, $loan->organization_id);
+            $recipients[] = $loan->responsible_id;
+            $this->sender->send($loan->tenant_id, self::LOAN_LATE, array_values(array_unique($recipients)), new EmailMessage(
+                "Peminjaman aset {$loan->borrower} terlambat",
+                ["{$loan->borrower} belum mengembalikan {$loan->outstanding} barang {$loan->organization}. Batas kembali {$loan->due_on}."],
+                'Buka peminjaman',
+                "/sarpras/peminjaman/{$loan->id}",
+            ));
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * @return object{id: string, tenant_id: string, organization_id: string, requested_by: string|null, responsible_id: string, status: string, borrower: string, requester: string|null, organization: string, items: int, outstanding: int, due_on: string}|null
+     */
+    private function loan(string $id): ?object
+    {
+        $row = DB::table('inv_loans as l')
+            ->join('memberships as mb', 'mb.id', '=', 'l.borrower_id')
+            ->join('persons as pb', 'pb.id', '=', 'mb.person_id')
+            ->leftJoin('memberships as mr', 'mr.id', '=', 'l.requested_by')
+            ->leftJoin('persons as pr', 'pr.id', '=', 'mr.person_id')
+            ->join('organizations as o', 'o.id', '=', 'l.organization_id')
+            ->where('l.id', $id)
+            ->selectSub(fn ($sub) => $sub->from('inv_loan_items as i')->whereColumn('i.loan_id', 'l.id')->selectRaw('count(*)'), 'items')
+            ->selectSub(fn ($sub) => $sub->from('inv_loan_items as i')->whereColumn('i.loan_id', 'l.id')->whereNull('i.returned_on')->selectRaw('count(*)'), 'outstanding')
+            ->addSelect(['l.id', 'l.tenant_id', 'l.organization_id', 'l.requested_by', 'l.responsible_id', 'l.status', 'l.due_on', 'pb.name as borrower', 'pr.name as requester', 'o.name as organization'])
+            ->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return (object) [
+            'id' => (string) $row->id,
+            'tenant_id' => (string) $row->tenant_id,
+            'organization_id' => (string) $row->organization_id,
+            'requested_by' => $row->requested_by === null ? null : (string) $row->requested_by,
+            'responsible_id' => (string) $row->responsible_id,
+            'status' => (string) $row->status,
+            'borrower' => (string) $row->borrower,
+            'requester' => $row->requester === null ? null : (string) $row->requester,
+            'organization' => (string) $row->organization,
+            'items' => (int) $row->items,
+            'outstanding' => (int) $row->outstanding,
+            'due_on' => self::date((string) $row->due_on),
+        ];
     }
 
     public function requestSubmitted(string $requestId): void
@@ -134,5 +264,14 @@ final class InventoryEmails
             'organization' => (string) $row->organization,
             'lines' => (int) $row->lines,
         ];
+    }
+
+    /** "20 Desember 2026" (tanpa bergantung data locale server). */
+    private static function date(string $date): string
+    {
+        $months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+        [$year, $month, $day] = array_map('intval', explode('-', substr($date, 0, 10)));
+
+        return $day.' '.$months[$month - 1].' '.$year;
     }
 }

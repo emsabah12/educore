@@ -10,13 +10,16 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Domain\Tenancy\TenantContext;
+use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
+use Modules\Inventory\Console\NotifyLateLoansCommand;
 use Modules\Inventory\Console\PruneAssetImportsCommand;
 
 /**
@@ -46,15 +49,19 @@ class InventoryServiceProvider extends ModuleServiceProvider
         InventoryEmails::register($this->app->make(EmailNotificationKinds::class));
         $this->app->make(DashboardCards::class)
             ->register('inventory.stock_low', fn (): ?array => $this->stockLowCard())
-            ->register('inventory.requests_pending', fn (): ?array => $this->requestsPendingCard());
+            ->register('inventory.requests_pending', fn (): ?array => $this->requestsPendingCard())
+            ->register('inventory.loans_late', fn (): ?array => $this->loansLateCard())
+            ->register('inventory.loan_requests_pending', fn (): ?array => $this->loanRequestsPendingCard());
 
         if ($this->app->runningInConsole()) {
-            $this->commands([PruneAssetImportsCommand::class]);
+            $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
         }
 
         // File impor aset sementara tidak boleh tertinggal lebih dari 24 jam (IV-2c).
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->command('inventory:prune-imports')->hourly()->withoutOverlapping();
+            // IV-5b: email peminjaman terlambat tiap pagi (jam yayasan), sekali per peminjaman.
+            $schedule->command('inventory:notify-late-loans')->dailyAt('06:30')->timezone(BusinessClock::timezone())->withoutOverlapping();
         });
     }
 
@@ -95,6 +102,48 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'value' => $count,
             'description' => 'Permintaan dari pegawai yang belum diserahkan atau ditolak.',
             'href' => '/sarpras/stok?tab=permintaan&status=DIAJUKAN',
+            'tone' => 'default',
+        ];
+    }
+
+    /**
+     * Peminjaman lewat batas kembali (masih ada barang belum kembali) di lembaga yang dikelola (OD-IV-27).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function loansLateCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds(InventoryAccess::MANAGE);
+        $count = $context === null ? 0 : $this->app->make(LoanDirectory::class)->lateCount($context->tenantId, $nodes);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.loans_late',
+            'title' => 'Peminjaman terlambat',
+            'value' => $count,
+            'description' => 'Aset pinjaman yang lewat batas kembali dan belum dikembalikan.',
+            'href' => '/sarpras/peminjaman',
+            'tone' => 'danger',
+        ];
+    }
+
+    /**
+     * Pengajuan peminjaman dari PIC yang menunggu diserahkan/ditolak.
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function loanRequestsPendingCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds(InventoryAccess::MANAGE);
+        $count = $context === null ? 0 : $this->app->make(LoanDirectory::class)->requestedCount($context->tenantId, $nodes);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.loan_requests_pending',
+            'title' => 'Pengajuan peminjaman menunggu',
+            'value' => $count,
+            'description' => 'Pengajuan pinjam aset dari PIC ruangan yang belum diserahkan atau ditolak.',
+            'href' => '/sarpras/peminjaman?tab=pengajuan',
             'tone' => 'default',
         ];
     }

@@ -1380,14 +1380,25 @@
 - Test baru `tests/Feature/Inventory/StockAlertTest.php` (4 test, awalan `ivn`, IV4-9, email permintaan, pengaturan notifikasi). **1055 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (atur minimum, tanda Menipis, saringan, kartu Beranda, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
 - Sesudah tarik: `php artisan migrate`, lalu build seperti biasa. Tanpa permission baru. Email memakai antrean & pengaturan email yang sudah berjalan sejak DM-15.
 
-**IV-5a — Peminjaman langsung & pengembalian aset: DIBANGUN (2026-12-20, menunggu uji owner)** — PRD-013 §9 (OD-IV-25 s.d. OD-IV-28; rincian §9 disetujui owner 2026-12-20)
+**IV-5a — Peminjaman langsung & pengembalian aset: SELESAI (`69e9d29`, uji owner lancar)** — PRD-013 §9 (OD-IV-25 s.d. OD-IV-28; rincian §9 disetujui owner 2026-12-20)
 
 - **Migrasi baru** `2026_12_20_500007_create_inv_loan_tables`: status aset baru **Dipinjam** (per unit) dan `inv_assets.qty_loaned` (kolektif; CHECK ≤ jumlah Baik), `inv_loans` (peminjam pegawai/siswa, penanggung jawab, keperluan, tanggal serah & batas kembali ≤ 90 hari, status), `inv_loan_items` (jumlah, kondisi saat kembali). Peminjaman & barangnya tidak bisa dihapus (trigger).
 - `LendAssets` (catat langsung oleh petugas: barang Aktif kondisi Baik milik satu lembaga, maks. 50, aset dikunci `FOR UPDATE`; peminjam siswa wajib pegawai penanggung jawab), `ReturnLoanItems` (per barang seluruh jumlahnya, jumlah per kondisi = jumlah dipinjam; rusak langsung mengubah kondisi aset; semua kembali → Selesai), `LoanDirectory`. Riwayat aset **Dipinjam** & **Dikembalikan**; audit `inventory.loan_created|returned`.
 - Kunci barang dipinjam: mutasi/pecah, koreksi kondisi, batal penerimaan ditolak; ruangan berisi barang dipinjam tidak bisa dinonaktifkan. Daftar aset: saringan bawaan **Aktif** ikut memuat barang dipinjam, pilihan saringan baru **Dipinjam**.
 - Tampilan: menu **Sarpras → Peminjaman** (tab Dipinjam · Selesai, cari peminjam/kode/nama, tanda Terlambat), form **Catat peminjaman** (cari pegawai/siswa, penanggung jawab, cari barang + jumlah tersedia), detail peminjaman dengan **Kembalikan** per barang / **Kembalikan semua** (pop-up kondisi + catatan). Detail aset: kotak "Sedang dipinjam" + tombol **Pinjamkan**; daftar aset: **Pinjamkan (n)** dari centangan, catatan "n dipinjam".
 - Test baru `tests/Feature/Inventory/LoanTest.php` (6 test, awalan `ivp`, IV5-1, IV5-2, IV5-3 berurutan, IV5-4, IV5-6, IV5-8, IV5-10). **1061 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (pinjamkan kursi kolektif + laptop dari detail aset, kembalikan semua dengan 2 kursi rusak ringan, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
-- Sesudah tarik: `php artisan migrate`, lalu build seperti biasa. Tanpa permission baru. Berikutnya **IV-5b**: pengajuan PIC, kartu Beranda & email terlambat.
+- Sesudah tarik: `php artisan migrate`, lalu build seperti biasa. Tanpa permission baru.
+
+**IV-5b — Pengajuan PIC, terlambat, Beranda, email peminjaman: DIBANGUN (2026-12-21, menunggu uji owner)** — PRD-013 §9.2 butir 3 & 5, §9.3–§9.5 (OD-IV-26, OD-IV-27)
+
+- Tanpa migrasi baru (kolom sudah ada sejak IV-5a).
+- `LendAssets::request` (PIC: barang di ruangan yang di-PIC-i, satu lembaga, Aktif & Baik saat diajukan; barang belum dikunci; rencana batas kembali ≤ 90 hari dari hari ini) dan `LendAssets::handOver` (petugas: tanggal serah = hari ini, batas kembali boleh disesuaikan, barang dikunci & diperiksa ulang — dipakai bersama catat langsung). `LoanRequests` (tolak dengan alasan 5–300; batal oleh PIC pengaju selama Diajukan). Audit `inventory.loan_requested|handed|rejected|cancelled`.
+- Hak akses: PIC melihat pengajuannya & pinjaman barang ruangannya (tab & detail), tanpa tombol kelola; pencarian peminjam & barang (mode PIC) terbuka untuk PIC; serahkan/tolak tetap izin kelola (kepala 403, lembaga lain 404).
+- Terlambat: perintah `inventory:notify-late-loans` dijadwalkan **06.30 tiap hari (jam yayasan)**, email sekali per peminjaman ke petugas lembaga pemilik + pegawai penanggung jawab. Kartu Beranda petugas **Peminjaman terlambat** (merah) & **Pengajuan peminjaman menunggu**.
+- Email baru (bisa dimatikan di Pengaturan → Notifikasi email): **Pengajuan peminjaman masuk** (petugas), **Pengajuan peminjaman saya diproses** (PIC, kelompok Untuk saya), **Peminjaman aset terlambat** (petugas & penanggung jawab). Isi tanpa keperluan & alasan.
+- Tampilan: tab **Pengajuan** (lencana) di Peminjaman; tombol **Ajukan pinjam** (PIC) di detail aset & halaman Peminjaman; form Ajukan pinjam (barang ruangan sendiri, rencana batas kembali); detail pengajuan: **Serahkan** (pop-up batas kembali) / **Tolak** (alasan) untuk petugas, **Batalkan pengajuan** untuk PIC. Menu **Sarpras → Peminjaman** kini juga tampil untuk PIC ruangan.
+- Test baru `tests/Feature/Inventory/LoanRequestTest.php` (4 test, awalan `ivw`, IV5-5, IV5-7, IV5-9, hak akses). **1065 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (PIC mengajukan 6 kursi dari HP, petugas menyerahkan dari tab Pengajuan, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
+- Sesudah tarik: build seperti biasa (tanpa migrasi). **Pastikan scheduler jalan** (`php artisan schedule:run` tiap menit lewat cron/container) agar email terlambat terkirim.
 
 ## Perapian tampilan
 

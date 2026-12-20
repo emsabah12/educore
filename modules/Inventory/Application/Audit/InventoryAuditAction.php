@@ -76,6 +76,14 @@ final class InventoryAuditAction
 
     public const LOAN_RETURNED = 'inventory.loan_returned';
 
+    public const LOAN_REQUESTED = 'inventory.loan_requested';
+
+    public const LOAN_HANDED = 'inventory.loan_handed';
+
+    public const LOAN_REJECTED = 'inventory.loan_rejected';
+
+    public const LOAN_CANCELLED = 'inventory.loan_cancelled';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -138,6 +146,10 @@ final class InventoryAuditAction
             self::STOCK_MINIMUM_SET => 'Stok minimum diatur',
             self::LOAN_CREATED => 'Aset dipinjamkan',
             self::LOAN_RETURNED => 'Aset pinjaman dikembalikan',
+            self::LOAN_REQUESTED => 'Peminjaman diajukan',
+            self::LOAN_HANDED => 'Pengajuan peminjaman diserahkan',
+            self::LOAN_REJECTED => 'Pengajuan peminjaman ditolak',
+            self::LOAN_CANCELLED => 'Pengajuan peminjaman dibatalkan',
         ];
     }
 }

@@ -11,6 +11,7 @@ use Modules\Core\Support\BusinessClock;
 use Modules\HR\Contracts\ActiveEmployees;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetEventType;
 use Modules\Inventory\Domain\Asset\AssetStatus;
@@ -43,6 +44,7 @@ final class LendAssets
         private readonly ActiveStudents $students,
         private readonly AssetHistory $history,
         private readonly AuditLogger $audit,
+        private readonly InventoryEmails $emails,
     ) {}
 
     /**
@@ -72,19 +74,7 @@ final class LendAssets
         $wanted = self::items($items);
 
         return DB::transaction(function () use ($tenantId, $organizationId, $kind, $borrower, $responsible, $purposeText, $from, $until, $wanted, $actorId): Loan {
-            $ids = array_keys($wanted);
-            sort($ids);
-            /** @var array<string, Asset> $assets */
-            $assets = Asset::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereIn('id', $ids)
-                ->orderBy('id')->lockForUpdate()->get()->keyBy('id')->all();
-
-            $lines = [];
-
-            foreach ($wanted as $assetId => [$index, $quantity]) {
-                $asset = $this->assertLendable($assets[$assetId] ?? null, $organizationId, $index);
-                $lines[] = [$asset, $this->quantity($asset, $quantity, $index)];
-            }
-
+            $lines = $this->lockLines($tenantId, $organizationId, $wanted);
             $loan = Loan::query()->create([
                 'tenant_id' => $tenantId,
                 'organization_id' => $organizationId,
@@ -97,26 +87,12 @@ final class LendAssets
                 'status' => LoanStatus::OnLoan,
                 'created_by' => $actorId,
             ]);
-            $borrowerName = (string) DB::table('memberships as m')->join('persons as p', 'p.id', '=', 'm.person_id')->where('m.id', $borrower)->value('p.name');
 
             foreach ($lines as [$asset, $quantity]) {
                 DB::table('inv_loan_items')->insert(['id' => (string) Str::uuid7(), 'loan_id' => $loan->id, 'asset_id' => $asset->id, 'quantity' => $quantity]);
-
-                if ($asset->tracking === AssetTracking::Unit) {
-                    $asset->status = AssetStatus::Loaned;
-                } else {
-                    $asset->qty_loaned += $quantity;
-                }
-
-                $asset->save();
-                $this->history->record($tenantId, $asset->id, AssetEventType::Loaned, $from, [
-                    'peminjam' => $borrowerName,
-                    'jumlah' => $quantity,
-                    'batas_kembali' => $until->toDateString(),
-                    'peminjaman' => $loan->id,
-                ], $actorId);
             }
 
+            $this->markLoaned($lines, $loan, $actorId);
             $this->audit->record(InventoryAuditAction::LOAN_CREATED, InventoryAuditAction::SUBJECT_LOAN, $loan->id, [
                 'barang' => count($lines),
                 'jumlah' => array_sum(array_column($lines, 1)),
@@ -124,6 +100,172 @@ final class LendAssets
 
             return $loan;
         });
+    }
+
+    /**
+     * Pengajuan pinjam oleh PIC ruangan (PRD-013 §9.2 butir 3, OD-IV-26, IV-5b): barang harus di ruangan yang di-PIC-i
+     * pengaju, satu lembaga pemilik, Aktif & masih ada jumlah Baik tersedia saat diajukan. Barang **belum dikunci**;
+     * ketersediaan dicek ulang saat diserahkan. Rencana batas kembali dihitung dari hari ini.
+     *
+     * @param  array<mixed>  $items
+     *
+     * @throws InventoryException
+     */
+    public function request(
+        string $tenantId,
+        mixed $borrowerKind,
+        mixed $borrowerId,
+        mixed $responsibleId,
+        mixed $purpose,
+        mixed $dueOn,
+        array $items,
+        string $actorId,
+    ): Loan {
+        $kind = BorrowerKind::tryFrom(is_string($borrowerKind) ? $borrowerKind : '')
+            ?? throw InventoryException::make('borrower_kind', 'Pilih jenis peminjam: pegawai atau siswa/santri.');
+        $borrower = $this->borrower($tenantId, $kind, $borrowerId);
+        $responsible = $kind === BorrowerKind::Employee ? $borrower : $this->responsible($tenantId, $responsibleId);
+        $purposeText = self::purpose($purpose);
+        $until = self::dueDate($dueOn, self::today());
+        $wanted = self::items($items);
+        $rooms = array_map('strval', DB::table('inv_room_pics')->where('membership_id', $actorId)->whereNull('end_on')->pluck('location_id')->all());
+        /** @var array<string, Asset> $assets */
+        $assets = Asset::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereIn('id', array_keys($wanted))->get()->keyBy('id')->all();
+        $organizationId = null;
+        $lines = [];
+
+        foreach ($wanted as $assetId => [$index, $quantity]) {
+            $asset = $assets[$assetId] ?? null;
+
+            if ($asset === null || ! in_array($asset->location_id, $rooms, true)) {
+                throw InventoryException::make("items.{$index}.asset_id", 'Hanya barang di ruangan yang Anda pegang (PIC) yang bisa diajukan.');
+            }
+
+            $organizationId ??= $asset->organization_id;
+            $asset = $this->assertLendable($asset, $organizationId, $index);
+            $lines[] = [$asset, $this->quantity($asset, $quantity, $index)];
+        }
+
+        return DB::transaction(function () use ($tenantId, $organizationId, $kind, $borrower, $responsible, $purposeText, $until, $lines, $actorId): Loan {
+            $loan = Loan::query()->create([
+                'tenant_id' => $tenantId,
+                'organization_id' => $organizationId,
+                'borrower_id' => $borrower,
+                'borrower_kind' => $kind,
+                'responsible_id' => $responsible,
+                'purpose' => $purposeText,
+                'due_on' => $until,
+                'status' => LoanStatus::Requested,
+                'requested_by' => $actorId,
+                'created_by' => $actorId,
+            ]);
+
+            foreach ($lines as [$asset, $quantity]) {
+                DB::table('inv_loan_items')->insert(['id' => (string) Str::uuid7(), 'loan_id' => $loan->id, 'asset_id' => $asset->id, 'quantity' => $quantity]);
+            }
+
+            $this->audit->record(InventoryAuditAction::LOAN_REQUESTED, InventoryAuditAction::SUBJECT_LOAN, $loan->id, [
+                'barang' => count($lines),
+                'jumlah' => array_sum(array_column($lines, 1)),
+            ], organizationId: (string) $organizationId, tenantId: $tenantId);
+            $this->emails->loanRequested($loan->id);
+
+            return $loan;
+        });
+    }
+
+    /**
+     * Serahkan pengajuan (§9.2 butir 3): tanggal serah = hari ini, batas kembali boleh disesuaikan (≤ 90 hari).
+     * Barang dikunci & diperiksa ulang seperti catat langsung; semua atau tidak sama sekali.
+     *
+     * @throws InventoryException
+     */
+    public function handOver(Loan $loan, mixed $dueOn, string $actorId): Loan
+    {
+        $from = self::today();
+        $until = self::dueDate(is_string($dueOn) && trim($dueOn) !== '' ? $dueOn : $loan->due_on->toDateString(), $from);
+
+        return DB::transaction(function () use ($loan, $from, $until, $actorId): Loan {
+            $target = Loan::query()->withoutGlobalScope('tenant')->whereKey($loan->id)->lockForUpdate()->firstOrFail();
+
+            if ($target->status !== LoanStatus::Requested) {
+                throw InventoryException::make('form', "Pengajuan berstatus {$target->status->label()}; tidak bisa diserahkan.");
+            }
+
+            $wanted = [];
+
+            foreach (DB::table('inv_loan_items')->where('loan_id', $target->id)->orderBy('id')->get(['asset_id', 'quantity']) as $index => $item) {
+                $wanted[(string) $item->asset_id] = [(int) $index, (int) $item->quantity];
+            }
+
+            $lines = $this->lockLines($target->tenant_id, $target->organization_id, $wanted);
+            $target->forceFill([
+                'status' => LoanStatus::OnLoan,
+                'loaned_on' => $from,
+                'due_on' => $until,
+                'decided_by' => $actorId,
+                'decided_at' => now(),
+            ])->save();
+            $this->markLoaned($lines, $target, $actorId);
+            $this->audit->record(InventoryAuditAction::LOAN_HANDED, InventoryAuditAction::SUBJECT_LOAN, $target->id, [
+                'barang' => count($lines),
+                'jumlah' => array_sum(array_column($lines, 1)),
+            ], organizationId: $target->organization_id, tenantId: $target->tenant_id);
+            $this->emails->loanDecided($target->id, $actorId);
+
+            return $target;
+        });
+    }
+
+    /**
+     * Kunci aset (`FOR UPDATE`, urut id) lalu periksa: milik lembaga ini, Aktif, Baik, jumlah ≤ tersedia.
+     *
+     * @param  array<string, array{0: int, 1: int|null}>  $wanted
+     * @return list<array{0: Asset, 1: int}>
+     *
+     * @throws InventoryException
+     */
+    private function lockLines(string $tenantId, string $organizationId, array $wanted): array
+    {
+        $ids = array_keys($wanted);
+        sort($ids);
+        /** @var array<string, Asset> $assets */
+        $assets = Asset::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereIn('id', $ids)
+            ->orderBy('id')->lockForUpdate()->get()->keyBy('id')->all();
+        $lines = [];
+
+        foreach ($wanted as $assetId => [$index, $quantity]) {
+            $asset = $this->assertLendable($assets[$assetId] ?? null, $organizationId, $index);
+            $lines[] = [$asset, $this->quantity($asset, $quantity, $index)];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * Ubah status/jumlah dipinjam aset dan catat riwayat **Dipinjam**.
+     *
+     * @param  list<array{0: Asset, 1: int}>  $lines
+     */
+    private function markLoaned(array $lines, Loan $loan, string $actorId): void
+    {
+        $borrowerName = (string) DB::table('memberships as m')->join('persons as p', 'p.id', '=', 'm.person_id')->where('m.id', $loan->borrower_id)->value('p.name');
+
+        foreach ($lines as [$asset, $quantity]) {
+            if ($asset->tracking === AssetTracking::Unit) {
+                $asset->status = AssetStatus::Loaned;
+            } else {
+                $asset->qty_loaned += $quantity;
+            }
+
+            $asset->save();
+            $this->history->record($loan->tenant_id, $asset->id, AssetEventType::Loaned, $loan->loaned_on ?? self::today(), [
+                'peminjam' => $borrowerName,
+                'jumlah' => $quantity,
+                'batas_kembali' => $loan->due_on->toDateString(),
+                'peminjaman' => $loan->id,
+            ], $actorId);
+        }
     }
 
     /**

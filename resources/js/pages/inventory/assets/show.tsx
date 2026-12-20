@@ -63,6 +63,8 @@ type Props = {
         late: boolean;
     }[];
     canLend: boolean;
+    /** PIC ruangan barang ini boleh mengajukan pinjam (IV-5b). */
+    canRequestLoan: boolean;
     canManage: boolean;
     csrfToken: string;
     moveRooms: Option[];
@@ -179,6 +181,7 @@ export default function InventoryAssetShow({
     history,
     loans,
     canLend,
+    canRequestLoan,
     canManage,
     csrfToken,
     moveRooms,
@@ -289,6 +292,19 @@ export default function InventoryAssetShow({
                                     </li>
                                 ))}
                             </ul>
+                        </div>
+                    )}
+
+                    {canRequestLoan && !canManage && (
+                        <div className="flex flex-wrap gap-2 border-t pt-4">
+                            <Button type="button" asChild>
+                                <Link
+                                    href={`/sarpras/peminjaman/ajukan?aset[]=${asset.id}`}
+                                >
+                                    <HandCoins />
+                                    Ajukan pinjam
+                                </Link>
+                            </Button>
                         </div>
                     )}
 

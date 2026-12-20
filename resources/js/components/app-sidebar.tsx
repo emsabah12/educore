@@ -840,12 +840,16 @@ export function useNavGroups(): NavGroup[] {
                 ...when(
                     permissions.includes('inventory.items.view') ||
                         inventory?.roomPic,
-                    [inventoryAssetsNavItem, inventoryStockNavItem],
+                    // PIC ruangan juga melihat & mengajukan peminjaman barang ruangannya (IV-5b).
+                    [
+                        inventoryAssetsNavItem,
+                        inventoryStockNavItem,
+                        inventoryLoansNavItem,
+                    ],
                 ),
                 ...when(permissions.includes('inventory.items.view'), [
                     inventoryReceiptsNavItem,
                     inventoryTransfersNavItem,
-                    inventoryLoansNavItem,
                 ]),
             ],
         },

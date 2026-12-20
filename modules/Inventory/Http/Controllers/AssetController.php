@@ -108,6 +108,8 @@ final class AssetController
             // IV-5: pinjaman berjalan & tombol Pinjamkan (izin kelola, masih ada jumlah Baik yang tersedia).
             'loans' => $loans->activeForAsset($target->id),
             'canLend' => $target->availableToLend() > 0 && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            // IV-5b: PIC ruangan barang ini boleh mengajukan pinjam (OD-IV-26).
+            'canRequestLoan' => $target->availableToLend() > 0 && in_array($target->location_id, $this->directory->picRoomIds(), true),
             'canManage' => $canManage = $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),

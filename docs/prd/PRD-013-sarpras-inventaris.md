@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 1.2 (2026-12-20)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (dibangun) → **IV-5b** pengajuan PIC, terlambat, Beranda, email.
+- **Versi:** 1.3 (2026-12-21)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (dibangun).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -49,18 +49,18 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 
 ## 3. Tahapan
 
-| Tahap | Isi                                                                                                                                                  | Status                            |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                      |
-| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c) |
-| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)           |
-| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c) |
-| IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **IV-5a dibangun** → IV-5b        |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                     |
-| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                     |
-| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                     |
-| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                     |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
+| Tahap | Isi                                                                                                                                                  | Status                             |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                       |
+| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c)  |
+| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)            |
+| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c)  |
+| IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | IV-5a selesai → **IV-5b dibangun** |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                      |
+| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                      |
+| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                      |
+| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                      |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                      |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -463,7 +463,8 @@ Meminjamkan **aset tetap** kepada pegawai atau siswa/santri aktif untuk suatu ke
 
 - Riwayat aset (§6.3): **Dipinjam** (peminjam, jumlah, batas kembali) dan **Dikembalikan** (jumlah per kondisi, catatan).
 - Kartu Beranda petugas: **Peminjaman terlambat** (merah) dan **Pengajuan peminjaman menunggu**.
-- Email (infrastruktur Core DM-15, bisa dimatikan per jenis): pengajuan baru → petugas lembaga pemilik; diserahkan/ditolak → PIC pengaju; **terlambat** → petugas + penanggung jawab, **sekali per peminjaman**, dikirim perintah terjadwal tiap pagi [ASUMSI]. Isi email tanpa keperluan & alasan.
+- Email (infrastruktur Core DM-15, bisa dimatikan per jenis): pengajuan baru → petugas lembaga pemilik; diserahkan/ditolak → PIC pengaju (kelompok **Untuk saya**); **terlambat** → petugas + penanggung jawab, **sekali per peminjaman**, dikirim perintah terjadwal **06.30 jam yayasan** [ASUMSI]. Isi email tanpa keperluan & alasan.
+- Rincian IV-5b [ASUMSI]: dalam satu pengajuan, lembaga pemilik mengikuti barang pertama; bila barang sudah tidak tersedia saat diserahkan, penyerahan ditolak dan pengajuan tetap Diajukan (petugas bisa menolak dengan alasan). Menu Peminjaman tampil juga bagi PIC ruangan.
 - Audit `inventory.loan_created|requested|handed|rejected|cancelled|returned`: ringkasan (jumlah barang, lembaga), tanpa keperluan & catatan.
 
 ### 9.6 Skenario uji wajib IV-5
@@ -505,3 +506,4 @@ Meminjamkan **aset tetap** kepada pegawai atau siswa/santri aktif untuk suatu ke
 | 1.0   | 2026-12-20 | IV-4b selesai; IV-4c dibangun; rincian §8.6 [ASUMSI] (minimum dari kartu stok, tanpa email bila sudah menipis saat diatur, kelompok Untuk saya)             |
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                         |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun |
+| 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                       |

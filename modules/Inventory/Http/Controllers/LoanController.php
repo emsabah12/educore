@@ -14,20 +14,23 @@ use Modules\Academic\Contracts\ActiveStudents;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Organization\OrganizationTree;
 use Modules\Core\Support\BusinessClock;
+use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Loan\LendAssets;
 use Modules\Inventory\Application\Loan\LoanDirectory;
+use Modules\Inventory\Application\Loan\LoanRequests;
 use Modules\Inventory\Application\Loan\ReturnLoanItems;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Loan\BorrowerKind;
 use Modules\Inventory\Domain\Loan\Loan;
+use Modules\Inventory\Domain\Loan\LoanStatus;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 use Modules\Inventory\Http\Controllers\Concerns\OffersManagedOwners;
 
 /**
  * Sarpras → Peminjaman (PRD-013 §9, IV-5a): daftar (izin lihat), catat langsung & terima kembali (izin kelola di
- * lembaga pemilik). Pengajuan PIC, tanda terlambat lewat Beranda & email menyusul di IV-5b.
+ * lembaga pemilik). IV-5b: pengajuan PIC (ajukan, serahkan, tolak, batalkan), tab Pengajuan.
  */
 final class LoanController
 {
@@ -37,6 +40,7 @@ final class LoanController
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly LoanDirectory $directory,
+        private readonly AssetDirectory $assets,
     ) {}
 
     public function index(Request $request, OrganizationTree $tree): Response
@@ -52,7 +56,7 @@ final class LoanController
             'q' => mb_substr(trim(is_string($request->query('q')) ? $request->query('q') : ''), 0, 100),
             'lembaga' => is_string($lembaga) && Str::isUuid($lembaga) ? $lembaga : null,
         ];
-        $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'));
+        $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'), $this->actorId());
 
         return Inertia::render('inventory/loans/index', [
             'filters' => $filters,
@@ -60,6 +64,9 @@ final class LoanController
             'page' => $result['page'],
             'organizations' => $this->viewableOrganizations(),
             'canManage' => $this->ownerOptions($tree) !== [],
+            // Lencana tab Pengajuan (IV-5b): pengajuan Diajukan di lembaga yang dikelola.
+            'pendingRequests' => $this->directory->requestedCount($this->tenantId(), $this->authorization->visibleNodeIds(InventoryAccess::MANAGE)),
+            'isPic' => $this->assets->picRoomIds() !== [],
         ]);
     }
 
@@ -86,6 +93,7 @@ final class LoanController
         }
 
         return Inertia::render('inventory/loans/create', [
+            'mode' => 'lend',
             'owners' => $owners,
             'owner' => $owner,
             'preselected' => $preselected,
@@ -122,15 +130,101 @@ final class LoanController
         return redirect()->route('inventory.loans.show', $loan->id)->with('success', 'Peminjaman dicatat; barang berstatus Dipinjam.');
     }
 
+    /**
+     * Form Ajukan pinjam untuk PIC ruangan (IV-5b, OD-IV-26): hanya barang di ruangan yang di-PIC-i.
+     */
+    public function requestForm(Request $request): Response
+    {
+        $rooms = $this->assets->picRoomIds();
+
+        if ($rooms === []) {
+            abort(403);
+        }
+
+        $requested = array_values(array_filter((array) $request->query('aset', []), fn (mixed $id): bool => is_string($id) && Str::isUuid($id)));
+        $preselected = $requested === [] ? [] : $this->directory->lendable($this->tenantId(), null, '', array_slice($requested, 0, LendAssets::MAX_ITEMS), rooms: $rooms);
+
+        return Inertia::render('inventory/loans/create', [
+            'mode' => 'request',
+            'owners' => [],
+            'owner' => $preselected[0]['organization_id'] ?? null,
+            'preselected' => $preselected,
+            'skipped' => count($requested) - count($preselected),
+            'today' => BusinessClock::todayString(),
+            'backdateDays' => 0,
+            'maxDays' => LendAssets::MAX_DAYS,
+            'maxItems' => LendAssets::MAX_ITEMS,
+        ]);
+    }
+
+    public function storeRequest(Request $request, LendAssets $lend): RedirectResponse
+    {
+        if ($this->assets->picRoomIds() === []) {
+            abort(403);
+        }
+
+        $items = $request->input('items');
+        $loan = $this->attempt(fn (): Loan => $lend->request(
+            $this->tenantId(),
+            $request->input('borrower_kind'),
+            $request->input('borrower_id'),
+            $request->input('responsible_id'),
+            $request->input('purpose'),
+            $request->input('due_on'),
+            is_array($items) ? $items : [],
+            $this->actorId(),
+        ), 'loan');
+
+        return redirect()->route('inventory.loans.show', $loan->id)->with('success', 'Pengajuan peminjaman dikirim ke petugas sarpras.');
+    }
+
     public function show(string $loan): Response
     {
         $target = $this->find($loan);
-        Gate::authorize(InventoryAccess::VIEW, $target);
+
+        if (! $this->directory->canView($target, $this->actorId())) {
+            abort(404);
+        }
 
         return Inertia::render('inventory/loans/show', $this->directory->show($target) + [
             'canManage' => $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            'canCancel' => $target->status === LoanStatus::Requested && $target->requested_by === $this->actorId(),
             'today' => BusinessClock::todayString(),
+            'maxDays' => LendAssets::MAX_DAYS,
         ]);
+    }
+
+    public function handOver(Request $request, string $loan, LendAssets $lend): RedirectResponse
+    {
+        $target = $this->find($loan);
+        Gate::authorize(InventoryAccess::MANAGE, $target);
+
+        $this->attempt(fn (): Loan => $lend->handOver($target, $request->input('due_on'), $this->actorId()), 'handover');
+
+        return $this->done('Pengajuan diserahkan; barang berstatus Dipinjam.');
+    }
+
+    public function reject(Request $request, string $loan, LoanRequests $requests): RedirectResponse
+    {
+        $target = $this->find($loan);
+        Gate::authorize(InventoryAccess::MANAGE, $target);
+
+        $this->attempt(fn (): Loan => $requests->reject($target, $request->input('reason'), $this->actorId()), 'reject');
+
+        return $this->done('Pengajuan peminjaman ditolak.');
+    }
+
+    public function cancel(string $loan, LoanRequests $requests): RedirectResponse
+    {
+        $target = $this->find($loan);
+
+        if (! $this->directory->canView($target, $this->actorId())) {
+            abort(404);
+        }
+
+        $this->attempt(fn (): Loan => $requests->cancel($target, $this->actorId()), 'cancel');
+
+        return $this->done('Pengajuan peminjaman dibatalkan.');
     }
 
     public function returnItems(Request $request, string $loan, ReturnLoanItems $return): RedirectResponse
@@ -149,7 +243,7 @@ final class LoanController
      */
     public function borrowers(Request $request, LocationDirectory $locations, ActiveStudents $students): JsonResponse
     {
-        if ($this->authorization->visibleNodeIds(InventoryAccess::MANAGE) === []) {
+        if ($this->authorization->visibleNodeIds(InventoryAccess::MANAGE) === [] && $this->assets->picRoomIds() === []) {
             abort(403);
         }
 
@@ -178,13 +272,24 @@ final class LoanController
      */
     public function assets(Request $request): JsonResponse
     {
+        $query = mb_substr(trim(is_string($request->query('q')) ? $request->query('q') : ''), 0, 100);
+
+        // PIC (IV-5b): barang di ruangan yang di-PIC-i, lembaga apa pun (satu lembaga per pengajuan dicek server).
+        if ($request->query('mode') === 'pic') {
+            $rooms = $this->assets->picRoomIds();
+
+            if ($rooms === []) {
+                abort(403);
+            }
+
+            return response()->json(['assets' => $this->directory->lendable($this->tenantId(), null, $query, rooms: $rooms)]);
+        }
+
         $organizationId = $request->query('lembaga');
 
         if (! is_string($organizationId) || ! Str::isUuid($organizationId) || ! $this->authorization->allows(InventoryAccess::MANAGE, $organizationId)) {
             abort(403);
         }
-
-        $query = mb_substr(trim(is_string($request->query('q')) ? $request->query('q') : ''), 0, 100);
 
         return response()->json(['assets' => $this->directory->lendable($this->tenantId(), $organizationId, $query)]);
     }
