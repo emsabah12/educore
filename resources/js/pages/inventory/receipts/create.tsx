@@ -105,7 +105,7 @@ export default function InventoryReceiptCreate({
 
     return (
         <>
-            <Head title="Terima barang" />
+            <Head title="Terima aset tetap" />
 
             <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-4 p-4">
                 <Link
@@ -117,7 +117,7 @@ export default function InventoryReceiptCreate({
                 </Link>
 
                 <Heading
-                    title="Terima barang"
+                    title="Terima aset tetap"
                     description="Catat satu nota atau dokumen sekaligus. Kode aset dibuat otomatis saat disimpan."
                 />
 

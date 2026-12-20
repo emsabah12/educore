@@ -89,6 +89,14 @@ final class ManageCategories
         }
 
         if ($kind !== $category->kind) {
+            // PRD-013 §5.1: jenis tetap sesudah kategori dipakai aset tetap (IV-2) atau barang habis pakai (IV-4).
+            $used = DB::table('inv_assets')->where('category_id', $category->id)->exists()
+                || DB::table('inv_supplies')->where('category_id', $category->id)->exists();
+
+            if ($used) {
+                throw InventoryException::make('kind', "Jenis {$category->name} tidak bisa diubah karena sudah dipakai barang.");
+            }
+
             $changed[] = 'jenis';
         }
 

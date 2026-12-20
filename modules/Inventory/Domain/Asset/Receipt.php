@@ -18,6 +18,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $location_id
  * @property CarbonImmutable $received_on
  * @property AcquisitionSource $source
+ * @property ReceiptKind $kind
  * @property string|null $document_number
  * @property string|null $supplier
  * @property string|null $note
@@ -39,7 +40,7 @@ class Receipt extends Model implements OwnedByOrganization
 
     protected $fillable = [
         'tenant_id', 'organization_id', 'location_id', 'received_on', 'source', 'document_number', 'supplier', 'note',
-        'file_path', 'file_name', 'created_by',
+        'file_path', 'file_name', 'created_by', 'kind',
     ];
 
     /**
@@ -47,7 +48,7 @@ class Receipt extends Model implements OwnedByOrganization
      */
     protected function casts(): array
     {
-        return ['source' => AcquisitionSource::class, 'received_on' => 'immutable_date', 'voided_at' => 'immutable_datetime'];
+        return ['source' => AcquisitionSource::class, 'kind' => ReceiptKind::class, 'received_on' => 'immutable_date', 'voided_at' => 'immutable_datetime'];
     }
 
     public function newUniqueId(): string

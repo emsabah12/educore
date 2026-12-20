@@ -1,5 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Package,
+    PackagePlus,
+    Plus,
+} from 'lucide-react';
+import { useState } from 'react';
+import { FormDialog } from '@/components/form-dialog';
 import Heading from '@/components/heading';
 import {
     formatDate,
@@ -18,6 +26,8 @@ type ReceiptRow = {
     items: number;
     value: number;
     voided: boolean;
+    kind: 'ASET' | 'HABIS_PAKAI';
+    kind_label: string;
 };
 
 type Props = {
@@ -34,6 +44,7 @@ export default function InventoryReceipts({
     page,
     canReceive,
 }: Props) {
+    const [choosing, setChoosing] = useState(false);
     const go = (target: number) =>
         router.get(
             '/sarpras/penerimaan',
@@ -49,14 +60,12 @@ export default function InventoryReceipts({
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <Heading
                         title="Penerimaan barang"
-                        description="Setiap nota atau dokumen penerimaan aset tetap. Penerimaan tidak diubah; yang salah dibatalkan."
+                        description="Setiap nota atau dokumen penerimaan aset tetap dan barang habis pakai. Penerimaan tidak diubah; yang salah dibatalkan."
                     />
                     {canReceive && (
-                        <Button asChild>
-                            <Link href="/sarpras/penerimaan/baru">
-                                <Plus />
-                                Terima barang
-                            </Link>
+                        <Button type="button" onClick={() => setChoosing(true)}>
+                            <Plus />
+                            Terima barang
                         </Button>
                     )}
                 </div>
@@ -79,7 +88,8 @@ export default function InventoryReceipts({
                                                 {receipt.document_number ??
                                                     'Tanpa nomor'}{' '}
                                                 <span className="font-normal text-muted-foreground">
-                                                    · {receipt.source_label}
+                                                    · {receipt.kind_label} ·{' '}
+                                                    {receipt.source_label}
                                                 </span>
                                             </p>
                                             <p className="text-sm text-muted-foreground">
@@ -150,6 +160,50 @@ export default function InventoryReceipts({
                     )}
                 </section>
             </div>
+            <FormDialog
+                open={choosing}
+                onOpenChange={setChoosing}
+                title="Terima barang apa?"
+                description="Aset tetap mendapat kode & label sendiri. Barang habis pakai menambah stok gudang."
+            >
+                <div className="grid gap-3 sm:grid-cols-2">
+                    {(
+                        [
+                            [
+                                '/sarpras/penerimaan/baru',
+                                Package,
+                                'Aset tetap',
+                                'Laptop, meja, proyektor, kursi…',
+                            ],
+                            [
+                                '/sarpras/penerimaan/baru-habis-pakai',
+                                PackagePlus,
+                                'Habis pakai',
+                                'ATK, bahan praktik, kebersihan…',
+                            ],
+                        ] as const
+                    ).map(([href, Icon, title, hint]) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            className="flex items-start gap-3 rounded-lg border p-4 hover:border-primary hover:bg-primary/5"
+                        >
+                            <Icon
+                                className="mt-0.5 size-5 shrink-0 text-primary"
+                                aria-hidden="true"
+                            />
+                            <span>
+                                <span className="block font-medium">
+                                    {title}
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {hint}
+                                </span>
+                            </span>
+                        </Link>
+                    ))}
+                </div>
+            </FormDialog>
         </>
     );
 }

@@ -8,6 +8,7 @@ use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\LocationController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
+use Modules\Inventory\Http\Controllers\StockController;
 use Modules\Inventory\Http\Controllers\TransferController;
 
 /*
@@ -54,6 +55,15 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/penerimaan/{receipt}', [ReceiptController::class, 'show'])->whereUuid('receipt')->name('inventory.receipts.show');
     Route::post('sarpras/penerimaan/{receipt}/batalkan', [ReceiptController::class, 'void'])->whereUuid('receipt')->name('inventory.receipts.void');
     Route::get('sarpras/penerimaan/{receipt}/nota', [ReceiptController::class, 'file'])->whereUuid('receipt')->name('inventory.receipts.file');
+
+    // Barang habis pakai (IV-4a, §8): stok & kartu stok (lihat), katalog (kelola), penerimaan ke gudang.
+    Route::get('sarpras/stok', [StockController::class, 'index'])->name('inventory.stock.index');
+    Route::get('sarpras/stok/{balance}', [StockController::class, 'card'])->whereUuid('balance')->name('inventory.stock.card');
+    Route::post('sarpras/katalog', [StockController::class, 'storeSupply'])->name('inventory.supplies.store');
+    Route::patch('sarpras/katalog/{supply}', [StockController::class, 'updateSupply'])->whereUuid('supply')->name('inventory.supplies.update');
+    Route::post('sarpras/katalog/{supply}/status', [StockController::class, 'supplyStatus'])->whereUuid('supply')->name('inventory.supplies.status');
+    Route::get('sarpras/penerimaan/baru-habis-pakai', [ReceiptController::class, 'createSupplies'])->name('inventory.receipts.create-supplies');
+    Route::post('sarpras/penerimaan/habis-pakai', [ReceiptController::class, 'storeSupplies'])->name('inventory.receipts.store-supplies');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');

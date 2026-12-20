@@ -46,6 +46,18 @@ final class InventoryAuditAction
 
     public const ASSETS_MOVED = 'inventory.assets_moved';
 
+    public const SUPPLY_CREATED = 'inventory.supply_created';
+
+    public const SUPPLY_UPDATED = 'inventory.supply_updated';
+
+    public const SUPPLY_DEACTIVATED = 'inventory.supply_deactivated';
+
+    public const SUPPLY_REACTIVATED = 'inventory.supply_reactivated';
+
+    public const SUPPLY_RECEIPT_CREATED = 'inventory.supply_receipt_created';
+
+    public const SUPPLY_RECEIPT_VOIDED = 'inventory.supply_receipt_voided';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -57,6 +69,8 @@ final class InventoryAuditAction
     public const SUBJECT_ASSET = 'inventory_asset';
 
     public const SUBJECT_TRANSFER = 'inventory_transfer';
+
+    public const SUBJECT_SUPPLY = 'inventory_supply';
 
     /**
      * @return array<string, string>
@@ -83,6 +97,12 @@ final class InventoryAuditAction
             self::LABELS_PRINTED => 'Label aset dicetak',
             self::ASSETS_IMPORTED => 'Aset lama diimpor',
             self::ASSETS_MOVED => 'Aset dipindah (mutasi)',
+            self::SUPPLY_CREATED => 'Barang habis pakai ditambahkan',
+            self::SUPPLY_UPDATED => 'Barang habis pakai diubah',
+            self::SUPPLY_DEACTIVATED => 'Barang habis pakai dinonaktifkan',
+            self::SUPPLY_REACTIVATED => 'Barang habis pakai diaktifkan kembali',
+            self::SUPPLY_RECEIPT_CREATED => 'Penerimaan barang habis pakai dicatat',
+            self::SUPPLY_RECEIPT_VOIDED => 'Penerimaan barang habis pakai dibatalkan',
         ];
     }
 }

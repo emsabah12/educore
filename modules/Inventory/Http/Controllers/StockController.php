@@ -1,0 +1,118 @@
+<?php
+
+namespace Modules\Inventory\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Stock\ManageSupplies;
+use Modules\Inventory\Application\Stock\StockDirectory;
+use Modules\Inventory\Application\Stock\SupplyCatalog;
+use Modules\Inventory\Domain\Stock\Supply;
+use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+
+/**
+ * Sarpras → Stok habis pakai (PRD-013 §8.1–§8.2, IV-4a): tab Stok (saldo per gudang) & Katalog, kartu stok, kelola
+ * katalog. Lihat stok: izin lihat di lembaga pemilik atau PIC gudang. Kelola katalog: `inventory.items.manage` di
+ * lembaga mana pun (katalog berlaku seluruh yayasan).
+ */
+final class StockController
+{
+    use HandlesInventoryActions;
+
+    public function __construct(
+        private readonly AuthorizationService $authorization,
+        private readonly StockDirectory $directory,
+        private readonly SupplyCatalog $catalog,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        if (! $this->directory->canBrowse()) {
+            abort(403);
+        }
+
+        $uuid = fn (string $key): ?string => is_string($request->query($key)) && Str::isUuid($request->query($key)) ? $request->query($key) : null;
+        $filters = [
+            'q' => mb_substr(trim(is_string($request->query('q')) ? $request->query('q') : ''), 0, 100),
+            'gudang' => $uuid('gudang'),
+            'kategori' => $uuid('kategori'),
+            'lembaga' => $uuid('lembaga'),
+        ];
+        $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'));
+        $canManage = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE) !== [];
+
+        return Inertia::render('inventory/stock/index', [
+            'filters' => $filters,
+            'stock' => $result['rows'],
+            'page' => $result['page'],
+            'options' => $this->directory->filterOptions($this->tenantId()) + [
+                'categories' => $this->catalog->categoryOptions($this->tenantId()),
+            ],
+            'catalog' => $this->catalog->all($this->tenantId()),
+            'canManage' => $canManage,
+        ]);
+    }
+
+    public function card(string $balance): Response
+    {
+        $data = Str::isUuid($balance) ? $this->directory->card($this->tenantId(), $balance) : null;
+
+        if ($data === null) {
+            abort(404);
+        }
+
+        return Inertia::render('inventory/stock/card', $data + [
+            'canManage' => $this->authorization->allows(InventoryAccess::MANAGE, $data['balance']['organization_id']),
+        ]);
+    }
+
+    public function storeSupply(Request $request, ManageSupplies $supplies): RedirectResponse
+    {
+        $this->assertCanManageCatalog();
+        $this->attempt(fn (): Supply => $supplies->create($this->tenantId(), $request->input('category_id'), $request->input('name'), $request->input('unit')), 'supply');
+
+        return $this->done('Barang ditambahkan ke katalog.');
+    }
+
+    public function updateSupply(Request $request, string $supply, ManageSupplies $supplies): RedirectResponse
+    {
+        $this->assertCanManageCatalog();
+        $target = $this->supply($supply);
+        $this->attempt(fn (): Supply => $supplies->update($target, $request->input('category_id'), $request->input('name'), $request->input('unit')), "supply-{$target->id}");
+
+        return $this->done('Barang diubah.');
+    }
+
+    public function supplyStatus(Request $request, string $supply, ManageSupplies $supplies): RedirectResponse
+    {
+        $this->assertCanManageCatalog();
+        $target = $this->supply($supply);
+        $active = $request->boolean('active');
+        $supplies->setActive($target, $active);
+
+        return $this->done($active ? 'Barang diaktifkan kembali.' : 'Barang dinonaktifkan.');
+    }
+
+    private function assertCanManageCatalog(): void
+    {
+        if ($this->authorization->visibleNodeIds(InventoryAccess::MANAGE) === []) {
+            abort(403);
+        }
+    }
+
+    private function supply(string $id): Supply
+    {
+        $supply = Str::isUuid($id) ? Supply::query()->find($id) : null;
+
+        if (! $supply instanceof Supply) {
+            abort(404);
+        }
+
+        return $supply;
+    }
+}

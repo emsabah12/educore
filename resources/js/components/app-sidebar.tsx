@@ -7,6 +7,7 @@ import {
     BookOpen,
     BookOpenCheck,
     BookText,
+    Boxes,
     Calculator,
     CalendarCheck,
     CalendarCog,
@@ -32,14 +33,14 @@ import {
     Heart,
     IdCard,
     Landmark,
-    MapPin,
-    Package,
-    PackagePlus,
     LayoutGrid,
     ListChecks,
+    MapPin,
     MessageCircle,
     Network,
     Nfc,
+    Package,
+    PackagePlus,
     Percent,
     PiggyBank,
     Plane,
@@ -48,9 +49,9 @@ import {
     Scale,
     School,
     ScrollText,
+    Sheet,
     ShieldAlert,
     ShieldCheck,
-    Sheet,
     SlidersHorizontal,
     Smartphone,
     Tags,
@@ -540,6 +541,12 @@ const inventoryReceiptsNavItem: NavItem = {
     icon: PackagePlus,
 };
 
+const inventoryStockNavItem: NavItem = {
+    title: 'Stok habis pakai',
+    href: '/sarpras/stok',
+    icon: Boxes,
+};
+
 const inventoryTransfersNavItem: NavItem = {
     title: 'Mutasi',
     href: '/sarpras/mutasi',
@@ -817,7 +824,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(
                     permissions.includes('inventory.items.view') ||
                         inventory?.roomPic,
-                    [inventoryAssetsNavItem],
+                    [inventoryAssetsNavItem, inventoryStockNavItem],
                 ),
                 ...when(permissions.includes('inventory.items.view'), [
                     inventoryReceiptsNavItem,

@@ -19,13 +19,18 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Receipt\ReceiptFileStore;
 use Modules\Inventory\Application\Receipt\ReceiveAssets;
+use Modules\Inventory\Application\Receipt\ReceiveSupplies;
 use Modules\Inventory\Application\Receipt\VoidReceipt;
+use Modules\Inventory\Application\Stock\SupplyCatalog;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Asset\Receipt;
+use Modules\Inventory\Domain\Asset\ReceiptKind;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
+use Modules\Inventory\Domain\Location\RoomType;
+use Modules\Inventory\Domain\Stock\StockMovementType;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -57,6 +62,14 @@ final class ReceiptController
             ->selectRaw('receipt_id, count(*) as items, coalesce(sum(coalesce(unit_value, 0) * (qty_good + qty_minor + qty_major)), 0) as value')
             ->get()
             ->keyBy('receipt_id');
+        // Habis pakai (IV-4a): jumlah baris barang & nilai catatan (jumlah × harga satuan).
+        $supplyTotals = $ids === [] ? [] : DB::table('inv_stock_movements')
+            ->whereIn('receipt_id', $ids)
+            ->where('type', StockMovementType::In->value)
+            ->groupBy('receipt_id')
+            ->selectRaw('receipt_id, count(*) as items, coalesce(sum(coalesce(unit_price, 0) * quantity), 0) as value')
+            ->get()
+            ->keyBy('receipt_id');
         $names = DB::table('organizations')->whereIn('id', array_map(fn (Receipt $receipt): string => $receipt->organization_id, $items))->pluck('name', 'id')->all();
 
         return Inertia::render('inventory/receipts/index', [
@@ -67,8 +80,10 @@ final class ReceiptController
                 'source_label' => $receipt->source->label(),
                 'supplier' => $receipt->supplier,
                 'organization' => (string) ($names[$receipt->organization_id] ?? '—'),
-                'items' => (int) ($totals[$receipt->id]->items ?? 0),
-                'value' => (int) ($totals[$receipt->id]->value ?? 0),
+                'kind' => $receipt->kind->value,
+                'kind_label' => $receipt->kind->label(),
+                'items' => (int) (($receipt->kind === ReceiptKind::Supply ? $supplyTotals : $totals)[$receipt->id]->items ?? 0),
+                'value' => (int) (($receipt->kind === ReceiptKind::Supply ? $supplyTotals : $totals)[$receipt->id]->value ?? 0),
                 'voided' => $receipt->isVoided(),
             ], $items),
             'page' => [
@@ -149,6 +164,74 @@ final class ReceiptController
         return redirect()->route('inventory.receipts.show', ['receipt' => $receipt->id]);
     }
 
+    /** Form penerimaan barang habis pakai (IV-4a, §8.3): tujuannya gudang. */
+    public function createSupplies(OrganizationTree $tree, SupplyCatalog $catalog): Response
+    {
+        $owners = $this->ownerOptions($tree);
+
+        if ($owners === []) {
+            abort(403);
+        }
+
+        $warehouses = array_values(array_filter(
+            app(LocationDirectory::class)->roomOptions($this->tenantId()),
+            fn (array $room): bool => $room['type'] === RoomType::Warehouse->value,
+        ));
+
+        return Inertia::render('inventory/receipts/create-supplies', [
+            'owners' => $owners,
+            'warehouses' => $warehouses,
+            'supplies' => $catalog->options($this->tenantId()),
+            'sources' => AcquisitionSource::receiptOptions(),
+            'today' => BusinessClock::todayString(),
+            'limits' => ['lines' => ReceiveSupplies::MAX_LINES, 'fileMb' => ReceiptFileStore::MAX_KILOBYTES / 1024],
+        ]);
+    }
+
+    public function storeSupplies(Request $request, ReceiveSupplies $receive): RedirectResponse
+    {
+        $request->validate([
+            'organization_id' => ['required', 'uuid'],
+            'location_id' => ['required', 'uuid'],
+            'received_on' => ['required', 'string', 'max:10'],
+            'source' => ['required', 'string'],
+            'document_number' => ['nullable', 'string', 'max:60'],
+            'supplier' => ['nullable', 'string', 'max:150'],
+            'note' => ['nullable', 'string', 'max:300'],
+            'lines' => ['required', 'array', 'min:1', 'max:'.ReceiveSupplies::MAX_LINES],
+            'file' => ['nullable', 'file', 'max:'.ReceiptFileStore::MAX_KILOBYTES],
+        ], [
+            'organization_id.required' => 'Pilih lembaga pemilik barang.',
+            'location_id.required' => 'Pilih gudang tempat barang diterima.',
+            'received_on.required' => 'Isi tanggal masuk.',
+            'source.required' => 'Pilih sumber perolehan.',
+            'lines.required' => 'Tambahkan minimal satu baris barang.',
+            'lines.max' => 'Paling banyak '.ReceiveSupplies::MAX_LINES.' baris per penerimaan.',
+            'file.max' => 'Ukuran file nota maksimal '.(ReceiptFileStore::MAX_KILOBYTES / 1024).' MB.',
+        ]);
+
+        $organizationId = $request->string('organization_id')->value();
+
+        if (! $this->authorization->allows(InventoryAccess::MANAGE, $organizationId)) {
+            abort(DB::table('organizations')->where('id', $organizationId)->exists() && $this->authorization->allows(InventoryAccess::VIEW, $organizationId) ? 403 : 404);
+        }
+
+        $file = $request->file('file');
+        $lines = $request->input('lines');
+
+        $receipt = $this->attempt(fn (): Receipt => $receive->handle(
+            $this->tenantId(),
+            $request->only(['organization_id', 'location_id', 'received_on', 'source', 'document_number', 'supplier', 'note']),
+            is_array($lines) ? array_values($lines) : [],
+            $file instanceof UploadedFile ? $file : null,
+            $this->actorId(),
+        ));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Penerimaan disimpan; stok bertambah.']);
+
+        return redirect()->route('inventory.receipts.show', ['receipt' => $receipt->id]);
+    }
+
     public function show(string $receipt, AssetDirectory $directory): Response
     {
         $target = $this->find($receipt);
@@ -175,8 +258,11 @@ final class ReceiptController
                 'voided_at' => $target->voided_at?->toIso8601String(),
                 'voided_by' => $target->voided_by === null ? null : ($people[$target->voided_by] ?? null),
                 'void_reason' => $target->void_reason,
+                'kind' => $target->kind->value,
+                'kind_label' => $target->kind->label(),
             ],
             'assets' => $directory->rows(array_values($assets->all())),
+            'supplyLines' => $target->kind === ReceiptKind::Supply ? $this->supplyLines($target) : [],
             'canManage' => ! $target->isVoided() && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),
@@ -242,5 +328,36 @@ final class ReceiptController
         }
 
         return $options;
+    }
+
+    /**
+     * Baris penerimaan habis pakai (IV-4a): barang, jumlah, satuan, harga satuan catatan, tautan kartu stok.
+     *
+     * @return list<array{supply: string, unit: string, quantity: int, unit_price: int|null, balance_id: string|null}>
+     */
+    private function supplyLines(Receipt $receipt): array
+    {
+        $rows = DB::table('inv_stock_movements as m')
+            ->join('inv_supplies as s', 's.id', '=', 'm.supply_id')
+            ->leftJoin('inv_stock_balances as b', function ($join): void {
+                $join->on('b.organization_id', '=', 'm.organization_id')->on('b.location_id', '=', 'm.location_id')->on('b.supply_id', '=', 'm.supply_id');
+            })
+            ->where('m.receipt_id', $receipt->id)
+            ->where('m.type', StockMovementType::In->value)
+            ->orderBy('s.name')
+            ->get(['s.name', 's.unit', 'm.quantity', 'm.unit_price', 'b.id as balance_id']);
+        $lines = [];
+
+        foreach ($rows as $row) {
+            $lines[] = [
+                'supply' => (string) $row->name,
+                'unit' => (string) $row->unit,
+                'quantity' => (int) $row->quantity,
+                'unit_price' => $row->unit_price === null ? null : (int) $row->unit_price,
+                'balance_id' => $row->balance_id === null ? null : (string) $row->balance_id,
+            ];
+        }
+
+        return $lines;
     }
 }

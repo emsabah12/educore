@@ -234,12 +234,12 @@ final class LocationDirectory
      * bisa menampung barang lembaga tertentu (pemilik pohon = lembaga itu atau induknya); server memeriksa ulang.
      * Dipakai form penerimaan (IV-2a) dan pop-up mutasi (IV-3).
      *
-     * @return list<array{value: string, label: string, owner: string}>
+     * @return list<array{value: string, label: string, owner: string, type: string|null}>
      */
     public function roomOptions(string $tenantId): array
     {
         $all = Location::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->where('is_active', true)
-            ->get(['id', 'parent_id', 'organization_id', 'level', 'name'])->keyBy('id');
+            ->get(['id', 'parent_id', 'organization_id', 'level', 'name', 'room_type'])->keyBy('id');
         $options = [];
 
         foreach ($all as $location) {
@@ -255,7 +255,7 @@ final class LocationDirectory
                 $parent = $parent->parent_id === null ? null : $all->get($parent->parent_id);
             }
 
-            $options[] = ['value' => $location->id, 'label' => implode(' › ', $names), 'owner' => $location->organization_id];
+            $options[] = ['value' => $location->id, 'label' => implode(' › ', $names), 'owner' => $location->organization_id, 'type' => $location->room_type?->value];
         }
 
         usort($options, fn (array $a, array $b): int => strcmp($a['label'], $b['label']));

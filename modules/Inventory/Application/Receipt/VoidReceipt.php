@@ -8,11 +8,14 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\Stock\StockLedger;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetEventType;
 use Modules\Inventory\Domain\Asset\AssetStatus;
 use Modules\Inventory\Domain\Asset\Receipt;
+use Modules\Inventory\Domain\Asset\ReceiptKind;
 use Modules\Inventory\Domain\InventoryException;
+use Modules\Inventory\Domain\Stock\StockMovementType;
 
 /**
  * Batalkan penerimaan yang salah catat (PRD-013 §6.2, OD-IV-18). Barangnya menjadi Dibatalkan (tetap tersimpan
@@ -28,6 +31,7 @@ final class VoidReceipt
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly AssetHistory $history,
+        private readonly StockLedger $ledger,
     ) {}
 
     /**
@@ -46,6 +50,10 @@ final class VoidReceipt
 
             if ($target->isVoided()) {
                 throw InventoryException::make('reason', 'Penerimaan ini sudah dibatalkan.');
+            }
+
+            if ($target->kind === ReceiptKind::Supply) {
+                return $this->voidSupplies($target, $reason, $actorId);
             }
 
             $assets = Asset::query()->withoutGlobalScope('tenant')->where('receipt_id', $target->id)->lockForUpdate()->get();
@@ -76,5 +84,53 @@ final class VoidReceipt
 
             return $target;
         });
+    }
+
+    /**
+     * Penerimaan habis pakai (§8.3): stok dikurangi sebanyak yang diterima (riwayat Batal masuk). Ditolak bila
+     * saldo gudang sudah tidak cukup karena barangnya terpakai.
+     *
+     * @throws InventoryException
+     */
+    private function voidSupplies(Receipt $receipt, string $reason, string $actorId): Receipt
+    {
+        $today = CarbonImmutable::createFromFormat('!Y-m-d', BusinessClock::todayString()) ?: CarbonImmutable::today();
+        $lines = DB::table('inv_stock_movements as m')
+            ->join('inv_supplies as s', 's.id', '=', 'm.supply_id')
+            ->where('m.receipt_id', $receipt->id)
+            ->where('m.type', StockMovementType::In->value)
+            ->orderBy('m.supply_id')
+            ->get(['m.supply_id', 'm.quantity', 's.name', 's.unit']);
+
+        foreach ($lines as $line) {
+            try {
+                $this->ledger->apply(
+                    $receipt->tenant_id,
+                    $receipt->organization_id,
+                    $receipt->location_id,
+                    (string) $line->supply_id,
+                    StockMovementType::InVoided,
+                    -(int) $line->quantity,
+                    $today,
+                    $actorId,
+                    receiptId: $receipt->id,
+                );
+            } catch (InventoryException) {
+                throw InventoryException::make('reason', "{$line->name} dari penerimaan ini sudah terpakai (stok gudang kurang dari {$line->quantity} {$line->unit}), jadi penerimaan tidak bisa dibatalkan.");
+            }
+        }
+
+        $receipt->forceFill(['voided_at' => now(), 'voided_by' => $actorId, 'void_reason' => $reason])->save();
+
+        $this->audit->record(
+            InventoryAuditAction::SUPPLY_RECEIPT_VOIDED,
+            InventoryAuditAction::SUBJECT_RECEIPT,
+            $receipt->id,
+            ['nota' => $receipt->document_number, 'baris' => $lines->count()],
+            organizationId: $receipt->organization_id,
+            tenantId: $receipt->tenant_id,
+        );
+
+        return $receipt;
     }
 }

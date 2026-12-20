@@ -281,7 +281,7 @@ final class AssetDirectory
      *
      * @return list<string>
      */
-    private function picRoomIds(): array
+    public function picRoomIds(): array
     {
         $context = $this->context->get();
 
