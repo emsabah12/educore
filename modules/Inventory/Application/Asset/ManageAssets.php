@@ -97,6 +97,11 @@ final class ManageAssets
     public function correctCondition(Asset $asset, ?string $condition, mixed $minor, mixed $major, ?string $reason, string $actorId): Asset
     {
         $this->assertActive($asset);
+
+        // Barang kolektif yang sebagian dipinjam dikunci kondisinya sampai kembali (PRD-013 §9.2 butir 6).
+        if ($asset->isOnLoan()) {
+            throw InventoryException::make('form', "{$asset->code} sedang dipinjam ({$asset->qty_loaned} buah); kondisinya dicatat saat dikembalikan.");
+        }
         $reason = trim((string) preg_replace('/\s+/u', ' ', (string) $reason));
 
         if (mb_strlen($reason) < self::REASON_MIN || mb_strlen($reason) > self::REASON_MAX) {

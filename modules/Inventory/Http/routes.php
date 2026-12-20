@@ -7,6 +7,7 @@ use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\IssueController;
+use Modules\Inventory\Http\Controllers\LoanController;
 use Modules\Inventory\Http\Controllers\LocationController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
@@ -68,6 +69,15 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/katalog/{supply}/status', [StockController::class, 'supplyStatus'])->whereUuid('supply')->name('inventory.supplies.status');
     Route::get('sarpras/penerimaan/baru-habis-pakai', [ReceiptController::class, 'createSupplies'])->name('inventory.receipts.create-supplies');
     Route::post('sarpras/penerimaan/habis-pakai', [ReceiptController::class, 'storeSupplies'])->name('inventory.receipts.store-supplies');
+
+    // IV-5a — peminjaman aset (§9)
+    Route::get('sarpras/peminjaman', [LoanController::class, 'index'])->name('inventory.loans.index');
+    Route::get('sarpras/peminjaman/baru', [LoanController::class, 'create'])->name('inventory.loans.create');
+    Route::get('sarpras/peminjaman/calon-peminjam', [LoanController::class, 'borrowers'])->middleware('throttle:60,1')->name('inventory.loans.borrowers');
+    Route::get('sarpras/peminjaman/calon-barang', [LoanController::class, 'assets'])->middleware('throttle:60,1')->name('inventory.loans.assets');
+    Route::post('sarpras/peminjaman', [LoanController::class, 'store'])->name('inventory.loans.store');
+    Route::get('sarpras/peminjaman/{loan}', [LoanController::class, 'show'])->whereUuid('loan')->name('inventory.loans.show');
+    Route::post('sarpras/peminjaman/{loan}/kembalikan', [LoanController::class, 'returnItems'])->whereUuid('loan')->name('inventory.loans.return');
 
     // IV-4b — barang keluar & permintaan barang (§8.4–§8.5)
     Route::get('sarpras/keluar/baru', [IssueController::class, 'create'])->name('inventory.issues.create');

@@ -17,7 +17,10 @@ export type AssetRow = {
     tracking: 'UNIT' | 'KOLEKTIF';
     quantity: number;
     qty: ConditionQty;
-    status: 'AKTIF' | 'DIBATALKAN';
+    /** Kolektif: jumlah sedang dipinjam; `available` = jumlah Baik yang bisa dipinjam sekarang (IV-5). */
+    loaned: number;
+    available: number;
+    status: 'AKTIF' | 'DIPINJAM' | 'DIBATALKAN';
     status_label: string;
     source_label: string;
     location: string;
@@ -65,7 +68,9 @@ export function StatusBadge({
                 'inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ' +
                 (status === 'AKTIF'
                     ? 'bg-muted text-foreground'
-                    : 'bg-foreground text-background')
+                    : status === 'DIPINJAM'
+                      ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-200'
+                      : 'bg-foreground text-background')
             }
         >
             {label}

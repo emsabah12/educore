@@ -234,6 +234,11 @@ final class MoveAssets
             throw InventoryException::make('aset', "{$asset->code} tidak aktif ({$asset->status->label()}); tidak bisa dipindah.");
         }
 
+        // Kolektif yang sebagian dipinjam tidak bisa dipindah/dipecah sampai kembali (PRD-013 §9.2 butir 6).
+        if ($asset->isOnLoan()) {
+            throw InventoryException::make('aset', "{$asset->code} sedang dipinjam; kembalikan dulu sebelum dipindah.");
+        }
+
         if ($asset->location_id === $room->id) {
             throw InventoryException::make('location_id', "{$asset->code} sudah berada di {$room->name}.");
         }

@@ -15,6 +15,8 @@ enum AssetEventType: string
     case Moved = 'DIPINDAH';
     case Split = 'DIPECAH';
     case SplitFrom = 'DIPECAH_DARI';
+    case Loaned = 'DIPINJAM';
+    case Returned = 'DIKEMBALIKAN';
 
     public function label(): string
     {
@@ -27,6 +29,8 @@ enum AssetEventType: string
             self::Moved => 'Dipindah',
             self::Split => 'Dipecah',
             self::SplitFrom => 'Hasil pecahan',
+            self::Loaned => 'Dipinjam',
+            self::Returned => 'Dikembalikan',
         };
     }
 }

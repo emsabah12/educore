@@ -561,6 +561,13 @@ const inventoryTransfersNavItem: NavItem = {
     icon: ArrowRightLeft,
 };
 
+/** Sarpras → Peminjaman (PRD-013 §9, IV-5). */
+const inventoryLoansNavItem: NavItem = {
+    title: 'Peminjaman',
+    href: '/sarpras/peminjaman',
+    icon: HandCoins,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -838,6 +845,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(permissions.includes('inventory.items.view'), [
                     inventoryReceiptsNavItem,
                     inventoryTransfersNavItem,
+                    inventoryLoansNavItem,
                 ]),
             ],
         },

@@ -6,10 +6,12 @@ import {
     MapPin,
     Pencil,
     UserRound,
+    HandCoins,
 } from 'lucide-react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { LateBadge } from '@/components/inventory/loan';
 import { MoveDialog } from '@/components/inventory/move-dialog';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import {
@@ -52,6 +54,15 @@ type Props = {
         } | null;
     };
     history: HistoryItem[];
+    /** Pinjaman berjalan (IV-5). */
+    loans: {
+        id: string;
+        borrower: string;
+        quantity: number;
+        due_on: string;
+        late: boolean;
+    }[];
+    canLend: boolean;
     canManage: boolean;
     csrfToken: string;
     moveRooms: Option[];
@@ -90,6 +101,25 @@ function describe(item: HistoryItem): string | null {
         return typeof details.alasan === 'string'
             ? `${route} · ${details.alasan}`
             : route;
+    }
+
+    if (item.type === 'DIPINJAM') {
+        return `${detailText(details.jumlah, '')} buah oleh ${detailText(details.peminjam, '-')}, batas kembali ${formatDate(detailText(details.batas_kembali, ''))}`;
+    }
+
+    if (item.type === 'DIKEMBALIKAN') {
+        const parts = [
+            ['baik', 'Baik'],
+            ['rusak_ringan', 'Rusak ringan'],
+            ['rusak_berat', 'Rusak berat'],
+        ]
+            .filter(([key]) => Number(details[key] ?? 0) > 0)
+            .map(([key, label]) => `${detailText(details[key], '0')} ${label}`);
+        const summary = `${detailText(details.jumlah, '')} buah kembali: ${parts.join(', ')}`;
+
+        return typeof details.catatan === 'string'
+            ? `${summary} · ${details.catatan}`
+            : summary;
     }
 
     if (item.type === 'DIPECAH') {
@@ -141,11 +171,14 @@ function describe(item: HistoryItem): string | null {
 
 /**
  * Detail aset (PRD-013 §6.4, kanvas "Detail aset"): identitas, lokasi & PIC, data barang, riwayat. Ubah & koreksi
- * kondisi lewat pop-up (UX-3). Pindahkan (IV-3, §7.4) lewat pop-up; peminjaman & kerusakan menyusul di tahapnya.
+ * kondisi lewat pop-up (UX-3). Pindahkan (IV-3, §7.4) lewat pop-up. IV-5: pinjaman berjalan + tombol Pinjamkan;
+ * barang yang sedang dipinjam tidak bisa dipindah/dikoreksi kondisinya (§9.2 butir 6). Kerusakan menyusul di IV-6.
  */
 export default function InventoryAssetShow({
     asset,
     history,
+    loans,
+    canLend,
     canManage,
     csrfToken,
     moveRooms,
@@ -233,11 +266,55 @@ export default function InventoryAssetShow({
                         />
                     </div>
 
+                    {loans.length > 0 && (
+                        <div className="space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950/40">
+                            <p className="font-medium">Sedang dipinjam</p>
+                            <ul className="space-y-1">
+                                {loans.map((loan) => (
+                                    <li
+                                        key={loan.id}
+                                        className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                                    >
+                                        <Link
+                                            href={`/sarpras/peminjaman/${loan.id}`}
+                                            className="font-medium text-primary hover:underline"
+                                        >
+                                            {loan.borrower}
+                                        </Link>
+                                        <span className="text-muted-foreground">
+                                            {formatNumber(loan.quantity)} buah ·
+                                            kembali {formatDate(loan.due_on)}
+                                        </span>
+                                        {loan.late && <LateBadge />}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
                     {canManage && (
                         <div className="flex flex-wrap gap-2 border-t pt-4">
+                            {canLend && (
+                                <Button type="button" asChild>
+                                    <Link
+                                        href={`/sarpras/peminjaman/baru?aset[]=${asset.id}`}
+                                    >
+                                        <HandCoins />
+                                        Pinjamkan
+                                    </Link>
+                                </Button>
+                            )}
+                            {asset.loaned > 0 && (
+                                <p className="basis-full text-xs text-muted-foreground">
+                                    {formatNumber(asset.loaned)} buah sedang
+                                    dipinjam: barang tidak bisa dipindah atau
+                                    dikoreksi kondisinya sampai kembali.
+                                </p>
+                            )}
                             <Button
                                 type="button"
                                 variant="outline"
+                                disabled={asset.loaned > 0}
                                 onClick={() => setDialog('move')}
                             >
                                 <ArrowRightLeft />
@@ -254,6 +331,7 @@ export default function InventoryAssetShow({
                             <Button
                                 type="button"
                                 variant="outline"
+                                disabled={asset.loaned > 0}
                                 onClick={() => setDialog('condition')}
                             >
                                 Koreksi kondisi

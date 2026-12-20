@@ -16,6 +16,7 @@ use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Asset\ManageAssets;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Transfer\MoveAssets;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
@@ -50,7 +51,7 @@ final class AssetController
             'kategori' => self::uuid($request->query('kategori')),
             'lokasi' => self::uuid($request->query('lokasi')),
             'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
-            'status' => in_array($request->query('status'), ['DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
+            'status' => in_array($request->query('status'), ['DIPINJAM', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
             'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
             'lembaga' => self::uuid($request->query('lembaga')),
         ];
@@ -82,7 +83,7 @@ final class AssetController
         ]);
     }
 
-    public function show(string $asset, AssetHistory $history): Response
+    public function show(string $asset, AssetHistory $history, LoanDirectory $loans): Response
     {
         $target = $this->visibleAsset($asset);
         $row = $this->directory->rows([$target])[0];
@@ -104,6 +105,9 @@ final class AssetController
                 ],
             ],
             'history' => $history->forAsset($target->tenant_id, $target->id),
+            // IV-5: pinjaman berjalan & tombol Pinjamkan (izin kelola, masih ada jumlah Baik yang tersedia).
+            'loans' => $loans->activeForAsset($target->id),
+            'canLend' => $target->availableToLend() > 0 && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             'canManage' => $canManage = $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),

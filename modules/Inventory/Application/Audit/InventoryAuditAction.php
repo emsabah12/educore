@@ -72,6 +72,10 @@ final class InventoryAuditAction
 
     public const STOCK_MINIMUM_SET = 'inventory.stock_minimum_set';
 
+    public const LOAN_CREATED = 'inventory.loan_created';
+
+    public const LOAN_RETURNED = 'inventory.loan_returned';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -91,6 +95,8 @@ final class InventoryAuditAction
     public const SUBJECT_REQUEST = 'inventory_request';
 
     public const SUBJECT_BALANCE = 'inventory_stock_balance';
+
+    public const SUBJECT_LOAN = 'inventory_loan';
 
     /**
      * @return array<string, string>
@@ -130,6 +136,8 @@ final class InventoryAuditAction
             self::REQUEST_REJECTED => 'Permintaan barang ditolak',
             self::REQUEST_CANCELLED => 'Permintaan barang dibatalkan',
             self::STOCK_MINIMUM_SET => 'Stok minimum diatur',
+            self::LOAN_CREATED => 'Aset dipinjamkan',
+            self::LOAN_RETURNED => 'Aset pinjaman dikembalikan',
         ];
     }
 }

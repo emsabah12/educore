@@ -19,7 +19,7 @@ use Modules\Inventory\Domain\Location\RoomPic;
  * lembaga pemilik barang, **atau** PIC aktif untuk barang di ruangannya (OD-IV-09). Saringan dijalankan di SQL
  * sebelum paginasi.
  *
- * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, status: string, status_label: string, source_label: string, location: string, organization_id: string, organization: string, pic: string|null, unit_value: int|null}
+ * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, loaned: int, available: int, status: string, status_label: string, source_label: string, location: string, organization_id: string, organization: string, pic: string|null, unit_value: int|null}
  */
 final class AssetDirectory
 {
@@ -144,6 +144,9 @@ final class AssetDirectory
                 'tracking' => $asset->tracking->value,
                 'quantity' => $asset->quantity(),
                 'qty' => ['good' => $asset->qty_good, 'minor' => $asset->qty_minor, 'major' => $asset->qty_major],
+                // IV-5: kolektif yang sedang dipinjam & jumlah yang bisa dipinjam sekarang.
+                'loaned' => $asset->qty_loaned,
+                'available' => $asset->availableToLend(),
                 'status' => $asset->status->value,
                 'status_label' => $asset->status->label(),
                 'source_label' => $asset->acquisition_source->label(),
@@ -202,8 +205,13 @@ final class AssetDirectory
     {
         $query = $this->visible();
 
-        if ($filters['status'] !== 'semua') {
-            $query->where('status', (AssetStatus::tryFrom($filters['status']) ?? AssetStatus::Active)->value);
+        // Bawaan "Aktif" termasuk barang yang sedang dipinjam (masih milik lembaga); "Dipinjam" = per unit yang dipinjam
+        // atau kolektif yang sebagian dipinjam (IV-5).
+        if ($filters['status'] === AssetStatus::Loaned->value) {
+            $query->where(fn (Builder $inner) => $inner->where('status', AssetStatus::Loaned->value)->orWhere('qty_loaned', '>', 0));
+        } elseif ($filters['status'] !== 'semua') {
+            $status = AssetStatus::tryFrom($filters['status']) ?? AssetStatus::Active;
+            $query->whereIn('status', $status === AssetStatus::Active ? [AssetStatus::Active->value, AssetStatus::Loaned->value] : [$status->value]);
         }
 
         if ($filters['q'] !== '') {

@@ -28,6 +28,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property int $qty_good
  * @property int $qty_minor
  * @property int $qty_major
+ * @property int $qty_loaned jumlah kolektif yang sedang dipinjam (IV-5)
  * @property AssetStatus $status
  * @property AcquisitionSource $acquisition_source
  * @property CarbonImmutable $acquired_on
@@ -46,7 +47,7 @@ class Asset extends Model implements OwnedByOrganization
 
     protected $fillable = [
         'tenant_id', 'organization_id', 'category_id', 'location_id', 'receipt_id', 'code', 'name', 'brand_model',
-        'serial_number', 'specification', 'tracking', 'qty_good', 'qty_minor', 'qty_major', 'status',
+        'serial_number', 'specification', 'tracking', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'status',
         'acquisition_source', 'acquired_on', 'unit_value', 'document_number',
     ];
 
@@ -63,6 +64,7 @@ class Asset extends Model implements OwnedByOrganization
             'qty_good' => 'integer',
             'qty_minor' => 'integer',
             'qty_major' => 'integer',
+            'qty_loaned' => 'integer',
             'unit_value' => 'integer',
         ];
     }
@@ -75,6 +77,21 @@ class Asset extends Model implements OwnedByOrganization
     public function quantity(): int
     {
         return $this->qty_good + $this->qty_minor + $this->qty_major;
+    }
+
+    /**
+     * Sedang dipinjam (seluruhnya untuk per unit, sebagian untuk kolektif)? Barang seperti ini dikunci: tidak bisa
+     * dimutasi, dipecah, atau dikoreksi kondisinya (PRD-013 §9.2 butir 6).
+     */
+    public function isOnLoan(): bool
+    {
+        return $this->status === AssetStatus::Loaned || $this->qty_loaned > 0;
+    }
+
+    /** Jumlah yang bisa dipinjam sekarang: aset Aktif, kondisi Baik, belum dipinjam (§9.2 butir 1). */
+    public function availableToLend(): int
+    {
+        return $this->status === AssetStatus::Active ? $this->qty_good - $this->qty_loaned : 0;
     }
 
     public function owningTenantId(): string

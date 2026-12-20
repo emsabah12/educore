@@ -1370,7 +1370,7 @@
 - Test baru `tests/Feature/Inventory/IssueRequestTest.php` (6 test, awalan `ivk`, IV4-3, IV4-4 berurutan, IV4-6, IV4-7, IV4-8). **1051 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (pegawai mengajukan 2 barang, petugas menyerahkan 6 dari 10, catat barang keluar nama bebas, tab Keluar/Permintaan, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
 - Sesudah tarik: `php artisan migrate`, lalu build seperti biasa. Tanpa permission baru.
 
-**IV-4c — Stok minimum, kartu Beranda, notifikasi email: DIBANGUN (2026-12-20, menunggu uji owner)** — PRD-013 §8.6
+**IV-4c — Stok minimum, kartu Beranda, notifikasi email: SELESAI (`dfd3d38`, uji owner lancar)** — PRD-013 §8.6
 
 - **Migrasi baru** `2026_12_20_500006_add_stock_minimum_columns`: `inv_stock_balances.minimum` (kosong = tanpa minimum, CHECK 0–1.000.000) dan `low_notified_at` (penanda email menipis sudah terkirim).
 - `SetStockMinimum` (izin kelola di lembaga pemilik; audit `inventory.stock_minimum_set`). `StockLedger` menandai saldo yang turun ke/di bawah minimum dan mengirim email **sekali**; penanda dikosongkan saat saldo naik lagi di atas minimum (penerimaan, batal keluar), sehingga penurunan berikutnya memberi tahu lagi. Saldo yang sudah ≤ minimum saat minimum diatur langsung ditandai tanpa email.
@@ -1379,6 +1379,15 @@
 - Tampilan: tanda **Menipis** + "min. n" di daftar stok, saringan **Hanya yang menipis**; kartu stok menampilkan minimum dengan tombol **Atur minimum** (pop-up, kosongkan = tanpa minimum).
 - Test baru `tests/Feature/Inventory/StockAlertTest.php` (4 test, awalan `ivn`, IV4-9, email permintaan, pengaturan notifikasi). **1055 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (atur minimum, tanda Menipis, saringan, kartu Beranda, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
 - Sesudah tarik: `php artisan migrate`, lalu build seperti biasa. Tanpa permission baru. Email memakai antrean & pengaturan email yang sudah berjalan sejak DM-15.
+
+**IV-5a — Peminjaman langsung & pengembalian aset: DIBANGUN (2026-12-20, menunggu uji owner)** — PRD-013 §9 (OD-IV-25 s.d. OD-IV-28; rincian §9 disetujui owner 2026-12-20)
+
+- **Migrasi baru** `2026_12_20_500007_create_inv_loan_tables`: status aset baru **Dipinjam** (per unit) dan `inv_assets.qty_loaned` (kolektif; CHECK ≤ jumlah Baik), `inv_loans` (peminjam pegawai/siswa, penanggung jawab, keperluan, tanggal serah & batas kembali ≤ 90 hari, status), `inv_loan_items` (jumlah, kondisi saat kembali). Peminjaman & barangnya tidak bisa dihapus (trigger).
+- `LendAssets` (catat langsung oleh petugas: barang Aktif kondisi Baik milik satu lembaga, maks. 50, aset dikunci `FOR UPDATE`; peminjam siswa wajib pegawai penanggung jawab), `ReturnLoanItems` (per barang seluruh jumlahnya, jumlah per kondisi = jumlah dipinjam; rusak langsung mengubah kondisi aset; semua kembali → Selesai), `LoanDirectory`. Riwayat aset **Dipinjam** & **Dikembalikan**; audit `inventory.loan_created|returned`.
+- Kunci barang dipinjam: mutasi/pecah, koreksi kondisi, batal penerimaan ditolak; ruangan berisi barang dipinjam tidak bisa dinonaktifkan. Daftar aset: saringan bawaan **Aktif** ikut memuat barang dipinjam, pilihan saringan baru **Dipinjam**.
+- Tampilan: menu **Sarpras → Peminjaman** (tab Dipinjam · Selesai, cari peminjam/kode/nama, tanda Terlambat), form **Catat peminjaman** (cari pegawai/siswa, penanggung jawab, cari barang + jumlah tersedia), detail peminjaman dengan **Kembalikan** per barang / **Kembalikan semua** (pop-up kondisi + catatan). Detail aset: kotak "Sedang dipinjam" + tombol **Pinjamkan**; daftar aset: **Pinjamkan (n)** dari centangan, catatan "n dipinjam".
+- Test baru `tests/Feature/Inventory/LoanTest.php` (6 test, awalan `ivp`, IV5-1, IV5-2, IV5-3 berurutan, IV5-4, IV5-6, IV5-8, IV5-10). **1061 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (pinjamkan kursi kolektif + laptop dari detail aset, kembalikan semua dengan 2 kursi rusak ringan, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
+- Sesudah tarik: `php artisan migrate`, lalu build seperti biasa. Tanpa permission baru. Berikutnya **IV-5b**: pengajuan PIC, kartu Beranda & email terlambat.
 
 ## Perapian tampilan
 

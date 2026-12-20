@@ -8,6 +8,7 @@ import {
     Package,
     Plus,
     Search,
+    HandCoins,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -87,6 +88,8 @@ export default function InventoryAssets({
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     const printable = assets.filter((asset) => asset.status === 'AKTIF');
     const chosen = printable.filter((asset) => selected.has(asset.id));
+    // Pinjamkan (IV-5): hanya terpilih yang masih punya jumlah Baik tersedia; server memeriksa ulang.
+    const lendable = chosen.filter((asset) => asset.available > 0);
     const allChosen =
         printable.length > 0 && chosen.length === printable.length;
     const toggle = (id: string, on: boolean) =>
@@ -267,6 +270,7 @@ export default function InventoryAssets({
                             }
                         >
                             <option value="AKTIF">Aktif</option>
+                            <option value="DIPINJAM">Dipinjam</option>
                             <option value="DIBATALKAN">Dibatalkan</option>
                             <option value="semua">Semua status</option>
                         </select>
@@ -315,6 +319,28 @@ export default function InventoryAssets({
                                             >
                                                 <ArrowRightLeft />
                                                 {`Pindahkan (${chosen.length})`}
+                                            </Button>
+                                        )}
+                                        {move && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={lendable.length === 0}
+                                                onClick={() =>
+                                                    router.get(
+                                                        '/sarpras/peminjaman/baru',
+                                                        {
+                                                            aset: lendable.map(
+                                                                (asset) =>
+                                                                    asset.id,
+                                                            ),
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                <HandCoins />
+                                                {`Pinjamkan (${lendable.length})`}
                                             </Button>
                                         )}
                                         <PrintLabelsForm
@@ -459,6 +485,9 @@ export default function InventoryAssets({
                                                     <ConditionBadges
                                                         qty={asset.qty}
                                                     />
+                                                    <LoanedNote
+                                                        loaned={asset.loaned}
+                                                    />
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     <StatusBadge
@@ -499,6 +528,7 @@ export default function InventoryAssets({
                                                     qty={asset.qty}
                                                 />
                                             </div>
+                                            <LoanedNote loaned={asset.loaned} />
                                             <p className="font-semibold">
                                                 {asset.name}
                                             </p>
@@ -564,4 +594,13 @@ export default function InventoryAssets({
             </div>
         </>
     );
+}
+
+/** Kolektif yang sebagian dipinjam (IV-5): "10 dipinjam". */
+function LoanedNote({ loaned }: { loaned: number }) {
+    return loaned > 0 ? (
+        <p className="mt-1 text-xs text-sky-800 dark:text-sky-300">
+            {formatNumber(loaned)} dipinjam
+        </p>
+    ) : null;
 }
