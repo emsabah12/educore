@@ -56,6 +56,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('keuangan/tagihan/pratinjau-sekali', [InvoiceController::class, 'previewOnce'])->middleware('throttle:30,1')->name('finance.invoices.preview-once');
     Route::post('keuangan/tagihan/sekali', [InvoiceController::class, 'generateOnce'])->name('finance.invoices.generate-once');
     Route::post('keuangan/tagihan/{invoice}/batalkan', [InvoiceController::class, 'void'])->whereUuid('invoice')->name('finance.invoices.void');
+    Route::post('keuangan/tagihan/batalkan-massal', [InvoiceController::class, 'voidMany'])->name('finance.invoices.void-many');
 
     // Kasir & kuitansi (FN-3). Lihat: finance.billing.view; catat & batal: finance.payments.manage di lembaga itu.
     Route::get('keuangan/kasir', [CashierController::class, 'index'])->name('finance.cashier.index');

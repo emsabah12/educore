@@ -9,6 +9,7 @@ import { ConfirmAction } from '@/components/confirm-action';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { selectClass } from '@/components/native-select';
@@ -38,6 +39,8 @@ type InvoiceRow = {
     status_label: string;
     overdue: boolean;
     void_reason: string | null;
+    /** Bisa dibatalkan sekarang: belum batal, belum ada pembayaran, bukan bulan tutup buku (FN-7b). */
+    voidable: boolean;
 };
 
 type Filters = {
@@ -118,6 +121,28 @@ export default function Invoices({
         null,
     );
     const [query, setQuery] = useState(filters.q ?? '');
+    // Pilihan batal massal (FN-7b) terikat pada isi halaman: ganti halaman/saringan → pilihan kosong lagi.
+    const voidableIds = canManage
+        ? (invoices?.rows ?? [])
+              .filter((row) => row.voidable)
+              .map((row) => row.id)
+        : [];
+    const pageKey = (invoices?.rows ?? []).map((row) => row.id).join(',');
+    const [selection, setSelection] = useState<{ key: string; ids: string[] }>({
+        key: '',
+        ids: [],
+    });
+    const selected =
+        selection.key === pageKey
+            ? selection.ids.filter((id) => voidableIds.includes(id))
+            : [];
+    const toggle = (id: string, checked: boolean) =>
+        setSelection({
+            key: pageKey,
+            ids: checked
+                ? [...selected, id]
+                : selected.filter((other) => other !== id),
+        });
 
     const params = (overrides: Record<string, string | null>) => {
         const merged: Record<string, string | null> = {
@@ -152,7 +177,7 @@ export default function Invoices({
             <div className="flex w-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Tagihan"
-                    description="Tagihan siswa per lembaga & tahun ajaran. Nominal disalin saat tagihan dibuat; perubahan tarif atau potongan sesudahnya tidak mengubah tagihan yang sudah ada."
+                    description="Tagihan siswa per lembaga & tahun ajaran. Nominal disalin saat tagihan dibuat; perubahan tarif sesudahnya tidak mengubah tagihan yang sudah ada, potongan hanya bila diterapkan dari halaman Potongan siswa."
                 />
 
                 <div className="grid gap-3 sm:grid-cols-2">
@@ -356,16 +381,44 @@ export default function Invoices({
                                     : 'Belum ada tagihan dengan saringan ini.'}
                             </Empty>
                         ) : (
-                            <ul className="divide-y rounded-xl border">
-                                {invoices.rows.map((invoice) => (
-                                    <InvoiceItem
-                                        key={invoice.id}
-                                        invoice={invoice}
-                                        canManage={canManage}
+                            <>
+                                {voidableIds.length > 0 && (
+                                    <BulkVoidBar
+                                        organizationId={organizationId ?? ''}
+                                        selected={selected}
+                                        total={voidableIds.length}
                                         voidReasonMax={voidReasonMax}
+                                        onSelectAll={(checked) =>
+                                            setSelection({
+                                                key: pageKey,
+                                                ids: checked ? voidableIds : [],
+                                            })
+                                        }
+                                        onDone={() =>
+                                            setSelection({ key: '', ids: [] })
+                                        }
                                     />
-                                ))}
-                            </ul>
+                                )}
+                                <ul className="divide-y rounded-xl border">
+                                    {invoices.rows.map((invoice) => (
+                                        <InvoiceItem
+                                            key={invoice.id}
+                                            invoice={invoice}
+                                            canManage={canManage}
+                                            voidReasonMax={voidReasonMax}
+                                            selectable={
+                                                canManage && invoice.voidable
+                                            }
+                                            selected={selected.includes(
+                                                invoice.id,
+                                            )}
+                                            onSelect={(checked) =>
+                                                toggle(invoice.id, checked)
+                                            }
+                                        />
+                                    ))}
+                                </ul>
+                            </>
                         )}
 
                         {invoices.last_page > 1 && (
@@ -414,14 +467,90 @@ export default function Invoices({
     );
 }
 
+/**
+ * Batal massal (PRD-003 §24.3, FN-7b): pilih semua di halaman ini, lalu satu alasan untuk semua yang dipilih.
+ */
+function BulkVoidBar({
+    organizationId,
+    selected,
+    total,
+    voidReasonMax,
+    onSelectAll,
+    onDone,
+}: {
+    organizationId: string;
+    selected: string[];
+    total: number;
+    voidReasonMax: number;
+    onSelectAll: (checked: boolean) => void;
+    onDone: () => void;
+}) {
+    const hidden: Record<string, string> = { organization_id: organizationId };
+
+    selected.forEach((id, index) => {
+        hidden[`invoice_ids[${index}]`] = id;
+    });
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2 text-sm">
+            <label className="flex items-center gap-2">
+                <Checkbox
+                    checked={
+                        selected.length === 0
+                            ? false
+                            : selected.length === total
+                              ? true
+                              : 'indeterminate'
+                    }
+                    onCheckedChange={(checked) => onSelectAll(checked === true)}
+                    aria-label="Pilih semua tagihan yang bisa dibatalkan di halaman ini"
+                />
+                Pilih semua di halaman ini ({total} bisa dibatalkan)
+            </label>
+            <ConfirmAction
+                trigger={
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="text-destructive"
+                        disabled={selected.length === 0}
+                    >
+                        <XCircle />
+                        Batalkan terpilih ({selected.length})
+                    </Button>
+                }
+                title={`Batalkan ${selected.length} tagihan?`}
+                description="Semua tagihan terpilih dibatalkan dengan alasan yang sama dan tetap tercatat dengan status batal. Tagihan yang berubah sejak halaman dibuka (mis. baru dibayar) dilewati."
+                action="/keuangan/tagihan/batalkan-massal"
+                confirmLabel={`Batalkan ${selected.length} tagihan`}
+                reason={{
+                    label: 'Alasan pembatalan',
+                    max: voidReasonMax,
+                    placeholder: 'mis. Salah dibuat untuk bulan ini',
+                }}
+                hidden={hidden}
+                errorBag="void-many"
+                onSuccess={onDone}
+            />
+        </div>
+    );
+}
+
 function InvoiceItem({
     invoice,
     canManage,
     voidReasonMax,
+    selectable,
+    selected,
+    onSelect,
 }: {
     invoice: InvoiceRow;
     canManage: boolean;
     voidReasonMax: number;
+    selectable: boolean;
+    selected: boolean;
+    onSelect: (checked: boolean) => void;
 }) {
     const canVoid =
         canManage && invoice.status !== 'BATAL' && invoice.paid_amount === 0;
@@ -429,7 +558,17 @@ function InvoiceItem({
     return (
         <li className="space-y-2 p-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0 space-y-0.5">
+                {selectable && (
+                    <Checkbox
+                        className="mt-1"
+                        checked={selected}
+                        onCheckedChange={(checked) =>
+                            onSelect(checked === true)
+                        }
+                        aria-label={`Pilih ${invoice.name} — ${invoice.description}`}
+                    />
+                )}
+                <div className="min-w-0 flex-1 space-y-0.5">
                     <p className="font-medium break-words">
                         {invoice.name}
                         {invoice.class && (

@@ -197,6 +197,42 @@ final class InvoiceController
         return $this->done('Tagihan dibatalkan.');
     }
 
+    /**
+     * Batal massal (PRD-003 §24.3, FN-7b): tagihan terpilih di halaman daftar, satu alasan.
+     */
+    public function voidMany(Request $request, ManageInvoices $invoices): RedirectResponse
+    {
+        $request->validate([
+            'organization_id' => ['required', 'uuid'],
+            'invoice_ids' => ['required', 'array', 'min:1', 'max:'.ManageInvoices::MAX_BATCH],
+            'invoice_ids.*' => ['required', 'uuid', 'distinct'],
+            'reason' => ['required', 'string', 'max:'.ManageInvoices::REASON_MAX_LENGTH],
+        ], [
+            'invoice_ids.required' => 'Pilih tagihan yang akan dibatalkan.',
+            'invoice_ids.max' => 'Paling banyak '.ManageInvoices::MAX_BATCH.' tagihan sekali jalan.',
+            'reason.required' => 'Alasan pembatalan wajib diisi.',
+        ], ['reason' => 'alasan', 'invoice_ids' => 'tagihan']);
+
+        $organizationId = $request->string('organization_id')->value();
+        $this->authorizeAt($organizationId, FinanceAccess::INVOICES_MANAGE);
+
+        /** @var list<string> $ids */
+        $ids = array_values(array_map(strval(...), (array) $request->input('invoice_ids', [])));
+
+        /** @var array{voided: int, skipped: int} $result */
+        $result = $this->attempt(fn (): array => $invoices->voidMany(
+            $this->tenantId(), $organizationId, $ids, $request->string('reason')->value(), $this->tenantContext->require()->membershipId,
+        ));
+
+        $message = "{$result['voided']} tagihan dibatalkan.";
+
+        if ($result['skipped'] > 0) {
+            $message .= " {$result['skipped']} dilewati karena sudah berubah sejak halaman dibuka (sudah dibatalkan, ada pembayaran, atau tutup buku).";
+        }
+
+        return $this->done($message);
+    }
+
     // ── Bantuan ───────────────────────────────────────────────────────────────
 
     /**

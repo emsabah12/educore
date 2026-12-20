@@ -5,6 +5,7 @@ namespace Modules\Finance\Application\Invoice;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Contracts\EnrolledStudents;
+use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
 
 /**
@@ -13,7 +14,7 @@ use Modules\Finance\Domain\Invoice\InvoiceStatus;
  * Saringan: jenis biaya, bulan (tagihan bulanan), status, dan nama/NISN/nomor induk siswa (hanya siswa
  * yang masih aktif di lembaga — dicari lewat kontrak Academic). Urut nama siswa, lalu bulan.
  *
- * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, opening: bool, billed_on: string|null, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null}
+ * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, opening: bool, billed_on: string|null, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null, voidable: bool}
  * @phpstan-type Filters array{type: string|null, month: string|null, status: string|null, q: string|null}
  */
 final class InvoiceList
@@ -22,6 +23,7 @@ final class InvoiceList
 
     public function __construct(
         private readonly EnrolledStudents $students,
+        private readonly LedgerLock $lock,
     ) {}
 
     /**
@@ -52,6 +54,8 @@ final class InvoiceList
         $students = $this->students->describe($tenantId, array_values(array_unique($enrollmentIds)));
         $rows = [];
         $sumAmount = 0;
+        // Kotak centang batal massal (FN-7b): hanya tagihan yang bisa dibatalkan (aturan sama dengan ManageInvoices).
+        $lockedThrough = $this->lock->lockedThrough($tenantId);
         $sumPaid = 0;
 
         foreach ($items as $item) {
@@ -87,6 +91,8 @@ final class InvoiceList
                 'status_label' => $status->label(),
                 'overdue' => $status === InvoiceStatus::Open && $dueDate < $today,
                 'void_reason' => $item->void_reason === null ? null : (string) $item->void_reason,
+                'voidable' => $status !== InvoiceStatus::Void && (int) $item->paid_amount === 0
+                    && ($lockedThrough === null || substr(LedgerLock::invoiceDate($item->period === null ? null : (string) $item->period, (string) $item->created_at, $item->billed_on === null ? null : (string) $item->billed_on), 0, 10) > $lockedThrough),
                 'sort' => [mb_strtolower($student['name'] ?? ''), (string) $item->enrollment_id, $item->period === null ? '9999' : (string) $item->period, (string) $item->created_at, (string) $item->id],
             ];
         }
