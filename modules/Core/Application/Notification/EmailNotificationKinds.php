@@ -16,6 +16,9 @@ final class EmailNotificationKinds
 
     public const GROUP_GUARDIAN = 'Untuk orang tua/wali';
 
+    /** Kabar tentang pengajuan milik pengguna sendiri (mis. permintaan barang, PRD-013 §8.6). */
+    public const GROUP_PERSONAL = 'Untuk saya';
+
     /** @var array<string, array{kind: Kind, visible: Closure(string, string): bool}> */
     private array $kinds = [];
 
@@ -49,7 +52,7 @@ final class EmailNotificationKinds
     {
         $result = [];
 
-        foreach ([self::GROUP_STAFF, self::GROUP_GUARDIAN] as $group) {
+        foreach ([self::GROUP_STAFF, self::GROUP_PERSONAL, self::GROUP_GUARDIAN] as $group) {
             foreach ($this->kinds as $entry) {
                 if ($entry['kind']['group'] === $group && ($entry['visible'])($tenantId, $membershipId)) {
                     $result[] = $entry['kind'];

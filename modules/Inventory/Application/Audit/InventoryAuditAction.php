@@ -70,6 +70,8 @@ final class InventoryAuditAction
 
     public const REQUEST_CANCELLED = 'inventory.request_cancelled';
 
+    public const STOCK_MINIMUM_SET = 'inventory.stock_minimum_set';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -87,6 +89,8 @@ final class InventoryAuditAction
     public const SUBJECT_ISSUE = 'inventory_issue';
 
     public const SUBJECT_REQUEST = 'inventory_request';
+
+    public const SUBJECT_BALANCE = 'inventory_stock_balance';
 
     /**
      * @return array<string, string>
@@ -125,6 +129,7 @@ final class InventoryAuditAction
             self::REQUEST_FULFILLED => 'Permintaan barang diserahkan',
             self::REQUEST_REJECTED => 'Permintaan barang ditolak',
             self::REQUEST_CANCELLED => 'Permintaan barang dibatalkan',
+            self::STOCK_MINIMUM_SET => 'Stok minimum diatur',
         ];
     }
 }

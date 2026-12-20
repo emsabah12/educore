@@ -1,10 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { ArrowLeft, Gauge } from 'lucide-react';
+import { useState } from 'react';
+import { FormDialog } from '@/components/form-dialog';
+import InputError from '@/components/input-error';
 import {
     formatDate,
     formatNumber,
     formatRupiah,
 } from '@/components/inventory/format';
+import { LowStockBadge } from '@/components/inventory/stock-activity';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 type Movement = {
     id: string;
@@ -28,6 +34,8 @@ type Props = {
         warehouse: string;
         organization: string;
         quantity: number;
+        minimum: number | null;
+        low: boolean;
     };
     movements: Movement[];
     canManage: boolean;
@@ -35,9 +43,16 @@ type Props = {
 
 /**
  * Kartu stok (PRD-013 §8.2): satu barang di satu gudang, riwayat terbaru dulu dengan saldo sesudah setiap
- * kejadian. Riwayat tidak bisa diubah; koreksi lewat pembatalan transaksinya.
+ * kejadian. Riwayat tidak bisa diubah; koreksi lewat pembatalan transaksinya. IV-4c: stok minimum (petugas mengatur
+ * lewat pop-up) dan tanda Menipis.
  */
-export default function InventoryStockCard({ balance, movements }: Props) {
+export default function InventoryStockCard({
+    balance,
+    movements,
+    canManage,
+}: Props) {
+    const [editing, setEditing] = useState(false);
+
     return (
         <>
             <Head title={`Kartu stok ${balance.supply}`} />
@@ -73,8 +88,82 @@ export default function InventoryStockCard({ balance, movements }: Props) {
                                 {balance.unit}
                             </span>
                         </p>
+                        <div className="mt-1 flex flex-wrap items-center justify-end gap-2 text-sm text-muted-foreground">
+                            {balance.low && <LowStockBadge />}
+                            <span>
+                                {balance.minimum === null
+                                    ? 'Tanpa stok minimum'
+                                    : `Minimum ${formatNumber(balance.minimum)} ${balance.unit}`}
+                            </span>
+                        </div>
+                        {canManage && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-2"
+                                onClick={() => setEditing(true)}
+                            >
+                                <Gauge />
+                                Atur minimum
+                            </Button>
+                        )}
                     </div>
                 </section>
+
+                {canManage && (
+                    <FormDialog
+                        open={editing}
+                        onOpenChange={setEditing}
+                        title="Atur stok minimum"
+                        description={`${balance.supply} di ${balance.warehouse}. Saat stok turun ke angka ini atau di bawahnya, barang ditandai Menipis dan petugas mendapat email.`}
+                    >
+                        <Form
+                            action={`/sarpras/stok/${balance.id}/minimum`}
+                            method="post"
+                            errorBag="minimum"
+                            options={{ preserveScroll: true }}
+                            onSuccess={() => setEditing(false)}
+                            className="grid gap-4"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <div className="grid gap-1.5">
+                                        <label className="grid gap-1.5 text-sm font-medium">
+                                            Stok minimum ({balance.unit})
+                                            <Input
+                                                name="minimum"
+                                                type="number"
+                                                inputMode="numeric"
+                                                min={0}
+                                                max={1000000}
+                                                defaultValue={
+                                                    balance.minimum ?? ''
+                                                }
+                                                placeholder="Kosongkan bila tanpa minimum"
+                                            />
+                                        </label>
+                                        <InputError message={errors.minimum} />
+                                    </div>
+                                    <div className="flex justify-end gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setEditing(false)}
+                                        >
+                                            Batal
+                                        </Button>
+                                        <Button
+                                            type="submit"
+                                            disabled={processing}
+                                        >
+                                            Simpan
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </FormDialog>
+                )}
 
                 <section className="rounded-xl border">
                     <h2 className="p-4 text-base font-semibold">Riwayat</h2>

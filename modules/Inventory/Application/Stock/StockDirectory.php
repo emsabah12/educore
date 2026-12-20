@@ -29,8 +29,8 @@ final class StockDirectory
     }
 
     /**
-     * @param  array{q: string, gudang: string|null, kategori: string|null, lembaga: string|null}  $filters
-     * @return array{rows: list<array{id: string, supply: string, unit: string, category: string, warehouse: string, organization: string, quantity: int, updated_at: string|null}>, page: array{current: int, last: int, total: int}}
+     * @param  array{q: string, gudang: string|null, kategori: string|null, lembaga: string|null, menipis: bool}  $filters
+     * @return array{rows: list<array{id: string, supply: string, unit: string, category: string, warehouse: string, organization: string, quantity: int, minimum: int|null, low: bool, updated_at: string|null}>, page: array{current: int, last: int, total: int}}
      */
     public function list(string $tenantId, array $filters, int $page): array
     {
@@ -50,6 +50,11 @@ final class StockDirectory
             }
         }
 
+        // IV-4c: hanya yang menipis (saldo ≤ minimum).
+        if ($filters['menipis']) {
+            $query->whereNotNull('b.minimum')->whereColumn('b.quantity', '<=', 'b.minimum');
+        }
+
         $total = (clone $query)->count();
         $last = max(1, (int) ceil($total / self::PER_PAGE));
         $current = min(max(1, $page), $last);
@@ -57,7 +62,7 @@ final class StockDirectory
             ->orderBy('s.name')
             ->orderBy('l.name')
             ->forPage($current, self::PER_PAGE)
-            ->get(['b.id', 's.name as supply', 's.unit', 'c.name as category', 'l.name as warehouse', 'o.name as organization', 'b.quantity', 'b.updated_at']);
+            ->get(['b.id', 's.name as supply', 's.unit', 'c.name as category', 'l.name as warehouse', 'o.name as organization', 'b.quantity', 'b.minimum', 'b.updated_at']);
 
         $result = [];
 
@@ -70,6 +75,8 @@ final class StockDirectory
                 'warehouse' => (string) $row->warehouse,
                 'organization' => (string) $row->organization,
                 'quantity' => (int) $row->quantity,
+                'minimum' => $row->minimum === null ? null : (int) $row->minimum,
+                'low' => $row->minimum !== null && (int) $row->quantity <= (int) $row->minimum,
                 'updated_at' => $row->updated_at === null ? null : (string) $row->updated_at,
             ];
         }
@@ -99,7 +106,7 @@ final class StockDirectory
      * Kartu stok satu barang di satu gudang: riwayat terbaru dulu dengan saldo sesudahnya. Null bila tidak boleh
      * dilihat (controller → 404).
      *
-     * @return array{balance: array{id: string, supply: string, unit: string, category: string, warehouse: string, organization: string, organization_id: string, quantity: int}, movements: list<array{id: string, type: string, type_label: string, quantity: int, balance_after: int, happened_on: string, unit_price: int|null, receipt: array{id: string, document_number: string|null}|null, issue_id: string|null, actor: string|null}>}|null
+     * @return array{balance: array{id: string, supply: string, unit: string, category: string, warehouse: string, organization: string, organization_id: string, quantity: int, minimum: int|null, low: bool}, movements: list<array{id: string, type: string, type_label: string, quantity: int, balance_after: int, happened_on: string, unit_price: int|null, receipt: array{id: string, document_number: string|null}|null, issue_id: string|null, actor: string|null}>}|null
      */
     public function card(string $tenantId, string $balanceId): ?array
     {
@@ -109,7 +116,7 @@ final class StockDirectory
             ->join('inv_locations as l', 'l.id', '=', 'b.location_id')
             ->join('organizations as o', 'o.id', '=', 'b.organization_id')
             ->where('b.id', $balanceId)
-            ->first(['b.id', 'b.organization_id', 'b.location_id', 'b.supply_id', 'b.quantity', 's.name as supply', 's.unit', 'c.name as category', 'l.name as warehouse', 'o.name as organization']);
+            ->first(['b.id', 'b.organization_id', 'b.location_id', 'b.supply_id', 'b.quantity', 'b.minimum', 's.name as supply', 's.unit', 'c.name as category', 'l.name as warehouse', 'o.name as organization']);
 
         if ($balance === null) {
             return null;
@@ -155,9 +162,26 @@ final class StockDirectory
                 'organization' => (string) $balance->organization,
                 'organization_id' => (string) $balance->organization_id,
                 'quantity' => (int) $balance->quantity,
+                'minimum' => $balance->minimum === null ? null : (int) $balance->minimum,
+                'low' => $balance->minimum !== null && (int) $balance->quantity <= (int) $balance->minimum,
             ],
             'movements' => $movements,
         ];
+    }
+
+    /**
+     * Jumlah baris stok menipis (saldo ≤ minimum) di lembaga-lembaga ini, untuk kartu Beranda (IV-4c).
+     *
+     * @param  list<string>  $organizationIds
+     */
+    public function lowCount(string $tenantId, array $organizationIds): int
+    {
+        return $organizationIds === [] ? 0 : DB::table('inv_stock_balances')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('organization_id', $organizationIds)
+            ->whereNotNull('minimum')
+            ->whereColumn('quantity', '<=', 'minimum')
+            ->count();
     }
 
     /** Saldo yang boleh dilihat: lembaga pemilik dalam cakupan izin lihat, atau gudang yang di-PIC-i. */

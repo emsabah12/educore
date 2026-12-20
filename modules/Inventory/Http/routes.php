@@ -62,6 +62,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // Barang habis pakai (IV-4a, §8): stok & kartu stok (lihat), katalog (kelola), penerimaan ke gudang.
     Route::get('sarpras/stok', [StockController::class, 'index'])->name('inventory.stock.index');
     Route::get('sarpras/stok/{balance}', [StockController::class, 'card'])->whereUuid('balance')->name('inventory.stock.card');
+    Route::post('sarpras/stok/{balance}/minimum', [StockController::class, 'minimum'])->whereUuid('balance')->name('inventory.stock.minimum');
     Route::post('sarpras/katalog', [StockController::class, 'storeSupply'])->name('inventory.supplies.store');
     Route::patch('sarpras/katalog/{supply}', [StockController::class, 'updateSupply'])->whereUuid('supply')->name('inventory.supplies.update');
     Route::post('sarpras/katalog/{supply}/status', [StockController::class, 'supplyStatus'])->whereUuid('supply')->name('inventory.supplies.status');

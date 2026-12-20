@@ -20,7 +20,11 @@ import type {
     IssuePage,
     RequestRow,
 } from '@/components/inventory/stock-activity';
-import { IssuesTab, RequestsTab } from '@/components/inventory/stock-activity';
+import {
+    IssuesTab,
+    LowStockBadge,
+    RequestsTab,
+} from '@/components/inventory/stock-activity';
 import { selectClass } from '@/components/native-select';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
@@ -34,6 +38,8 @@ type StockRow = {
     warehouse: string;
     organization: string;
     quantity: number;
+    minimum: number | null;
+    low: boolean;
     updated_at: string | null;
 };
 
@@ -51,6 +57,7 @@ type Filters = {
     gudang: string | null;
     kategori: string | null;
     lembaga: string | null;
+    menipis: boolean;
 };
 
 type Props = {
@@ -102,12 +109,16 @@ export default function InventoryStock({
         router.get(
             BASE,
             Object.fromEntries(
-                Object.entries({ ...filters, ...next, tab }).filter(
-                    ([key, value]) =>
-                        value !== null &&
-                        value !== '' &&
-                        !(key === 'tab' && value === 'stok'),
-                ),
+                Object.entries({ ...filters, ...next, tab })
+                    .filter(
+                        ([key, value]) =>
+                            value !== null &&
+                            value !== '' &&
+                            value !== false &&
+                            !(key === 'tab' && value === 'stok'),
+                    )
+                    // Saringan "menipis" dikirim sebagai ?menipis=1.
+                    .map(([key, value]) => [key, value === true ? '1' : value]),
             ),
             { preserveState: true, preserveScroll: true },
         );
@@ -231,6 +242,20 @@ export default function InventoryStock({
                                     options.organizations,
                                     'Semua lembaga',
                                 )}
+                            <label className="flex min-h-10 items-center gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    className="size-4 accent-primary"
+                                    checked={filters.menipis}
+                                    onChange={(event) =>
+                                        visit({
+                                            menipis: event.target.checked,
+                                            page: 1,
+                                        })
+                                    }
+                                />
+                                Hanya yang menipis
+                            </label>
                         </div>
 
                         {stock.length === 0 ? (
@@ -239,7 +264,8 @@ export default function InventoryStock({
                                 filters.q === '' &&
                                 !filters.gudang &&
                                 !filters.kategori &&
-                                !filters.lembaga
+                                !filters.lembaga &&
+                                !filters.menipis
                                     ? 'Belum ada stok. Catat barang masuk lewat Terima barang.'
                                     : 'Tidak ada stok yang cocok dengan saringan.'}
                             </p>
@@ -299,6 +325,9 @@ export default function InventoryStock({
                                                         <span className="font-normal text-muted-foreground">
                                                             {row.unit}
                                                         </span>
+                                                        <MinimumNote
+                                                            row={row}
+                                                        />
                                                     </td>
                                                 </tr>
                                             ))}
@@ -326,6 +355,7 @@ export default function InventoryStock({
                                                     <span className="block text-xs font-normal text-muted-foreground">
                                                         {row.unit}
                                                     </span>
+                                                    <MinimumNote row={row} />
                                                 </p>
                                             </Link>
                                         </li>
@@ -627,5 +657,19 @@ function Field({
             </label>
             <InputError message={error} />
         </div>
+    );
+}
+
+/** Tanda Menipis & minimum di baris stok (PRD-013 §8.6, IV-4c). */
+function MinimumNote({ row }: { row: StockRow }) {
+    if (row.minimum === null) {
+        return null;
+    }
+
+    return (
+        <span className="mt-1 flex flex-wrap items-center justify-end gap-1 text-xs font-normal text-muted-foreground">
+            {row.low && <LowStockBadge />}
+            min. {formatNumber(row.minimum)}
+        </span>
     );
 }

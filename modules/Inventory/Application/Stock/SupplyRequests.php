@@ -9,6 +9,7 @@ use Modules\Core\Support\BusinessClock;
 use Modules\HR\Contracts\ActiveEmployees;
 use Modules\HR\Contracts\EmployeeLookup;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Domain\InventoryException;
 use Modules\Inventory\Domain\Stock\RequestStatus;
 use Modules\Inventory\Domain\Stock\StockIssue;
@@ -32,6 +33,7 @@ final class SupplyRequests
         private readonly ActiveEmployees $employees,
         private readonly IssueStock $issues,
         private readonly AuditLogger $audit,
+        private readonly InventoryEmails $emails,
     ) {}
 
     /**
@@ -92,6 +94,7 @@ final class SupplyRequests
             }
 
             $this->record(InventoryAuditAction::REQUEST_SUBMITTED, $request, ['baris' => count($parsed)]);
+            $this->emails->requestSubmitted($request->id);
 
             return $request;
         });
@@ -133,6 +136,7 @@ final class SupplyRequests
             $this->assertSubmitted($target, 'ditolak');
             $target->forceFill(['status' => RequestStatus::Rejected, 'reject_reason' => $text, 'decided_by' => $actorId, 'decided_at' => now()])->save();
             $this->record(InventoryAuditAction::REQUEST_REJECTED, $target, []);
+            $this->emails->requestDecided($target->id, $actorId);
 
             return $target;
         });
@@ -210,6 +214,7 @@ final class SupplyRequests
 
             $target->forceFill(['status' => RequestStatus::Fulfilled, 'decided_by' => $actorId, 'decided_at' => now()])->save();
             $this->record(InventoryAuditAction::REQUEST_FULFILLED, $target, ['baris_diberikan' => count($issueLines), 'baris' => $lines->count()]);
+            $this->emails->requestDecided($target->id, $actorId);
 
             return $issue;
         });

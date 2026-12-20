@@ -12,6 +12,7 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Stock\IssueDirectory;
 use Modules\Inventory\Application\Stock\ManageSupplies;
 use Modules\Inventory\Application\Stock\RequestDirectory;
+use Modules\Inventory\Application\Stock\SetStockMinimum;
 use Modules\Inventory\Application\Stock\StockDirectory;
 use Modules\Inventory\Application\Stock\SupplyCatalog;
 use Modules\Inventory\Domain\Stock\RequestStatus;
@@ -45,6 +46,7 @@ final class StockController
             'gudang' => $uuid('gudang'),
             'kategori' => $uuid('kategori'),
             'lembaga' => $uuid('lembaga'),
+            'menipis' => $request->query('menipis') === '1',
         ];
         $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'));
         $canManage = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE) !== [];
@@ -79,6 +81,26 @@ final class StockController
         return Inertia::render('inventory/stock/card', $data + [
             'canManage' => $this->authorization->allows(InventoryAccess::MANAGE, $data['balance']['organization_id']),
         ]);
+    }
+
+    /**
+     * Atur stok minimum satu baris stok (PRD-013 §8.6, IV-4c): izin kelola di lembaga pemilik.
+     */
+    public function minimum(Request $request, string $balance, SetStockMinimum $setter): RedirectResponse
+    {
+        $data = Str::isUuid($balance) ? $this->directory->card($this->tenantId(), $balance) : null;
+
+        if ($data === null) {
+            abort(404);
+        }
+
+        if (! $this->authorization->allows(InventoryAccess::MANAGE, $data['balance']['organization_id'])) {
+            abort(403);
+        }
+
+        $this->attempt(fn () => $setter->handle($this->tenantId(), $balance, $request->input('minimum'), $this->actorId()), 'minimum');
+
+        return $this->done('Stok minimum disimpan.');
     }
 
     public function storeSupply(Request $request, ManageSupplies $supplies): RedirectResponse
