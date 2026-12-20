@@ -1,8 +1,8 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.25 (2026-12-20: FN-9b impor tunggakan awal massal SELESAI `b91409a`, §23.6 — **FN-9 SELESAI**)
-- **Versi sebelumnya:** 0.24 (FN-9b dibangun), 0.23 (FN-9a SELESAI `1965a53`), 0.22 (FN-9 dirinci & disetujui; OD-FN-16 s.d. 19), 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali SELESAI (`c2cd284`)** — **FN-8 SELESAI**; FN-9 tunggakan awal (§23) **disetujui 2026-12-19**; **FN-9a SELESAI (`1965a53`)**; **FN-9b impor massal SELESAI (`b91409a`)** — **FN-9 SELESAI**
+- **Versi:** 0.26 (2026-12-20: FN-7 perbaikan potongan & batal tagihan massal dirinci & disetujui owner, §24; OD-FN-20 s.d. 23; FN-7a dibangun)
+- **Versi sebelumnya:** 0.25 (FN-9 SELESAI `b91409a`), 0.24 (FN-9b dibangun), 0.23 (FN-9a SELESAI `1965a53`), 0.22 (FN-9 dirinci & disetujui; OD-FN-16 s.d. 19), 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali SELESAI (`c2cd284`)** — **FN-8 SELESAI**; FN-9 tunggakan awal (§23) **disetujui 2026-12-19**; **FN-9a SELESAI (`1965a53`)**; **FN-9b impor massal SELESAI (`b91409a`)** — **FN-9 SELESAI**; FN-7 perbaikan potongan & batal massal (§24) **disetujui 2026-12-20**; **FN-7a dibangun, menunggu uji owner**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
 
@@ -40,6 +40,7 @@ Prinsip:
 | **FN-5** | Portal orang tua: menu **Tagihan** di Anak saya (sisa tagihan, riwayat bayar, kuitansi)                                                                                                                                                                                                                                                                           |
 | **FN-8** | Impor pembayaran massal (§22): **FN-8a** dari template EduCore (migrasi data lama & transfer rutin), **FN-8b** langsung dari mutasi **Bank BJB** & buku besar **Sitrendi** dengan pencocokan siswa & pemetaan yang diingat                                                                                                                                        |
 | **FN-9** | Tunggakan awal (§23): tagihan dari masa sebelum memakai EduCore — **FN-9a** input per siswa, **FN-9b** impor massal dari template                                                                                                                                                                                                                                 |
+| **FN-7** | Perbaikan potongan & tagihan (§24): **FN-7a** bulan mulai berlaku potongan + terapkan ke tagihan yang sudah dibuat, **FN-7b** batal tagihan massal (pilih banyak)                                                                                                                                                                                                 |
 | Menyusul | Payment gateway (VA/QRIS), kas umum & pengeluaran, pembukuan (COA, jurnal), tabungan siswa, notifikasi WA                                                                                                                                                                                                                                                         |
 
 Setiap tahap dirinci teknis sebelum dibangun, lalu dipecah lagi (a/b) bila besar — sama dengan HR & Akademik.
@@ -449,3 +450,50 @@ Asal: pertanyaan owner 2026-12-18 ("apakah sudah bisa input data tunggakan di pe
 | OD-FN-17 | Rincian                    | **DIPUTUSKAN** — bebas: per bulan atau total per jenis biaya; keterangan menjelaskan isinya [OWNER, 2026-12-19]             |
 | OD-FN-18 | Perlakuan pembukuan        | **DIPUTUSKAN** — tanggal tagihan sebelum tanggal mulai pembukuan → saldo awal piutang, bukan pendapatan [OWNER, 2026-12-19] |
 | OD-FN-19 | Urutan                     | **DIPUTUSKAN** — FN-9a (input per siswa) dulu, lalu FN-9b (impor massal) [OWNER, 2026-12-19]                                |
+
+## 24. FN-7 Perbaikan potongan & batal tagihan massal [OWNER 2026-12-20: OD-FN-20 s.d. 23 disetujui; rincian teknis ASUMSI]
+
+Asal: pertanyaan owner 2026-12-18 — (1) potongan/beasiswa hanya berlaku untuk tagihan yang dibuat **sesudahnya** (§13); (2) kasus "tagihan bulanan sudah berjalan 6 bulan, di bulan ke-7 siswa dapat beasiswa"; (3) batal tagihan masih satu per satu.
+
+### 24.1 Keadaan sekarang
+
+- Potongan per siswa × jenis biaya × tahun ajaran, **berlaku untuk seluruh tahun** dan hanya disalin saat tagihan **dibuat**. Tagihan yang sudah ada tidak berubah.
+- Kasus bulan ke-7 hari ini: bendahara mengatur potongan, lalu **membatalkan satu per satu** tagihan bulan ke-7 s.d. akhir tahun yang sudah terlanjur dibuat, lalu _Buat tagihan bulanan_ lagi. Kalau potongan diatur tanpa membatalkan, tagihan yang sudah ada tetap bernominal penuh; kalau tagihan bulan ke-1 s.d. 6 belum dibuat, potongan ikut terpasang ke bulan-bulan itu padahal beasiswa baru mulai bulan ke-7.
+
+### 24.2 FN-7a — Bulan mulai berlaku & terapkan ke tagihan yang sudah dibuat
+
+- **Bulan mulai berlaku** (khusus jenis biaya **bulanan**): isian baru di form potongan, bawaan = awal tahun ajaran (sama dengan sekarang). _Buat tagihan bulanan_ hanya memasang potongan pada bulan **sejak** bulan itu; bulan sebelumnya bertarif penuh. Jenis sekali bayar tidak punya bulan mulai.
+- **Terapkan ke tagihan yang sudah dibuat**: saat menyimpan, mengubah, atau menghapus potongan, bendahara bisa mencentang _Terapkan juga ke tagihan yang sudah dibuat_. Pratinjau dulu (berapa tagihan berubah, nominal lama → baru, yang dilewati beserta alasannya), lalu simpan dalam satu transaksi.
+    - Tagihan yang disentuh: tagihan **belum batal** milik siswa itu untuk jenis biaya & tahun ajaran itu, **bulan sejak bulan mulai berlaku** (bulanan) atau tagihan sekali bayarnya; **bukan** tunggakan awal (§23).
+    - Nominal baru dihitung ulang dari **tarif yang tersimpan di tagihan itu** (bukan tarif terbaru) dengan aturan §14: persen dibulatkan ke bawah, nominal maks. sebesar tarif. Hapus potongan = kembali ke tarif penuh.
+    - Tagihan yang **sudah ada pembayarannya**: tetap disesuaikan bila nominal baru **tidak kurang** dari yang sudah dibayar; bila sama → **Lunas**. Bila nominal baru **lebih kecil** dari yang sudah dibayar → **dilewati** dan disebut di pratinjau (tidak ada pengembalian uang otomatis, OD-FN-06).
+    - Tagihan Rp 0 sesudah dihitung ulang → **Lunas**. Tagihan Lunas yang potongannya dihapus kembali **Belum lunas** dengan sisa baru.
+    - Bulan yang sudah **tutup buku** (PRD-007 PB-4) → dilewati.
+    - Pembukuan: jurnal tagihan yang berubah ikut diperbarui otomatis (nomor jurnal tetap, PRD-007 §15).
+- Kasus bulan ke-7 menjadi: atur potongan, bulan mulai berlaku = bulan ke-7, centang _Terapkan_ → tagihan bulan ke-7 s.d. akhir tahun langsung terpotong; bulan ke-1 s.d. 6 tidak berubah. Tanpa membatalkan dan membuat ulang tagihan.
+- Audit: `finance.discount_set|removed` mencatat bulan mulai berlaku; baru `finance.discount_applied` (jumlah tagihan disesuaikan & dilewati, selisih total).
+
+### 24.3 FN-7b — Batal tagihan massal
+
+- Halaman **Tagihan**: kotak centang per tagihan yang **bisa dibatalkan** (belum batal, belum ada pembayaran, bukan periode tutup buku) dan _Pilih semua di halaman ini_; tombol **Batalkan terpilih (N)** → satu alasan untuk semuanya → konfirmasi → simpan.
+- Maks. 50 tagihan per kali (satu halaman daftar). Tagihan yang berubah sejak halaman dibuka (mis. baru dibayar di Kasir) dilewati dan disebut jumlahnya; sisanya tetap dibatalkan.
+- Hak akses sama dengan batal satuan (`finance.invoices.manage` di lembaga itu). Audit `finance.invoice_voided` per tagihan (seperti sekarang).
+
+### 24.4 Yang dibangun di FN-7a (2026-12-20, menunggu uji owner)
+
+- **Form potongan** (Keuangan → Potongan siswa): pilihan **Mulai berlaku** (bulan-bulan tahun ajaran; bulan pertama = seluruh tahun, disimpan kosong) untuk jenis bulanan, dan centang **Terapkan juga ke tagihan yang sudah dibuat** dengan **pratinjau langsung** (jumlah tagihan berubah, nominal lama → baru, selisih, yang dilewati beserta alasannya). Daftar potongan menampilkan "mulai <bulan>".
+- **Hapus potongan** kini lewat pop-up dengan centang **Kembalikan juga tagihan yang sudah dibuat ke tarif penuh** (sejak bulan mulai berlaku potongan itu) dan pratinjau yang sama.
+- _Buat tagihan bulanan_ memasang potongan hanya pada bulan sejak bulan mulai berlaku.
+- Dilewati saat menerapkan: nominal baru lebih kecil dari yang sudah dibayar, bulan tutup buku, dan tagihan yang sedang dalam **pembayaran online berstatus menunggu** (_tambahan_ [ASUMSI]: mencegah nominal berubah di tengah pembayaran Midtrans). Tagihan yang nominalnya tidak berubah tidak disentuh.
+- **Data**: migrasi `2026_12_20_300026_add_starts_on_to_fn_discounts` (`fn_discounts.starts_on`, CHECK tanggal 1). Tanpa izin baru.
+- **Kode**: `Application/Discount/DiscountApplier` (rencana & penerapan), `ManageDiscounts::set/remove` menerima bulan mulai & "terapkan", `previewSet/previewRemove`; `InvoicePricing::price(..., $period)` & `discounted()`; route `finance.discounts.preview` (`GET /keuangan/potongan/pratinjau`, JSON). Audit `finance.discount_applied` (jenis biaya, tahun ajaran, disesuaikan, dilewati, selisih); `finance.discount_set` mencatat bulan mulai.
+- **Uji**: `tests/Feature/Finance/DiscountApplyTest.php` (awalan `fpd`, 3 test).
+
+### 24.5 Keputusan
+
+| ID       | Topik                                                    | Keputusan                                                                                                                                |
+| -------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-FN-20 | Bulan mulai berlaku potongan                             | **DIPUTUSKAN** — ya, untuk jenis bulanan; bawaan awal tahun ajaran [OWNER, 2026-12-20]                                                   |
+| OD-FN-21 | Tagihan yang sudah dibayar sebagian saat potongan diubah | **DIPUTUSKAN** — disesuaikan bila nominal baru ≥ yang sudah dibayar; lebih kecil → dilewati, tanpa pengembalian uang [OWNER, 2026-12-20] |
+| OD-FN-22 | Cakupan batal massal                                     | **DIPUTUSKAN** — per halaman daftar, maks. 50 tagihan sekali jalan [OWNER, 2026-12-20]                                                   |
+| OD-FN-23 | Urutan                                                   | **DIPUTUSKAN** — FN-7a dulu, lalu FN-7b [OWNER, 2026-12-20]                                                                              |

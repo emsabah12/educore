@@ -10,14 +10,15 @@ use Modules\Finance\Application\Fee\Rupiah;
  * sekali bayar.
  *
  * - Tarif: tingkat kelas siswa didahulukan, lalu "semua tingkat".
- * - Potongan: persen dibulatkan ke bawah ke rupiah; nominal maks. sebesar tarif.
+ * - Potongan: persen dibulatkan ke bawah ke rupiah; nominal maks. sebesar tarif. Potongan dengan bulan mulai berlaku
+ *   (FN-7a, §24.2) hanya dipasang pada tagihan bulanan sejak bulan itu.
  */
 final class InvoicePricing
 {
     /** @var array<int|string, int> tingkat → nominal; 'all' = semua tingkat */
     private array $rates = [];
 
-    /** @var array<string, array{percent: int|null, amount: int|null}> pendaftaran → potongan */
+    /** @var array<string, array{percent: int|null, amount: int|null, starts_on: string|null}> pendaftaran → potongan */
     private array $discounts = [];
 
     public static function load(string $typeId, string $organizationId, string $yearId): self
@@ -28,10 +29,11 @@ final class InvoicePricing
             $pricing->rates[$rate->grade === null ? 'all' : (int) $rate->grade] = (int) $rate->amount;
         }
 
-        foreach (DB::table('fn_discounts')->where('fee_type_id', $typeId)->where('organization_id', $organizationId)->where('academic_year_id', $yearId)->get(['enrollment_id', 'percent', 'amount']) as $discount) {
+        foreach (DB::table('fn_discounts')->where('fee_type_id', $typeId)->where('organization_id', $organizationId)->where('academic_year_id', $yearId)->get(['enrollment_id', 'percent', 'amount', 'starts_on']) as $discount) {
             $pricing->discounts[(string) $discount->enrollment_id] = [
                 'percent' => $discount->percent === null ? null : (int) $discount->percent,
                 'amount' => $discount->amount === null ? null : (int) $discount->amount,
+                'starts_on' => $discount->starts_on === null ? null : substr((string) $discount->starts_on, 0, 10),
             ];
         }
 
@@ -39,11 +41,12 @@ final class InvoicePricing
     }
 
     /**
-     * Harga satu tagihan, atau null bila tidak ada tarif untuk tingkat ini.
+     * Harga satu tagihan, atau null bila tidak ada tarif untuk tingkat ini. `$period` = tanggal 1 bulan tagihan bulanan
+     * (null untuk sekali bayar): potongan yang mulai berlaku sesudah bulan itu tidak dipasang.
      *
      * @return array{base_amount: int, discount_amount: int, discount_label: string|null, amount: int}|null
      */
-    public function price(string $enrollmentId, ?int $grade): ?array
+    public function price(string $enrollmentId, ?int $grade, ?string $period = null): ?array
     {
         $base = ($grade !== null ? ($this->rates[$grade] ?? null) : null) ?? ($this->rates['all'] ?? null);
 
@@ -52,6 +55,22 @@ final class InvoicePricing
         }
 
         $discount = $this->discounts[$enrollmentId] ?? null;
+
+        if ($discount !== null && $period !== null && $discount['starts_on'] !== null && $period < $discount['starts_on']) {
+            $discount = null;
+        }
+
+        return ['base_amount' => $base] + self::discounted($base, $discount);
+    }
+
+    /**
+     * Potongan atas satu tarif (dipakai juga saat menerapkan potongan ke tagihan yang sudah dibuat, FN-7a).
+     *
+     * @param  array{percent: int|null, amount: int|null}|null  $discount
+     * @return array{discount_amount: int, discount_label: string|null, amount: int}
+     */
+    public static function discounted(int $base, ?array $discount): array
+    {
         $amount = 0;
         $label = null;
 
@@ -63,6 +82,6 @@ final class InvoicePricing
             $label = Rupiah::format($discount['amount']);
         }
 
-        return ['base_amount' => $base, 'discount_amount' => $amount, 'discount_label' => $label, 'amount' => $base - $amount];
+        return ['discount_amount' => $amount, 'discount_label' => $label, 'amount' => $base - $amount];
     }
 }

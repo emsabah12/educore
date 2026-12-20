@@ -5,11 +5,12 @@ namespace Modules\Finance\Application\Discount;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Finance\Application\Fee\Rupiah;
+use Modules\Finance\Domain\Fee\FeeKind;
 
 /**
  * Daftar potongan/beasiswa satu lembaga × tahun ajaran (PRD-003 §6, FN-1b). Hak akses dicek pemanggil.
  *
- * @phpstan-type DiscountRow array{id: string, enrollment_id: string, name: string, nisn: string|null, student_number: string|null, class: string|null, active: bool, fee_type: string, kind: string, value: int, label: string, reason: string}
+ * @phpstan-type DiscountRow array{id: string, enrollment_id: string, name: string, nisn: string|null, student_number: string|null, class: string|null, active: bool, fee_type: string, kind: string, value: int, label: string, reason: string, fee_type_id: string, monthly: bool, starts_month: string|null}
  */
 final class DiscountOverview
 {
@@ -29,7 +30,7 @@ final class DiscountOverview
             ->where('d.tenant_id', $tenantId)
             ->where('d.organization_id', $organizationId)
             ->where('d.academic_year_id', $yearId)
-            ->get(['d.id', 'd.enrollment_id', 'd.percent', 'd.amount', 'd.reason', 't.name as fee_type']);
+            ->get(['d.id', 'd.enrollment_id', 'd.percent', 'd.amount', 'd.reason', 'd.starts_on', 'd.fee_type_id', 't.name as fee_type', 't.kind']);
 
         $enrollmentIds = [];
 
@@ -58,6 +59,10 @@ final class DiscountOverview
                 'value' => $percent ?? $amount,
                 'label' => $percent !== null ? "{$percent}%" : Rupiah::format($amount),
                 'reason' => (string) $row->reason,
+                'fee_type_id' => (string) $row->fee_type_id,
+                // Bulan mulai berlaku (FN-7a): YYYY-MM, atau null = seluruh tahun ajaran.
+                'monthly' => (string) $row->kind === FeeKind::Monthly->value,
+                'starts_month' => $row->starts_on === null ? null : substr((string) $row->starts_on, 0, 7),
             ];
         }
 

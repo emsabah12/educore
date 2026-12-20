@@ -183,6 +183,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // Potongan/beasiswa siswa (FN-1b). Lihat: finance.billing.view; kelola: finance.invoices.manage di lembaga itu.
     Route::get('keuangan/potongan', [DiscountController::class, 'index'])->name('finance.discounts.index');
     Route::post('keuangan/potongan', [DiscountController::class, 'store'])->name('finance.discounts.store');
+    Route::get('keuangan/potongan/pratinjau', [DiscountController::class, 'preview'])->middleware('throttle:60,1')->name('finance.discounts.preview');
     Route::delete('keuangan/potongan/{discount}', [DiscountController::class, 'destroy'])->whereUuid('discount')->name('finance.discounts.destroy');
     // Cari siswa aktif di lembaga untuk form keuangan; dibatasi 30 kali/menit.
     Route::get('keuangan/siswa/cari', [DiscountController::class, 'searchStudents'])->middleware('throttle:30,1')->name('finance.students.search');

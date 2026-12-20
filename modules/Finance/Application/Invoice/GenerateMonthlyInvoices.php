@@ -227,7 +227,7 @@ final class GenerateMonthlyInvoices
                     continue;
                 }
 
-                $price = $pricing->price($student['enrollment_id'], $student['grade']);
+                $price = $pricing->price($student['enrollment_id'], $student['grade'], $period);
 
                 if ($price === null) {
                     $missing[$student['enrollment_id']] = ['name' => $student['name'], 'class' => $student['class']];

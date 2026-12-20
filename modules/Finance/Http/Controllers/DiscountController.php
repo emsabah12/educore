@@ -2,6 +2,7 @@
 
 namespace Modules\Finance\Http\Controllers;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,11 +16,14 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Discount\DiscountOverview;
 use Modules\Finance\Application\Discount\ManageDiscounts;
+use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
+use Modules\Finance\Domain\Fee\FeeKind;
 use Modules\Finance\Domain\Fee\FeeType;
 use Modules\Finance\Http\Controllers\Concerns\WorksPerOrganization;
 
 /**
- * Potongan/beasiswa siswa (PRD-003 §4, FN-1b): daftar per lembaga × tahun ajaran, tambah/ubah, hapus.
+ * Potongan/beasiswa siswa (PRD-003 §4, FN-1b): daftar per lembaga × tahun ajaran, tambah/ubah, hapus. FN-7a (§24.2):
+ * bulan mulai berlaku dan "terapkan juga ke tagihan yang sudah dibuat" (dengan pratinjau JSON).
  *
  * - Lihat: `finance.billing.view` di lembaga itu (Bendahara, Admin Keuangan, Admin Yayasan, Pimpinan,
  *   Kepala Lembaga).
@@ -31,6 +35,9 @@ final class DiscountController
     use WorksPerOrganization;
 
     public const SEARCH_LIMIT = 10;
+
+    /** Nama bulan (pola repo: konstanta, bukan locale Carbon). */
+    private const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
     public function __construct(
         private readonly AuthorizationService $authorization,
@@ -52,11 +59,13 @@ final class DiscountController
             'organizations' => $organizations,
             'organizationId' => $organizationId,
             'years' => array_map(fn (array $year): array => ['value' => $year['value'], 'label' => $year['label']], $yearOptions),
+            // Pilihan bulan mulai berlaku (FN-7a) untuk tahun ajaran terpilih.
+            'months' => $this->months($yearOptions, $yearId),
             'yearId' => $yearId,
             'discounts' => $organizationId === null || $yearId === null ? [] : $overview->list($this->tenantId(), $organizationId, $yearId),
             'canManage' => $organizationId !== null && $this->authorization->allows(FinanceAccess::INVOICES_MANAGE, $organizationId),
             'feeTypes' => FeeType::query()->where('is_active', true)->orderBy('name')->get()
-                ->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => "{$type->name} ({$type->kind->label()})"])->values()->all(),
+                ->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => "{$type->name} ({$type->kind->label()})", 'monthly' => $type->kind === FeeKind::Monthly])->values()->all(),
             'reasonMax' => ManageDiscounts::REASON_MAX_LENGTH,
         ]);
     }
@@ -88,6 +97,7 @@ final class DiscountController
             'kind' => ['required', Rule::in([ManageDiscounts::KIND_PERCENT, ManageDiscounts::KIND_AMOUNT])],
             'value' => ['required', 'string', 'max:30'],
             'reason' => ['required', 'string', 'max:'.ManageDiscounts::REASON_MAX_LENGTH],
+            'starts_month' => ['nullable', 'string', 'max:7'],
         ], [
             'enrollment_id.required' => 'Cari lalu pilih siswanya.',
             'fee_type_id.required' => 'Pilih jenis biaya.',
@@ -99,7 +109,8 @@ final class DiscountController
         $organizationId = $request->string('organization_id')->value();
         $this->authorizeAt($organizationId, FinanceAccess::INVOICES_MANAGE);
 
-        $created = $this->attempt(fn (): bool => $discounts->set(
+        /** @var array{created: bool, applied: int, skipped: int} $result */
+        $result = $this->attempt(fn (): array => $discounts->set(
             $this->tenantId(),
             $organizationId,
             $request->string('enrollment_id')->value(),
@@ -109,12 +120,16 @@ final class DiscountController
             $request->input('value'),
             $request->string('reason')->value(),
             $this->tenantContext->require()->membershipId,
+            $request->filled('starts_month') ? $request->string('starts_month')->value() : null,
+            $request->boolean('apply'),
         ));
 
-        return $this->done($created ? 'Potongan ditambahkan. Berlaku untuk tagihan yang dibuat sesudah ini.' : 'Potongan diubah. Tagihan yang sudah dibuat tidak berubah.');
+        $message = $result['created'] ? 'Potongan ditambahkan.' : 'Potongan diubah.';
+
+        return $this->done($message.' '.($request->boolean('apply') ? self::appliedMessage($result['applied'], $result['skipped']) : 'Berlaku untuk tagihan yang dibuat sesudah ini; tagihan yang sudah dibuat tidak berubah.'));
     }
 
-    public function destroy(string $discount, ManageDiscounts $discounts): RedirectResponse
+    public function destroy(Request $request, string $discount, ManageDiscounts $discounts): RedirectResponse
     {
         $organizationId = $discounts->organizationOf($this->tenantId(), $discount);
 
@@ -123,12 +138,85 @@ final class DiscountController
         }
 
         $this->authorizeAt($organizationId, FinanceAccess::INVOICES_MANAGE);
-        $this->attempt(function () use ($discounts, $discount): bool {
-            $discounts->remove($this->tenantId(), $discount);
+        $apply = $request->boolean('apply');
+        /** @var array{applied: int, skipped: int} $result */
+        $result = $this->attempt(fn (): array => $discounts->remove($this->tenantId(), $discount, $apply));
 
-            return true;
-        });
+        return $this->done('Potongan dihapus. '.($apply ? self::appliedMessage($result['applied'], $result['skipped']) : 'Tagihan yang sudah dibuat tidak berubah.'));
+    }
 
-        return $this->done('Potongan dihapus. Tagihan yang sudah dibuat tidak berubah.');
+    /**
+     * Pratinjau "Terapkan juga ke tagihan yang sudah dibuat" (JSON, FN-7a): untuk isian form potongan, atau untuk
+     * menghapus potongan (`discount_id`). Tidak menulis apa pun.
+     */
+    public function preview(Request $request, ManageDiscounts $discounts): JsonResponse
+    {
+        if ($request->filled('discount_id')) {
+            $discountId = $request->string('discount_id')->value();
+            $organizationId = $discounts->organizationOf($this->tenantId(), $discountId);
+
+            if ($organizationId === null) {
+                abort(404);
+            }
+
+            $this->authorizeAt($organizationId, FinanceAccess::INVOICES_MANAGE);
+
+            try {
+                return response()->json(['plan' => $discounts->previewRemove($this->tenantId(), $discountId)]);
+            } catch (FinanceException $exception) {
+                return response()->json(['message' => $exception->getMessage()], 422);
+            }
+        }
+
+        $organizationId = $request->string('organization_id')->value();
+        $this->authorizeAt($organizationId, FinanceAccess::INVOICES_MANAGE);
+
+        try {
+            return response()->json(['plan' => $discounts->previewSet(
+                $this->tenantId(),
+                $organizationId,
+                $request->string('enrollment_id')->value(),
+                $request->string('fee_type_id')->value(),
+                $request->string('academic_year_id')->value(),
+                $request->string('kind')->value(),
+                mb_substr($request->string('value')->value(), 0, 30),
+                $request->filled('starts_month') ? mb_substr($request->string('starts_month')->value(), 0, 7) : null,
+            )]);
+        } catch (FinanceException $exception) {
+            return response()->json(['message' => $exception->getMessage()], 422);
+        }
+    }
+
+    private static function appliedMessage(int $applied, int $skipped): string
+    {
+        return "{$applied} tagihan yang sudah dibuat disesuaikan".($skipped > 0 ? ", {$skipped} dilewati." : '.');
+    }
+
+    /**
+     * Bulan-bulan tahun ajaran terpilih, untuk pilihan bulan mulai berlaku.
+     *
+     * @param  list<array{value: string, label: string, start: string, end: string}>  $years
+     * @return list<array{value: string, label: string}>
+     */
+    private function months(array $years, ?string $yearId): array
+    {
+        foreach ($years as $year) {
+            if ($year['value'] !== $yearId) {
+                continue;
+            }
+
+            $months = [];
+            $cursor = CarbonImmutable::parse($year['start'])->startOfMonth();
+            $end = CarbonImmutable::parse($year['end']);
+
+            while ($cursor <= $end && count($months) < 24) {
+                $months[] = ['value' => $cursor->format('Y-m'), 'label' => self::MONTHS[$cursor->month - 1].' '.$cursor->year];
+                $cursor = $cursor->addMonth();
+            }
+
+            return $months;
+        }
+
+        return [];
     }
 }

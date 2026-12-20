@@ -23,6 +23,9 @@ final class FinanceAuditAction
 
     public const DISCOUNT_REMOVED = 'finance.discount_removed';
 
+    /** Potongan diterapkan ke tagihan yang sudah dibuat (PRD-003 §24.2, FN-7a). */
+    public const DISCOUNT_APPLIED = 'finance.discount_applied';
+
     public const INVOICES_GENERATED = 'finance.invoices_generated';
 
     public const INVOICE_VOIDED = 'finance.invoice_voided';
@@ -182,6 +185,7 @@ final class FinanceAuditAction
             self::FEE_RATE_REMOVED => 'Tarif biaya dihapus',
             self::DISCOUNT_SET => 'Potongan siswa disimpan',
             self::DISCOUNT_REMOVED => 'Potongan siswa dihapus',
+            self::DISCOUNT_APPLIED => 'Potongan diterapkan ke tagihan yang sudah dibuat',
             self::INVOICES_GENERATED => 'Tagihan dibuat',
             self::INVOICE_VOIDED => 'Tagihan dibatalkan',
             self::OPENING_INVOICE_CREATED => 'Tunggakan awal dicatat',
