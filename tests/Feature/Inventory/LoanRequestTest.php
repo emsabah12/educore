@@ -165,18 +165,18 @@ test('IV5-5: PIC mengajukan barang ruangannya (ruangan lain ditolak) → petugas
     Notification::fake();
     ivwActAs($this, $this->rinaUser);
     $this->get(route('inventory.assets.show', ['asset' => $this->chairs->id]))->assertInertia(fn (Assert $page) => $page->where('canRequestLoan', true)->where('canLend', false));
-    $this->get(route('inventory.loans.request-form', ['aset' => [$this->chairs->id, $this->projector->id]]))->assertOk()->assertInertia(fn (Assert $page) => $page
+    $this->get(route('inventory.loans.requests.create', ['aset' => [$this->chairs->id, $this->projector->id]]))->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('inventory/loans/create')->where('mode', 'request')->has('preselected', 1)->where('skipped', 1));
     $this->get(route('inventory.loans.assets', ['mode' => 'pic', 'q' => 'proyektor']))->assertOk()->assertJsonCount(0, 'assets');
     $this->get(route('inventory.loans.assets', ['mode' => 'pic', 'q' => 'kursi']))->assertOk()->assertJsonPath('assets.0.available', 38);
     $this->get(route('inventory.loans.borrowers', ['q' => 'Ahm', 'jenis' => 'SISWA']))->assertOk()->assertJsonPath('candidates.0.membership_id', $this->ahmad);
 
     // Barang ruangan lain (Aula) ditolak.
-    $this->post(route('inventory.loans.request'), ivwRequest($this, ['items' => [['asset_id' => $this->projector->id]]]))
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this, ['items' => [['asset_id' => $this->projector->id]]]))
         ->assertSessionHasErrorsIn('loan', ['items.0.asset_id']);
-    $this->post(route('inventory.loans.request'), ivwRequest($this, ['due_on' => '2027-03-21']))->assertSessionHasErrorsIn('loan', ['due_on']);
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this, ['due_on' => '2027-03-21']))->assertSessionHasErrorsIn('loan', ['due_on']);
 
-    $this->post(route('inventory.loans.request'), ivwRequest($this))->assertSessionHasNoErrors();
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this))->assertSessionHasNoErrors();
     $loan = Loan::query()->withoutGlobalScope('tenant')->sole();
     expect($loan->status->value)->toBe('DIAJUKAN')
         ->and($loan->loaned_on)->toBeNull()
@@ -217,8 +217,8 @@ test('IV5-5: PIC mengajukan barang ruangannya (ruangan lain ditolak) → petugas
 
 test('IV5-9: tolak wajib alasan; PIC batal hanya selama Diajukan & hanya miliknya; serahkan ditolak bila barang sudah tidak tersedia', function () {
     ivwActAs($this, $this->rinaUser);
-    $this->post(route('inventory.loans.request'), ivwRequest($this))->assertSessionHasNoErrors();
-    $this->post(route('inventory.loans.request'), ivwRequest($this, ['items' => [['asset_id' => $this->laptops[2]->id]]]))->assertSessionHasNoErrors();
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this))->assertSessionHasNoErrors();
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this, ['items' => [['asset_id' => $this->laptops[2]->id]]]))->assertSessionHasNoErrors();
     [$first, $second] = Loan::query()->withoutGlobalScope('tenant')->orderBy('id')->get()->all();
 
     Notification::fake();
@@ -278,12 +278,12 @@ test('IV5-7: lewat batas kembali → tanda Terlambat, kartu Beranda, satu email 
 
 test('hak akses pengajuan: bukan PIC 403, petugas lembaga lain 404, kepala (izin lihat) tidak bisa menyerahkan', function () {
     ivwActAs($this, $this->rinaUser);
-    $this->post(route('inventory.loans.request'), ivwRequest($this))->assertSessionHasNoErrors();
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this))->assertSessionHasNoErrors();
     $loan = Loan::query()->withoutGlobalScope('tenant')->sole();
 
     ivwActAs($this, DevAccounts::user('kepala.unit1'));
-    $this->get(route('inventory.loans.request-form'))->assertForbidden();
-    $this->post(route('inventory.loans.request'), ivwRequest($this))->assertForbidden();
+    $this->get(route('inventory.loans.requests.create'))->assertForbidden();
+    $this->post(route('inventory.loans.requests.store'), ivwRequest($this))->assertForbidden();
     $this->get(route('inventory.loans.assets', ['mode' => 'pic']))->assertForbidden();
     $this->get(route('inventory.loans.show', ['loan' => $loan->id]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('canManage', false)->where('canCancel', false));
     $this->post(route('inventory.loans.hand-over', ['loan' => $loan->id]), [])->assertForbidden();

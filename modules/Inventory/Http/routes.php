@@ -76,8 +76,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/peminjaman/calon-peminjam', [LoanController::class, 'borrowers'])->middleware('throttle:60,1')->name('inventory.loans.borrowers');
     Route::get('sarpras/peminjaman/calon-barang', [LoanController::class, 'assets'])->middleware('throttle:60,1')->name('inventory.loans.assets');
     Route::post('sarpras/peminjaman', [LoanController::class, 'store'])->name('inventory.loans.store');
-    Route::get('sarpras/peminjaman/ajukan', [LoanController::class, 'requestForm'])->name('inventory.loans.request-form');
-    Route::post('sarpras/peminjaman/ajukan', [LoanController::class, 'storeRequest'])->name('inventory.loans.request');
+    Route::get('sarpras/peminjaman/ajukan', [LoanController::class, 'requestForm'])->name('inventory.loans.requests.create');
+    Route::post('sarpras/peminjaman/ajukan', [LoanController::class, 'storeRequest'])->name('inventory.loans.requests.store');
     Route::get('sarpras/peminjaman/{loan}', [LoanController::class, 'show'])->whereUuid('loan')->name('inventory.loans.show');
     Route::post('sarpras/peminjaman/{loan}/kembalikan', [LoanController::class, 'returnItems'])->whereUuid('loan')->name('inventory.loans.return');
     Route::post('sarpras/peminjaman/{loan}/serahkan', [LoanController::class, 'handOver'])->whereUuid('loan')->name('inventory.loans.hand-over');

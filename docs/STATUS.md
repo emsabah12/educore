@@ -1399,6 +1399,7 @@
 - Tampilan: tab **Pengajuan** (lencana) di Peminjaman; tombol **Ajukan pinjam** (PIC) di detail aset & halaman Peminjaman; form Ajukan pinjam (barang ruangan sendiri, rencana batas kembali); detail pengajuan: **Serahkan** (pop-up batas kembali) / **Tolak** (alasan) untuk petugas, **Batalkan pengajuan** untuk PIC. Menu **Sarpras → Peminjaman** kini juga tampil untuk PIC ruangan.
 - Test baru `tests/Feature/Inventory/LoanRequestTest.php` (4 test, awalan `ivw`, IV5-5, IV5-7, IV5-9, hak akses). **1065 test (termasuk arsitektur) lulus**; Pint, Larastan, tsc, `vp check`, build lulus; uji tampilan (PIC mengajukan 6 kursi dari HP, petugas menyerahkan dari tab Pengajuan, HP 390 px tanpa geser samping, tanpa error konsol) lulus.
 - Sesudah tarik: build seperti biasa (tanpa migrasi). **Pastikan scheduler jalan** (`php artisan schedule:run` tiap menit lewat cron/container) agar email terlambat terkirim.
+- **Perbaikan CI (2026-12-21):** nama rute `inventory.loans.request-form` bentrok dengan helper form Wayfinder `request.form` (`requestForm`) → `tsc` gagal (TS2395). Rute diganti `inventory.loans.requests.create` / `inventory.loans.requests.store` (URL tetap). Pelajaran: jalankan `types:check` **sesudah** `wayfinder:generate --with-form`, dan jangan beri nama rute berakhiran `-form` bila ada rute bernama sama tanpa akhiran itu.
 
 ## Perapian tampilan
 
