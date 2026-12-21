@@ -27,6 +27,21 @@ Satu catatan **dicatat** di audit log platform (`tenant.purged`, tanpa yayasan):
 
 ## 3. Langkah
 
+**Server Docker (staging/produksi owner):** semua perintah `php artisan` wajib lewat container, bukan dari host (dari host, path cache `/var/www/html` dan host database `db` tidak dikenal → galat "storage/logs Permission denied"). Urutan lengkap:
+
+```bash
+docker exec educore-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/backup-educore-sebelum-hapus-$(date +%F).sql
+ls -lh ~/backup-educore-sebelum-hapus-*.sql                      # pastikan ukurannya tidak 0
+docker exec educore-app php artisan list educore | grep purge   # kode OPS-1 sudah ada di server
+docker exec educore-app php artisan down
+docker exec educore-app php artisan educore:purge-tenant KODE --dry-run
+docker exec -it educore-app php artisan educore:purge-tenant KODE   # -it: perlu mengetik ulang kode
+docker exec educore-app php artisan cache:clear
+docker exec educore-app php artisan up
+```
+
+Tanpa Docker:
+
 ```bash
 # 0. Pastikan kode yayasan yang benar (lihat juga Panel platform)
 php artisan tinker --execute="Modules\Core\Domain\Tenancy\Tenant::query()->pluck('name', 'code')"
