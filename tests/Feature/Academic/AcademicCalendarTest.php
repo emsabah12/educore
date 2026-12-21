@@ -15,6 +15,7 @@ use Modules\Academic\Domain\Calendar\Term;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
+use Modules\Core\Domain\Organization\Jenjang;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
@@ -117,7 +118,7 @@ test('Admin Yayasan membuka Kalender akademik; semua lembaga aktif memakai kalen
             ->has('usage', 16)
             ->where('usage.0.calendar', ManageCalendars::DEFAULT_NAME)
             ->where('usage.0.source', 'Bawaan')
-            ->has('options.jenjang', 8)
+            ->has('options.jenjang', count(Jenjang::cases()))
             ->where('permissions', fn ($permissions) => collect($permissions)->contains(AcademicAccess::CALENDAR_MANAGE)),
         );
 });

@@ -1149,6 +1149,11 @@
 - Kode: `modules/Core/Application/Tenancy/{PurgeTenant, PurgeStep, PurgeLink, PurgeResult, TenantPurgeBlocked}`, `Console/{PurgeTenantCommand, CreateTenantCommand}`. Tanpa migrasi & tanpa izin baru.
 - Test baru `tests/Feature/Core/Operations/PurgeTenantTest.php` (3 test, awalan `ctp`).
 
+**OPS-2 — Jenjang MI & Perguruan Tinggi: DIBANGUN (2026-12-21, menunggu uji owner)** — PRD-000 §4.5
+
+- Untuk menyusun ulang pohon Yayasan Asshiddiqiyah 3 Karawang (MI di cabang 3 & 5, STAI di cabang 4). Jenjang baru `MI` (form A05: kotak SD) dan `PT` / Perguruan Tinggi. Tanpa migrasi (kolom `jenjang` teks bebas, divalidasi enum).
+- **[ASUMSI]** Fitur akademik untuk PT belum disesuaikan (kelas tetap tingkat 1–12; semester/SKS belum ada). STAI cukup tercatat sebagai lembaga dulu.
+
 ## Tabungan siswa (PRD-005)
 
 **TB-1 — Setor, tarik, slip & rekening Titipan: SELESAI (`7bb4a3d`)** — PRD-005 §12

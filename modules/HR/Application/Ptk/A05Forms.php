@@ -124,6 +124,7 @@ final class A05Forms
     private static function jenjangBox(mixed $jenjang): ?string
     {
         return match ($jenjang === null ? null : Jenjang::tryFrom((string) $jenjang)) {
+            Jenjang::Mi => 'SD',
             Jenjang::Smp, Jenjang::Mts => 'SMP',
             Jenjang::Ma => 'SMA',
             Jenjang::Smk => 'SMK',

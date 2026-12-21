@@ -106,14 +106,14 @@ Yang boleh dilakukan koordinator pada lembaga binaannya (hanya melihat, atau jug
 
 ### 4.5 Atribut node [ASUMSI]
 
-| Field            | Isi                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `type`           | `LEMBAGA` \| `UNIT` \| `BIRO` (struktur pusat seperti Biro/Asisten)                 |
-| `category`       | `FORMAL` \| `NONFORMAL` \| `PESANTREN` (wajib untuk `LEMBAGA`)                      |
-| `jenjang`        | Kode jenis lembaga: `SMP`, `MTS`, `SMK`, `MA`, `MDA`, `BAHASA`, `ALQURAN`, `PONPES` |
-| `code`           | Unik per tenant                                                                     |
-| `name`, `status` | `ACTIVE` \| `INACTIVE`                                                              |
-| `parent_id`      | Node induk (nullable = langsung di bawah Yayasan)                                   |
+| Field            | Isi                                                                                                                                                        |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`           | `LEMBAGA` \| `UNIT` \| `BIRO` (struktur pusat seperti Biro/Asisten)                                                                                        |
+| `category`       | `FORMAL` \| `NONFORMAL` \| `PESANTREN` (wajib untuk `LEMBAGA`)                                                                                             |
+| `jenjang`        | Kode jenis lembaga: `MI`, `SMP`, `MTS`, `SMK`, `MA`, `MDA`, `BAHASA`, `ALQURAN`, `PONPES`, `PT` (perguruan tinggi, mis. STAI; ditambah 2026-12-21 [OWNER]) |
+| `code`           | Unik per tenant                                                                                                                                            |
+| `name`, `status` | `ACTIVE` \| `INACTIVE`                                                                                                                                     |
+| `parent_id`      | Node induk (nullable = langsung di bawah Yayasan)                                                                                                          |
 
 Aturan validasi node [ASUMSI, diterapkan di F1]:
 

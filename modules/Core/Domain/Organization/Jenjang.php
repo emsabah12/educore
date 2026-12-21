@@ -8,6 +8,7 @@ namespace Modules\Core\Domain\Organization;
  */
 enum Jenjang: string
 {
+    case Mi = 'MI';
     case Smp = 'SMP';
     case Mts = 'MTS';
     case Smk = 'SMK';
@@ -16,6 +17,8 @@ enum Jenjang: string
     case Bahasa = 'BAHASA';
     case AlQuran = 'ALQURAN';
     case Ponpes = 'PONPES';
+    /** Perguruan tinggi (mis. STAI). Fitur akademik belum disesuaikan untuk semester/SKS. */
+    case Pt = 'PT';
 
     /**
      * Nama tampilan dalam Bahasa Indonesia.
@@ -23,6 +26,7 @@ enum Jenjang: string
     public function label(): string
     {
         return match ($this) {
+            self::Mi => 'MI',
             self::Smp => 'SMP',
             self::Mts => 'MTs',
             self::Smk => 'SMK',
@@ -31,6 +35,7 @@ enum Jenjang: string
             self::Bahasa => 'Bahasa',
             self::AlQuran => "Al-Qur'an",
             self::Ponpes => 'Pondok Pesantren',
+            self::Pt => 'Perguruan Tinggi',
         };
     }
 }
