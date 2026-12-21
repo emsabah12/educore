@@ -64,6 +64,12 @@ final class AuditAction
 
     public const AUDIT_PRUNED = 'audit.pruned';
 
+    /** Satu yayasan dihapus permanen lewat `educore:purge-tenant` (kode, nama, jumlah baris/orang/akun/file). */
+    public const TENANT_PURGED = 'tenant.purged';
+
+    /** Yayasan kosong dibuat lewat `educore:create-tenant` (kode, nama). */
+    public const TENANT_CREATED = 'tenant.created';
+
     /** PRD-009 — kartu presensi (e-KTP / kartu lain) didaftarkan / dicabut: jenis & 4 karakter terakhir, tanpa nomor chip. */
     public const CARD_REGISTERED = 'attendance_card.registered';
 
@@ -107,7 +113,7 @@ final class AuditAction
     public const SUBJECT_KIOSK = 'attendance_kiosk';
 
     /** Aksi tingkat platform yang tidak pernah tampil di log sebuah yayasan (tidak ditawarkan di filter). */
-    public const PLATFORM_ONLY = [self::CATALOG_SYNCED, self::AUDIT_PRUNED];
+    public const PLATFORM_ONLY = [self::CATALOG_SYNCED, self::AUDIT_PRUNED, self::TENANT_PURGED, self::TENANT_CREATED];
 
     /** @var array<string, string> label aksi dari modul lain */
     private static array $moduleLabels = [];
@@ -154,6 +160,8 @@ final class AuditAction
             self::CATALOG_SYNCED => 'Katalog akses disinkronkan',
             self::SETTING_CHANGED => 'Aturan diubah',
             self::AUDIT_PRUNED => 'Log audit lama dihapus',
+            self::TENANT_PURGED => 'Yayasan dihapus permanen',
+            self::TENANT_CREATED => 'Yayasan dibuat',
             self::CARD_REGISTERED => 'Kartu presensi didaftarkan',
             self::CARD_REVOKED => 'Kartu presensi dicabut',
             self::PERSON_PHOTO_UPDATED => 'Foto diunggah',

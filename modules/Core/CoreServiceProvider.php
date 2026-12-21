@@ -31,8 +31,10 @@ use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Console\CreateAdminCommand;
 use Modules\Core\Console\CreateSuperadminCommand;
+use Modules\Core\Console\CreateTenantCommand;
 use Modules\Core\Console\PruneAuditCommand;
 use Modules\Core\Console\PruneWhatsAppMessagesCommand;
+use Modules\Core\Console\PurgeTenantCommand;
 use Modules\Core\Console\SyncAccessCommand;
 use Modules\Core\Console\WhatsAppTemplatesCommand;
 use Modules\Core\Console\WhatsAppTestCommand;
@@ -104,6 +106,8 @@ class CoreServiceProvider extends ModuleServiceProvider
                 PruneAuditCommand::class,
                 CreateSuperadminCommand::class,
                 CreateAdminCommand::class,
+                PurgeTenantCommand::class,
+                CreateTenantCommand::class,
                 PruneWhatsAppMessagesCommand::class,
                 WhatsAppTestCommand::class,
                 WhatsAppTemplatesCommand::class,

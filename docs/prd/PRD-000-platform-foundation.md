@@ -121,7 +121,7 @@ Aturan validasi node [ASUMSI, diterapkan di F1]:
 - `LEMBAGA` wajib punya `category` dan `jenjang`; `UNIT` dan `BIRO` tidak memakai keduanya.
 - Node baru tidak boleh dibuat di bawah induk yang `INACTIVE`.
 - Node tidak boleh dinonaktifkan selama masih punya anak yang `ACTIVE` (nonaktifkan dari bawah ke atas).
-- Node tidak dihapus permanen; cukup dinonaktifkan agar riwayat data tetap utuh.
+- Node tidak dihapus permanen; cukup dinonaktifkan agar riwayat data tetap utuh. Pengecualian operasional di luar aplikasi: **seluruh yayasan** bisa dihapus permanen oleh pemilik server lewat `php artisan educore:purge-tenant` [OWNER, 2026-12-21] — lihat `docs/operations/HAPUS-YAYASAN.md`.
 
 ### 4.6 Halaman admin pohon lembaga (OD-14)
 

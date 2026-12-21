@@ -1139,6 +1139,16 @@
 - `ManageInvoices::voidMany()`, tanda `voidable` di daftar tagihan, route `finance.invoices.void-many`. Audit `finance.invoice_voided` per tagihan. Tanpa migrasi & tanpa izin baru.
 - Test baru `tests/Feature/Finance/InvoiceVoidManyTest.php` (2 test, awalan `fvm`).
 
+## Operasional platform
+
+**OPS-1 — Hapus permanen satu yayasan & buat yayasan kosong: DIBANGUN (2026-12-21, menunggu uji owner di salinan database)** — `docs/operations/HAPUS-YAYASAN.md`
+
+- Keputusan owner 2026-12-21: yayasan Asshiddiqiyah dihapus total untuk disusun ulang, yayasan contoh di server yang sama tetap utuh (pilihan 3, data dimusnahkan; bukan ditangguhkan).
+- `php artisan educore:purge-tenant KODE [--dry-run] [--confirm=KODE]`: wajib mode pemeliharaan; rencana hapus dibaca dari katalog PostgreSQL (tabel ber-`tenant_id` + tabel anak; tabel tak dikenal → ditolak); urutan topologis foreign key; trigger aplikasi dimatikan sementara dalam satu transaksi; orang & akun yang hanya dipakai yayasan itu ikut dihapus (superadmin & anggota yayasan lain tetap); file `tenants/<id>/` dihapus; hasil ditampilkan lalu disimpan sesudah kode diketik ulang. Audit platform `tenant.purged`.
+- `php artisan educore:create-tenant KODE "Nama"`: yayasan kosong tanpa pohon contoh. Audit platform `tenant.created`.
+- Kode: `modules/Core/Application/Tenancy/{PurgeTenant, PurgeStep, PurgeLink, PurgeResult, TenantPurgeBlocked}`, `Console/{PurgeTenantCommand, CreateTenantCommand}`. Tanpa migrasi & tanpa izin baru.
+- Test baru `tests/Feature/Core/Operations/PurgeTenantTest.php` (3 test, awalan `ctp`).
+
 ## Tabungan siswa (PRD-005)
 
 **TB-1 — Setor, tarik, slip & rekening Titipan: SELESAI (`7bb4a3d`)** — PRD-005 §12
