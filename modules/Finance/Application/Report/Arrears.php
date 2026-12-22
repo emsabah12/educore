@@ -2,8 +2,10 @@
 
 namespace Modules\Finance\Application\Report;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Contracts\EnrolledStudents;
+use Modules\Finance\Application\Invoice\ScopeFilter;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
 
 /**
@@ -18,6 +20,8 @@ use Modules\Finance\Domain\Invoice\InvoiceStatus;
  * @phpstan-type StudentArrears array{enrollment_id: string, name: string, class: string|null, group: string, student_number: string|null, nisn: string|null, active: bool, invoices: int, total: int, oldest_due: string}
  * @phpstan-type ClassArrears array{group: string, label: string, students: int, invoices: int, total: int}
  * @phpstan-type InvoiceArrears array{enrollment_id: string, description: string, due_date: string, amount: int, paid_amount: int, outstanding: int}
+ *
+ * @phpstan-import-type ScopeOptions from ScopeFilter
  */
 final class Arrears
 {
@@ -75,16 +79,16 @@ final class Arrears
     /**
      * Tunggakan satu lembaga: per siswa (urut kelompok lalu nama), per kelompok kelas, dan rincian tagihannya.
      * $group: null = semua; NO_CLASS = aktif tanpa kelas; LEFT = sudah keluar; selain itu nama kelas berjalan.
+     * $scope: saringan Sekolah/Kelas & Asrama/Gedung/Kamar saat tagihan terbit (FN-10b-2, §25.4).
      *
      * @return array{students: list<StudentArrears>, classes: list<ClassArrears>, invoices: list<InvoiceArrears>, total: int}
      */
-    public function forOrganization(string $tenantId, string $organizationId, string $today, ?string $group = null): array
+    public function forOrganization(string $tenantId, string $organizationId, string $today, ?string $group = null, ?ScopeFilter $scope = null): array
     {
-        $items = DB::table('fn_invoices')
-            ->where('tenant_id', $tenantId)
-            ->where('organization_id', $organizationId)
-            ->where('status', InvoiceStatus::Open->value)
-            ->where('due_date', '<', $today)
+        $query = $this->overdue($tenantId, $organizationId, $today);
+        $scope?->apply($query);
+
+        $items = $query
             ->orderBy('due_date')
             ->orderByRaw('period NULLS LAST')
             ->orderBy('id')
@@ -173,6 +177,28 @@ final class Arrears
             'invoices' => $invoices,
             'total' => $total,
         ];
+    }
+
+    /**
+     * Pilihan saringan lingkup dari tagihan lembaga yang menunggak (FN-10b-2).
+     *
+     * @return ScopeOptions
+     */
+    public function scopeOptions(string $tenantId, string $organizationId, string $today): array
+    {
+        return ScopeFilter::options($tenantId, $this->overdue($tenantId, $organizationId, $today));
+    }
+
+    /**
+     * Tagihan Belum lunas yang lewat jatuh tempo di satu lembaga (alias `i`).
+     */
+    private function overdue(string $tenantId, string $organizationId, string $today): Builder
+    {
+        return DB::table('fn_invoices as i')
+            ->where('i.tenant_id', $tenantId)
+            ->where('i.organization_id', $organizationId)
+            ->where('i.status', InvoiceStatus::Open->value)
+            ->where('i.due_date', '<', $today);
     }
 
     /**

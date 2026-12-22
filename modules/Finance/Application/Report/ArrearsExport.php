@@ -2,6 +2,7 @@
 
 namespace Modules\Finance\Application\Report;
 
+use Modules\Finance\Application\Invoice\ScopeFilter;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Common\Entity\Style\Style;
@@ -10,7 +11,7 @@ use OpenSpout\Writer\XLSX\Writer;
 
 /**
  * Unduhan tunggakan .xlsx satu lembaga (PRD-003 §6, FN-4a §17), tiga lembar: "Per siswa", "Per kelas",
- * "Rincian" (setiap tagihan yang menunggak). Saringan kelas ikut berlaku. Hak akses dicek pemanggil.
+ * "Rincian" (setiap tagihan yang menunggak). Saringan kelas dan lingkup Sekolah/Asrama (FN-10b-2) ikut berlaku. Hak akses dicek pemanggil.
  *
  * @phpstan-import-type StudentArrears from Arrears
  * @phpstan-import-type ClassArrears from Arrears
@@ -33,14 +34,14 @@ final class ArrearsExport
         return 'tunggakan-'.strtolower($code).'-'.$today.'.xlsx';
     }
 
-    public function write(string $tenantId, string $organizationId, string $organizationName, string $today, ?string $class, string $path): void
+    public function write(string $tenantId, string $organizationId, string $organizationName, string $today, ?string $class, string $path, ?ScopeFilter $scope = null, string $scopeLabel = ''): void
     {
-        $data = $this->arrears->forOrganization($tenantId, $organizationId, $today, $class);
+        $data = $this->arrears->forOrganization($tenantId, $organizationId, $today, $class, $scope);
         $title = "Tunggakan {$organizationName} per {$today}".match ($class) {
             null => '',
             Arrears::NO_CLASS, Arrears::LEFT => ' — '.mb_strtolower(Arrears::groupLabel($class)),
             default => ' — kelas '.$class,
-        };
+        }.($scopeLabel === '' ? '' : ' — '.$scopeLabel);
 
         $writer = new Writer;
         $writer->openToFile($path);

@@ -13,6 +13,15 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { selectClass } from '@/components/native-select';
+import {
+    clearScope,
+    ScopeFilters,
+    scopeParams,
+} from '@/components/finance/scope-filters';
+import type {
+    ScopeOptions,
+    ScopeValue,
+} from '@/components/finance/scope-filters';
 
 type Option = { value: string; label: string };
 
@@ -75,6 +84,8 @@ type Props = {
     years: Option[];
     yearId: string | null;
     filters: Filters;
+    scope: ScopeValue;
+    scopeOptions: ScopeOptions;
     invoices: {
         rows: InvoiceRow[];
         page: number;
@@ -115,6 +126,8 @@ export default function Invoices({
     years,
     yearId,
     filters,
+    scope,
+    scopeOptions,
     invoices,
     options,
     canManage,
@@ -155,6 +168,10 @@ export default function Invoices({
             bulan: filters.month,
             status: filters.status,
             q: filters.q,
+            // Lingkup milik lembaga × tahun ajaran terpilih: dikosongkan saat salah satunya diganti.
+            ...('lembaga' in overrides || 'tahun' in overrides
+                ? clearScope
+                : scopeParams(scope)),
             ...overrides,
         };
         const clean: Record<string, string> = {};
@@ -323,6 +340,14 @@ export default function Invoices({
                                         status: value || null,
                                         halaman: null,
                                     })
+                                }
+                            />
+                            <ScopeFilters
+                                idPrefix="inv"
+                                scope={scope}
+                                options={scopeOptions}
+                                onChange={(overrides) =>
+                                    visit({ ...overrides, halaman: null })
                                 }
                             />
                             <form

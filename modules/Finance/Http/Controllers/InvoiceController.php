@@ -19,6 +19,7 @@ use Modules\Finance\Application\Invoice\GenerateMonthlyInvoices;
 use Modules\Finance\Application\Invoice\GenerateOnceInvoices;
 use Modules\Finance\Application\Invoice\InvoiceList;
 use Modules\Finance\Application\Invoice\ManageInvoices;
+use Modules\Finance\Application\Invoice\ScopeFilter;
 use Modules\Finance\Domain\Fee\FeeKind;
 use Modules\Finance\Domain\Fee\FeeType;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
@@ -73,6 +74,9 @@ final class InvoiceController
             'status' => $this->pick(array_column(InvoiceStatus::cases(), 'value'), $request->query('status'), '') ?: null,
             'q' => $this->query($request->query('q')),
         ];
+        // Sekolah/Kelas & Asrama/Gedung/Kamar saat tagihan terbit (FN-10b-2, §25.4).
+        $scopeOptions = $organizationId === null || $yearId === null ? ['schools' => [], 'dormitories' => []] : $list->scopeOptions($this->tenantId(), $organizationId, $yearId);
+        $scope = ScopeFilter::pick($scopeOptions, $request->query('sekolah'), $request->query('kelas_sekolah'), $request->query('asrama'), $request->query('gedung'), $request->query('kamar'));
 
         return Inertia::render('finance/invoices', [
             'organizations' => $organizations,
@@ -80,9 +84,11 @@ final class InvoiceController
             'years' => array_map(fn (array $option): array => ['value' => $option['value'], 'label' => $option['label']], $yearOptions),
             'yearId' => $yearId,
             'filters' => $filters,
+            'scope' => ['school' => $scope->school, 'class' => $scope->class, 'dormitory' => $scope->dormitory, 'building' => $scope->building, 'room' => $scope->room],
+            'scopeOptions' => $scopeOptions,
             'invoices' => $organizationId === null || $yearId === null
                 ? null
-                : $list->list($this->tenantId(), $organizationId, $yearId, $filters, max(1, $request->integer('halaman', 1)), BusinessClock::todayString()),
+                : $list->list($this->tenantId(), $organizationId, $yearId, $filters + ['scope' => $scope], max(1, $request->integer('halaman', 1)), BusinessClock::todayString()),
             'options' => [
                 'types' => $types->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => $type->name.($type->is_active ? '' : ' (nonaktif)')])->values()->all(),
                 // Biaya asrama (FN-6) diberi keterangan agar petugas tahu sasarannya hanya santri penghuni asrama.

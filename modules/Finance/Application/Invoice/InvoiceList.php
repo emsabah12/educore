@@ -12,11 +12,14 @@ use Modules\Finance\Domain\Invoice\InvoiceStatus;
 /**
  * Daftar tagihan satu lembaga × tahun ajaran dengan saringan (PRD-003 §6, FN-2a). Hak akses dicek pemanggil.
  *
- * Saringan: jenis biaya, bulan (tagihan bulanan), status, dan nama/NISN/nomor induk siswa (hanya siswa
- * yang masih aktif di lembaga — dicari lewat kontrak Academic). Urut nama siswa, lalu bulan.
+ * Saringan: jenis biaya, bulan (tagihan bulanan), status, nama/NISN/nomor induk siswa (hanya siswa yang masih
+ * aktif di lembaga — dicari lewat kontrak Academic), dan lingkup Sekolah/Kelas & Asrama/Gedung/Kamar (FN-10b-2,
+ * §25.4). Urut nama siswa, lalu bulan.
  *
  * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, opening: bool, cohort: string|null, billed_on: string|null, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null, voidable: bool, scopes: list<array{kind: string, label: string}>}
- * @phpstan-type Filters array{type: string|null, month: string|null, status: string|null, q: string|null}
+ * @phpstan-type Filters array{type: string|null, month: string|null, status: string|null, q: string|null, scope?: ScopeFilter}
+ *
+ * @phpstan-import-type ScopeOptions from ScopeFilter
  */
 final class InvoiceList
 {
@@ -127,6 +130,19 @@ final class InvoiceList
     }
 
     /**
+     * Pilihan saringan lingkup dari semua tagihan lembaga × tahun ajaran itu (FN-10b-2).
+     *
+     * @return ScopeOptions
+     */
+    public function scopeOptions(string $tenantId, string $organizationId, string $yearId): array
+    {
+        return ScopeFilter::options($tenantId, DB::table('fn_invoices as i')
+            ->where('i.tenant_id', $tenantId)
+            ->where('i.organization_id', $organizationId)
+            ->where('i.academic_year_id', $yearId));
+    }
+
+    /**
      * @param  Filters  $filters
      */
     private function query(string $tenantId, string $organizationId, string $yearId, array $filters): ?Builder
@@ -147,6 +163,10 @@ final class InvoiceList
 
         if ($filters['status'] !== null) {
             $query->where('i.status', $filters['status']);
+        }
+
+        if (isset($filters['scope'])) {
+            $filters['scope']->apply($query);
         }
 
         if ($filters['q'] !== null) {

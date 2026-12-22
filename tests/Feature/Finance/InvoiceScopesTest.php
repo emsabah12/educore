@@ -2,6 +2,7 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
@@ -15,6 +16,7 @@ use Modules\Dormitory\Domain\Facility\Room;
 use Modules\Finance\Application\Fee\ManageFeeRates;
 use Modules\Finance\Application\Fee\ManageFeeTypes;
 use Modules\Finance\Domain\Fee\FeeKind;
+use OpenSpout\Reader\XLSX\Reader as XlsxReader;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
@@ -194,4 +196,70 @@ test('tagihan lama diisi lewat perintah sekali jalan dan aman diulang', function
 
     $this->artisan('finance:record-invoice-scopes')->expectsOutputToContain('Lingkup tagihan direkam: 0 tagihan.')->assertSuccessful();
     expect(DB::table('fn_invoice_scopes')->count())->toBe(18);
+});
+
+test('saringan Sekolah/Kelas & Asrama/Gedung/Kamar di Tagihan, Tunggakan, dan unduhan', function () {
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->syahriah, 'from' => '2026-07', 'to' => '2026-11',
+    ])->assertSessionHasNoErrors();
+
+    $smp = $this->smp->id;
+    $mda = CoreFixtures::node($this->tenant, 'U3-MDA')->id;
+    $classA = fisClass('VII-A')->id;
+    $classB = fisClass('VII-B')->id;
+    $dormitory = (string) DB::table('dm_dormitories')->where('code', 'ASR-PA')->value('id');
+    $building = (string) DB::table('dm_buildings')->where('code', 'GA')->value('id');
+    $room = (string) DB::table('dm_rooms')->where('code', 'A-101')->value('id');
+    $base = ['lembaga' => $this->ponpes->id, 'tahun' => $this->year->id];
+    $invoices = fn (array $query): array => $this->get(route('finance.invoices.index', $base + $query))->assertOk()
+        ->viewData('page')['props']['invoices']['rows'];
+    $names = fn (array $rows): array => array_count_values(array_column($rows, 'name'));
+
+    // Pilihan hanya dari lingkup yang ada; kelas & kamar di bawah induknya.
+    $this->get(route('finance.invoices.index', $base))->assertInertia(fn (Assert $page) => $page
+        ->where('scopeOptions.schools', [
+            ['value' => $mda, 'label' => 'U3-MDA — '.CoreFixtures::node($this->tenant, 'U3-MDA')->name, 'classes' => [['value' => '-', 'label' => 'Tanpa kelas']]],
+            ['value' => $smp, 'label' => 'U3-SMP — '.$this->smp->name, 'classes' => [['value' => $classA, 'label' => 'VII-A'], ['value' => $classB, 'label' => 'VII-B']]],
+        ])
+        ->where('scopeOptions.dormitories', [['value' => $dormitory, 'label' => 'Asrama Putra', 'buildings' => [
+            ['value' => $building, 'label' => 'Gedung A', 'rooms' => [['value' => $room, 'label' => 'A-101']]],
+        ]]])
+        ->where('scope', ['school' => null, 'class' => null, 'dormitory' => null, 'building' => null, 'room' => null]));
+
+    expect($names($invoices(['sekolah' => $mda])))->toBe(['Ahmad Santri' => 5])
+        ->and($names($invoices(['sekolah' => $mda, 'kelas_sekolah' => '-'])))->toBe(['Ahmad Santri' => 5])
+        ->and($names($invoices(['sekolah' => $smp, 'kelas_sekolah' => $classB])))->toBe(['Ahmad Santri' => 1])
+        ->and($names($invoices(['sekolah' => $smp, 'kelas_sekolah' => $classA])))->toBe(['Ahmad Santri' => 4, 'Budi Santri' => 3])
+        // Kelas tanpa sekolah diabaikan; asrama/gedung/kamar bertingkat; sekolah & asrama sekaligus.
+        ->and($names($invoices(['kelas_sekolah' => $classB])))->toBe(['Ahmad Santri' => 5, 'Budi Santri' => 3])
+        ->and($names($invoices(['asrama' => $dormitory, 'gedung' => $building, 'kamar' => $room])))->toBe(['Ahmad Santri' => 4, 'Budi Santri' => 3])
+        ->and($names($invoices(['sekolah' => $mda, 'asrama' => $dormitory])))->toBe(['Ahmad Santri' => 4])
+        ->and($invoices(['sekolah' => (string) Str::uuid7()]))->toHaveCount(8);
+
+    // Tunggakan per 5 Nov (jatuh tempo tanggal 10): Juli–Oktober.
+    $arrears = fn (array $query): array => $this->get(route('finance.arrears.index', ['lembaga' => $this->ponpes->id] + $query))->assertOk()
+        ->viewData('page')['props']['arrears'];
+
+    expect($arrears([])['invoice_count'])->toBe(6)
+        ->and($arrears(['sekolah' => $mda]))->toMatchArray(['student_count' => 1, 'invoice_count' => 4])
+        ->and($arrears(['sekolah' => $smp, 'kelas_sekolah' => $classA]))->toMatchArray(['student_count' => 2, 'invoice_count' => 6])
+        ->and($arrears(['asrama' => $dormitory]))->toMatchArray(['student_count' => 2, 'invoice_count' => 5]);
+
+    $this->get(route('finance.arrears.index', ['lembaga' => $this->ponpes->id, 'asrama' => $dormitory, 'gedung' => $building]))
+        ->assertInertia(fn (Assert $page) => $page->where('scope.dormitory', $dormitory)->where('scope.building', $building)->where('scope.room', null));
+
+    $download = $this->get(route('finance.arrears.export', ['lembaga' => $this->ponpes->id, 'sekolah' => $mda]))->assertOk();
+    $reader = new XlsxReader;
+    $reader->open($download->baseResponse->getFile()->getPathname());
+
+    foreach ($reader->getSheetIterator() as $sheet) {
+        $rows = iterator_to_array($sheet->getRowIterator(), false);
+        expect($rows[0]->cells[0]->getValue())->toEndWith('— sekolah U3-MDA — '.CoreFixtures::node($this->tenant, 'U3-MDA')->name)
+            ->and($rows[2]->cells[1]->getValue())->toBe('Ahmad Santri')
+            ->and(count($rows))->toBe(4);
+
+        break;
+    }
+
+    $reader->close();
 });

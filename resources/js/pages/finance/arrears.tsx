@@ -5,6 +5,15 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { selectClass } from '@/components/native-select';
+import {
+    clearScope,
+    ScopeFilters,
+    scopeParams,
+} from '@/components/finance/scope-filters';
+import type {
+    ScopeOptions,
+    ScopeValue,
+} from '@/components/finance/scope-filters';
 
 type Option = { value: string; label: string };
 
@@ -43,6 +52,8 @@ type Props = {
     summary: OrganizationTotal[];
     classOptions: Option[];
     classFilter: string | null;
+    scope: ScopeValue;
+    scopeOptions: ScopeOptions;
     arrears: {
         total: number;
         student_count: number;
@@ -76,12 +87,21 @@ export default function Arrears({
     summary,
     classOptions,
     classFilter,
+    scope,
+    scopeOptions,
     arrears,
 }: Props) {
+    const filtered =
+        classFilter !== null ||
+        scope.school !== null ||
+        scope.dormitory !== null;
+
     const params = (overrides: Record<string, string | null>) => {
         const merged: Record<string, string | null> = {
             lembaga: organizationId,
             kelas: classFilter,
+            // Lingkup milik lembaga terpilih: dikosongkan saat ganti lembaga.
+            ...('lembaga' in overrides ? clearScope : scopeParams(scope)),
             ...overrides,
         };
         const clean: Record<string, string> = {};
@@ -166,7 +186,7 @@ export default function Arrears({
                     </section>
                 )}
 
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
                     <SelectField
                         id="arr-organization"
                         label="Lembaga"
@@ -192,12 +212,20 @@ export default function Arrears({
                             visit({ kelas: value || null, halaman: null })
                         }
                     />
+                    <ScopeFilters
+                        idPrefix="arr"
+                        scope={scope}
+                        options={scopeOptions}
+                        onChange={(overrides) =>
+                            visit({ ...overrides, halaman: null })
+                        }
+                    />
                 </div>
 
                 {arrears === null || arrears.student_count === 0 ? (
                     <Empty>
                         Tidak ada tunggakan di lembaga ini
-                        {classFilter ? ' untuk kelas tersebut' : ''}.
+                        {filtered ? ' untuk saringan tersebut' : ''}.
                     </Empty>
                 ) : (
                     <>
