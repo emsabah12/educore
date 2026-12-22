@@ -1,0 +1,197 @@
+<?php
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Academic\Database\Seeders\AcademicDevSeeder;
+use Modules\Academic\Domain\Calendar\AcademicYear;
+use Modules\Academic\Domain\Classroom\SchoolClass;
+use Modules\Core\Database\Seeders\DevAccountsSeeder;
+use Modules\Core\Database\Seeders\FirstTenantSeeder;
+use Modules\Core\Domain\Tenancy\Tenant;
+use Modules\Core\Support\BusinessClock;
+use Modules\Dormitory\Domain\Facility\Dormitory;
+use Modules\Dormitory\Domain\Facility\Room;
+use Modules\Finance\Application\Fee\ManageFeeRates;
+use Modules\Finance\Application\Fee\ManageFeeTypes;
+use Modules\Finance\Domain\Fee\FeeKind;
+use Tests\Support\CoreFixtures;
+use Tests\Support\DevAccounts;
+
+/*
+ * FN-10b-1 lingkup tagihan (PRD-003 §25.4, OD-FN-25). Hari ini 5 Nov 2026; tahun ajaran 2026/2027 mulai 1 Juli.
+ * Tagihan Syahriah di lembaga Pondok Pesantren (PONPES).
+ *   Ahmad  pondok, SMP & MDA sejak 1 Jul; kelas VII-A sejak 1 Jul, pindah VII-B 15 Okt; asrama A-101 sejak 15 Jul
+ *   Budi   diterima 16 Sep (pondok & SMP); kelas VII-A & asrama A-101 sejak 16 Sep
+ */
+
+beforeEach(function () {
+    $this->travelTo(CarbonImmutable::parse('2026-11-05 09:00:00', BusinessClock::timezone()));
+
+    $this->seed(FirstTenantSeeder::class);
+    $this->seed(DevAccountsSeeder::class);
+    $this->seed(AcademicDevSeeder::class);
+
+    $this->tenant = Tenant::query()->where('code', FirstTenantSeeder::TENANT_CODE)->firstOrFail();
+    $this->ponpes = CoreFixtures::node($this->tenant, 'PONPES');
+    $this->smp = CoreFixtures::node($this->tenant, 'U3-SMP');
+    $this->year = AcademicYear::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->where('is_current', true)->sole();
+    $this->actingAs(DevAccounts::user('admin.yayasan'));
+
+    foreach (['VII-A', 'VII-B'] as $name) {
+        $this->post(route('academic.classes.store'), ['organization_id' => $this->smp->id, 'academic_year_id' => $this->year->id, 'grade' => 7, 'name' => $name])
+            ->assertSessionHasNoErrors();
+    }
+
+    $this->post(route('dormitory.dormitories.store'), ['organization_id' => CoreFixtures::node($this->tenant, 'PONPES-U3')->id, 'code' => 'ASR-PA', 'name' => 'Asrama Putra'])
+        ->assertSessionHasNoErrors();
+    $dormitoryId = Dormitory::query()->where('code', 'ASR-PA')->sole()->id;
+    $this->post(route('dormitory.buildings.store', ['dormitory' => $dormitoryId]), ['code' => 'GA', 'name' => 'Gedung A', 'gender' => 'L'])->assertSessionHasNoErrors();
+    $buildingId = (string) DB::table('dm_buildings')->where('dormitory_id', $dormitoryId)->value('id');
+    $this->post(route('dormitory.rooms.store', ['building' => $buildingId]), ['code' => 'A-101', 'capacity_basis' => 'BED', 'composition' => 'KHUSUS_SANTRI'])
+        ->assertSessionHasNoErrors();
+    $room = Room::query()->where('code', 'A-101')->sole();
+    $this->post(route('dormitory.resources.store', ['room' => $room->id]), ['kind' => 'bed', 'prefix' => 'A-101-', 'start' => 1, 'count' => 4])->assertSessionHasNoErrors();
+
+    $this->enrollments = [];
+
+    foreach ([
+        'Ahmad' => ['2026-07-01', [['U3-SMP', 'VII-A'], ['U3-MDA', null]], '2026-07-15'],
+        'Budi' => ['2026-09-16', [['U3-SMP', 'VII-A']], '2026-09-16'],
+    ] as $name => [$since, $schools, $checkIn]) {
+        $this->post(route('academic.students.store'), [
+            'name' => "{$name} Santri", 'gender' => 'L', 'organization_id' => $this->ponpes->id, 'start_date' => $since, 'entry_type' => 'BARU',
+        ])->assertSessionHasNoErrors();
+        $studentId = fisStudent($name);
+
+        foreach ($schools as [$code, $class]) {
+            $organizationId = CoreFixtures::node($this->tenant, $code)->id;
+            $this->post(route('academic.enrollments.store', ['student' => $studentId]), ['organization_id' => $organizationId, 'start_date' => $since, 'entry_type' => 'BARU'])
+                ->assertSessionHasNoErrors();
+
+            if ($class !== null) {
+                $this->post(route('academic.class-members.store', ['class' => fisClass($class)->id]), [
+                    'enrollment_ids' => [fisEnrollment($studentId, $organizationId)], 'start_date' => $since,
+                ])->assertSessionHasNoErrors();
+            }
+        }
+
+        $this->post(route('dormitory.placements.store', ['room' => $room->id]), [
+            'membership_id' => (string) DB::table('ac_students')->where('id', $studentId)->value('membership_id'), 'category' => 'PENGHUNI', 'mode' => 'langsung', 'date' => $checkIn,
+        ])->assertSessionHasNoErrors();
+
+        $this->enrollments[$name] = fisEnrollment($studentId, $this->ponpes->id);
+    }
+
+    // Ahmad pindah ke VII-B mulai 15 Oktober.
+    $member = DB::table('ac_class_members')->where('enrollment_id', fisEnrollment(fisStudent('Ahmad'), $this->smp->id))->whereNull('end_date')->value('id');
+    $this->post(route('academic.class-members.move', ['member' => $member]), ['target_class_id' => fisClass('VII-B')->id, 'date' => '2026-10-15'])
+        ->assertSessionHasNoErrors();
+
+    $this->syahriah = app(ManageFeeTypes::class)->create($this->tenant->id, 'SYAH', 'Syahriah', FeeKind::Monthly)->id;
+    $this->kitab = app(ManageFeeTypes::class)->create($this->tenant->id, 'KITAB', 'Kitab', FeeKind::Once)->id;
+
+    foreach ([[$this->syahriah, '500000'], [$this->kitab, '250000']] as [$type, $amount]) {
+        app(ManageFeeRates::class)->set($this->tenant->id, $type, $this->ponpes->id, $this->year->id, null, $amount, null);
+    }
+});
+
+function fisStudent(string $firstName): string
+{
+    return (string) DB::table('ac_students as s')->join('memberships as m', 'm.id', '=', 's.membership_id')
+        ->join('persons as p', 'p.id', '=', 'm.person_id')->where('p.name', "{$firstName} Santri")->value('s.id');
+}
+
+function fisEnrollment(string $studentId, string $organizationId): string
+{
+    return (string) DB::table('ac_enrollments')->where('student_id', $studentId)->where('organization_id', $organizationId)->value('id');
+}
+
+function fisClass(string $name): SchoolClass
+{
+    return SchoolClass::query()->withoutGlobalScope('tenant')->where('name', $name)->sole();
+}
+
+/**
+ * Lingkup tagihan sebagai teks yang mudah dibandingkan: "SEKOLAH U3-SMP VII-A", "ASRAMA Asrama Putra/Gedung A/A-101".
+ *
+ * @return list<string>
+ */
+function fisScopes(string $invoiceId): array
+{
+    return DB::table('fn_invoice_scopes as s')->join('organizations as o', 'o.id', '=', 's.organization_id')
+        ->where('s.invoice_id', $invoiceId)->get(['s.kind', 'o.code', 's.class_name', 's.dormitory_name', 's.building_name', 's.room_name'])
+        ->map(fn ($row): string => $row->kind === 'SEKOLAH'
+            ? "SEKOLAH {$row->code} ".($row->class_name ?? '-')
+            : "ASRAMA {$row->dormitory_name}/{$row->building_name}/{$row->room_name}")
+        ->sort()->values()->all();
+}
+
+function fisInvoice(string $enrollmentId, ?string $period, bool $opening = false): string
+{
+    return (string) DB::table('fn_invoices')->where('enrollment_id', $enrollmentId)
+        ->when($period !== null, fn ($query) => $query->where('period', $period), fn ($query) => $query->whereNull('period'))
+        ->where('is_opening', $opening)->value('id');
+}
+
+test('lingkup direkam saat tagihan terbit: sekolah/kelas & asrama pada tanggal acuan', function () {
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->syahriah, 'from' => '2026-07', 'to' => '2026-11',
+    ])->assertSessionHasNoErrors();
+    $this->post(route('finance.invoices.generate-once'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->kitab, 'due_date' => '2026-11-30', 'target' => 'lembaga',
+    ])->assertSessionHasNoErrors();
+    $this->post(route('finance.opening-invoices.store'), [
+        'organization_id' => $this->ponpes->id, 'enrollment_id' => $this->enrollments['Ahmad'], 'fee_type_id' => $this->syahriah,
+        'description' => 'Syahriah Agustus (catatan lama)', 'amount' => '500.000', 'billed_on' => '2026-08-20', 'due_date' => '',
+    ])->assertSessionHasNoErrors();
+
+    $ahmad = $this->enrollments['Ahmad'];
+    $budi = $this->enrollments['Budi'];
+    $dorm = 'ASRAMA Asrama Putra/Gedung A/A-101';
+
+    // Lembaga penagih (PONPES) tidak pernah menjadi "sekolah"; MDA tanpa kelas.
+    expect(fisScopes(fisInvoice($ahmad, '2026-07-01')))->toBe(['SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-A'])
+        ->and(fisScopes(fisInvoice($ahmad, '2026-08-01')))->toBe([$dorm, 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-A'])
+        ->and(fisScopes(fisInvoice($ahmad, '2026-10-01')))->toBe([$dorm, 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-A'])
+        ->and(fisScopes(fisInvoice($ahmad, '2026-11-01')))->toBe([$dorm, 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-B'])
+        // Budi diterima 16 September: tagihan September memakai posisinya pada tanggal diterima.
+        ->and(fisScopes(fisInvoice($budi, '2026-09-01')))->toBe([$dorm, 'SEKOLAH U3-SMP VII-A'])
+        // Sekali bayar: tanggal dibuat (hari ini); tunggakan awal: tanggal tagihan.
+        ->and(fisScopes(fisInvoice($ahmad, null)))->toBe([$dorm, 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-B'])
+        ->and(fisScopes(fisInvoice($ahmad, null, opening: true)))->toBe([$dorm, 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-A'])
+        ->and(DB::table('fn_invoices')->whereNull('scopes_recorded_at')->count())->toBe(0);
+
+    // Pindah kamar/kelas sesudahnya tidak mengubah lingkup yang sudah direkam.
+    DB::table('ac_classes')->where('name', 'VII-A')->update(['name' => 'VII-A Baru']);
+    expect(fisScopes(fisInvoice($ahmad, '2026-07-01')))->toBe(['SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-A']);
+
+    // Tampil di daftar Tagihan.
+    $this->get(route('finance.invoices.index', ['lembaga' => $this->ponpes->id, 'q' => 'ahmad', 'bulan' => '2026-11']))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('invoices.rows.0.scopes', [
+                ['kind' => 'SEKOLAH', 'label' => 'U3-MDA · tanpa kelas'],
+                ['kind' => 'SEKOLAH', 'label' => 'U3-SMP · VII-B'],
+                ['kind' => 'ASRAMA', 'label' => 'Asrama Putra · Gedung A · Kamar A-101'],
+            ]));
+});
+
+test('tagihan lama diisi lewat perintah sekali jalan dan aman diulang', function () {
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->syahriah, 'from' => '2026-08', 'to' => '2026-11',
+    ])->assertSessionHasNoErrors();
+
+    // Seolah tagihan terbit sebelum FN-10b.
+    DB::table('fn_invoice_scopes')->delete();
+    DB::table('fn_invoices')->update(['scopes_recorded_at' => null]);
+
+    $this->artisan('finance:record-invoice-scopes')->expectsOutputToContain('Lingkup tagihan direkam: 7 tagihan.')->assertSuccessful();
+
+    // Mengikuti riwayat yang tercatat: kelas Oktober masih VII-A, November VII-B.
+    expect(fisScopes(fisInvoice($this->enrollments['Ahmad'], '2026-10-01')))->toBe(['ASRAMA Asrama Putra/Gedung A/A-101', 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-A'])
+        ->and(fisScopes(fisInvoice($this->enrollments['Ahmad'], '2026-11-01')))->toBe(['ASRAMA Asrama Putra/Gedung A/A-101', 'SEKOLAH U3-MDA -', 'SEKOLAH U3-SMP VII-B'])
+        ->and(DB::table('fn_invoice_scopes')->count())->toBe(4 * 3 + 3 * 2);
+
+    $this->artisan('finance:record-invoice-scopes')->expectsOutputToContain('Lingkup tagihan direkam: 0 tagihan.')->assertSuccessful();
+    expect(DB::table('fn_invoice_scopes')->count())->toBe(18);
+});

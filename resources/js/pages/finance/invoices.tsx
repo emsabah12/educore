@@ -29,6 +29,7 @@ type InvoiceRow = {
     opening: boolean;
     /** Angkatan tarif yang dipakai saat tagihan dibuat (FN-10a). */
     cohort: string | null;
+    scopes: { kind: 'SEKOLAH' | 'ASRAMA'; label: string }[];
     billed_on: string | null;
     period: string | null;
     base_amount: number;
@@ -599,6 +600,18 @@ function InvoiceItem({
                             </Badge>
                         )}
                     </p>
+                    {invoice.scopes.length > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                            {invoice.scopes
+                                .map(
+                                    (scope) =>
+                                        (scope.kind === 'SEKOLAH'
+                                            ? 'Sekolah: '
+                                            : 'Asrama: ') + scope.label,
+                                )
+                                .join(' · ')}
+                        </p>
+                    )}
                     <p className="text-xs text-muted-foreground">
                         {invoice.billed_on &&
                             `Tanggal tagihan ${formatDate(invoice.billed_on)} · `}

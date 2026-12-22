@@ -46,6 +46,7 @@ final class GenerateOnceInvoices
         private readonly AuditLogger $audit,
         private readonly DormitoryResidents $residents,
         private readonly CohortResolver $cohorts,
+        private readonly InvoiceScopes $scopes,
     ) {}
 
     /**
@@ -70,13 +71,15 @@ final class GenerateOnceInvoices
 
             $built = $this->build($tenantId, $organizationId, $yearId, $typeId, $target, $targetId, $dueDate);
             $now = now();
+            $ids = [];
 
             foreach (array_chunk($built['rows'], 500) as $chunk) {
                 $rows = [];
 
                 foreach ($chunk as $row) {
+                    $ids[] = $id = (string) Str::uuid7();
                     $rows[] = $row + [
-                        'id' => (string) Str::uuid7(),
+                        'id' => $id,
                         'tenant_id' => $tenantId,
                         'organization_id' => $organizationId,
                         'academic_year_id' => $yearId,
@@ -91,6 +94,9 @@ final class GenerateOnceInvoices
 
                 DB::table('fn_invoices')->insert($rows);
             }
+
+            // Sekolah/kelas & asrama/kamar santri saat tagihan terbit (FN-10b, §25.4).
+            $this->scopes->record($tenantId, $ids);
 
             $summary = $built['summary'];
 

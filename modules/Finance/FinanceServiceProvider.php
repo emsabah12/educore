@@ -41,6 +41,7 @@ use Modules\Finance\Application\Report\Arrears;
 use Modules\Finance\Application\Savings\SavingsReport;
 use Modules\Finance\Console\ProcessLedgerCommand;
 use Modules\Finance\Console\PrunePaymentImportsCommand;
+use Modules\Finance\Console\RecordInvoiceScopesCommand;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
 /**
@@ -78,7 +79,7 @@ class FinanceServiceProvider extends ModuleServiceProvider
 
         // Jurnal otomatis pembukuan dari antrean (PRD-007 §4, PB-1).
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcessLedgerCommand::class, PrunePaymentImportsCommand::class]);
+            $this->commands([ProcessLedgerCommand::class, PrunePaymentImportsCommand::class, RecordInvoiceScopesCommand::class]);
         }
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

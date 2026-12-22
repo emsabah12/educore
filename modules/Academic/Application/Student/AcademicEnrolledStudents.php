@@ -237,6 +237,54 @@ final class AcademicEnrolledStudents implements EnrolledStudents
         return $result;
     }
 
+    public function schoolsOn(string $tenantId, array $membershipIds, string $date): array
+    {
+        $membershipIds = array_values(array_unique(array_filter($membershipIds, fn (string $id): bool => Str::isUuid($id))));
+
+        if ($membershipIds === [] || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            return [];
+        }
+
+        // Kelas pada tanggal itu: keanggotaan kelas yang berlaku lebih dulu, lalu yang paling baru mulai; hanya kelas
+        // di tahun ajaran yang memuat tanggal itu (siswa yang baru dimasukkan kelas sesudah tanggal 1 tetap terbaca).
+        $class = DB::table('ac_class_members as cm')
+            ->join('ac_classes as c', 'c.id', '=', 'cm.class_id')
+            ->join('ac_academic_years as y', 'y.id', '=', 'cm.academic_year_id')
+            ->whereColumn('cm.enrollment_id', 'e.id')
+            ->where('y.start_date', '<=', $date)
+            ->where('y.end_date', '>=', $date)
+            ->orderByRaw('CASE WHEN cm.start_date <= ? AND (cm.end_date IS NULL OR cm.end_date >= ?) THEN 0 ELSE 1 END', [$date, $date])
+            ->orderByDesc('cm.start_date')
+            ->limit(1)
+            ->select(['c.id as class_id', 'c.name as class_name']);
+
+        $result = [];
+
+        foreach (array_chunk($membershipIds, 500) as $chunk) {
+            $rows = DB::table('ac_enrollments as e')
+                ->join('ac_students as s', 's.id', '=', 'e.student_id')
+                ->leftJoinLateral($class, 'k')
+                ->where('e.tenant_id', $tenantId)
+                ->whereIn('s.membership_id', $chunk)
+                ->where('e.start_date', '<=', $date)
+                ->where(fn (Builder $where) => $where->whereNull('e.end_date')->orWhere('e.end_date', '>=', $date))
+                ->orderBy('s.membership_id')
+                ->orderBy('e.start_date')
+                ->orderBy('e.id')
+                ->get(['s.membership_id', 'e.organization_id', 'k.class_id', 'k.class_name']);
+
+            foreach ($rows as $row) {
+                $result[(string) $row->membership_id][] = [
+                    'organization_id' => (string) $row->organization_id,
+                    'class_id' => $row->class_id === null ? null : (string) $row->class_id,
+                    'class' => $row->class_name === null ? null : (string) $row->class_name,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
     public function enrollmentEntries(string $tenantId, array $enrollmentIds): array
     {
         $enrollmentIds = array_values(array_filter($enrollmentIds, fn (string $id): bool => Str::isUuid($id)));

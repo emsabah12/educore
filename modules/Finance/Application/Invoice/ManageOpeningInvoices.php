@@ -35,6 +35,7 @@ final class ManageOpeningInvoices
         private readonly AcademicYears $years,
         private readonly LedgerLock $lock,
         private readonly AuditLogger $audit,
+        private readonly InvoiceScopes $scopes,
     ) {}
 
     /**
@@ -163,6 +164,8 @@ final class ManageOpeningInvoices
 
         return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $yearId, $feeType, $description, $amount, $billedOn, $dueDate, $membershipId, $student): string {
             $id = $this->insert($tenantId, $organizationId, $enrollmentId, $yearId, (string) $feeType->id, $description, $amount, $billedOn, $dueDate, $membershipId);
+            // Sekolah/kelas & asrama/kamar santri pada tanggal tagihan (FN-10b, §25.4).
+            $this->scopes->record($tenantId, [$id]);
 
             // Keterangan tidak dicatat (bisa memuat keadaan pribadi); jenis, nominal, tanggal cukup sebagai jejak.
             $this->audit->record(

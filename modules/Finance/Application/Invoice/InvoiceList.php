@@ -15,7 +15,7 @@ use Modules\Finance\Domain\Invoice\InvoiceStatus;
  * Saringan: jenis biaya, bulan (tagihan bulanan), status, dan nama/NISN/nomor induk siswa (hanya siswa
  * yang masih aktif di lembaga — dicari lewat kontrak Academic). Urut nama siswa, lalu bulan.
  *
- * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, opening: bool, cohort: string|null, billed_on: string|null, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null, voidable: bool}
+ * @phpstan-type InvoiceRow array{id: string, enrollment_id: string, name: string, class: string|null, student_number: string|null, active: bool, fee_type: string, description: string, opening: bool, cohort: string|null, billed_on: string|null, period: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, paid_amount: int, due_date: string, status: string, status_label: string, overdue: bool, void_reason: string|null, voidable: bool, scopes: list<array{kind: string, label: string}>}
  * @phpstan-type Filters array{type: string|null, month: string|null, status: string|null, q: string|null}
  */
 final class InvoiceList
@@ -25,6 +25,7 @@ final class InvoiceList
     public function __construct(
         private readonly EnrolledStudents $students,
         private readonly LedgerLock $lock,
+        private readonly InvoiceScopes $scopes,
     ) {}
 
     /**
@@ -106,9 +107,13 @@ final class InvoiceList
         $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min(max(1, $page), $lastPage);
         $pageRows = [];
+        $slice = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+        // Sekolah/kelas & asrama/kamar saat tagihan terbit (FN-10b, §25.4), hanya untuk baris halaman ini.
+        $scopes = $this->scopes->labels($tenantId, array_column($slice, 'id'));
 
-        foreach (array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE) as $row) {
+        foreach ($slice as $row) {
             unset($row['sort']);
+            $row['scopes'] = $scopes[$row['id']] ?? [];
             $pageRows[] = $row;
         }
 

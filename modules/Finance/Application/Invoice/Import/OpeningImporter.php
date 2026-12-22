@@ -11,6 +11,7 @@ use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\Import\ImportCell;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Fee\Rupiah;
+use Modules\Finance\Application\Invoice\InvoiceScopes;
 use Modules\Finance\Application\Invoice\ManageOpeningInvoices;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
@@ -33,6 +34,7 @@ final class OpeningImporter
         private readonly ManageOpeningInvoices $openings,
         private readonly LedgerLock $lock,
         private readonly AuditLogger $audit,
+        private readonly InvoiceScopes $scopes,
     ) {}
 
     /**
@@ -83,8 +85,10 @@ final class OpeningImporter
                     'updated_at' => $now,
                 ]);
 
+                $ids = [];
+
                 foreach ($lines as $line) {
-                    $this->openings->insert(
+                    $ids[] = $this->openings->insert(
                         $tenantId,
                         $organizationId,
                         $line['enrollment_id'],
@@ -98,6 +102,9 @@ final class OpeningImporter
                         $importId,
                     );
                 }
+
+                // Sekolah/kelas & asrama/kamar santri pada tanggal tagihan (FN-10b, §25.4).
+                $this->scopes->record($tenantId, $ids);
 
                 // Keterangan tidak dicatat (bisa memuat keadaan pribadi).
                 $this->audit->record(

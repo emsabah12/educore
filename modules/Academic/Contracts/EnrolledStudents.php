@@ -81,6 +81,17 @@ interface EnrolledStudents
     public function enrollmentEntries(string $tenantId, array $enrollmentIds): array;
 
     /**
+     * Sekolah (lembaga mana pun dalam yayasan, formal maupun nonformal) tempat keanggotaan siswa terdaftar pada
+     * tanggal $date — masuk ≤ $date dan belum keluar ($date ≤ tanggal keluar) — beserta kelasnya: keanggotaan kelas
+     * yang berlaku pada tanggal itu; bila belum ada, kelas terbaru di tahun ajaran yang memuat tanggal itu. Dipakai
+     * Finance untuk merekam lingkup tagihan (PRD-003 §25.4, FN-10b). Keanggotaan tanpa sekolah tidak muncul.
+     *
+     * @param  list<string>  $membershipIds
+     * @return array<string, list<array{organization_id: string, class_id: string|null, class: string|null}>> id keanggotaan → sekolah
+     */
+    public function schoolsOn(string $tenantId, array $membershipIds, string $date): array;
+
+    /**
      * Semua pendaftaran (terbuka maupun ditutup) milik keanggotaan siswa ini di yayasan. Dipakai Finance untuk
      * mencari tagihan seorang santri dari kejadian modul lain (mis. keluar asrama, PRD-003 §20).
      *
