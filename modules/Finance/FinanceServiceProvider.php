@@ -69,6 +69,8 @@ class FinanceServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         FinanceAccess::register($this->app->make(AccessCatalog::class));
+        // Role modul Asrama baru ada sesudah semua penyedia layanan berjalan (FN-10c).
+        $this->app->booted(fn () => FinanceAccess::grantDormitoryRoles($this->app->make(AccessCatalog::class)));
         AuditAction::registerLabels(FinanceAuditAction::labels());
 
         // Jatuh tempo tagihan bulanan per jenjang/lembaga (PRD-003 §4, FN-2a).

@@ -38,27 +38,31 @@ final class Arrears
     ) {}
 
     /**
-     * Ringkasan per lembaga (hanya lembaga yang punya tunggakan), urut tunggakan terbesar.
+     * Ringkasan per lembaga (hanya lembaga yang punya tunggakan), urut tunggakan terbesar. $within membatasi ke
+     * tagihan yang lingkupnya di lembaga-lembaga itu (FN-10c).
      *
      * @param  list<string>  $organizationIds
+     * @param  list<string>|null  $within
      * @return list<OrganizationTotal>
      */
-    public function byOrganization(string $tenantId, array $organizationIds, string $today): array
+    public function byOrganization(string $tenantId, array $organizationIds, string $today, ?array $within = null): array
     {
         if ($organizationIds === []) {
             return [];
         }
 
         $totals = [];
+        $query = DB::table('fn_invoices as i')
+            ->where('i.tenant_id', $tenantId)
+            ->whereIn('i.organization_id', $organizationIds)
+            ->where('i.status', InvoiceStatus::Open->value)
+            ->where('i.due_date', '<', $today);
+        (new ScopeFilter(within: $within))->apply($query);
 
-        foreach (DB::table('fn_invoices')
-            ->where('tenant_id', $tenantId)
-            ->whereIn('organization_id', $organizationIds)
-            ->where('status', InvoiceStatus::Open->value)
-            ->where('due_date', '<', $today)
-            ->groupBy('organization_id')
-            ->orderByRaw('SUM(amount - paid_amount) DESC')
-            ->orderBy('organization_id')
+        foreach ($query
+            ->groupBy('i.organization_id')
+            ->orderByRaw('SUM(i.amount - i.paid_amount) DESC')
+            ->orderBy('i.organization_id')
             ->get([
                 'organization_id',
                 DB::raw('COUNT(DISTINCT enrollment_id) AS students'),
@@ -180,13 +184,15 @@ final class Arrears
     }
 
     /**
-     * Pilihan saringan lingkup dari tagihan lembaga yang menunggak (FN-10b-2).
+     * Pilihan saringan lingkup dari tagihan lembaga yang menunggak (FN-10b-2); $within membatasi ke tagihan yang
+     * boleh dilihat (FN-10c).
      *
+     * @param  list<string>|null  $within
      * @return ScopeOptions
      */
-    public function scopeOptions(string $tenantId, string $organizationId, string $today): array
+    public function scopeOptions(string $tenantId, string $organizationId, string $today, ?array $within = null): array
     {
-        return ScopeFilter::options($tenantId, $this->overdue($tenantId, $organizationId, $today));
+        return ScopeFilter::options($tenantId, $this->overdue($tenantId, $organizationId, $today), $within);
     }
 
     /**

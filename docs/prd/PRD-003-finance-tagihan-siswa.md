@@ -1,7 +1,7 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.34 (2026-12-22: FN-10b-1 SELESAI; FN-10b-2 saringan lingkup dibangun, §25.9)
-- **Versi sebelumnya:** 0.33 (FN-10b-1 dibangun, §25.8; tanggal acuan diputuskan owner), 0.32 (FN-10a SELESAI `656162a`), 0.31 (rincian FN-10 disetujui; FN-10a dibangun), 0.30 (FN-10 dirinci, §25; OD-FN-24 s.d. 27), 0.29 (FN-7 SELESAI `bfe6e76`), 0.28 (FN-7b dibangun, §24.6), 0.27 (FN-7a SELESAI `a065db4`), 0.26 (FN-7 dirinci & disetujui, §24; OD-FN-20 s.d. 23; FN-7a dibangun), 0.25 (FN-9 SELESAI `b91409a`), 0.24 (FN-9b dibangun), 0.23 (FN-9a SELESAI `1965a53`), 0.22 (FN-9 dirinci & disetujui; OD-FN-16 s.d. 19), 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Versi:** 0.36 (2026-12-22: FN-10c hak lihat tagihan santri dibangun, §25.10)
+- **Versi sebelumnya:** 0.35 (FN-10b SELESAI `7f5ce39`, `3d0aee5`), 0.34 (FN-10b-2 dibangun, §25.9), 0.33 (FN-10b-1 dibangun, §25.8; tanggal acuan diputuskan owner), 0.32 (FN-10a SELESAI `656162a`), 0.31 (rincian FN-10 disetujui; FN-10a dibangun), 0.30 (FN-10 dirinci, §25; OD-FN-24 s.d. 27), 0.29 (FN-7 SELESAI `bfe6e76`), 0.28 (FN-7b dibangun, §24.6), 0.27 (FN-7a SELESAI `a065db4`), 0.26 (FN-7 dirinci & disetujui, §24; OD-FN-20 s.d. 23; FN-7a dibangun), 0.25 (FN-9 SELESAI `b91409a`), 0.24 (FN-9b dibangun), 0.23 (FN-9a SELESAI `1965a53`), 0.22 (FN-9 dirinci & disetujui; OD-FN-16 s.d. 19), 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
 - **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali SELESAI (`c2cd284`)** — **FN-8 SELESAI**; FN-9 tunggakan awal (§23) **disetujui 2026-12-19**; **FN-9a SELESAI (`1965a53`)**; **FN-9b impor massal SELESAI (`b91409a`)** — **FN-9 SELESAI**; FN-7 perbaikan potongan & batal massal (§24) **disetujui 2026-12-20**; **FN-7a SELESAI (`a065db4`)**; **FN-7b SELESAI (`bfe6e76`)** — **FN-7 SELESAI**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
@@ -73,19 +73,21 @@ Pembayaran (fn_payments)                   pendaftaran, tanggal, metode TUNAI | 
 
 Permission baru (`finance.*`):
 
-| Permission                | Isi                                                                  |
-| ------------------------- | -------------------------------------------------------------------- |
-| `finance.billing.view`    | Lihat tagihan, pembayaran, tunggakan, rekap (sesuai cakupan lembaga) |
-| `finance.payments.manage` | Catat & batalkan pembayaran, cetak kuitansi                          |
-| `finance.invoices.manage` | Buat & batalkan tagihan, atur potongan siswa                         |
-| `finance.settings.manage` | Jenis biaya & tarif (tingkat Yayasan)                                |
+| Permission                     | Isi                                                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `finance.billing.view`         | Lihat tagihan, pembayaran, tunggakan, rekap (sesuai cakupan lembaga)                                                        |
+| `finance.payments.manage`      | Catat & batalkan pembayaran, cetak kuitansi                                                                                 |
+| `finance.invoices.manage`      | Buat & batalkan tagihan, atur potongan siswa                                                                                |
+| `finance.settings.manage`      | Jenis biaya & tarif (tingkat Yayasan)                                                                                       |
+| `finance.student_billing.view` | Lihat Tagihan & Tunggakan santri yang tercatat di sekolah/asrama dalam cakupan, di lembaga penagih mana pun (FN-10c, §25.5) |
 
 | Role                                                             | Permission                                                                   | Cakupan                             |
 | ---------------------------------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
 | **Bendahara** (baru, penugasan lembaga)                          | view, payments.manage, invoices.manage                                       | Lembaga penugasannya (+ turunannya) |
 | **Admin Keuangan** (baru, tingkat Yayasan) — untuk Biro Keuangan | semua `finance.*`                                                            | Seluruh yayasan                     |
 | Admin Yayasan                                                    | semua `finance.*`                                                            | Seluruh yayasan                     |
-| Pimpinan, Kepala Lembaga                                         | `finance.billing.view`                                                       | Cakupannya                          |
+| Pimpinan, Kepala Lembaga                                         | `finance.billing.view` (+ Kepala Lembaga: `finance.student_billing.view`)    | Cakupannya                          |
+| Koordinator, Kepala Asrama, Pengurus Asrama                      | `finance.student_billing.view`                                               | Cakupannya (FN-10c)                 |
 | Operator Akademik, guru, wali kelas                              | — (tidak melihat keuangan)                                                   |                                     |
 | Orang tua/wali                                                   | tanpa permission; tagihan anaknya sendiri lewat tautan orang tua/wali (FN-5) | Anaknya                             |
 
@@ -577,7 +579,7 @@ Yayasan
 - Tanda **Angkatan 2023/2024** di daftar Tagihan dan daftar tagihan Kasir.
 - **Uji**: `tests/Feature/Finance/CohortRatesTest.php` (awalan `fca`, 2 test: lima pola santri — reguler, pindahan, lanjut sekolah baru, hanya nonformal, manual; pengaturan, isian, hak akses).
 
-### 25.8 Yang dibangun di FN-10b-1 (2026-12-22, SELESAI — uji owner hijau)
+### 25.8 Yang dibangun di FN-10b-1 (2026-12-22, SELESAI `7f5ce39`)
 
 - **Data** (migrasi `2026_12_22_300028_create_fn_invoice_scopes`): `fn_invoice_scopes` — nol atau lebih baris per tagihan, jenis **SEKOLAH** (lembaga + kelas) atau **ASRAMA** (pemilik, asrama, gedung, kamar). Id **dan nama saat itu** disalin, sehingga mengganti nama kelas/kamar atau pindah sesudahnya tidak mengubah tagihan lama, dan Finance tidak perlu membaca tabel Akademik/Asrama. Kolom `fn_invoices.scopes_recorded_at` menandai tagihan yang sudah direkam.
 - **Direkam otomatis** saat tagihan bulanan, sekali bayar, tunggakan awal (satuan & impor) terbit, dalam transaksi yang sama, memakai tanggal acuan §25.4.
@@ -589,7 +591,7 @@ Yayasan
 - Tanpa izin baru, tanpa audit tambahan.
 - **Uji**: `tests/Feature/Finance/InvoiceScopesTest.php` (awalan `fis`, 2 test: bulanan dengan santri pindah kelas & diterima tengah bulan, sekali bayar, tunggakan awal, nama yang diganti sesudahnya, tampilan; perintah isi tagihan lama + aman diulang).
 
-### 25.9 Yang dibangun di FN-10b-2 (2026-12-22, menunggu uji owner)
+### 25.9 Yang dibangun di FN-10b-2 (2026-12-22, SELESAI `3d0aee5`)
 
 - **Saringan baru** di **Tagihan** dan **Tunggakan**: **Sekolah** → **Kelas di sekolah** dan **Asrama** → **Gedung** → **Kamar**. Tingkat bawah baru muncul setelah induknya dipilih. Sekolah dan asrama boleh dipakai bersamaan (keduanya harus cocok). Kotak saringan tidak tampil bila tagihan belum punya lingkup.
 - **Pilihan** diambil dari lingkup tagihan yang sedang dilihat: di Tagihan dari semua tagihan lembaga × tahun ajaran itu; di Tunggakan dari tagihan lembaga yang menunggak. Sekolah ditampilkan sebagai "KODE — Nama"; santri yang tercatat di sekolah tanpa kelas punya pilihan **Tanpa kelas**.
@@ -598,3 +600,14 @@ Yayasan
 - Ringkasan per lembaga di Tunggakan, Kasir, dan Rekap penerimaan **tidak** berubah.
 - **Kode**: `Application/Invoice/ScopeFilter` (pilihan, saringan, teks judul), `InvoiceList::scopeOptions`, `Arrears::scopeOptions` + parameter saringan di `forOrganization`, komponen `components/finance/scope-filters.tsx`. Tanpa migrasi, tanpa izin baru.
 - **Uji**: `InvoiceScopesTest` test ke-3 (pilihan, saringan bertingkat, sekolah + asrama sekaligus, nilai asing diabaikan, Tunggakan, unduhan).
+
+### 25.10 Yang dibangun di FN-10c (2026-12-22, menunggu uji owner)
+
+- **Izin baru** `finance.student_billing.view` ("Lihat tagihan santri lembaga/asrama saya"): Kepala Lembaga, Koordinator, Kepala Asrama, Pengurus Asrama (+ Admin Yayasan, Admin Keuangan). Izin untuk role Asrama dipasang sesudah semua modul terdaftar (role itu milik modul Asrama yang didaftarkan sesudah Finance; Finance tetap tidak bergantung pada Asrama). Wajib `php artisan educore:sync-access` saat deploy.
+- **Yang terlihat**: di lembaga penagih tempat pengguna **tidak** memegang `finance.billing.view`, hanya tagihan yang punya lingkup (§25.4) di lembaga dalam cakupan izin baru — sekolah (lingkup SEKOLAH) atau **lembaga pemilik asrama** (lingkup ASRAMA). Lembaga penagih itu muncul di pilihan lembaga Tagihan & Tunggakan hanya bila punya tagihan semacam itu. Di lembaga yang ia pegang `finance.billing.view`, semuanya tetap seperti sebelumnya.
+    - Contoh: Kepala MTs → tagihan santri MTs di `KPS-3`; Koordinator MDA (jenjang MDA) → tagihan santri semua MDA; Pengurus Asrama (penugasan di `PONPES-3`) → tagihan santri asrama milik `PONPES-3`.
+    - [ASUMSI] Karena cakupan penugasan mengikuti pohon lembaga, Kepala/Pengurus Asrama yang ditugaskan di `PONPES-3` juga melihat tagihan santri yang tercatat di sekolah di bawah `PONPES-3` (mis. MTs), termasuk yang tidak tinggal di asrama. Bila perlu dibatasi ke asrama saja, butuh izin terpisah (menyusul bila diminta).
+- **Halaman**: Tagihan & Tunggakan (+ unduhan .xlsx) menampilkan catatan "Anda melihat tagihan santri … dalam cakupan Anda saja (hanya baca)"; pilihan saringan Sekolah/Asrama hanya dari lingkup yang boleh dilihat; ringkasan per lembaga di Tunggakan ikut dibatasi; tombol **Buka di kasir**, buat/batal tagihan, dan impor tidak tampil. Kasir, kuitansi, Rekap penerimaan, kas, pembukuan tetap memakai izin lama (403/404). Menu samping menampilkan **Tagihan** & **Tunggakan** bagi pemegang izin baru saja.
+- Kartu Beranda "Tunggakan siswa" belum ikut izin baru [ASUMSI, bisa menyusul].
+- **Kode**: `Application/Invoice/StudentBillingAccess` (lembaga & batas lihat), `ScopeFilter::within`, `FinanceAccess::STUDENT_BILLING_VIEW` + `grantDormitoryRoles()`. Tanpa migrasi.
+- **Uji**: `InvoiceScopesTest` test ke-4 (Koordinator MDA, Kepala SMK tanpa santri di tagihan, Pengurus Asrama, anggota tanpa izin; Kasir/rekap/membuat tagihan ditolak; unduhan dibatasi). `AccessCatalogTest` & `TreeAuthorizationTest` disesuaikan (+1 permission).

@@ -9,6 +9,8 @@ use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
+use Modules\Core\Domain\Identity\User;
+use Modules\Core\Domain\Organization\Jenjang;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Domain\Facility\Dormitory;
@@ -262,4 +264,73 @@ test('saringan Sekolah/Kelas & Asrama/Gedung/Kamar di Tagihan, Tunggakan, dan un
     }
 
     $reader->close();
+});
+
+test('hak lihat tagihan santri: koordinator, kepala lembaga lain, pengurus asrama (FN-10c)', function () {
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->syahriah, 'from' => '2026-07', 'to' => '2026-11',
+    ])->assertSessionHasNoErrors();
+
+    $mda = CoreFixtures::node($this->tenant, 'U3-MDA');
+    $base = ['lembaga' => $this->ponpes->id, 'tahun' => $this->year->id];
+
+    // Koordinator MDA (tanpa izin lihat tagihan lembaga mana pun): hanya tagihan santri yang tercatat di MDA.
+    $koordinator = User::factory()->create();
+    CoreFixtures::assignmentRole(CoreFixtures::assign(CoreFixtures::member($koordinator, $this->tenant), null, Jenjang::Mda), 'koordinator');
+    $this->actingAs($koordinator);
+    $this->get(route('finance.invoices.index', $base))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('organizations', [['value' => $this->ponpes->id, 'label' => $this->ponpes->name]])
+        ->where('restricted', true)
+        ->where('canManage', false)
+        ->where('scopeOptions.schools.0.value', $mda->id)
+        ->has('scopeOptions.schools', 1)
+        ->where('scopeOptions.dormitories', [])
+        ->has('invoices.rows', 5)
+        ->where('invoices.rows.0.name', 'Ahmad Santri'));
+    $this->get(route('finance.arrears.index', ['lembaga' => $this->ponpes->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('restricted', true)
+        ->where('arrears.student_count', 1)
+        ->where('arrears.invoice_count', 4)
+        ->where('summary', [['organization_id' => $this->ponpes->id, 'students' => 1, 'invoices' => 4, 'total' => 2000000, 'name' => $this->ponpes->name]]));
+
+    $download = $this->get(route('finance.arrears.export', ['lembaga' => $this->ponpes->id]))->assertOk();
+    $reader = new XlsxReader;
+    $reader->open($download->baseResponse->getFile()->getPathname());
+
+    foreach ($reader->getSheetIterator() as $sheet) {
+        $rows = iterator_to_array($sheet->getRowIterator(), false);
+        expect($rows[2]->cells[1]->getValue())->toBe('Ahmad Santri')->and(count($rows))->toBe(4);
+
+        break;
+    }
+
+    $reader->close();
+
+    // Tidak bisa membuka Kasir, kuitansi, rekap, atau membuat tagihan di lembaga penagih.
+    $this->get(route('finance.cashier.index', ['lembaga' => $this->ponpes->id]))->assertForbidden();
+    $this->get(route('finance.receipt-recap.index'))->assertForbidden();
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->syahriah, 'from' => '2026-12', 'to' => '2026-12',
+    ])->assertNotFound();
+
+    // Kepala SMK: tidak ada santri SMK di tagihan PONPES, sehingga PONPES tidak muncul.
+    $this->actingAs(DevAccounts::user('kepala.smk'));
+    $this->get(route('finance.invoices.index', $base))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('organizations', [['value' => CoreFixtures::node($this->tenant, 'U3-SMK')->id, 'label' => CoreFixtures::node($this->tenant, 'U3-SMK')->name]])
+        ->where('restricted', false));
+    $this->get(route('finance.arrears.export', ['lembaga' => $this->ponpes->id]))->assertNotFound();
+
+    // Pengurus Asrama di unit pemilik asrama: tagihan santri asramanya (dan sekolah di unit itu), hanya lihat.
+    $pengurus = User::factory()->create();
+    CoreFixtures::assignmentRole(CoreFixtures::assign(CoreFixtures::member($pengurus, $this->tenant), CoreFixtures::node($this->tenant, 'PONPES-U3')), 'pengurus-asrama');
+    $this->actingAs($pengurus);
+    $this->get(route('finance.invoices.index', $base + ['asrama' => (string) DB::table('dm_dormitories')->where('code', 'ASR-PA')->value('id')]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('restricted', true)->has('invoices.rows', 7)->has('scopeOptions.dormitories', 1));
+    $this->get(route('finance.arrears.index', ['lembaga' => $this->ponpes->id]))->assertOk()->assertInertia(fn (Assert $page) => $page->where('restricted', true));
+
+    // Anggota yayasan tanpa izin keuangan → 403.
+    $staff = User::factory()->create();
+    CoreFixtures::assign(CoreFixtures::member($staff, $this->tenant), $mda);
+    $this->actingAs($staff);
+    $this->get(route('finance.invoices.index'))->assertForbidden();
 });

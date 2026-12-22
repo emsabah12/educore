@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\DB;
  * dari `fn_invoice_scopes` yang direkam saat tagihan terbit. Kedua saringan boleh dipakai bersamaan (keduanya harus
  * cocok). Pilihan saringan diambil dari lingkup tagihan yang sedang dilihat, sehingga hanya nilai yang ada yang muncul.
  *
+ * `within` (FN-10c, §25.5): bila diisi, hanya tagihan yang punya lingkup (sekolah atau pemilik asrama) di lembaga-lembaga
+ * itu yang terlihat — dipakai bagi pengguna yang hanya memegang `finance.student_billing.view` di lembaga penagih.
+ *
  * @phpstan-type ScopeOption array{value: string, label: string}
  * @phpstan-type ScopeOptions array{schools: list<array{value: string, label: string, classes: list<ScopeOption>}>, dormitories: list<array{value: string, label: string, buildings: list<array{value: string, label: string, rooms: list<ScopeOption>}>}>}
  */
@@ -24,6 +27,8 @@ final readonly class ScopeFilter
         public ?string $dormitory = null,
         public ?string $building = null,
         public ?string $room = null,
+        /** @var list<string>|null */
+        public ?array $within = null,
     ) {}
 
     /**
@@ -31,8 +36,9 @@ final readonly class ScopeFilter
      * induknya tidak dipilih (kelas tanpa sekolah, gedung tanpa asrama, kamar tanpa gedung).
      *
      * @param  ScopeOptions  $options
+     * @param  list<string>|null  $within
      */
-    public static function pick(array $options, mixed $school, mixed $class, mixed $dormitory, mixed $building, mixed $room): self
+    public static function pick(array $options, mixed $school, mixed $class, mixed $dormitory, mixed $building, mixed $room, ?array $within = null): self
     {
         $find = function (array $list, mixed $value): ?array {
             foreach ($list as $item) {
@@ -56,6 +62,7 @@ final readonly class ScopeFilter
             $dormitoryOption['value'] ?? null,
             $buildingOption['value'] ?? null,
             $roomOption['value'] ?? null,
+            $within,
         );
     }
 
@@ -69,6 +76,17 @@ final readonly class ScopeFilter
      */
     public function apply(Builder $query, string $invoiceColumn = 'i.id'): void
     {
+        if ($this->within === []) {
+            $query->whereRaw('1 = 0');
+        } elseif ($this->within !== null) {
+            $within = $this->within;
+            $query->whereExists(function (Builder $exists) use ($invoiceColumn, $within): void {
+                $exists->from('fn_invoice_scopes as fw')
+                    ->whereColumn('fw.invoice_id', $invoiceColumn)
+                    ->whereIn('fw.organization_id', $within);
+            });
+        }
+
         if ($this->school !== null) {
             $query->whereExists(function (Builder $exists) use ($invoiceColumn): void {
                 $exists->from('fn_invoice_scopes as fs')
@@ -158,17 +176,27 @@ final readonly class ScopeFilter
      * Pilihan saringan dari lingkup tagihan yang dipilih $invoices (query `fn_invoices` beralias `i`). Nama kelas,
      * gedung, dan kamar diambil dari yang terekam untuk id itu (bila sempat diganti, salah satunya).
      *
+     * Dengan $within hanya tagihan & lingkup di lembaga-lembaga itu yang dipakai (FN-10c).
+     *
+     * @param  list<string>|null  $within
      * @return ScopeOptions
      */
-    public static function options(string $tenantId, Builder $invoices): array
+    public static function options(string $tenantId, Builder $invoices, ?array $within = null): array
     {
-        $ids = (clone $invoices)->select('i.id');
+        if ($within === []) {
+            return ['schools' => [], 'dormitories' => []];
+        }
+
+        $invoices = clone $invoices;
+        (new self(within: $within))->apply($invoices);
+        $ids = $invoices->select('i.id');
 
         $schoolRows = DB::table('fn_invoice_scopes as s')
             ->join('organizations as o', 'o.id', '=', 's.organization_id')
             ->where('s.tenant_id', $tenantId)
             ->where('s.kind', InvoiceScopes::SCHOOL)
             ->whereIn('s.invoice_id', $ids)
+            ->when($within !== null, fn (Builder $query) => $query->whereIn('s.organization_id', $within ?? []))
             ->groupBy('s.organization_id', 'o.code', 'o.name', 's.class_id')
             ->orderBy('o.code')
             ->get(['s.organization_id', 'o.code', 'o.name', 's.class_id', DB::raw('MAX(s.class_name) AS class_name')]);
@@ -192,6 +220,7 @@ final readonly class ScopeFilter
             ->where('s.tenant_id', $tenantId)
             ->where('s.kind', InvoiceScopes::DORMITORY)
             ->whereIn('s.invoice_id', $ids)
+            ->when($within !== null, fn (Builder $query) => $query->whereIn('s.organization_id', $within ?? []))
             ->groupBy('s.dormitory_id', 's.building_id', 's.room_id')
             ->get([
                 's.dormitory_id', 's.building_id', 's.room_id',

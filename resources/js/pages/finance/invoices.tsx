@@ -102,6 +102,7 @@ type Props = {
         statuses: Option[];
     };
     canManage: boolean;
+    restricted: boolean;
     voidReasonMax: number;
 };
 
@@ -131,6 +132,7 @@ export default function Invoices({
     invoices,
     options,
     canManage,
+    restricted,
     voidReasonMax,
 }: Props) {
     const [generating, setGenerating] = useState<'bulanan' | 'sekali' | null>(
@@ -199,6 +201,12 @@ export default function Invoices({
                     title="Tagihan"
                     description="Tagihan siswa per lembaga & tahun ajaran. Nominal disalin saat tagihan dibuat; perubahan tarif sesudahnya tidak mengubah tagihan yang sudah ada, potongan hanya bila diterapkan dari halaman Potongan siswa."
                 />
+                {restricted && (
+                    <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                        Anda melihat tagihan santri yang tercatat di sekolah
+                        atau asrama dalam cakupan Anda saja (hanya baca).
+                    </p>
+                )}
 
                 <div className="grid gap-3 sm:grid-cols-2">
                     <SelectField

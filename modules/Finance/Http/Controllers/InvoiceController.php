@@ -20,6 +20,7 @@ use Modules\Finance\Application\Invoice\GenerateOnceInvoices;
 use Modules\Finance\Application\Invoice\InvoiceList;
 use Modules\Finance\Application\Invoice\ManageInvoices;
 use Modules\Finance\Application\Invoice\ScopeFilter;
+use Modules\Finance\Application\Invoice\StudentBillingAccess;
 use Modules\Finance\Domain\Fee\FeeKind;
 use Modules\Finance\Domain\Fee\FeeType;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
@@ -42,9 +43,10 @@ final class InvoiceController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function index(Request $request, AcademicYears $years, InvoiceList $list, EnrolledStudents $students): Response
+    public function index(Request $request, AcademicYears $years, InvoiceList $list, EnrolledStudents $students, StudentBillingAccess $access): Response
     {
-        $organizations = $this->organizations();
+        // Lembaga dengan izin lihat tagihan, ditambah lembaga penagih tagihan santri lembaga/asrama saya (FN-10c).
+        $organizations = $access->organizations($this->tenantId());
 
         if ($organizations === []) {
             abort(403);
@@ -75,8 +77,9 @@ final class InvoiceController
             'q' => $this->query($request->query('q')),
         ];
         // Sekolah/Kelas & Asrama/Gedung/Kamar saat tagihan terbit (FN-10b-2, §25.4).
-        $scopeOptions = $organizationId === null || $yearId === null ? ['schools' => [], 'dormitories' => []] : $list->scopeOptions($this->tenantId(), $organizationId, $yearId);
-        $scope = ScopeFilter::pick($scopeOptions, $request->query('sekolah'), $request->query('kelas_sekolah'), $request->query('asrama'), $request->query('gedung'), $request->query('kamar'));
+        $within = $organizationId === null ? null : $access->within($organizationId);
+        $scopeOptions = $organizationId === null || $yearId === null ? ['schools' => [], 'dormitories' => []] : $list->scopeOptions($this->tenantId(), $organizationId, $yearId, $within);
+        $scope = ScopeFilter::pick($scopeOptions, $request->query('sekolah'), $request->query('kelas_sekolah'), $request->query('asrama'), $request->query('gedung'), $request->query('kamar'), $within);
 
         return Inertia::render('finance/invoices', [
             'organizations' => $organizations,
@@ -105,6 +108,8 @@ final class InvoiceController
                 'statuses' => array_map(fn (InvoiceStatus $status): array => ['value' => $status->value, 'label' => $status->label()], InvoiceStatus::cases()),
             ],
             'canManage' => $organizationId !== null && $this->authorization->allows(FinanceAccess::INVOICES_MANAGE, $organizationId),
+            // Hanya tagihan santri lembaga/asrama pengguna yang tampil (FN-10c).
+            'restricted' => $within !== null,
             'voidReasonMax' => ManageInvoices::REASON_MAX_LENGTH,
         ]);
     }

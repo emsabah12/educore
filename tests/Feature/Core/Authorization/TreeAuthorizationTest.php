@@ -229,6 +229,7 @@ test('daftar permission di lembaga kerja dikirim ke browser sebagai petunjuk men
             FinanceAccess::EXPENSES_APPROVE,
             FinanceAccess::LEDGER_VIEW,
             FinanceAccess::SAVINGS_VIEW,
+            FinanceAccess::STUDENT_BILLING_VIEW,
             HrAccess::ATTENDANCE_MANAGE,
             HrAccess::DISCIPLINE_VIEW,
             HrAccess::EMPLOYEES_VIEW,

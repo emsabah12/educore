@@ -130,16 +130,18 @@ final class InvoiceList
     }
 
     /**
-     * Pilihan saringan lingkup dari semua tagihan lembaga × tahun ajaran itu (FN-10b-2).
+     * Pilihan saringan lingkup dari semua tagihan lembaga × tahun ajaran itu (FN-10b-2); $within membatasi ke
+     * tagihan yang boleh dilihat (FN-10c).
      *
+     * @param  list<string>|null  $within
      * @return ScopeOptions
      */
-    public function scopeOptions(string $tenantId, string $organizationId, string $yearId): array
+    public function scopeOptions(string $tenantId, string $organizationId, string $yearId, ?array $within = null): array
     {
         return ScopeFilter::options($tenantId, DB::table('fn_invoices as i')
             ->where('i.tenant_id', $tenantId)
             ->where('i.organization_id', $organizationId)
-            ->where('i.academic_year_id', $yearId));
+            ->where('i.academic_year_id', $yearId), $within);
     }
 
     /**

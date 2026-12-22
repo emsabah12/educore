@@ -798,6 +798,12 @@ export function useNavGroups(): NavGroup[] {
                     onlinePaymentsNavItem,
                     discountsNavItem,
                 ]),
+                // Tagihan santri lembaga/asrama saya, hanya lihat (PRD-003 §25.5, FN-10c).
+                ...when(
+                    !permissions.includes('finance.billing.view') &&
+                        permissions.includes('finance.student_billing.view'),
+                    [invoicesNavItem, arrearsNavItem],
+                ),
                 // Tabungan siswa (PRD-005 TB-2).
                 ...when(permissions.includes('finance.savings.view'), [
                     savingsNavItem,

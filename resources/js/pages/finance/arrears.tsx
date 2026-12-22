@@ -54,6 +54,7 @@ type Props = {
     classFilter: string | null;
     scope: ScopeValue;
     scopeOptions: ScopeOptions;
+    restricted: boolean;
     arrears: {
         total: number;
         student_count: number;
@@ -89,6 +90,7 @@ export default function Arrears({
     classFilter,
     scope,
     scopeOptions,
+    restricted,
     arrears,
 }: Props) {
     const filtered =
@@ -143,6 +145,13 @@ export default function Arrears({
                         </div>
                     )}
                 </div>
+
+                {restricted && (
+                    <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                        Anda melihat tagihan santri yang tercatat di sekolah
+                        atau asrama dalam cakupan Anda saja (hanya baca).
+                    </p>
+                )}
 
                 {organizations.length > 1 && (
                     <section className="space-y-2">
@@ -316,17 +325,19 @@ export default function Arrears({
                                             <span className="font-semibold tabular-nums">
                                                 {formatRupiah(student.total)}
                                             </span>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <Link
-                                                    href={`/keuangan/kasir?${new URLSearchParams({ lembaga: organizationId ?? '', siswa: student.enrollment_id })}`}
+                                            {!restricted && (
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    asChild
                                                 >
-                                                    Buka di kasir
-                                                </Link>
-                                            </Button>
+                                                    <Link
+                                                        href={`/keuangan/kasir?${new URLSearchParams({ lembaga: organizationId ?? '', siswa: student.enrollment_id })}`}
+                                                    >
+                                                        Buka di kasir
+                                                    </Link>
+                                                </Button>
+                                            )}
                                         </div>
                                     </li>
                                 ))}

@@ -14,6 +14,15 @@ final class FinanceAccess
     /** Lihat tagihan, pembayaran, tunggakan, rekap (sesuai cakupan lembaga). */
     public const BILLING_VIEW = 'finance.billing.view';
 
+    /**
+     * Lihat Tagihan & Tunggakan santri yang lingkupnya (sekolah atau asrama saat tagihan terbit, PRD-003 §25.4) ada di
+     * cakupan pengguna, di lembaga penagih mana pun (FN-10c, §25.5). Tanpa Kasir, kuitansi, rekap, kas, pembukuan.
+     */
+    public const STUDENT_BILLING_VIEW = 'finance.student_billing.view';
+
+    /** Role modul Asrama yang mendapat STUDENT_BILLING_VIEW (OD-FN-26); kunci role ditulis di sini agar Finance tidak bergantung pada Dormitory. */
+    public const DORMITORY_ROLES = ['kepala-asrama', 'pengurus-asrama'];
+
     /** Catat & batalkan pembayaran, cetak kuitansi. */
     public const PAYMENTS_MANAGE = 'finance.payments.manage';
 
@@ -52,10 +61,11 @@ final class FinanceAccess
 
     public static function register(AccessCatalog $catalog): void
     {
-        $all = [self::BILLING_VIEW, self::PAYMENTS_MANAGE, self::INVOICES_MANAGE, self::SETTINGS_MANAGE, self::CASH_VIEW, self::CASH_MANAGE, self::EXPENSES_APPROVE, self::SAVINGS_VIEW, self::SAVINGS_MANAGE, self::LEDGER_VIEW, self::LEDGER_MANAGE];
+        $all = [self::BILLING_VIEW, self::STUDENT_BILLING_VIEW, self::PAYMENTS_MANAGE, self::INVOICES_MANAGE, self::SETTINGS_MANAGE, self::CASH_VIEW, self::CASH_MANAGE, self::EXPENSES_APPROVE, self::SAVINGS_VIEW, self::SAVINGS_MANAGE, self::LEDGER_VIEW, self::LEDGER_MANAGE];
 
         $catalog
             ->permission(self::BILLING_VIEW, 'Lihat tagihan & pembayaran siswa')
+            ->permission(self::STUDENT_BILLING_VIEW, 'Lihat tagihan santri lembaga/asrama saya')
             ->permission(self::PAYMENTS_MANAGE, 'Catat pembayaran siswa')
             ->permission(self::INVOICES_MANAGE, 'Kelola tagihan & potongan siswa')
             ->permission(self::SETTINGS_MANAGE, 'Kelola jenis biaya, tarif & kategori kas')
@@ -72,8 +82,22 @@ final class FinanceAccess
             ->role(self::ROLE_ADMIN_KEUANGAN, 'Admin Keuangan', $all)
             ->grant(CoreAccess::ROLE_ADMIN_YAYASAN, $all)
             ->grant(CoreAccess::ROLE_PIMPINAN, [self::BILLING_VIEW, self::CASH_VIEW, self::EXPENSES_APPROVE, self::SAVINGS_VIEW, self::LEDGER_VIEW])
-            ->grant(CoreAccess::ROLE_KEPALA_LEMBAGA, [self::BILLING_VIEW, self::CASH_VIEW, self::EXPENSES_APPROVE, self::SAVINGS_VIEW, self::LEDGER_VIEW])
+            ->grant(CoreAccess::ROLE_KEPALA_LEMBAGA, [self::BILLING_VIEW, self::STUDENT_BILLING_VIEW, self::CASH_VIEW, self::EXPENSES_APPROVE, self::SAVINGS_VIEW, self::LEDGER_VIEW])
+            ->grant(CoreAccess::ROLE_KOORDINATOR, [self::STUDENT_BILLING_VIEW])
             ->offerAsTenantRole(self::ROLE_ADMIN_KEUANGAN)
             ->offerAsAssignmentRole(self::ROLE_BENDAHARA);
+    }
+
+    /**
+     * Kepala & Pengurus Asrama melihat tagihan santri asramanya (OD-FN-26). Dipanggil sesudah semua modul terdaftar,
+     * karena role itu milik modul Asrama yang didaftarkan sesudah Finance; role yang tidak ada dilewati.
+     */
+    public static function grantDormitoryRoles(AccessCatalog $catalog): void
+    {
+        foreach (self::DORMITORY_ROLES as $role) {
+            if ($catalog->hasRole($role)) {
+                $catalog->grant($role, [self::STUDENT_BILLING_VIEW]);
+            }
+        }
     }
 }

@@ -58,9 +58,11 @@ test('sinkronisasi mengisi katalog bawaan Core, HR, dan Academic dan aman diulan
     // Kelebihan muatan darurat (PRD-010 DM-13): +1 permission — Admin Yayasan +1, Kepala Asrama +1.
     // Agenda akademik (PRD-002 §24 AC-11): +1 permission — Admin Yayasan +1, Operator Akademik +1.
     // Sarpras (PRD-013 §4, IV-1): +4 permission, +1 role (Admin Sarpras 2) — Admin Yayasan +4, Pimpinan & Kepala Lembaga +2.
-    expect(Permission::query()->count())->toBe(56)
+    // Tagihan santri lembaga/asrama saya (PRD-003 §25.5, FN-10c): +1 permission — Admin Yayasan, Admin Keuangan, Kepala Lembaga,
+    // Koordinator, Kepala Asrama, Pengurus Asrama +1.
+    expect(Permission::query()->count())->toBe(57)
         ->and(Role::query()->count())->toBe(13)
-        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2 + 2 + 2 + 4 + 2 + 2);
+        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2 + 2 + 2 + 4 + 2 + 2 + 6);
 
     $kepala = Role::query()->where('key', CoreAccess::ROLE_KEPALA_LEMBAGA)->with('permissions')->sole();
 
@@ -79,6 +81,7 @@ test('sinkronisasi mengisi katalog bawaan Core, HR, dan Academic dan aman diulan
             FinanceAccess::EXPENSES_APPROVE,
             FinanceAccess::LEDGER_VIEW,
             FinanceAccess::SAVINGS_VIEW,
+            FinanceAccess::STUDENT_BILLING_VIEW,
             HrAccess::ATTENDANCE_MANAGE,
             HrAccess::DISCIPLINE_VIEW,
             HrAccess::EMPLOYEES_VIEW,
