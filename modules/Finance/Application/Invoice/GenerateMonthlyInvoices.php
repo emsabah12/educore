@@ -12,6 +12,7 @@ use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Contracts\DormitoryResidents;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Fee\Cohort;
 use Modules\Finance\Application\Ledger\LedgerDate;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
@@ -51,6 +52,7 @@ final class GenerateMonthlyInvoices
         private readonly AuditLogger $audit,
         private readonly LedgerLock $lock,
         private readonly DormitoryResidents $residents,
+        private readonly CohortResolver $cohorts,
     ) {}
 
     /**
@@ -197,6 +199,8 @@ final class GenerateMonthlyInvoices
         $rows = [];
         $students = [];
         $missing = [];
+        /** @var array<string, CohortOfStudent> $cohorts angkatan tarif (FN-10a), dihitung sekali per pendaftaran */
+        $cohorts = [];
         $existingCount = 0;
         $notResident = 0;
         $free = 0;
@@ -211,6 +215,11 @@ final class GenerateMonthlyInvoices
             $residents = $type->dormitory_only
                 ? array_flip($this->residents->residentsDuring($tenantId, $organizationId, array_column($active, 'membership_id'), $windowStart, $windowEnd))
                 : null;
+
+            if ($pricing->byCohort()) {
+                $unknown = array_values(array_diff(array_column($active, 'enrollment_id'), array_keys($cohorts)));
+                $cohorts += $this->cohorts->resolve($tenantId, $organizationId, $unknown);
+            }
 
             foreach ($active as $student) {
                 $students[$student['enrollment_id']] = true;
@@ -227,10 +236,11 @@ final class GenerateMonthlyInvoices
                     continue;
                 }
 
-                $price = $pricing->price($student['enrollment_id'], $student['grade'], $period);
+                $cohort = $pricing->byCohort() ? ($cohorts[$student['enrollment_id']] ?? null)?->cohort : null;
+                $price = $pricing->price($student['enrollment_id'], $student['grade'], $period, $cohort);
 
                 if ($price === null) {
-                    $missing[$student['enrollment_id']] = ['name' => $student['name'], 'class' => $student['class']];
+                    $missing[$student['enrollment_id']] = ['name' => $student['name'], 'class' => self::missingNote($pricing, $cohort, $student['class'])];
 
                     continue;
                 }
@@ -247,6 +257,7 @@ final class GenerateMonthlyInvoices
                     'period' => $period,
                     'description' => "{$type->name} — ".self::monthLabel($month),
                     'grade' => $student['grade'],
+                    'cohort' => $cohort,
                     'base_amount' => $price['base_amount'],
                     'discount_amount' => $price['discount_amount'],
                     'discount_label' => $price['discount_label'],
@@ -276,6 +287,20 @@ final class GenerateMonthlyInvoices
             'organization_code' => $organization->code,
             'year_name' => $year['name'],
         ];
+    }
+
+    /**
+     * Keterangan santri tanpa tarif di pratinjau: kelasnya, atau angkatannya bila jenis biaya bertarif angkatan.
+     */
+    public static function missingNote(InvoicePricing $pricing, ?int $cohort, ?string $class): ?string
+    {
+        if (! $pricing->byCohort()) {
+            return $class;
+        }
+
+        return $cohort === null
+            ? 'angkatan tidak bisa dihitung (kalender lembaga kosong)'
+            : 'angkatan '.Cohort::label($cohort).' belum bertarif';
     }
 
     /**

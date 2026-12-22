@@ -27,6 +27,8 @@ type InvoiceRow = {
     description: string;
     /** Tunggakan awal (PRD-003 §23, FN-9a) beserta tanggal tagihannya. */
     opening: boolean;
+    /** Angkatan tarif yang dipakai saat tagihan dibuat (FN-10a). */
+    cohort: string | null;
     billed_on: string | null;
     period: string | null;
     base_amount: number;
@@ -589,6 +591,11 @@ function InvoiceItem({
                         {invoice.opening && (
                             <Badge variant="secondary" className="ml-2">
                                 Tunggakan awal
+                            </Badge>
+                        )}
+                        {invoice.cohort !== null && (
+                            <Badge variant="outline" className="ml-2">
+                                Angkatan {invoice.cohort}
                             </Badge>
                         )}
                     </p>

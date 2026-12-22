@@ -45,6 +45,7 @@ final class GenerateOnceInvoices
         private readonly EnrolledStudents $students,
         private readonly AuditLogger $audit,
         private readonly DormitoryResidents $residents,
+        private readonly CohortResolver $cohorts,
     ) {}
 
     /**
@@ -170,6 +171,8 @@ final class GenerateOnceInvoices
         }
 
         $pricing = InvoicePricing::load($typeId, $organizationId, $yearId);
+        // Angkatan tarif (FN-10a) hanya dihitung bila jenis biaya ini bertarif angkatan di lembaga ini.
+        $cohorts = $pricing->byCohort() ? $this->cohorts->resolve($tenantId, $organizationId, array_column($students, 'enrollment_id')) : [];
         $existing = $this->existing($typeId, $organizationId, $yearId);
         $rows = [];
         $missing = [];
@@ -195,10 +198,11 @@ final class GenerateOnceInvoices
                 continue;
             }
 
-            $price = $pricing->price($student['enrollment_id'], $student['grade']);
+            $cohort = $pricing->byCohort() ? ($cohorts[$student['enrollment_id']] ?? null)?->cohort : null;
+            $price = $pricing->price($student['enrollment_id'], $student['grade'], null, $cohort);
 
             if ($price === null) {
-                $missing[] = ['name' => $student['name'], 'class' => $student['class']];
+                $missing[] = ['name' => $student['name'], 'class' => GenerateMonthlyInvoices::missingNote($pricing, $cohort, $student['class'])];
 
                 continue;
             }
@@ -212,6 +216,7 @@ final class GenerateOnceInvoices
                 'enrollment_id' => $student['enrollment_id'],
                 'description' => "{$type->name} — {$year['name']}",
                 'grade' => $student['grade'],
+                'cohort' => $cohort,
                 'due_date' => $dueDate,
                 'status' => $price['amount'] === 0 ? InvoiceStatus::Paid->value : InvoiceStatus::Open->value,
             ];

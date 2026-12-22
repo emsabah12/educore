@@ -1154,10 +1154,11 @@
 - Untuk menyusun ulang pohon Yayasan Asshiddiqiyah 3 Karawang (MI di cabang 3 & 5, STAI di cabang 4). Jenjang baru `MI` (form A05: kotak SD) dan `PT` / Perguruan Tinggi. Tanpa migrasi (kolom `jenjang` teks bebas, divalidasi enum).
 - **[ASUMSI]** Fitur akademik untuk PT belum disesuaikan (kelas tetap tingkat 1–12; semester/SKS belum ada). STAI cukup tercatat sebagai lembaga dulu.
 
-**FN-10 — Tagihan pesantren terpusat: DIRINCI (2026-12-21), menunggu persetujuan owner** — PRD-003 §25
+**FN-10 — Tagihan pesantren terpusat: rincian DISETUJUI (2026-12-21); FN-10a tarif per angkatan DIBANGUN (2026-12-22), menunggu uji owner** — PRD-003 §25, §25.7
 
 - Keputusan owner OD-FN-24 s.d. 27: tagihan santri di lembaga Kepesantrenan per cabang (satu bendahara putra & putri); sekolah/kelas & asrama/kamar direkam saat tagihan terbit; kepala lembaga, koordinator, kepala & pengurus asrama melihat tagihan santrinya; tarif per angkatan (tahun ajaran paling akhir antara masuk pesantren & masuk sekolah formal saat ini, dikunci, bisa diubah manual).
 - Tahap usulan: FN-10a tarif per angkatan → FN-10b lingkup tagihan + saringan → FN-10c hak lihat.
+- FN-10a: migrasi `2026_12_21_300027` (`fn_fee_cohort_rates`, `fn_cohort_overrides`, `fn_invoices.cohort`); tarif angkatan di Pengaturan keuangan; angkatan otomatis (kontrak Academic `formalEntryDates`, `enrollmentEntries`) + manual dari Kasir; tagihan menyimpan angkatan. Test `tests/Feature/Finance/CohortRatesTest.php` (2 test, awalan `fca`).
 
 ## Tabungan siswa (PRD-005)
 

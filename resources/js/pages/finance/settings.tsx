@@ -43,6 +43,8 @@ type RateRow = {
     is_active: boolean;
     all: { id: string; amount: number } | null;
     grades: { id: string; grade: number; amount: number }[];
+    /** Tarif per angkatan (FN-10a); tidak terikat tahun ajaran. Ada isinya = tagihan memakai tarif angkatan. */
+    cohorts: { id: string; cohort: number; label: string; amount: number }[];
 };
 
 type Props = {
@@ -53,6 +55,7 @@ type Props = {
     years: Option[];
     yearId: string | null;
     rates: RateRow[];
+    cohortOptions: Option[];
     dueDay: RulesData;
     approvalLimit: RulesData;
     targets: TargetOptions;
@@ -95,6 +98,7 @@ export default function FinanceSettings({
     years,
     yearId,
     rates,
+    cohortOptions,
     dueDay,
     approvalLimit,
     targets,
@@ -180,6 +184,7 @@ export default function FinanceSettings({
                         years={years}
                         yearId={yearId}
                         rates={rates}
+                        cohortOptions={cohortOptions}
                     />
                 )}
 
@@ -574,12 +579,14 @@ function RatesSection({
     years,
     yearId,
     rates,
+    cohortOptions,
 }: {
     organizations: Option[];
     organizationId: string | null;
     years: Option[];
     yearId: string | null;
     rates: RateRow[];
+    cohortOptions: Option[];
 }) {
     const visit = (params: Record<string, string>) =>
         router.get(
@@ -598,7 +605,10 @@ function RatesSection({
                 <p className="text-sm text-muted-foreground">
                     Pilih lembaga dan tahun ajaran (dari kalender akademik
                     lembaga), lalu isi nominal. Tarif per tingkat (mis. kelas 9)
-                    didahulukan daripada tarif semua tingkat.
+                    didahulukan daripada tarif semua tingkat. Bila sebuah jenis
+                    biaya diberi <strong>tarif per angkatan</strong>, tagihan di
+                    lembaga ini memakai tarif angkatan santri (tahun masuk) di
+                    semua tahun ajaran, menggantikan tarif di atas.
                 </p>
             </div>
 
@@ -674,6 +684,7 @@ function RatesSection({
                                 row={row}
                                 organizationId={organizationId}
                                 yearId={yearId}
+                                cohortOptions={cohortOptions}
                             />
                         ))}
                     </ul>
@@ -686,10 +697,12 @@ function RateRowEditor({
     row,
     organizationId,
     yearId,
+    cohortOptions,
 }: {
     row: RateRow;
     organizationId: string;
     yearId: string;
+    cohortOptions: Option[];
 }) {
     const [addingGrade, setAddingGrade] = useState(false);
     const action = `${TYPES_URL}/${row.type_id}/tarif`;
@@ -765,6 +778,12 @@ function RateRowEditor({
                     </FormDialog>
                 </>
             )}
+
+            <CohortRates
+                row={row}
+                organizationId={organizationId}
+                options={cohortOptions}
+            />
         </li>
     );
 }
@@ -920,6 +939,274 @@ function AddGradeForm({
                                 required
                             />
                             <InputError message={errors.grade} />
+                        </div>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor={`${errorBag}-amount`}>
+                                Nominal (Rp)
+                            </Label>
+                            <Input
+                                id={`${errorBag}-amount`}
+                                name="amount"
+                                inputMode="numeric"
+                                maxLength={20}
+                                required
+                            />
+                            <InputError
+                                message={errors.amount ?? errors.form}
+                            />
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2 sm:flex sm:flex-wrap">
+                        <Button type="submit" size="sm" disabled={processing}>
+                            Simpan
+                        </Button>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={onDone}
+                        >
+                            Batal
+                        </Button>
+                    </div>
+                </>
+            )}
+        </Form>
+    );
+}
+
+/**
+ * Tarif per angkatan (PRD-003 §25.3, FN-10a): jenis biaya × lembaga × angkatan (tahun ajaran masuk), dipakai di
+ * semua tahun ajaran. Begitu ada satu tarif angkatan, santri yang angkatannya belum bertarif tidak ditagih.
+ */
+function CohortRates({
+    row,
+    organizationId,
+    options,
+}: {
+    row: RateRow;
+    organizationId: string;
+    options: Option[];
+}) {
+    const [adding, setAdding] = useState(false);
+    const action = `${TYPES_URL}/${row.type_id}/tarif-angkatan`;
+
+    if (!row.is_active && row.cohorts.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className="space-y-2 rounded-lg border border-dashed p-3">
+            <div className="space-y-0.5">
+                <p className="text-sm font-medium">Tarif per angkatan</p>
+                <p className="text-xs text-muted-foreground">
+                    {row.cohorts.length === 0
+                        ? 'Belum dipakai: tagihan memakai tarif di atas.'
+                        : 'Dipakai untuk semua tahun ajaran. Santri yang angkatannya belum bertarif dilewati saat membuat tagihan.'}
+                </p>
+            </div>
+
+            {row.cohorts.map((rate) => (
+                <CohortAmountForm
+                    key={rate.id}
+                    action={action}
+                    organizationId={organizationId}
+                    cohort={rate.cohort}
+                    label={`Angkatan ${rate.label}`}
+                    current={rate.amount}
+                    removeId={rate.id}
+                    readOnly={!row.is_active}
+                />
+            ))}
+
+            {row.is_active && (
+                <>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setAdding(true)}
+                    >
+                        <Plus />
+                        Tarif angkatan
+                    </Button>
+                    <FormDialog
+                        open={adding}
+                        onOpenChange={setAdding}
+                        title={`Tarif angkatan · ${row.name}`}
+                        description="Angkatan = tahun ajaran masuk pesantren atau masuk sekolah formal yang sedang dijalani (mana yang lebih akhir). Menyimpan angkatan yang sudah ada = mengubah nominalnya."
+                    >
+                        <AddCohortForm
+                            action={action}
+                            errorBag={`cohort-${row.type_id}-new`}
+                            organizationId={organizationId}
+                            options={options}
+                            onDone={() => setAdding(false)}
+                        />
+                    </FormDialog>
+                </>
+            )}
+        </div>
+    );
+}
+
+function CohortAmountForm({
+    action,
+    organizationId,
+    cohort,
+    label,
+    current,
+    removeId,
+    readOnly,
+}: {
+    action: string;
+    organizationId: string;
+    cohort: number;
+    label: string;
+    current: number;
+    removeId: string;
+    readOnly: boolean;
+}) {
+    const errorBag = `cohort-${removeId}`;
+
+    if (readOnly) {
+        return (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span className="text-muted-foreground">{label}</span>
+                <span className="tabular-nums">
+                    Rp {rupiah.format(current)}
+                </span>
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-1">
+            <Form
+                action={action}
+                method="post"
+                errorBag={errorBag}
+                options={{ preserveScroll: true }}
+                className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)_auto] items-center gap-2"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <Label
+                            htmlFor={`${errorBag}-amount`}
+                            className="text-sm font-normal text-muted-foreground"
+                        >
+                            {label}
+                        </Label>
+                        <input
+                            type="hidden"
+                            name="organization_id"
+                            value={organizationId}
+                        />
+                        <input type="hidden" name="cohort" value={cohort} />
+                        <Input
+                            id={`${errorBag}-amount`}
+                            name="amount"
+                            inputMode="numeric"
+                            defaultValue={rupiah.format(current)}
+                            maxLength={20}
+                            required
+                            className="tabular-nums"
+                        />
+                        <Button
+                            type="submit"
+                            size="sm"
+                            variant="outline"
+                            disabled={processing}
+                        >
+                            Simpan
+                        </Button>
+                        <div className="col-span-3">
+                            <InputError
+                                message={
+                                    errors.amount ??
+                                    errors.cohort ??
+                                    errors.form
+                                }
+                            />
+                        </div>
+                    </>
+                )}
+            </Form>
+            <ConfirmAction
+                trigger={
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Hapus tarif ${label}`}
+                        className="text-destructive"
+                    >
+                        <Trash2 />
+                        Hapus tarif {label.toLowerCase()}
+                    </Button>
+                }
+                title={`Hapus tarif ${label.toLowerCase()}?`}
+                description="Tagihan yang sudah dibuat tidak berubah. Bila ini tarif angkatan terakhir, tagihan berikutnya kembali memakai tarif biasa."
+                action={`/keuangan/tarif-angkatan/${removeId}`}
+                method="delete"
+                confirmLabel="Hapus tarif"
+                errorBag={`remove-${removeId}`}
+            />
+        </div>
+    );
+}
+
+function AddCohortForm({
+    action,
+    errorBag,
+    organizationId,
+    options,
+    onDone,
+}: {
+    action: string;
+    errorBag: string;
+    organizationId: string;
+    options: Option[];
+    onDone: () => void;
+}) {
+    return (
+        <Form
+            action={action}
+            method="post"
+            errorBag={errorBag}
+            options={{ preserveScroll: true }}
+            onSuccess={onDone}
+            className="space-y-3"
+        >
+            {({ processing, errors }) => (
+                <>
+                    <input
+                        type="hidden"
+                        name="organization_id"
+                        value={organizationId}
+                    />
+                    <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="grid gap-1.5">
+                            <Label htmlFor={`${errorBag}-cohort`}>
+                                Angkatan
+                            </Label>
+                            <select
+                                id={`${errorBag}-cohort`}
+                                name="cohort"
+                                className={selectClass}
+                                defaultValue={options[1]?.value ?? ''}
+                                required
+                            >
+                                {options.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={errors.cohort} />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor={`${errorBag}-amount`}>

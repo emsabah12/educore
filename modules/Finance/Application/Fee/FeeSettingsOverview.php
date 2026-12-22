@@ -7,6 +7,7 @@ use Modules\Academic\Contracts\AcademicYears;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
+use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Domain\Fee\FeeType;
 
 /**
@@ -14,7 +15,7 @@ use Modules\Finance\Domain\Fee\FeeType;
  * ajaran. Hak akses dicek pemanggil.
  *
  * @phpstan-type TypeRow array{id: string, code: string, name: string, kind: string, kind_label: string, dormitory_only: bool, is_active: bool, rates: int}
- * @phpstan-type RateRow array{type_id: string, code: string, name: string, kind_label: string, dormitory_only: bool, is_active: bool, all: array{id: string, amount: int}|null, grades: list<array{id: string, grade: int, amount: int}>}
+ * @phpstan-type RateRow array{type_id: string, code: string, name: string, kind_label: string, dormitory_only: bool, is_active: bool, all: array{id: string, amount: int}|null, grades: list<array{id: string, grade: int, amount: int}>, cohorts: list<array{id: string, cohort: int, label: string, amount: int}>}
  * @phpstan-type OptionRow array{value: string, label: string}
  */
 final class FeeSettingsOverview
@@ -94,6 +95,16 @@ final class FeeSettingsOverview
     }
 
     /**
+     * Pilihan angkatan untuk tarif angkatan lembaga ini (tahun ajaran berjalan mundur, FN-10a).
+     *
+     * @return list<OptionRow>
+     */
+    public function cohortOptions(string $tenantId, string $organizationId): array
+    {
+        return Cohort::options(Cohort::forDate(BusinessClock::todayString(), $this->years->forOrganization($tenantId, $organizationId)));
+    }
+
+    /**
      * Tarif semua jenis biaya di satu lembaga × tahun ajaran. Jenis nonaktif hanya tampil bila sudah punya tarif.
      *
      * @return list<RateRow>
@@ -111,12 +122,24 @@ final class FeeSettingsOverview
             $byType[(string) $rate->fee_type_id][] = $rate;
         }
 
+        // Tarif per angkatan (FN-10a, §25.3) tidak terikat tahun ajaran: tampil untuk lembaga ini di tahun mana pun.
+        $cohortsByType = [];
+
+        foreach (DB::table('fn_fee_cohort_rates')
+            ->where('tenant_id', $tenantId)
+            ->where('organization_id', $organizationId)
+            ->orderByDesc('cohort')
+            ->get(['id', 'fee_type_id', 'cohort', 'amount']) as $rate) {
+            $cohortsByType[(string) $rate->fee_type_id][] = ['id' => (string) $rate->id, 'cohort' => (int) $rate->cohort, 'label' => Cohort::label((int) $rate->cohort), 'amount' => (int) $rate->amount];
+        }
+
         $rows = [];
 
         foreach ($this->types($tenantId) as $type) {
             $rates = $byType[$type['id']] ?? [];
+            $cohorts = $cohortsByType[$type['id']] ?? [];
 
-            if (! $type['is_active'] && $rates === []) {
+            if (! $type['is_active'] && $rates === [] && $cohorts === []) {
                 continue;
             }
 
@@ -140,6 +163,7 @@ final class FeeSettingsOverview
                 'is_active' => $type['is_active'],
                 'all' => $all,
                 'grades' => $grades,
+                'cohorts' => $cohorts,
             ];
         }
 

@@ -7,6 +7,7 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\EnrolledStudents;
+use Modules\Core\Domain\Organization\OrganizationCategory;
 use stdClass;
 
 /**
@@ -201,6 +202,54 @@ final class AcademicEnrolledStudents implements EnrolledStudents
                 'class' => $row->class_name === null ? null : (string) $row->class_name,
                 'grade' => $row->class_grade === null ? null : (int) $row->class_grade,
             ];
+        }
+
+        return $result;
+    }
+
+    public function formalEntryDates(string $tenantId, array $membershipIds): array
+    {
+        $membershipIds = array_values(array_filter($membershipIds, fn (string $id): bool => Str::isUuid($id)));
+
+        if ($membershipIds === []) {
+            return [];
+        }
+
+        // Urutan: yang masih berjalan dulu, lalu tanggal keluar terbaru; di antaranya tanggal masuk terbaru.
+        $rows = DB::table('ac_enrollments as e')
+            ->join('ac_students as s', 's.id', '=', 'e.student_id')
+            ->join('organizations as o', 'o.id', '=', 'e.organization_id')
+            ->where('e.tenant_id', $tenantId)
+            ->where('o.category', OrganizationCategory::Formal->value)
+            ->whereIn('s.membership_id', $membershipIds)
+            ->orderBy('s.membership_id')
+            ->orderByRaw('e.end_date IS NOT NULL')
+            ->orderByDesc('e.end_date')
+            ->orderByDesc('e.start_date')
+            ->get(['s.membership_id', 'e.start_date']);
+
+        $result = [];
+
+        foreach ($rows as $row) {
+            $result[(string) $row->membership_id] ??= substr((string) $row->start_date, 0, 10);
+        }
+
+        return $result;
+    }
+
+    public function enrollmentEntries(string $tenantId, array $enrollmentIds): array
+    {
+        $enrollmentIds = array_values(array_filter($enrollmentIds, fn (string $id): bool => Str::isUuid($id)));
+        $result = [];
+
+        foreach (array_chunk($enrollmentIds, 1000) as $chunk) {
+            foreach (DB::table('ac_enrollments as e')
+                ->join('ac_students as s', 's.id', '=', 'e.student_id')
+                ->where('e.tenant_id', $tenantId)
+                ->whereIn('e.id', $chunk)
+                ->get(['e.id', 's.membership_id', 'e.start_date']) as $row) {
+                $result[(string) $row->id] = ['membership_id' => (string) $row->membership_id, 'start_date' => substr((string) $row->start_date, 0, 10)];
+            }
         }
 
         return $result;

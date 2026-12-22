@@ -14,7 +14,10 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Authorization\FinanceAccess;
+use Modules\Finance\Application\Fee\FeeSettingsOverview;
 use Modules\Finance\Application\Fee\Rupiah;
+use Modules\Finance\Application\Invoice\CohortResolver;
+use Modules\Finance\Application\Invoice\ManageCohortOverrides;
 use Modules\Finance\Application\Invoice\ManageOpeningInvoices;
 use Modules\Finance\Application\Online\OnlinePaymentList;
 use Modules\Finance\Application\Payment\CashierOverview;
@@ -44,7 +47,7 @@ final class CashierController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function index(Request $request, CashierOverview $overview, SavingsOverview $savings, OnlinePaymentList $online, ManageOpeningInvoices $openings): Response
+    public function index(Request $request, CashierOverview $overview, SavingsOverview $savings, OnlinePaymentList $online, ManageOpeningInvoices $openings, CohortResolver $cohorts, FeeSettingsOverview $fees): Response
     {
         $organizations = $this->organizations();
 
@@ -85,11 +88,36 @@ final class CashierController
                     'descriptionMax' => ManageOpeningInvoices::DESCRIPTION_MAX_LENGTH,
                 ]
                 : null,
+            // Angkatan tarif (PRD-003 §25.3, FN-10a): hanya bila lembaga ini punya tarif per angkatan.
+            'cohort' => $student === null ? null : $this->cohort($cohorts, $fees, (string) $organizationId, $student['student']['enrollment_id']),
             'today' => BusinessClock::todayString(),
             'methods' => array_map(fn (PaymentMethod $method): array => ['value' => $method->value, 'label' => $method->label()], PaymentMethod::cashier()),
             'noteMax' => ManagePayments::NOTE_MAX_LENGTH,
             'voidReasonMax' => ManagePayments::REASON_MAX_LENGTH,
         ]);
+    }
+
+    /**
+     * @return array{label: string|null, manual: bool, reason: string|null, canManage: bool, options: list<array{value: string, label: string}>, reasonMax: int}|null
+     */
+    private function cohort(CohortResolver $cohorts, FeeSettingsOverview $fees, string $organizationId, string $enrollmentId): ?array
+    {
+        if (! $cohorts->usedAt($this->tenantId(), $organizationId)) {
+            return null;
+        }
+
+        $cohort = $cohorts->one($this->tenantId(), $organizationId, $enrollmentId);
+        $canManage = $this->authorization->allows(FinanceAccess::INVOICES_MANAGE, $organizationId);
+
+        return [
+            'label' => $cohort->label(),
+            'manual' => $cohort->manual,
+            // Alasan hanya untuk petugas yang boleh mengubahnya.
+            'reason' => $canManage ? $cohort->reason : null,
+            'canManage' => $canManage,
+            'options' => $canManage ? $fees->cohortOptions($this->tenantId(), $organizationId) : [],
+            'reasonMax' => ManageCohortOverrides::REASON_MAX_LENGTH,
+        ];
     }
 
     /**

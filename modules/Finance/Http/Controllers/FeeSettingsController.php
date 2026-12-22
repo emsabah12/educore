@@ -17,7 +17,9 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ManageCashAccounts;
+use Modules\Finance\Application\Fee\Cohort;
 use Modules\Finance\Application\Fee\FeeSettingsOverview;
+use Modules\Finance\Application\Fee\ManageCohortRates;
 use Modules\Finance\Application\Fee\ManageFeeRates;
 use Modules\Finance\Application\Fee\ManageFeeTypes;
 use Modules\Finance\Application\Fee\Rupiah;
@@ -67,6 +69,8 @@ final class FeeSettingsController
             'years' => array_map(fn (array $year): array => ['value' => $year['value'], 'label' => $year['label']], $years),
             'yearId' => $yearId,
             'rates' => $organizationId === null || $yearId === null ? [] : $overview->rates($tenantId, $organizationId, $yearId),
+            // FN-10a (PRD-003 §25.3): pilihan angkatan untuk tarif per angkatan.
+            'cohortOptions' => $organizationId === null ? [] : $overview->cohortOptions($tenantId, $organizationId),
             // FN-2a: jatuh tempo tagihan bulanan per jenjang/lembaga (aturan berjenjang).
             'dueDay' => [
                 'rules' => $settings->rules($tenantId, DueDaySetting::KEY, fn (mixed $value): string => DueDaySetting::label(DueDaySetting::normalize($value))),
@@ -178,6 +182,48 @@ final class FeeSettingsController
         });
 
         return $this->done('Tarif dihapus.');
+    }
+
+    /**
+     * Tarif per angkatan (FN-10a): tambah, atau ubah nominal bila jenis × lembaga × angkatan sudah ada.
+     */
+    public function setCohortRate(Request $request, string $type, ManageCohortRates $rates): RedirectResponse
+    {
+        $this->authorize();
+
+        $request->validate([
+            'organization_id' => ['required', 'uuid'],
+            'cohort' => ['required', 'integer', 'between:'.Cohort::MIN.','.Cohort::MAX],
+            'amount' => ['required', 'string', 'max:30'],
+        ], [
+            'organization_id.required' => 'Pilih lembaga.',
+            'cohort.required' => 'Pilih angkatan.',
+            'cohort.integer' => 'Pilih angkatan.',
+            'cohort.between' => 'Pilih angkatan.',
+        ], ['amount' => 'nominal']);
+
+        $created = $this->attempt(fn (): bool => $rates->set(
+            $this->tenantId(),
+            $type,
+            $request->string('organization_id')->value(),
+            $request->input('cohort'),
+            $request->input('amount'),
+            $this->tenantContext->require()->membershipId,
+        ));
+
+        return $this->done($created ? 'Tarif angkatan ditambahkan.' : 'Tarif angkatan disimpan.');
+    }
+
+    public function removeCohortRate(string $rate, ManageCohortRates $rates): RedirectResponse
+    {
+        $this->authorize();
+        $this->attempt(function () use ($rates, $rate): bool {
+            $rates->remove($this->tenantId(), $rate);
+
+            return true;
+        });
+
+        return $this->done('Tarif angkatan dihapus.');
     }
 
     /**

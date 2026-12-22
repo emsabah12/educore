@@ -19,6 +19,16 @@ final class FinanceAuditAction
 
     public const FEE_RATE_REMOVED = 'finance.fee_rate_removed';
 
+    /** Tarif per angkatan (PRD-003 §25.3, FN-10a). */
+    public const FEE_COHORT_RATE_SET = 'finance.fee_cohort_rate_set';
+
+    public const FEE_COHORT_RATE_REMOVED = 'finance.fee_cohort_rate_removed';
+
+    /** Angkatan tarif satu santri ditetapkan manual / dikembalikan ke otomatis (FN-10a). Alasan tidak dicatat. */
+    public const COHORT_OVERRIDE_SET = 'finance.cohort_override_set';
+
+    public const COHORT_OVERRIDE_REMOVED = 'finance.cohort_override_removed';
+
     public const DISCOUNT_SET = 'finance.discount_set';
 
     public const DISCOUNT_REMOVED = 'finance.discount_removed';
@@ -182,6 +192,10 @@ final class FinanceAuditAction
             self::FEE_TYPE_DEACTIVATED => 'Jenis biaya dinonaktifkan',
             self::FEE_TYPE_ACTIVATED => 'Jenis biaya diaktifkan kembali',
             self::FEE_RATE_SET => 'Tarif biaya disimpan',
+            self::FEE_COHORT_RATE_SET => 'Tarif angkatan disimpan',
+            self::FEE_COHORT_RATE_REMOVED => 'Tarif angkatan dihapus',
+            self::COHORT_OVERRIDE_SET => 'Angkatan tarif santri ditetapkan',
+            self::COHORT_OVERRIDE_REMOVED => 'Angkatan tarif santri dikembalikan ke otomatis',
             self::FEE_RATE_REMOVED => 'Tarif biaya dihapus',
             self::DISCOUNT_SET => 'Potongan siswa disimpan',
             self::DISCOUNT_REMOVED => 'Potongan siswa dihapus',

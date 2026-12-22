@@ -11,6 +11,7 @@ use Modules\Finance\Http\Controllers\CashReportController;
 use Modules\Finance\Http\Controllers\ChildBillingController;
 use Modules\Finance\Http\Controllers\ChildOnlinePaymentController;
 use Modules\Finance\Http\Controllers\ChildSavingsController;
+use Modules\Finance\Http\Controllers\CohortOverrideController;
 use Modules\Finance\Http\Controllers\DiscountController;
 use Modules\Finance\Http\Controllers\DocumentVerificationController;
 use Modules\Finance\Http\Controllers\ExpenseController;
@@ -41,6 +42,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('keuangan/jenis-biaya/{type}/aktifkan', [FeeSettingsController::class, 'activate'])->whereUuid('type')->name('finance.fee-types.activate');
     Route::post('keuangan/jenis-biaya/{type}/tarif', [FeeSettingsController::class, 'setRate'])->whereUuid('type')->name('finance.fee-rates.set');
     Route::delete('keuangan/tarif/{rate}', [FeeSettingsController::class, 'removeRate'])->whereUuid('rate')->name('finance.fee-rates.remove');
+    Route::post('keuangan/jenis-biaya/{type}/tarif-angkatan', [FeeSettingsController::class, 'setCohortRate'])->whereUuid('type')->name('finance.fee-cohort-rates.set');
+    Route::delete('keuangan/tarif-angkatan/{rate}', [FeeSettingsController::class, 'removeCohortRate'])->whereUuid('rate')->name('finance.fee-cohort-rates.remove');
     // Jatuh tempo tagihan bulanan per jenjang/lembaga (FN-2a, aturan berjenjang).
     Route::post('keuangan/jatuh-tempo', [FeeSettingsController::class, 'setDueDay'])->name('finance.due-day.set');
     // Batas persetujuan pengeluaran berjenjang (PRD-004 KS-5).
@@ -62,6 +65,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('keuangan/kasir', [CashierController::class, 'index'])->name('finance.cashier.index');
     Route::get('keuangan/kasir/cari', [CashierController::class, 'searchStudents'])->middleware('throttle:30,1')->name('finance.cashier.search');
     Route::post('keuangan/tunggakan-awal', [OpeningInvoiceController::class, 'store'])->middleware('throttle:60,1')->name('finance.opening-invoices.store');
+    Route::post('keuangan/angkatan-tarif', [CohortOverrideController::class, 'store'])->middleware('throttle:60,1')->name('finance.cohort-overrides.store');
+    Route::delete('keuangan/angkatan-tarif', [CohortOverrideController::class, 'destroy'])->middleware('throttle:60,1')->name('finance.cohort-overrides.destroy');
     Route::get('keuangan/tunggakan-awal/impor', [OpeningImportController::class, 'index'])->name('finance.opening-import.index');
     Route::get('keuangan/tunggakan-awal/impor/template', [OpeningImportController::class, 'template'])->middleware('throttle:10,1')->name('finance.opening-import.template');
     Route::post('keuangan/tunggakan-awal/impor', [OpeningImportController::class, 'upload'])->middleware('throttle:20,1')->name('finance.opening-import.upload');

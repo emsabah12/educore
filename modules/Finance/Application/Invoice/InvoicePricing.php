@@ -9,7 +9,8 @@ use Modules\Finance\Application\Fee\Rupiah;
  * Tarif & potongan untuk membuat tagihan (PRD-003 §4, FN-2a/FN-2b), dipakai bersama tagihan bulanan dan
  * sekali bayar.
  *
- * - Tarif: tingkat kelas siswa didahulukan, lalu "semua tingkat".
+ * - Tarif: bila jenis biaya punya tarif per angkatan di lembaga ini (FN-10a, §25.3), dipakai tarif angkatan santri
+ *   (angkatan tanpa tarif = tidak ditagih); selain itu tingkat kelas siswa didahulukan, lalu "semua tingkat".
  * - Potongan: persen dibulatkan ke bawah ke rupiah; nominal maks. sebesar tarif. Potongan dengan bulan mulai berlaku
  *   (FN-7a, §24.2) hanya dipasang pada tagihan bulanan sejak bulan itu.
  */
@@ -17,6 +18,9 @@ final class InvoicePricing
 {
     /** @var array<int|string, int> tingkat → nominal; 'all' = semua tingkat */
     private array $rates = [];
+
+    /** @var array<int, int> angkatan → nominal (FN-10a); kosong = tarif biasa */
+    private array $cohortRates = [];
 
     /** @var array<string, array{percent: int|null, amount: int|null, starts_on: string|null}> pendaftaran → potongan */
     private array $discounts = [];
@@ -27,6 +31,10 @@ final class InvoicePricing
 
         foreach (DB::table('fn_fee_rates')->where('fee_type_id', $typeId)->where('organization_id', $organizationId)->where('academic_year_id', $yearId)->get(['grade', 'amount']) as $rate) {
             $pricing->rates[$rate->grade === null ? 'all' : (int) $rate->grade] = (int) $rate->amount;
+        }
+
+        foreach (DB::table('fn_fee_cohort_rates')->where('fee_type_id', $typeId)->where('organization_id', $organizationId)->get(['cohort', 'amount']) as $rate) {
+            $pricing->cohortRates[(int) $rate->cohort] = (int) $rate->amount;
         }
 
         foreach (DB::table('fn_discounts')->where('fee_type_id', $typeId)->where('organization_id', $organizationId)->where('academic_year_id', $yearId)->get(['enrollment_id', 'percent', 'amount', 'starts_on']) as $discount) {
@@ -41,14 +49,25 @@ final class InvoicePricing
     }
 
     /**
-     * Harga satu tagihan, atau null bila tidak ada tarif untuk tingkat ini. `$period` = tanggal 1 bulan tagihan bulanan
+     * Jenis biaya ini memakai tarif per angkatan di lembaga ini (FN-10a).
+     */
+    public function byCohort(): bool
+    {
+        return $this->cohortRates !== [];
+    }
+
+    /**
+     * Harga satu tagihan, atau null bila tidak ada tarif untuk tingkat ini (atau, bila bertarif angkatan, untuk
+     * angkatan `$cohort`). `$period` = tanggal 1 bulan tagihan bulanan
      * (null untuk sekali bayar): potongan yang mulai berlaku sesudah bulan itu tidak dipasang.
      *
      * @return array{base_amount: int, discount_amount: int, discount_label: string|null, amount: int}|null
      */
-    public function price(string $enrollmentId, ?int $grade, ?string $period = null): ?array
+    public function price(string $enrollmentId, ?int $grade, ?string $period = null, ?int $cohort = null): ?array
     {
-        $base = ($grade !== null ? ($this->rates[$grade] ?? null) : null) ?? ($this->rates['all'] ?? null);
+        $base = $this->byCohort()
+            ? ($cohort === null ? null : ($this->cohortRates[$cohort] ?? null))
+            : (($grade !== null ? ($this->rates[$grade] ?? null) : null) ?? ($this->rates['all'] ?? null));
 
         if ($base === null) {
             return null;

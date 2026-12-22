@@ -16,6 +16,8 @@ import {
 } from '@/components/finance/cashier-shortcuts';
 import { FormDialog } from '@/components/form-dialog';
 import { formatDateTime } from '@/components/finance/online-order';
+import { CohortPanel } from '@/components/finance/cohort-panel';
+import type { CohortInfo } from '@/components/finance/cohort-panel';
 import { OpeningInvoiceButton } from '@/components/finance/opening-invoice-dialog';
 import type { OpeningSettings } from '@/components/finance/opening-invoice-dialog';
 import type { OnlineOrder } from '@/components/finance/online-order';
@@ -37,6 +39,8 @@ type OpenInvoice = {
     description: string;
     /** Tunggakan awal (PRD-003 §23, FN-9a). */
     opening: boolean;
+    /** Angkatan tarif yang dipakai saat tagihan dibuat (FN-10a). */
+    cohort: string | null;
     due_date: string;
     amount: number;
     paid_amount: number;
@@ -105,6 +109,8 @@ type Props = {
     canPay: boolean;
     /** Tambah tunggakan awal (FN-9a); null bila tanpa izin kelola tagihan. */
     opening: OpeningSettings | null;
+    /** Angkatan tarif santri (FN-10a); null bila lembaga tanpa tarif per angkatan. */
+    cohort: CohortInfo | null;
     today: string;
     methods: Option[];
     noteMax: number;
@@ -138,6 +144,7 @@ export default function Cashier({
     onlinePending,
     canPay,
     opening,
+    cohort,
     today,
     methods,
     noteMax,
@@ -252,6 +259,7 @@ export default function Cashier({
                             organizationId={organizationId ?? ''}
                             canPay={canPay}
                             opening={opening}
+                            cohort={cohort}
                             today={today}
                             methods={methods}
                             noteMax={noteMax}
@@ -272,6 +280,7 @@ function StudentPanel({
     organizationId,
     canPay,
     opening,
+    cohort,
     today,
     methods,
     noteMax,
@@ -284,6 +293,7 @@ function StudentPanel({
     organizationId: string;
     canPay: boolean;
     opening: OpeningSettings | null;
+    cohort: CohortInfo | null;
     today: string;
     methods: Option[];
     noteMax: number;
@@ -347,6 +357,15 @@ function StudentPanel({
                         </p>
                     </div>
                 </div>
+
+                {cohort !== null && (
+                    <CohortPanel
+                        cohort={cohort}
+                        organizationId={organizationId}
+                        enrollmentId={student.enrollment_id}
+                        studentName={student.name}
+                    />
+                )}
 
                 {opening !== null && (
                     <OpeningInvoiceButton
@@ -462,6 +481,11 @@ function InvoiceText({ invoice }: { invoice: OpenInvoice }) {
             {invoice.opening && (
                 <Badge variant="secondary" className="ml-2">
                     Tunggakan awal
+                </Badge>
+            )}
+            {invoice.cohort !== null && (
+                <Badge variant="outline" className="ml-2">
+                    Angkatan {invoice.cohort}
                 </Badge>
             )}
             <span className="block text-xs text-muted-foreground">
