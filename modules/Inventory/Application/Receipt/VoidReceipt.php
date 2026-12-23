@@ -14,6 +14,7 @@ use Modules\Inventory\Domain\Asset\AssetEventType;
 use Modules\Inventory\Domain\Asset\AssetStatus;
 use Modules\Inventory\Domain\Asset\Receipt;
 use Modules\Inventory\Domain\Asset\ReceiptKind;
+use Modules\Inventory\Domain\Damage\DamageStatus;
 use Modules\Inventory\Domain\InventoryException;
 use Modules\Inventory\Domain\Stock\StockMovementType;
 
@@ -59,8 +60,10 @@ final class VoidReceipt
             $assets = Asset::query()->withoutGlobalScope('tenant')->where('receipt_id', $target->id)->lockForUpdate()->get();
             $ids = array_values($assets->map(fn (Asset $asset): string => $asset->id)->all());
 
-            if ($this->history->hasOtherEvents($ids, [AssetEventType::Received, AssetEventType::Updated, AssetEventType::ConditionCorrected])) {
-                throw InventoryException::make('reason', 'Sebagian barang sudah dipakai dalam transaksi lain (mis. mutasi atau peminjaman), jadi penerimaan tidak bisa dibatalkan.');
+            // OD-IV-18: barang yang sudah dilaporkan rusak (laporan masih menunggu) juga mengunci penerimaan (IV-6a).
+            if ($this->history->hasOtherEvents($ids, [AssetEventType::Received, AssetEventType::Updated, AssetEventType::ConditionCorrected])
+                || ($ids !== [] && DB::table('inv_damage_reports')->whereIn('asset_id', $ids)->whereIn('status', [DamageStatus::Reported->value, DamageStatus::Accepted->value])->exists())) {
+                throw InventoryException::make('reason', 'Sebagian barang sudah dipakai dalam transaksi lain (mis. mutasi, peminjaman, atau laporan kerusakan), jadi penerimaan tidak bisa dibatalkan.');
             }
 
             $today = CarbonImmutable::createFromFormat('!Y-m-d', BusinessClock::todayString()) ?: CarbonImmutable::today();

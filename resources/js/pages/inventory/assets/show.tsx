@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRightLeft,
+    TriangleAlert,
     Building2,
     MapPin,
     Pencil,
@@ -66,6 +67,16 @@ type Props = {
     /** PIC ruangan barang ini boleh mengajukan pinjam (IV-5b). */
     canRequestLoan: boolean;
     canManage: boolean;
+    /** IV-6a: boleh melapor kerusakan (siapa pun yang boleh melihat aset, barang masih bisa rusak). */
+    canReportDamage: boolean;
+    /** Laporan kerusakan yang masih menunggu dicek petugas. */
+    damageReports: {
+        id: string;
+        reporter: string;
+        severity_label: string;
+        quantity: number;
+        created_at: string;
+    }[];
     csrfToken: string;
     moveRooms: Option[];
     today: string;
@@ -103,6 +114,15 @@ function describe(item: HistoryItem): string | null {
         return typeof details.alasan === 'string'
             ? `${route} · ${details.alasan}`
             : route;
+    }
+
+    if (item.type === 'KERUSAKAN') {
+        const pelapor =
+            typeof details.pelapor === 'string'
+                ? `, dilaporkan ${details.pelapor}`
+                : '';
+
+        return `${detailText(details.jumlah, '')} buah ${detailText(details.tingkat, '').toLowerCase()}${pelapor}`;
     }
 
     if (item.type === 'DIPINJAM') {
@@ -174,7 +194,8 @@ function describe(item: HistoryItem): string | null {
 /**
  * Detail aset (PRD-013 §6.4, kanvas "Detail aset"): identitas, lokasi & PIC, data barang, riwayat. Ubah & koreksi
  * kondisi lewat pop-up (UX-3). Pindahkan (IV-3, §7.4) lewat pop-up. IV-5: pinjaman berjalan + tombol Pinjamkan;
- * barang yang sedang dipinjam tidak bisa dipindah/dikoreksi kondisinya (§9.2 butir 6). Kerusakan menyusul di IV-6.
+ * barang yang sedang dipinjam tidak bisa dipindah/dikoreksi kondisinya (§9.2 butir 6). IV-6a: Lapor kerusakan +
+ * laporan yang masih menunggu dicek.
  */
 export default function InventoryAssetShow({
     asset,
@@ -183,6 +204,8 @@ export default function InventoryAssetShow({
     canLend,
     canRequestLoan,
     canManage,
+    canReportDamage,
+    damageReports,
     csrfToken,
     moveRooms,
     today,
@@ -295,16 +318,63 @@ export default function InventoryAssetShow({
                         </div>
                     )}
 
-                    {canRequestLoan && !canManage && (
+                    {damageReports.length > 0 && (
+                        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+                            <p className="font-medium">
+                                Laporan kerusakan menunggu dicek
+                            </p>
+                            <ul className="space-y-1">
+                                {damageReports.map((report) => (
+                                    <li
+                                        key={report.id}
+                                        className="flex flex-wrap items-center gap-x-2 gap-y-1"
+                                    >
+                                        <Link
+                                            href={`/sarpras/kerusakan/${report.id}`}
+                                            className="font-medium text-primary hover:underline"
+                                        >
+                                            {report.severity_label}
+                                            {asset.tracking === 'KOLEKTIF' &&
+                                                ` · ${formatNumber(report.quantity)} buah`}
+                                        </Link>
+                                        <span className="text-muted-foreground">
+                                            oleh {report.reporter},{' '}
+                                            {formatDate(report.created_at)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {!canManage && (canRequestLoan || canReportDamage) && (
                         <div className="flex flex-wrap gap-2 border-t pt-4">
-                            <Button type="button" asChild>
-                                <Link
-                                    href={`/sarpras/peminjaman/ajukan?aset[]=${asset.id}`}
+                            {canRequestLoan && (
+                                <Button type="button" asChild>
+                                    <Link
+                                        href={`/sarpras/peminjaman/ajukan?aset[]=${asset.id}`}
+                                    >
+                                        <HandCoins />
+                                        Ajukan pinjam
+                                    </Link>
+                                </Button>
+                            )}
+                            {canReportDamage && (
+                                <Button
+                                    type="button"
+                                    variant={
+                                        canRequestLoan ? 'outline' : 'default'
+                                    }
+                                    asChild
                                 >
-                                    <HandCoins />
-                                    Ajukan pinjam
-                                </Link>
-                            </Button>
+                                    <Link
+                                        href={`/lapor-kerusakan/baru?aset=${asset.id}&dari=aset`}
+                                    >
+                                        <TriangleAlert />
+                                        Lapor kerusakan
+                                    </Link>
+                                </Button>
+                            )}
                         </div>
                     )}
 
@@ -352,6 +422,16 @@ export default function InventoryAssetShow({
                             >
                                 Koreksi kondisi
                             </Button>
+                            {canReportDamage && (
+                                <Button type="button" variant="outline" asChild>
+                                    <Link
+                                        href={`/lapor-kerusakan/baru?aset=${asset.id}&dari=aset`}
+                                    >
+                                        <TriangleAlert />
+                                        Lapor kerusakan
+                                    </Link>
+                                </Button>
+                            )}
                             <PrintLabelsForm
                                 assetIds={[asset.id]}
                                 csrfToken={csrfToken}

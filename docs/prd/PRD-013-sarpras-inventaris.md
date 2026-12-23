@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 1.3 (2026-12-21)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (dibangun).
+- **Versi:** 1.5 (2026-12-24)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (dibangun) → **IV-6b** perawatan & biaya.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -46,21 +46,25 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-26 | Peminjaman **diajukan oleh PIC ruangan** untuk barang di ruangannya, atau **dicatat langsung** oleh Admin Sarpras; penyerahan & penerimaan kembali selalu oleh Admin Sarpras (menegaskan OD-IV-12)                               | [OWNER]  |
 | OD-IV-27 | Barang **terlambat** kembali: kartu Beranda petugas + **email sekali** ke petugas lembaga pemilik dan pegawai penanggung jawab                                                                                                   | [OWNER]  |
 | OD-IV-28 | Barang **kembali rusak**: petugas mengisi kondisi saat kembali + catatan; **kondisi aset & riwayat langsung diperbarui**. Laporan kerusakan lengkap (foto, perbaikan) di IV-6                                                    | [OWNER]  |
+| OD-IV-29 | **Kerusakan dilaporkan oleh semua pegawai aktif** (bukan hanya PIC; memperluas §5.3 butir 4), lewat menu Untuk saya, detail aset, atau halaman cek QR                                                                            | [OWNER]  |
+| OD-IV-30 | Kondisi aset berubah **saat petugas memverifikasi** (Terima) laporan, bukan saat dilaporkan                                                                                                                                      | [OWNER]  |
+| OD-IV-31 | Biaya perbaikan/servis **hanya catatan** (biaya, vendor, nota) di riwayat perawatan; tanpa jurnal/pengeluaran kas (menegaskan OD-IV-03)                                                                                          | [OWNER]  |
+| OD-IV-32 | Barang **kolektif dilaporkan rusak per jumlah** (mis. 3 dari 40 kursi), konsisten dengan OD-IV-25                                                                                                                                | [OWNER]  |
 
 ## 3. Tahapan
 
-| Tahap | Isi                                                                                                                                                  | Status                             |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                       |
-| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c)  |
-| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)            |
-| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c)  |
-| IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | IV-5a selesai → **IV-5b dibangun** |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya)                                                                                         | Dirinci nanti                      |
-| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                      |
-| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                      |
-| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                      |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                      |
+| Tahap | Isi                                                                                                                                                  | Status                            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                      |
+| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c) |
+| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)           |
+| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c) |
+| IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **Selesai** (IV-5a, IV-5b)        |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | IV-6a **dibangun** → IV-6b        |
+| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                     |
+| IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                     |
+| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                     |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -137,7 +141,7 @@ Aturan:
 1. **Satu PIC aktif per ruangan** (partial unique). **Ganti PIC** = akhiri yang lama (tanggal mulai PIC baru) + mulai yang baru, satu transaksi.
 2. Penugasan tidak dihapus, hanya **Akhiri**. Riwayat PIC tampil di panel ruangan.
 3. Pegawai berhenti → tidak diakhiri otomatis; tampil tanda **Bukan pegawai aktif** (pola DM-3).
-4. Hak PIC (lihat barang ruangannya, lapor kerusakan, ajukan peminjaman, bantu opname) mulai berlaku di tahap yang memakainya.
+4. Hak PIC (lihat barang ruangannya, lapor kerusakan, ajukan peminjaman, bantu opname) mulai berlaku di tahap yang memakainya. Sejak IV-6, lapor kerusakan terbuka untuk **semua pegawai aktif** (OD-IV-29).
 
 ### 5.4 Audit
 
@@ -482,7 +486,100 @@ Meminjamkan **aset tetap** kepada pegawai atau siswa/santri aktif untuk suatu ke
 | IV5-9  | Tolak pengajuan tanpa alasan; PIC membatalkan pengajuan yang sudah diserahkan                | Ditolak; ditolak                                                         |
 | IV5-10 | Pengguna lembaga lain membuka peminjaman di luar cakupan; kepala (izin lihat) menyerahkan    | 404; 403                                                                 |
 
-## 10. Di luar ruang lingkup PRD ini
+## 10. IV-6 — Laporan kerusakan & perawatan aset
+
+Kerusakan aset tetap dilaporkan (dengan foto) oleh **pegawai aktif** mana pun (OD-IV-29), diverifikasi petugas sebelum kondisi aset berubah (OD-IV-30), lalu bisa ditindaklanjuti dengan **perawatan/servis** yang biayanya dicatat sebagai catatan (OD-IV-31). Barang kolektif dilaporkan per jumlah (OD-IV-32). Dibangun dua paket: **IV-6a** laporan & verifikasi → **IV-6b** perawatan & biaya.
+
+### 10.1 Laporan kerusakan (`inv_damage_reports`) — IV-6a
+
+| Kolom         | Aturan                                                                                                                                  |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| asset_id      | Aset **Aktif** (per unit yang sedang dipinjam tidak bisa dilaporkan; kerusakan saat dipinjam dicatat saat kembali, OD-IV-28) [ASUMSI]   |
+| reporter_id   | Pegawai pelapor                                                                                                                         |
+| severity      | `RUSAK_RINGAN` \| `RUSAK_BERAT`                                                                                                         |
+| quantity      | Per unit = 1 (kondisi sekarang harus lebih baik dari yang dilaporkan); kolektif 1 s.d. jumlah Baik yang tidak sedang dipinjam [ASUMSI]  |
+| description   | Uraian kerusakan, wajib 10–500 karakter                                                                                                 |
+| photos        | **1–3 foto** (JPG/PNG/WebP, maks. 5 MB per foto, diperiksa dari isi file, disimpan di disk privat; dibuka lewat aplikasi saja) [ASUMSI] |
+| status        | `DILAPORKAN` → `DITERIMA` / `DITOLAK` (alasan 5–300 wajib) / `DIBATALKAN` (oleh pelapor selama Dilaporkan)                              |
+| decided_by/at | Petugas yang memverifikasi                                                                                                              |
+
+Aturan:
+
+1. **Siapa melapor** (OD-IV-29): pegawai aktif, untuk aset milik **lembaga penempatan aktifnya** — dicari dengan kode/nama (yang tampil hanya kode, nama, ruangan) atau langsung dari **halaman cek QR** label aset saat sudah masuk. PIC ruangan & petugas juga bisa melapor dari detail aset. [ASUMSI: lembaga penempatan, bukan seluruh yayasan]
+2. Satu aset per unit hanya boleh punya **satu laporan Dilaporkan** sekaligus (laporan kembar ditolak); kolektif boleh beberapa selama jumlahnya masih cukup. [ASUMSI]
+3. **Terima** (petugas, `inventory.items.manage` di lembaga pemilik; OD-IV-30): boleh menyesuaikan tingkat & jumlah (≤ yang dilaporkan) sesudah dicek; kondisi aset **langsung berubah** (per unit: kondisinya; kolektif: jumlah pindah dari Baik ke tingkat itu) dan tercatat di riwayat aset **Kerusakan**. Aset dicek ulang & dikunci saat diterima (barang bisa sudah dipinjam/dipindah sejak dilaporkan).
+4. **Tolak** (alasan) atau **Batalkan** (pelapor): kondisi aset tidak berubah.
+5. Laporan tidak bisa diubah atau dihapus.
+
+Rincian IV-6a saat dibangun [ASUMSI, mohon dikonfirmasi]:
+
+- Tombol **Laporkan kerusakan** di halaman cek QR tampil bagi **siapa pun yang sudah masuk**; hak melapor (lembaga penempatan / boleh melihat aset) diperiksa di halaman form. Halaman publik tetap tanpa data tambahan.
+- Foto diperkecil di peramban (sisi terpanjang 1.600 px) lalu disimpan ulang server sebagai JPEG; **metadata EXIF termasuk lokasi GPS dibuang**. Resolusi asli > 30 megapiksel ditolak.
+- Laporan yang masih Dilaporkan **tidak** mengunci mutasi/peminjaman; hanya **mengunci batal penerimaan** (OD-IV-18). Terima ditolak selama barang per unit sedang dipinjam (laporan tetap menunggu).
+- Kolektif: jumlah semua laporan yang masih menunggu tidak boleh melebihi jumlah Baik yang tidak dipinjam.
+- Pemegang izin lihat (mis. Kepala Lembaga) dan PIC ruangan bisa membuka laporan & fotonya, tanpa tombol Terima/Tolak.
+- Tab **Dalam perbaikan** dan kartu **Sedang diperbaiki** menyusul di IV-6b.
+
+### 10.2 Perawatan / servis (`inv_maintenances`) — IV-6b
+
+| Kolom                    | Aturan                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| asset_id                 | Aset Aktif milik lembaga yang dikelola petugas                                                                                              |
+| report_id                | Laporan kerusakan Diterima asal (opsional — perawatan rutin barang Baik juga boleh, mis. servis AC) [ASUMSI]                                |
+| kind                     | `PERBAIKAN` (barang rusak) \| `SERVIS_RUTIN` (barang Baik, kondisi tidak berubah)                                                           |
+| quantity                 | Per unit = 1; kolektif 1 s.d. jumlah yang relevan (rusak untuk Perbaikan, Baik untuk Servis rutin)                                          |
+| handled_by               | `INTERNAL` (tukang/teknisi sekolah) \| `VENDOR` (nama vendor maks. 150)                                                                     |
+| started_on               | ≤ hari ini, paling jauh 30 hari lalu                                                                                                        |
+| finished_on              | Diisi saat selesai, ≥ tanggal mulai                                                                                                         |
+| result                   | Saat selesai: jumlah per kondisi hasil (Baik / Rusak ringan / Rusak berat); Rusak berat = tidak bisa diperbaiki → usulan penghapusan (IV-7) |
+| cost                     | Biaya (rupiah, bilangan bulat ≥ 0, opsional) — **catatan saja**, tanpa jurnal/pengeluaran kas (OD-IV-31, OD-IV-03)                          |
+| document_number, invoice | Nomor nota (maks. 60) & file nota (PDF/JPG/PNG maks. 5 MB, opsional)                                                                        |
+| note                     | Maks. 300                                                                                                                                   |
+| status                   | `BERJALAN` → `SELESAI`; atau `DIBATALKAN` (alasan) bila salah catat                                                                         |
+
+Aturan:
+
+1. **Mulai perawatan** (petugas): per unit → status aset **Dalam perbaikan** (OD-IV-06); kolektif → kolom baru **jumlah dalam perbaikan**. Selama itu barang **tidak bisa dipinjam, dipindah, atau dikoreksi kondisinya** (pola kunci §9.2 butir 6).
+2. **Selesai**: petugas mengisi hasil per kondisi (jumlahnya = jumlah perawatan), biaya, vendor/nota; kondisi aset diperbarui dan status kembali Aktif. Riwayat aset **Perawatan selesai** (hasil & biaya).
+3. **Batalkan** (alasan): status aset kembali seperti sebelum perawatan, tanpa mengubah kondisi.
+4. Satu barang per unit hanya boleh punya satu perawatan Berjalan.
+
+### 10.3 Hak akses
+
+- Lapor & lihat laporan **miliknya sendiri**: pegawai aktif (menu **Untuk saya**). Tanpa izin khusus.
+- Lihat semua laporan & perawatan: `inventory.items.view` di lembaga pemilik; PIC ruangan melihat laporan & perawatan barang ruangannya.
+- Terima/tolak laporan, mulai/selesai/batal perawatan: `inventory.items.manage` di lembaga pemilik (di luar cakupan 404, tanpa izin 403).
+
+### 10.4 Tampilan
+
+- **Untuk saya → Lapor kerusakan**: daftar laporan milik sendiri (status, alasan bila ditolak) + tombol **Lapor kerusakan** → form: cari barang (lembaga penempatan), tingkat, jumlah (kolektif), uraian, foto (bisa langsung dari kamera HP). **Batalkan** selama Dilaporkan.
+- **Halaman cek QR** (§6.5): bila pengunjung sudah masuk sebagai pegawai aktif lembaga itu, muncul tombol **Laporkan kerusakan** (halaman publik tetap tanpa data tambahan).
+- Menu baru **Sarpras → Kerusakan & perawatan**: tab **Laporan masuk** (lencana Dilaporkan) · **Dalam perbaikan** · **Riwayat**; detail laporan dengan foto, **Terima** (pop-up tingkat & jumlah) / **Tolak** (alasan) / **Mulai perawatan**.
+- **Detail aset**: tombol **Lapor kerusakan** (siapa pun yang boleh melihat aset), **Catat perawatan** (petugas); kotak "Sedang diperbaiki"; riwayat **Kerusakan** & **Perawatan** (dengan biaya bagi pemegang izin lihat). Daftar aset: saringan status **Dalam perbaikan**, catatan "n diperbaiki" untuk kolektif.
+
+### 10.5 Riwayat, Beranda, notifikasi, audit
+
+- Riwayat aset (§6.3): **Kerusakan** (tingkat, jumlah, pelapor), **Perawatan dimulai**, **Perawatan selesai** (hasil per kondisi, biaya, vendor), **Perawatan dibatalkan**.
+- Kartu Beranda petugas: **Laporan kerusakan menunggu** dan **Sedang diperbaiki** (jumlah aset).
+- Email (Core DM-15, bisa dimatikan): laporan baru → petugas lembaga pemilik; diterima/ditolak → pelapor (kelompok **Untuk saya**). Isi email tanpa uraian, foto, dan alasan; rinciannya dibuka di aplikasi.
+- Audit `inventory.damage_reported|accepted|rejected|cancelled`, `inventory.maintenance_started|finished|cancelled`: ringkasan (tingkat, jumlah, biaya), tanpa uraian/catatan/alasan.
+
+### 10.6 Skenario uji wajib IV-6
+
+| No.    | Skenario                                                                                        | Hasil                                                              |
+| ------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| IV6-1  | Pegawai MTs melapor laptop MTs rusak ringan dengan 2 foto                                       | Laporan Dilaporkan, kondisi laptop belum berubah, email ke petugas |
+| IV6-2  | Pegawai MTs melapor barang SMK; tanpa foto; foto 6 MB / file bukan gambar; uraian < 10 karakter | Ditolak                                                            |
+| IV6-3  | Laporan kedua untuk laptop yang sama selagi yang pertama Dilaporkan                             | Ditolak                                                            |
+| IV6-4  | Petugas terima laporan 5 dari 40 kursi rusak berat (diubah jadi 4 sesudah dicek)                | Kursi Baik 36, Rusak berat 4; riwayat Kerusakan; email ke pelapor  |
+| IV6-5  | Tolak tanpa alasan; pelapor membatalkan laporan yang sudah diterima                             | Ditolak; ditolak                                                   |
+| IV6-6  | Foto laporan dibuka pegawai lain / petugas lembaga lain                                         | 404                                                                |
+| IV6-7  | Mulai perawatan laptop rusak ringan (vendor) → pinjamkan / pindahkan laptop itu                 | Status Dalam perbaikan; pinjam & pindah ditolak                    |
+| IV6-8  | Selesai: hasil Baik, biaya Rp350.000                                                            | Laptop Baik & Aktif; riwayat Perawatan selesai (biaya)             |
+| IV6-9  | Perawatan 4 kursi rusak berat: hasil 3 Baik, 1 Rusak berat                                      | Kursi Baik 39, Rusak berat 1, jumlah diperbaiki 0                  |
+| IV6-10 | Kepala (izin lihat) menerima laporan; petugas lembaga lain mulai perawatan                      | 403; 404                                                           |
+
+## 11. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
@@ -490,7 +587,7 @@ Meminjamkan **aset tetap** kepada pegawai atau siswa/santri aktif untuk suatu ke
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 11. Riwayat versi
+## 12. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                   |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -507,3 +604,5 @@ Meminjamkan **aset tetap** kepada pegawai atau siswa/santri aktif untuk suatu ke
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                         |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                       |
+| 1.5   | 2026-12-24 | Rincian IV-6 disetujui owner; IV-6a dibangun; rincian IV-6a §10.1 [ASUMSI] (tombol QR, foto tanpa EXIF, kunci batal penerimaan)                             |
+| 1.4   | 2026-12-23 | IV-5 selesai; IV-6 kerusakan & perawatan dirinci (§10): OD-IV-29–32 [OWNER], rincian lain [ASUMSI]; bab lama 10–11 menjadi 11–12                            |

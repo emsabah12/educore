@@ -15,6 +15,7 @@ use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
@@ -51,7 +52,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.stock_low', fn (): ?array => $this->stockLowCard())
             ->register('inventory.requests_pending', fn (): ?array => $this->requestsPendingCard())
             ->register('inventory.loans_late', fn (): ?array => $this->loansLateCard())
-            ->register('inventory.loan_requests_pending', fn (): ?array => $this->loanRequestsPendingCard());
+            ->register('inventory.loan_requests_pending', fn (): ?array => $this->loanRequestsPendingCard())
+            ->register('inventory.damage_pending', fn (): ?array => $this->damagePendingCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -145,6 +147,27 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'description' => 'Pengajuan pinjam aset dari PIC ruangan yang belum diserahkan atau ditolak.',
             'href' => '/sarpras/peminjaman?tab=pengajuan',
             'tone' => 'default',
+        ];
+    }
+
+    /**
+     * Laporan kerusakan yang menunggu dicek di lembaga yang dikelola (IV-6a, PRD-013 §10.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function damagePendingCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds(InventoryAccess::MANAGE);
+        $count = $context === null ? 0 : $this->app->make(DamageDirectory::class)->pendingCount($context->tenantId, $nodes);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.damage_pending',
+            'title' => 'Laporan kerusakan menunggu',
+            'value' => $count,
+            'description' => 'Laporan kerusakan aset dari pegawai yang belum dicek dan diterima atau ditolak.',
+            'href' => '/sarpras/kerusakan',
+            'tone' => 'warning',
         ];
     }
 }

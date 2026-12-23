@@ -84,6 +84,14 @@ final class InventoryAuditAction
 
     public const LOAN_CANCELLED = 'inventory.loan_cancelled';
 
+    public const DAMAGE_REPORTED = 'inventory.damage_reported';
+
+    public const DAMAGE_ACCEPTED = 'inventory.damage_accepted';
+
+    public const DAMAGE_REJECTED = 'inventory.damage_rejected';
+
+    public const DAMAGE_CANCELLED = 'inventory.damage_cancelled';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -105,6 +113,8 @@ final class InventoryAuditAction
     public const SUBJECT_BALANCE = 'inventory_stock_balance';
 
     public const SUBJECT_LOAN = 'inventory_loan';
+
+    public const SUBJECT_DAMAGE = 'inventory_damage_report';
 
     /**
      * @return array<string, string>
@@ -150,6 +160,10 @@ final class InventoryAuditAction
             self::LOAN_HANDED => 'Pengajuan peminjaman diserahkan',
             self::LOAN_REJECTED => 'Pengajuan peminjaman ditolak',
             self::LOAN_CANCELLED => 'Pengajuan peminjaman dibatalkan',
+            self::DAMAGE_REPORTED => 'Kerusakan aset dilaporkan',
+            self::DAMAGE_ACCEPTED => 'Laporan kerusakan diterima',
+            self::DAMAGE_REJECTED => 'Laporan kerusakan ditolak',
+            self::DAMAGE_CANCELLED => 'Laporan kerusakan dibatalkan',
         ];
     }
 }

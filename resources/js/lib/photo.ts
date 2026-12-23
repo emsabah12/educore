@@ -155,3 +155,47 @@ export async function uploadPhoto(url: string, photo: Blob): Promise<void> {
 
     throw new PhotoError(message);
 }
+
+/**
+ * Foto laporan kerusakan (PRD-013 §10.1, IV-6a): tanpa potong, sisi terpanjang diperkecil ke `maxSide` px lalu
+ * disimpan ulang JPEG (±200–400 KB). Hemat kuota HP saat mengunggah dan membuang metadata (EXIF, lokasi GPS).
+ */
+export async function prepareReportPhoto(
+    file: File,
+    maxSide = 1600,
+): Promise<File> {
+    if (!isImageFile(file)) {
+        throw new PhotoError(`${file.name} bukan gambar.`);
+    }
+
+    const bitmap = await loadBitmap(file);
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+
+    if (!context) {
+        bitmap.close();
+
+        throw new PhotoError('Peramban ini tidak bisa mengolah foto.');
+    }
+
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/jpeg', 0.82),
+    );
+
+    if (!blob) {
+        throw new PhotoError('Foto gagal diolah. Coba foto lain.');
+    }
+
+    return new File([blob], 'foto.jpg', { type: 'image/jpeg' });
+}

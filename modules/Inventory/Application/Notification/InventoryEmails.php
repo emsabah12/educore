@@ -9,6 +9,8 @@ use Modules\Core\Application\Notification\EmailRecipients;
 use Modules\Core\Application\Notification\SendEmailNotification;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Stock\SupplyRequests;
+use Modules\Inventory\Domain\Asset\AssetCondition;
+use Modules\Inventory\Domain\Damage\DamageStatus;
 use Modules\Inventory\Domain\Loan\LoanStatus;
 use Modules\Inventory\Domain\Stock\RequestStatus;
 
@@ -21,6 +23,7 @@ use Modules\Inventory\Domain\Stock\RequestStatus;
  *   yang mengeluarkan barang ikut menerima, karena ini peringatan keadaan stok, bukan kabar aksinya.
  * - Permintaan diserahkan/ditolak → pengaju.
  * - IV-5b: pengajuan peminjaman → petugas; diserahkan/ditolak → PIC pengaju; terlambat → petugas + penanggung jawab.
+ * - IV-6a: laporan kerusakan baru → petugas lembaga pemilik; diterima/ditolak → pelapor. Tanpa uraian, foto, alasan.
  *
  * Isi email tanpa catatan pengaju & alasan penolakan; rinciannya dibuka di aplikasi. Email dikirim sesudah transaksi
  * pemicunya selesai (EmailNotice::afterCommit), jadi aksi yang batal tidak mengirim apa pun.
@@ -38,6 +41,10 @@ final class InventoryEmails
     public const LOAN_REQUEST_DECIDED = 'inventory.loan_request_decided';
 
     public const LOAN_LATE = 'inventory.loan_late';
+
+    public const DAMAGE_REPORTED = 'inventory.damage_reported';
+
+    public const DAMAGE_DECIDED = 'inventory.damage_decided';
 
     public function __construct(
         private readonly SendEmailNotification $sender,
@@ -67,6 +74,78 @@ final class InventoryEmails
             fn (string $tenantId, string $membershipId): bool => $petugas($tenantId, $membershipId)
                 || DB::table('inv_loans')->where('tenant_id', $tenantId)->where('responsible_id', $membershipId)->exists()
                 || app(SupplyRequests::class)->organizationsOf($tenantId, $membershipId) !== []);
+
+        // IV-6a (PRD-013 §10.5): laporan kerusakan. Pelapor = siapa pun yang pernah melapor atau pegawai aktif.
+        $kinds->register(self::DAMAGE_REPORTED, 'Laporan kerusakan aset masuk', 'Saat pegawai melaporkan kerusakan aset lembaga yang Anda kelola.', EmailNotificationKinds::GROUP_STAFF, $petugas);
+        $kinds->register(self::DAMAGE_DECIDED, 'Laporan kerusakan saya diproses', 'Saat laporan kerusakan aset yang Anda kirim diterima atau ditolak petugas sarpras.', EmailNotificationKinds::GROUP_PERSONAL,
+            fn (string $tenantId, string $membershipId): bool => DB::table('inv_damage_reports')->where('tenant_id', $tenantId)->where('reporter_id', $membershipId)->exists()
+                || app(SupplyRequests::class)->organizationsOf($tenantId, $membershipId) !== []);
+    }
+
+    public function damageReported(string $reportId): void
+    {
+        $report = $this->damage($reportId);
+
+        if ($report === null) {
+            return;
+        }
+
+        $this->sender->send($report->tenant_id, self::DAMAGE_REPORTED, $this->recipients->holders($report->tenant_id, InventoryAccess::MANAGE, $report->organization_id), new EmailMessage(
+            "Laporan kerusakan {$report->code}",
+            ["{$report->reporter} melaporkan {$report->asset} ({$report->code}, {$report->organization}) {$report->severity}. Laporan menunggu dicek dan diterima atau ditolak."],
+            'Buka laporan',
+            "/sarpras/kerusakan/{$report->id}",
+        ), $report->reporter_id);
+    }
+
+    public function damageDecided(string $reportId, string $actorId): void
+    {
+        $report = $this->damage($reportId);
+
+        if ($report === null || ! in_array($report->status, [DamageStatus::Accepted->value, DamageStatus::Rejected->value], true)) {
+            return;
+        }
+
+        $accepted = $report->status === DamageStatus::Accepted->value;
+        $this->sender->send($report->tenant_id, self::DAMAGE_DECIDED, [$report->reporter_id], new EmailMessage(
+            $accepted ? 'Laporan kerusakan Anda diterima' : 'Laporan kerusakan Anda ditolak',
+            [$accepted
+                ? "Laporan kerusakan {$report->asset} ({$report->code}) sudah dicek dan diterima petugas sarpras. Kondisi aset sudah diperbarui."
+                : "Laporan kerusakan {$report->asset} ({$report->code}) ditolak petugas sarpras. Alasannya bisa dilihat di aplikasi."],
+            'Lihat laporan',
+            "/lapor-kerusakan/{$report->id}",
+        ), $actorId);
+    }
+
+    /**
+     * @return object{id: string, tenant_id: string, organization_id: string, reporter_id: string, status: string, code: string, asset: string, organization: string, reporter: string, severity: string}|null
+     */
+    private function damage(string $id): ?object
+    {
+        $row = DB::table('inv_damage_reports as r')
+            ->join('inv_assets as a', 'a.id', '=', 'r.asset_id')
+            ->join('memberships as m', 'm.id', '=', 'r.reporter_id')
+            ->join('persons as p', 'p.id', '=', 'm.person_id')
+            ->join('organizations as o', 'o.id', '=', 'r.organization_id')
+            ->where('r.id', $id)
+            ->first(['r.id', 'r.tenant_id', 'r.organization_id', 'r.reporter_id', 'r.status', 'r.severity', 'a.code', 'a.name as asset', 'o.name as organization', 'p.name as reporter']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        return (object) [
+            'id' => (string) $row->id,
+            'tenant_id' => (string) $row->tenant_id,
+            'organization_id' => (string) $row->organization_id,
+            'reporter_id' => (string) $row->reporter_id,
+            'status' => (string) $row->status,
+            'code' => (string) $row->code,
+            'asset' => (string) $row->asset,
+            'organization' => (string) $row->organization,
+            'reporter' => (string) $row->reporter,
+            'severity' => mb_strtolower(AssetCondition::from((string) $row->severity)->label()),
+        ];
     }
 
     public function loanRequested(string $loanId): void

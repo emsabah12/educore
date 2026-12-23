@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
-import { CircleCheck, CircleX, SearchX } from 'lucide-react';
+import { CircleCheck, CircleX, SearchX, TriangleAlert } from 'lucide-react';
 import { AssetCode } from '@/components/inventory/asset';
+import { Button } from '@/components/ui/button';
 
 type VerifiedAsset = {
     active: boolean;
@@ -17,8 +18,11 @@ type VerifiedAsset = {
  */
 export default function VerifyAsset({
     asset,
+    reportUrl,
 }: {
     asset: VerifiedAsset | null;
+    /** IV-6a: hanya untuk pengguna yang sudah masuk; hak melapor dicek di halaman tujuan. */
+    reportUrl?: string | null;
 }) {
     if (asset === null) {
         return (
@@ -86,6 +90,15 @@ export default function VerifyAsset({
                         </span>
                     </dd>
                 </dl>
+
+                {reportUrl && (
+                    <Button asChild className="w-full">
+                        <a href={reportUrl}>
+                            <TriangleAlert />
+                            Laporkan kerusakan
+                        </a>
+                    </Button>
+                )}
 
                 <p className="text-xs text-muted-foreground">
                     Cocokkan kode di atas dengan kode pada label. Bila berbeda,

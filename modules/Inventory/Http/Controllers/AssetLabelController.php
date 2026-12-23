@@ -64,7 +64,12 @@ final class AssetLabelController
     {
         $asset = $this->labels->verify($token);
 
-        $response = Inertia::render('public/verify-asset', ['asset' => $asset])->toResponse($request);
+        // IV-6a (§10.4): pengguna yang sudah masuk mendapat tombol Laporkan kerusakan; hak melapor dicek di halaman
+        // tujuan, jadi halaman publik ini tidak menampilkan data tambahan apa pun.
+        $response = Inertia::render('public/verify-asset', [
+            'asset' => $asset,
+            'reportUrl' => $asset !== null && $asset['active'] && $request->user() !== null ? '/lapor-kerusakan/baru?token='.$token : null,
+        ])->toResponse($request);
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $response->headers->set('Cache-Control', 'no-store');
 

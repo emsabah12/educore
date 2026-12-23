@@ -3,7 +3,7 @@
 namespace Modules\Inventory\Domain\Asset;
 
 /**
- * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3); tahap berikutnya peminjaman, kerusakan, dst.
+ * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan.
  */
 enum AssetEventType: string
 {
@@ -17,6 +17,8 @@ enum AssetEventType: string
     case SplitFrom = 'DIPECAH_DARI';
     case Loaned = 'DIPINJAM';
     case Returned = 'DIKEMBALIKAN';
+    /** Laporan kerusakan diterima petugas (IV-6a, PRD-013 §10.5). */
+    case Damaged = 'KERUSAKAN';
 
     public function label(): string
     {
@@ -31,6 +33,7 @@ enum AssetEventType: string
             self::SplitFrom => 'Hasil pecahan',
             self::Loaned => 'Dipinjam',
             self::Returned => 'Dikembalikan',
+            self::Damaged => 'Kerusakan',
         };
     }
 }

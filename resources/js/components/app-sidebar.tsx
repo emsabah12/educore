@@ -57,6 +57,7 @@ import {
     Smartphone,
     Tags,
     TriangleAlert,
+    Wrench,
     UserCheck,
     UserMinus,
     UserSearch,
@@ -215,6 +216,13 @@ const mySupplyRequestsNavItem: NavItem = {
     title: 'Permintaan barang',
     href: '/permintaan-barang',
     icon: PackageOpen,
+};
+
+/** Untuk saya → Lapor kerusakan (PRD-013 §10.4, IV-6a): pegawai aktif melaporkan aset lembaganya yang rusak. */
+const myDamageReportsNavItem: NavItem = {
+    title: 'Lapor kerusakan',
+    href: '/lapor-kerusakan',
+    icon: TriangleAlert,
 };
 
 const myDocumentsNavItem: NavItem = {
@@ -568,6 +576,13 @@ const inventoryLoansNavItem: NavItem = {
     icon: HandCoins,
 };
 
+/** Sarpras → Kerusakan & perawatan (PRD-013 §10, IV-6). */
+const inventoryDamageNavItem: NavItem = {
+    title: 'Kerusakan & perawatan',
+    href: '/sarpras/kerusakan',
+    icon: Wrench,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -622,6 +637,7 @@ export function useNavGroups(): NavGroup[] {
                     myAttendanceNavItem,
                     myLeaveNavItem,
                     mySupplyRequestsNavItem,
+                    myDamageReportsNavItem,
                     myDocumentsNavItem,
                     myTrainingsNavItem,
                     myPerformanceNavItem,
@@ -851,6 +867,8 @@ export function useNavGroups(): NavGroup[] {
                         inventoryAssetsNavItem,
                         inventoryStockNavItem,
                         inventoryLoansNavItem,
+                        // IV-6a: PIC ruangan melihat laporan kerusakan barang ruangannya.
+                        inventoryDamageNavItem,
                     ],
                 ),
                 ...when(permissions.includes('inventory.items.view'), [

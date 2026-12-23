@@ -6,9 +6,11 @@ use Modules\Inventory\Http\Controllers\AssetController;
 use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
+use Modules\Inventory\Http\Controllers\DamageReportController;
 use Modules\Inventory\Http\Controllers\IssueController;
 use Modules\Inventory\Http\Controllers\LoanController;
 use Modules\Inventory\Http\Controllers\LocationController;
+use Modules\Inventory\Http\Controllers\MyDamageReportController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
 use Modules\Inventory\Http\Controllers\StockController;
@@ -98,6 +100,19 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('permintaan-barang', [MySupplyRequestController::class, 'store'])->name('inventory.my-requests.store');
     Route::get('permintaan-barang/{supplyRequest}', [MySupplyRequestController::class, 'show'])->whereUuid('supplyRequest')->name('inventory.my-requests.show');
     Route::post('permintaan-barang/{supplyRequest}/batalkan', [MySupplyRequestController::class, 'cancel'])->whereUuid('supplyRequest')->name('inventory.my-requests.cancel');
+
+    // IV-6a — laporan kerusakan (§10.1, §10.3–10.4). Pelapor: Untuk saya; petugas: Sarpras → Kerusakan & perawatan.
+    Route::get('lapor-kerusakan', [MyDamageReportController::class, 'index'])->name('inventory.my-damage.index');
+    Route::get('lapor-kerusakan/baru', [MyDamageReportController::class, 'create'])->name('inventory.my-damage.create');
+    Route::get('lapor-kerusakan/calon-barang', [MyDamageReportController::class, 'candidates'])->middleware('throttle:60,1')->name('inventory.my-damage.candidates');
+    Route::post('lapor-kerusakan', [MyDamageReportController::class, 'store'])->middleware('throttle:20,1')->name('inventory.my-damage.store');
+    Route::get('lapor-kerusakan/{report}', [MyDamageReportController::class, 'show'])->whereUuid('report')->name('inventory.my-damage.show');
+    Route::post('lapor-kerusakan/{report}/batalkan', [MyDamageReportController::class, 'cancel'])->whereUuid('report')->name('inventory.my-damage.cancel');
+    Route::get('sarpras/kerusakan', [DamageReportController::class, 'index'])->name('inventory.damage.index');
+    Route::get('sarpras/kerusakan/{report}', [DamageReportController::class, 'show'])->whereUuid('report')->name('inventory.damage.show');
+    Route::post('sarpras/kerusakan/{report}/terima', [DamageReportController::class, 'accept'])->whereUuid('report')->name('inventory.damage.accept');
+    Route::post('sarpras/kerusakan/{report}/tolak', [DamageReportController::class, 'reject'])->whereUuid('report')->name('inventory.damage.reject');
+    Route::get('sarpras/kerusakan/{report}/foto/{photo}', [DamageReportController::class, 'photo'])->whereUuid('report')->whereUuid('photo')->middleware('throttle:300,1')->name('inventory.damage.photo');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');
