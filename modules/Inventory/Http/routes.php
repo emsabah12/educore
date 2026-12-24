@@ -16,6 +16,7 @@ use Modules\Inventory\Http\Controllers\MaintenanceController;
 use Modules\Inventory\Http\Controllers\MyDamageReportController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
+use Modules\Inventory\Http\Controllers\RoomCardController;
 use Modules\Inventory\Http\Controllers\StockController;
 use Modules\Inventory\Http\Controllers\StocktakeController;
 use Modules\Inventory\Http\Controllers\SupplyRequestController;
@@ -53,6 +54,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/dashboard', [InventoryReportController::class, 'dashboard'])->name('inventory.dashboard');
     Route::get('sarpras/laporan/ringkasan', [InventoryReportController::class, 'summary'])->name('inventory.reports.summary');
     Route::get('sarpras/laporan/ringkasan/unduh', [InventoryReportController::class, 'summaryExport'])->name('inventory.reports.summary.export');
+    Route::get('sarpras/laporan/kir', [RoomCardController::class, 'index'])->name('inventory.reports.room-cards');
+    Route::get('sarpras/laporan/kir/cetak', [RoomCardController::class, 'print'])->name('inventory.reports.room-cards.print');
     // Impor aset lama (IV-2c, §6.6): inventory.items.manage di lembaga pemilik.
     Route::get('sarpras/aset/impor', [AssetImportController::class, 'index'])->name('inventory.import.index');
     Route::get('sarpras/aset/impor/template', [AssetImportController::class, 'template'])->name('inventory.import.template');

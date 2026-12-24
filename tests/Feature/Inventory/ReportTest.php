@@ -7,10 +7,16 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
+use Modules\Core\Domain\Person\Gender;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Core\Support\BusinessClock;
+use Modules\HR\Application\Employee\CreateEmployee;
+use Modules\HR\Application\Employee\NewEmployeeData;
+use Modules\HR\Database\Seeders\HrCatalogSeeder;
+use Modules\HR\Domain\Catalog\CatalogKind;
 use Modules\Inventory\Application\Category\ManageCategories;
 use Modules\Inventory\Application\Location\ManageLocations;
+use Modules\Inventory\Application\Location\ManageRoomPics;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Location\LocationLevel;
@@ -169,4 +175,57 @@ test('IV9-9: tanpa izin lihat Sarpras → 403 untuk dashboard, ringkasan, dan un
     foreach (['inventory.dashboard', 'inventory.reports.summary', 'inventory.reports.summary.export', 'inventory.assets.export'] as $route) {
         $this->get(route($route))->assertForbidden();
     }
+});
+
+test('IV9-5: KIR Kelas 8A — urut kategori lalu kode, keterangan dipinjam, tanpa nilai rupiah, tanpa barang Dihapuskan; tercatat di audit', function () {
+    DB::table('inv_assets')->where('id', $this->chairs->id)->update(['qty_loaned' => 10]);
+
+    $this->get(route('inventory.reports.room-cards'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('inventory/reports/room-cards')
+        ->where('rooms.0.path', 'Gedung A › Kelas 8A')
+        ->where('rooms.0.items', 43)
+        ->where('canViewReports', true));
+
+    $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$this->classroom->id]]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('print/room-cards')
+        ->where('cards.0.path', 'Gedung A › Kelas 8A')
+        ->where('cards.0.codes', 4)
+        ->where('cards.0.rows.0.name', 'Kursi siswa')
+        ->where('cards.0.rows.0.quantity', 40)
+        ->where('cards.0.rows.0.minor', 2)
+        ->where('cards.0.rows.0.note', '10 dipinjam')
+        ->where('cards.0.rows.1.code', $this->laptops[0]->code)
+        ->where('cards.0.rows.1.note', 'Dipinjam')
+        ->where('cards.0.rows', fn ($rows) => collect($rows)->every(fn ($row) => ! array_key_exists('unit_value', $row)) && collect($rows)->pluck('code')->doesntContain('U1-MTS-KOM-2026-0099')));
+    expect(DB::table('audit_logs')->where('action', 'inventory.room_cards_printed')->count())->toBe(1);
+
+    // Kepala Unit 1 tidak melihat proyektor milik SMK walau ada di ruangan yang sama.
+    $this->flushSession();
+    $this->actingAs(DevAccounts::user('kepala.unit1'));
+    $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$this->classroom->id]]))->assertInertia(fn (Assert $page) => $page->where('cards.0.codes', 3));
+});
+
+test('IV9-6: PIC 8A mencetak KIR 8A dari menu KIR; KIR ruangan lain 404; tanpa tautan Ringkasan aset', function () {
+    $this->seed(HrCatalogSeeder::class);
+    $catalog = fn (CatalogKind $kind, string $code): string => (string) $kind->query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->where('code', $code)->value('id');
+    $membershipId = app(CreateEmployee::class)->handle(new NewEmployeeData(
+        tenantId: $this->tenant->id, membershipId: null, name: 'Rina Kartika', gender: Gender::Female, birthPlace: null, birthDate: null, phone: null,
+        address: null, employeeNumber: null, nuptk: null, educationLevel: null, educationMajor: null,
+        employmentTypeId: $catalog(CatalogKind::EmploymentType, 'TETAP'), classificationId: null, startDate: '2020-07-01',
+        organizationId: $this->mts->id, positionId: $catalog(CatalogKind::Position, 'GURU'),
+    ))->membership_id;
+    $rina = User::factory()->create(['person_id' => DB::table('memberships')->where('id', $membershipId)->value('person_id')]);
+    app(ManageRoomPics::class)->assign($this->tenant->id, $this->classroom->id, $membershipId, '2026-12-01', null, (string) DB::table('memberships')->where('person_id', $this->admin->person_id)->value('id'));
+    $lab = app(ManageLocations::class)->create($this->tenant->id, $this->classroom->organization_id, $this->building->id, LocationLevel::Room, 'LAB', 'Lab Komputer', RoomType::Lab);
+
+    $this->flushSession();
+    $this->actingAs($rina);
+    $this->get(route('inventory.reports.room-cards'))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('canViewReports', false)
+        ->where('rooms', fn ($rooms) => collect($rooms)->pluck('id')->all() === [$this->classroom->id]));
+    $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$this->classroom->id]]))->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('cards.0.pic', 'Rina Kartika')->where('cards.0.codes', 4));
+    $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$lab->id]]))->assertNotFound();
+    $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$this->classroom->id, $lab->id]]))->assertNotFound();
+    $this->get(route('inventory.reports.summary'))->assertForbidden();
 });

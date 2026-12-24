@@ -3,6 +3,7 @@ import { ArrowLeft, Download } from 'lucide-react';
 import { useState } from 'react';
 import { formatNumber, formatRupiah } from '@/components/inventory/format';
 import type { GroupRow, Totals } from '@/components/inventory/report';
+import { ReportNav } from '@/components/inventory/report';
 import { Button } from '@/components/ui/button';
 import { selectClass } from '@/components/native-select';
 import { cn } from '@/lib/utils';
@@ -72,6 +73,8 @@ export default function AssetSummaryReport({
                     <ArrowLeft className="size-4" />
                     Dashboard Sarpras
                 </Link>
+
+                <ReportNav current="summary" />
 
                 <div className="flex flex-wrap items-end justify-between gap-3">
                     <div>

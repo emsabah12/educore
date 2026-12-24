@@ -555,6 +555,13 @@ const inventoryReportsNavItem: NavItem = {
     icon: FileBarChart,
 };
 
+/** PIC ruangan tanpa izin lihat: hanya KIR ruangannya (PRD-013 §13.8, IV-9b). */
+const inventoryRoomCardsNavItem: NavItem = {
+    title: 'Kartu inventaris ruangan',
+    href: '/sarpras/laporan/kir',
+    icon: FileBarChart,
+};
+
 const inventoryCategoriesNavItem: NavItem = {
     title: 'Kategori barang',
     href: '/sarpras/kategori',
@@ -918,6 +925,11 @@ export function useNavGroups(): NavGroup[] {
                     inventoryTransfersNavItem,
                     inventoryReportsNavItem,
                 ]),
+                ...when(
+                    !permissions.includes('inventory.items.view') &&
+                        Boolean(inventory?.roomPic),
+                    [inventoryRoomCardsNavItem],
+                ),
                 // IV-7a: petugas & penyetuju penghapusan (PIC ruangan tidak).
                 ...when(
                     permissions.includes('inventory.items.view') ||

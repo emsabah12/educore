@@ -116,6 +116,8 @@ final class InventoryAuditAction
 
     public const REPORT_EXPORTED = 'inventory.report_exported';
 
+    public const ROOM_CARDS_PRINTED = 'inventory.room_cards_printed';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -208,6 +210,7 @@ final class InventoryAuditAction
             self::STOCKTAKE_CLOSED => 'Sesi stok opname ditutup',
             self::STOCKTAKE_CANCELLED => 'Sesi stok opname dibatalkan',
             self::REPORT_EXPORTED => 'Laporan Sarpras diunduh',
+            self::ROOM_CARDS_PRINTED => 'Kartu inventaris ruangan dicetak',
         ];
     }
 }

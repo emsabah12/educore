@@ -1,5 +1,6 @@
 import { Form, Head, router } from '@inertiajs/react';
 import {
+    Printer,
     Building2,
     ChevronDown,
     ChevronRight,
@@ -560,6 +561,20 @@ function Detail({
                         />
                     )}
                 </div>
+            )}
+
+            {node.level === 'RUANGAN' && (
+                // IV-9b: Kartu Inventaris Ruangan dibuka di tab baru (PRD-013 §13.5).
+                <Button asChild variant="outline" className="w-fit">
+                    <a
+                        href={`/sarpras/laporan/kir/cetak?ruang[]=${node.id}&dari=lokasi`}
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        <Printer />
+                        Cetak kartu inventaris ruangan
+                    </a>
+                </Button>
             )}
 
             {node.level === 'RUANGAN' && (

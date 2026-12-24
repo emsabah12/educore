@@ -161,3 +161,56 @@ export function percent(value: number, total: number): string {
 
     return `${result > 0 && result < 1 ? '<1' : formatNumber(Math.round(result))}%`;
 }
+
+/** Navigasi antar laporan Sarpras (PRD-013 §13). PIC ruangan tanpa izin lihat hanya punya KIR. */
+export function ReportNav({
+    current,
+    canViewReports = true,
+}: {
+    current: 'summary' | 'room-cards';
+    canViewReports?: boolean;
+}) {
+    const items = [
+        ...(canViewReports
+            ? [
+                  {
+                      key: 'summary',
+                      label: 'Ringkasan aset',
+                      href: '/sarpras/laporan/ringkasan',
+                  },
+              ]
+            : []),
+        {
+            key: 'room-cards',
+            label: 'Kartu inventaris ruangan',
+            href: '/sarpras/laporan/kir',
+        },
+    ];
+
+    if (items.length < 2) {
+        return null;
+    }
+
+    return (
+        <nav
+            aria-label="Laporan Sarpras"
+            className="flex gap-1 overflow-x-auto border-b"
+        >
+            {items.map((item) => (
+                <Link
+                    key={item.key}
+                    href={item.href}
+                    aria-current={current === item.key ? 'page' : undefined}
+                    className={cn(
+                        '-mb-px shrink-0 border-b-2 px-3 py-2 text-sm whitespace-nowrap',
+                        current === item.key
+                            ? 'border-primary font-medium text-primary'
+                            : 'border-transparent text-muted-foreground hover:text-foreground',
+                    )}
+                >
+                    {item.label}
+                </Link>
+            ))}
+        </nav>
+    );
+}
