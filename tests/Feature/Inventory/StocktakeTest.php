@@ -235,3 +235,43 @@ test('IV8-9 & IV8-10: batal butuh alasan dan tidak mengubah aset; kepala tidak b
     $this->post(route('inventory.stocktakes.store'), ['organization_id' => $this->mts->id, 'title' => 'Opname ulang semester ganjil'])->assertSessionHasNoErrors();
     expect(ivoSession()->number)->toBe('OP-2026-0002');
 });
+
+function ivoScan(mixed $test, Stocktake $stocktake, string $roomId, string $code): TestResponse
+{
+    return $test->postJson(route('inventory.stocktakes.scan', ['stocktake' => $stocktake->id, 'room' => $roomId]), ['kode' => $code]);
+}
+
+test('IV8-4 & IV8-5 (QR): pindai label → Ada / Di ruang lain; pindai ulang tidak mengubah; barang luar sesi & QR lain ditolak', function () {
+    $stocktake = ivoStart($this);
+    $link = fn (Asset $asset): string => 'https://educore.test/cek/aset/'.ivoAsset($asset)->verify_token;
+
+    ivoScan($this, $stocktake, $this->classroom->id, $link($this->laptops[0]))->assertOk()->assertJsonPath('message', 'Ada')->assertJsonPath('item.by_qr', true);
+    ivoScan($this, $stocktake, $this->classroom->id, $link($this->laptops[1]))->assertOk()
+        ->assertJsonPath('item.result', 'DI_RUANG_LAIN')->assertJsonPath('item.found_room_id', $this->classroom->id);
+
+    ivoRecord($this, $stocktake, $this->classroom->id, $this->chairs, ['result' => 'ADA', 'qty_good' => '37', 'qty_minor' => '1'])->assertOk();
+    ivoScan($this, $stocktake, $this->classroom->id, strtoupper((string) ivoAsset($this->chairs)->verify_token))->assertOk()->assertJsonPath('already', true);
+    expect(DB::table('inv_stocktake_items')->where('id', ivoItem($stocktake, $this->chairs))->value('counted_good'))->toBe(37);
+
+    $other = ivoAsset($this->laptops[0])->replicate(['verify_token']);
+    $other->forceFill(['code' => 'U3-SMK-KOM-2026-0001', 'organization_id' => CoreFixtures::node($this->tenant, 'U3-SMK')->id])->save();
+    ivoScan($this, $stocktake, $this->classroom->id, $link($other))->assertStatus(422)->assertJsonPath('field', 'kode');
+    ivoScan($this, $stocktake, $this->classroom->id, 'https://educore.test/cek/'.str_repeat('a', 32))->assertStatus(422);
+    ivoScan($this, $stocktake, $this->classroom->id, 'WIFI:S:sekolah;;')->assertStatus(422);
+
+    ivoAs($this, $this->rinaUser);
+    ivoScan($this, $stocktake, $this->lab->id, $link($this->projector))->assertForbidden();
+    expect(DB::table('inv_stocktake_items')->where('id', ivoItem($stocktake, $this->projector))->value('result'))->toBe('BELUM');
+});
+
+test('IV-8b Beranda: petugas melihat Opname berjalan; PIC melihat lembar ruangannya sampai Selesai dihitung', function () {
+    $stocktake = ivoStart($this);
+    $card = fn (string $key) => fn (Assert $page) => $page->where('cards', fn ($cards) => (collect($cards)->firstWhere('key', $key)['value'] ?? 0) === 1);
+
+    $this->get(route('dashboard'))->assertInertia($card('inventory.stocktakes_running'));
+
+    ivoAs($this, $this->rinaUser);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'inventory.stocktake_rooms_pic')['href'] === '/sarpras/opname/'.$stocktake->id.'/ruang/'.$this->classroom->id));
+    $this->post(route('inventory.stocktakes.room-done', ['stocktake' => $stocktake->id, 'room' => $this->classroom->id]), ['done' => '1'])->assertSessionHasNoErrors();
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'inventory.stocktake_rooms_pic') === null));
+});

@@ -22,6 +22,7 @@ use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
+use Modules\Inventory\Application\Stocktake\StocktakeDirectory;
 use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
 use Modules\Inventory\Console\NotifyLateLoansCommand;
@@ -61,7 +62,9 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.loan_requests_pending', fn (): ?array => $this->loanRequestsPendingCard())
             ->register('inventory.damage_pending', fn (): ?array => $this->damagePendingCard())
             ->register('inventory.in_repair', fn (): ?array => $this->inRepairCard())
-            ->register('inventory.writeoffs_pending', fn (): ?array => $this->writeoffsPendingCard());
+            ->register('inventory.writeoffs_pending', fn (): ?array => $this->writeoffsPendingCard())
+            ->register('inventory.stocktakes_running', fn (): ?array => $this->stocktakesRunningCard())
+            ->register('inventory.stocktake_rooms_pic', fn (): ?array => $this->stocktakePicCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -216,6 +219,50 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'value' => $count,
             'description' => 'Pengajuan penghapusan aset yang menunggu keputusan Anda.',
             'href' => '/sarpras/penghapusan',
+            'tone' => 'warning',
+        ];
+    }
+
+    /**
+     * Sesi opname berjalan di lembaga yang dikelola petugas (IV-8b, PRD-013 §12.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function stocktakesRunningCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $count = $context === null ? 0 : $this->app->make(StocktakeDirectory::class)->runningCount($context->tenantId);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.stocktakes_running',
+            'title' => 'Opname berjalan',
+            'value' => $count,
+            'description' => 'Sesi stok opname yang belum ditutup. Tutup & terapkan sesudah semua ruangan dihitung.',
+            'href' => '/sarpras/opname',
+            'tone' => 'default',
+        ];
+    }
+
+    /**
+     * Lembar opname ruangan PIC yang belum selesai dihitung (IV-8b, PRD-013 §12.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function stocktakePicCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $rooms = $context === null ? [] : $this->app->make(StocktakeDirectory::class)->picPendingRooms($context->tenantId);
+
+        if ($rooms === []) {
+            return null;
+        }
+
+        return [
+            'key' => 'inventory.stocktake_rooms_pic',
+            'title' => 'Lembar opname ruangan Anda',
+            'value' => count($rooms),
+            'description' => 'Ruangan yang Anda pegang sedang diopname. Hitung barangnya lalu tandai Selesai dihitung.',
+            'href' => count($rooms) === 1 ? '/sarpras/opname/'.$rooms[0]['stocktake_id'].'/ruang/'.$rooms[0]['room_id'] : '/sarpras/opname',
             'tone' => 'warning',
         ];
     }

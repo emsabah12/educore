@@ -194,6 +194,25 @@ final class ManageStocktakes
     }
 
     /**
+     * Kode aset dari isi QR label (PRD-013 §6.5, OD-IV-15): tautan `…/cek/aset/{kode}` atau kode 32 heksadesimal saja.
+     * Selain itu null (QR lain, mis. kuitansi atau situs web).
+     */
+    public static function scanToken(string $text): ?string
+    {
+        $text = trim(mb_substr($text, 0, 500));
+
+        if (preg_match('~^[0-9a-f]{32}$~i', $text) === 1) {
+            return strtolower($text);
+        }
+
+        if (preg_match('~/cek/aset/([0-9a-f]{32})/?(?:[?#].*)?$~i', $text, $match) === 1) {
+            return strtolower($match[1]);
+        }
+
+        return null;
+    }
+
+    /**
      * @throws InventoryException
      */
     public function setRoomDone(Stocktake $stocktake, string $roomId, bool $done, string $actorId): void

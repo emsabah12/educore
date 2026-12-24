@@ -185,6 +185,58 @@ final class StocktakeController
         return response()->json(['item' => $this->directory->item($target, $item)]);
     }
 
+    /**
+     * Pindai QR label di lembar ruangan (PRD-013 §12.2 butir 4, IV-8b). Isi QR = tautan cek aset (OD-IV-15) atau kodenya.
+     * Barang sesi di ruangan ini → Ada; di ruangan lain → Di ruang lain (ditemukan di sini); selain itu → pesan tanpa
+     * perubahan. Barang yang sudah tercatat di lembar ini tidak diubah (jumlah/kondisi yang sudah diisi tetap).
+     */
+    public function scan(Request $request, string $stocktake, string $room, ManageStocktakes $manage): JsonResponse
+    {
+        $target = $this->find($stocktake);
+
+        if (! $this->directory->canView($target) || ! Str::isUuid($room)) {
+            abort(404);
+        }
+
+        if (! $this->directory->canFill($target, $room)) {
+            abort(403);
+        }
+
+        $token = ManageStocktakes::scanToken(is_string($request->input('kode')) ? $request->input('kode') : '');
+
+        if ($token === null) {
+            return response()->json(['message' => 'QR ini bukan label aset Sarpras.', 'field' => 'kode'], 422);
+        }
+
+        $item = $this->directory->byToken($target, $token);
+
+        if ($item === null) {
+            return response()->json(['message' => 'Barang ini bukan barang sesi opname ini (lembaga lain, tidak aktif, atau tidak ikut dihitung).', 'field' => 'kode'], 422);
+        }
+
+        $own = $item['room_id'] === $room;
+        $already = ($own && $item['result'] === 'ADA') || (! $own && $item['result'] === 'DI_RUANG_LAIN' && $item['found_room_id'] === $room);
+
+        if (! $already) {
+            $counted = $item['counted'] ?? $item['expected'];
+            $input = ['result' => 'ADA', 'note' => $item['note'] ?? '', 'qty_good' => $counted['good'], 'qty_minor' => $counted['minor'], 'qty_major' => $counted['major']];
+
+            try {
+                $manage->record($target, $item['id'], $room, $input, $this->actorId(), true);
+            } catch (InventoryException $exception) {
+                return response()->json(['message' => $exception->getMessage(), 'field' => $exception->field], 422);
+            }
+        }
+
+        $message = match (true) {
+            $already => 'Sudah tercatat',
+            $own => 'Ada',
+            default => 'Ditemukan di sini (tercatat di '.$item['room'].')',
+        };
+
+        return response()->json(['item' => $this->directory->item($target, $item['id']), 'message' => $message, 'already' => $already]);
+    }
+
     public function roomDone(Request $request, string $stocktake, string $room, ManageStocktakes $manage): RedirectResponse
     {
         $target = $this->find($stocktake);

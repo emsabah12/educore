@@ -150,6 +150,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/opname/{stocktake}/cari', [StocktakeController::class, 'search'])->whereUuid('stocktake')->middleware('throttle:120,1')->name('inventory.stocktakes.search');
     Route::get('sarpras/opname/{stocktake}/ruang/{room}', [StocktakeController::class, 'sheet'])->whereUuid('stocktake')->name('inventory.stocktakes.sheet');
     Route::post('sarpras/opname/{stocktake}/ruang/{room}/barang/{item}', [StocktakeController::class, 'record'])->whereUuid('stocktake')->middleware('throttle:600,1')->name('inventory.stocktakes.record');
+    Route::post('sarpras/opname/{stocktake}/ruang/{room}/pindai', [StocktakeController::class, 'scan'])->whereUuid('stocktake')->middleware('throttle:600,1')->name('inventory.stocktakes.scan');
     Route::post('sarpras/opname/{stocktake}/ruang/{room}/selesai', [StocktakeController::class, 'roomDone'])->whereUuid('stocktake')->name('inventory.stocktakes.room-done');
     Route::post('sarpras/opname/{stocktake}/tutup', [StocktakeController::class, 'close'])->whereUuid('stocktake')->name('inventory.stocktakes.close');
     Route::post('sarpras/opname/{stocktake}/batalkan', [StocktakeController::class, 'cancel'])->whereUuid('stocktake')->name('inventory.stocktakes.cancel');

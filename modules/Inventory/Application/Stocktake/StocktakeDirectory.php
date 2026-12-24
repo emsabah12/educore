@@ -212,6 +212,40 @@ final class StocktakeDirectory
         return $this->items($this->itemQuery($stocktake)->where('a.verify_token', $token)->limit(1))[0] ?? null;
     }
 
+    /** Sesi berjalan di lembaga yang boleh dikelola pengguna (kartu Beranda petugas, PRD-013 §12.5). */
+    public function runningCount(string $tenantId): int
+    {
+        $nodes = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE);
+
+        return $nodes === [] ? 0 : DB::table('inv_stocktakes')->where('tenant_id', $tenantId)->where('status', StocktakeStatus::Running->value)->whereIn('organization_id', $nodes)->count();
+    }
+
+    /**
+     * Lembar ruangan PIC yang belum ditandai Selesai dihitung di sesi berjalan (kartu Beranda PIC, PRD-013 §12.5).
+     *
+     * @return list<array{stocktake_id: string, room_id: string}>
+     */
+    public function picPendingRooms(string $tenantId): array
+    {
+        $rooms = $this->assets->picRoomIds();
+
+        if ($rooms === []) {
+            return [];
+        }
+
+        $result = [];
+        $rows = DB::table('inv_stocktake_rooms as r')->join('inv_stocktakes as s', 's.id', '=', 'r.stocktake_id')
+            ->where('s.tenant_id', $tenantId)->where('s.status', StocktakeStatus::Running->value)
+            ->whereIn('r.location_id', $rooms)->whereNull('r.done_at')
+            ->orderBy('s.started_on')->get(['r.stocktake_id', 'r.location_id']);
+
+        foreach ($rows as $row) {
+            $result[] = ['stocktake_id' => (string) $row->stocktake_id, 'room_id' => (string) $row->location_id];
+        }
+
+        return $result;
+    }
+
     /**
      * Satu baris lembar menurut id isian.
      *

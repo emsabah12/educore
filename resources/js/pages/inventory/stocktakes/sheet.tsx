@@ -4,6 +4,7 @@ import {
     Check,
     CheckCircle2,
     LoaderCircle,
+    QrCode,
     Search,
     TriangleAlert,
     X,
@@ -12,6 +13,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AssetCode } from '@/components/inventory/asset';
 import type { Option } from '@/components/inventory/asset';
+import { QrScanner } from '@/components/inventory/qr-scanner';
+import type { ScanOutcome } from '@/components/inventory/qr-scanner';
 import type { SheetItem } from '@/components/inventory/stocktake';
 import {
     countText,
@@ -61,7 +64,7 @@ function unitCondition(count: SheetItem['expected']): string {
 /**
  * Lembar opname satu ruangan (PRD-013 §12.2 butir 3–4, §12.4, IV-8a), dirancang untuk HP. Setiap tindakan langsung
  * tersimpan (perlu sinyal); tanda per barang menunjukkan tersimpan/gagal. Barang dari ruangan lain dicari lalu
- * ditandai "Ditemukan di sini". Pindai QR menyusul di IV-8b.
+ * ditandai "Ditemukan di sini", atau dipindai QR labelnya (IV-8b).
  */
 export default function StocktakeSheet({
     stocktake,
@@ -78,12 +81,31 @@ export default function StocktakeSheet({
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<SheetItem[] | null>(null);
     const [searching, setSearching] = useState(false);
+    const [scanning, setScanning] = useState(false);
     const base = `/sarpras/opname/${stocktake.id}`;
 
     useEffect(() => setItems(initialItems), [initialItems]);
     useEffect(() => setFound(initialFound), [initialFound]);
 
     const checked = items.filter((item) => item.result !== 'BELUM').length;
+
+    // Satu baris yang baru disimpan dimasukkan ke daftar ruangan ini, "Ditemukan dari ruangan lain", dan hasil cari.
+    const applyItem = (next: SheetItem) => {
+        setItems((current) =>
+            current.map((row) => (row.id === next.id ? next : row)),
+        );
+        setFound((current) => {
+            const rest = current.filter((row) => row.id !== next.id);
+
+            return next.found_room_id === room.id ? [...rest, next] : rest;
+        });
+        setResults((current) =>
+            current
+                ? current.map((row) => (row.id === next.id ? next : row))
+                : current,
+        );
+        setStatus((current) => ({ ...current, [next.id]: { saved: true } }));
+    };
 
     const save = async (item: SheetItem, input: Input) => {
         setStatus((current) => ({ ...current, [item.id]: { saving: true } }));
@@ -93,29 +115,29 @@ export default function StocktakeSheet({
                 `${base}/ruang/${room.id}/barang/${item.id}`,
                 input,
             );
-            const next = data.item;
-            setItems((current) =>
-                current.map((row) => (row.id === next.id ? next : row)),
-            );
-            setFound((current) => {
-                const rest = current.filter((row) => row.id !== next.id);
-
-                return next.found_room_id === room.id ? [...rest, next] : rest;
-            });
-            setResults((current) =>
-                current
-                    ? current.map((row) => (row.id === next.id ? next : row))
-                    : current,
-            );
-            setStatus((current) => ({
-                ...current,
-                [item.id]: { saved: true },
-            }));
+            applyItem(data.item);
         } catch (error) {
             setStatus((current) => ({
                 ...current,
                 [item.id]: { error: (error as Error).message },
             }));
+        }
+    };
+
+    const scan = async (text: string): Promise<ScanOutcome> => {
+        try {
+            const data = await postJson<{ item: SheetItem; message: string }>(
+                `${base}/ruang/${room.id}/pindai`,
+                { kode: text },
+            );
+            applyItem(data.item);
+
+            return {
+                ok: true,
+                message: `${data.item.code} · ${data.item.name}: ${data.message}`,
+            };
+        } catch (error) {
+            return { ok: false, message: (error as Error).message };
         }
     };
 
@@ -187,7 +209,18 @@ export default function StocktakeSheet({
 
                 {canFill && (
                     <section className="space-y-3 rounded-xl border p-4">
-                        <h2 className="text-base font-semibold">Cari barang</h2>
+                        <Button
+                            type="button"
+                            size="lg"
+                            className="h-12 w-full text-base"
+                            onClick={() => setScanning(true)}
+                        >
+                            <QrCode className="size-5" />
+                            Pindai QR
+                        </Button>
+                        <h2 className="text-base font-semibold">
+                            Atau cari barang
+                        </h2>
                         <form
                             onSubmit={search}
                             role="search"
@@ -358,6 +391,15 @@ export default function StocktakeSheet({
                             ))}
                         </ul>
                     </section>
+                )}
+
+                {canFill && (
+                    <QrScanner
+                        open={scanning}
+                        onOpenChange={setScanning}
+                        title={`Pindai di ${room.name}`}
+                        onCode={scan}
+                    />
                 )}
 
                 {canFill && (

@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 2.1 (2026-12-24)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (dibangun, menunggu uji owner) → **IV-8b** pindai QR, Beranda.
+- **Versi:** 2.2 (2026-12-24)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (dibangun, menunggu uji owner).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -70,7 +70,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **Selesai** (IV-5a, IV-5b)        |
 | IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | **Selesai** (IV-6a, IV-6b)        |
 | IV-7  | Penghapusan aset + persetujuan berjenjang (§11)                                                                                                      | **Selesai** (IV-7a, IV-7b)        |
-| IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Dibangun** (IV-8a)              |
+| IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Dibangun** (IV-8a, IV-8b)       |
 | IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                     |
 | IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
 
@@ -779,12 +779,16 @@ Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas me
 
 ### 12.7 Paket pembangunan
 
-- **IV-8a** (dibangun 2026-12-24): sesi, snapshot, lembar ruangan dengan centang manual & cari (simpan otomatis), PIC, tutup & terapkan (kondisi, mutasi, pengajuan Hilang, riwayat Opname), batalkan. Skenario IV8-4 & IV8-5 diuji lewat cari (pindai QR menyusul di IV-8b). Rincian pembangunan [ASUMSI]:
+- **IV-8a** (selesai, `412202a`): sesi, snapshot, lembar ruangan dengan centang manual & cari (simpan otomatis), PIC, tutup & terapkan (kondisi, mutasi, pengajuan Hilang, riwayat Opname), batalkan. Skenario IV8-4 & IV8-5 diuji lewat cari (pindai QR menyusul di IV-8b). Rincian pembangunan [ASUMSI]:
     - Lembar hanya bisa diisi selama sesi **Berjalan**; sesudah ditutup/dibatalkan semua orang hanya melihat (isian langsung ditolak 403).
     - Tiap barang punya tombol **Kosongkan** (kembali ke Belum dicek). Catatan tersimpan saat kolom catatan ditinggalkan.
     - **Tidak ada** hanya bisa diisi dari lembar ruangan asal barang; dari ruangan lain hanya **Ditemukan di sini**.
     - Barang ditemukan di ruangan lain tanpa perubahan kondisi tercatat di hasil sebagai **Di ruang lain** (bukan Sesuai).
-- **IV-8b**: pindai QR (jsQR, kamera), kartu Beranda petugas & PIC, penyempurnaan tampilan HP.
+- **IV-8b** (dibangun 2026-12-24): pindai QR (jsQR, kamera belakang), kartu Beranda petugas & PIC. Rincian pembangunan [ASUMSI]:
+    - QR yang diterima: tautan cek aset `…/cek/aset/{kode}` atau kode 32 heksadesimal saja; QR lain (kuitansi, situs, Wi-Fi) → pesan "bukan label aset".
+    - Pindai barang yang sudah tercatat di lembar itu tidak mengubah isiannya ("Sudah tercatat"). Kolektif yang dipindai pertama kali tercatat Ada dengan jumlah sama dengan catatan; petugas mengoreksi jumlahnya di lembar bila berbeda.
+    - Pemindai tetap terbuka untuk label berikutnya; gambar kamera tidak dikirim/disimpan, hanya isi QR. Kamera hanya bisa di alamat https (server produksi sudah https lewat Cloudflare).
+    - Kartu PIC menuju langsung ke lembar ruangannya bila hanya satu ruangan; bila lebih, ke daftar Stok opname.
 
 ## 13. Di luar ruang lingkup PRD ini
 
@@ -812,6 +816,7 @@ Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas me
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                   |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                           |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                 |
+| 2.2   | 2026-12-24 | IV-8a selesai; IV-8b dibangun; rincian IV-8b §12.7 [ASUMSI] (QR yang diterima, pindai ulang tidak mengubah isian, kolektif dipindai = jumlah catatan, kartu PIC)                                      |
 | 2.1   | 2026-12-24 | Rincian IV-8 disetujui owner; IV-8a dibangun; rincian pembangunan IV-8a §12.7 [ASUMSI] (lembar terkunci sesudah ditutup, tombol Kosongkan, Tidak ada hanya dari ruangan asal, hasil Di ruang lain)    |
 | 2.0   | 2026-12-24 | IV-7 selesai; IV-8 stok opname dirinci (§12): OD-IV-37–40 [OWNER], rincian lain [ASUMSI]; bab lama 12–13 menjadi 13–14                                                                                |
 | 1.9   | 2026-12-24 | IV-7a selesai; IV-7b dibangun; rincian IV-7b §11.2 [ASUMSI] (lampiran tanpa EXIF, berita acara hanya Disetujui, audit batas lewat audit pengaturan Core)                                              |
