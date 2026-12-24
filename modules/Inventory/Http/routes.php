@@ -16,6 +16,7 @@ use Modules\Inventory\Http\Controllers\MyDamageReportController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
 use Modules\Inventory\Http\Controllers\StockController;
+use Modules\Inventory\Http\Controllers\StocktakeController;
 use Modules\Inventory\Http\Controllers\SupplyRequestController;
 use Modules\Inventory\Http\Controllers\TransferController;
 use Modules\Inventory\Http\Controllers\WriteoffController;
@@ -139,6 +140,19 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/penghapusan/{writeoff}/berita-acara', [WriteoffController::class, 'report'])->whereUuid('writeoff')->name('inventory.writeoffs.report');
     Route::get('sarpras/pengaturan', [InventorySettingsController::class, 'index'])->name('inventory.settings.index');
     Route::post('sarpras/pengaturan/batas-penghapusan', [InventorySettingsController::class, 'setWriteoffLimit'])->name('inventory.settings.writeoff-limit');
+
+    // IV-8a — stok opname aset tetap (§12).
+    Route::get('sarpras/opname', [StocktakeController::class, 'index'])->name('inventory.stocktakes.index');
+    Route::get('sarpras/opname/buat', [StocktakeController::class, 'create'])->name('inventory.stocktakes.create');
+    Route::get('sarpras/opname/ruangan', [StocktakeController::class, 'rooms'])->name('inventory.stocktakes.rooms');
+    Route::post('sarpras/opname', [StocktakeController::class, 'store'])->name('inventory.stocktakes.store');
+    Route::get('sarpras/opname/{stocktake}', [StocktakeController::class, 'show'])->whereUuid('stocktake')->name('inventory.stocktakes.show');
+    Route::get('sarpras/opname/{stocktake}/cari', [StocktakeController::class, 'search'])->whereUuid('stocktake')->middleware('throttle:120,1')->name('inventory.stocktakes.search');
+    Route::get('sarpras/opname/{stocktake}/ruang/{room}', [StocktakeController::class, 'sheet'])->whereUuid('stocktake')->name('inventory.stocktakes.sheet');
+    Route::post('sarpras/opname/{stocktake}/ruang/{room}/barang/{item}', [StocktakeController::class, 'record'])->whereUuid('stocktake')->middleware('throttle:600,1')->name('inventory.stocktakes.record');
+    Route::post('sarpras/opname/{stocktake}/ruang/{room}/selesai', [StocktakeController::class, 'roomDone'])->whereUuid('stocktake')->name('inventory.stocktakes.room-done');
+    Route::post('sarpras/opname/{stocktake}/tutup', [StocktakeController::class, 'close'])->whereUuid('stocktake')->name('inventory.stocktakes.close');
+    Route::post('sarpras/opname/{stocktake}/batalkan', [StocktakeController::class, 'cancel'])->whereUuid('stocktake')->name('inventory.stocktakes.cancel');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');

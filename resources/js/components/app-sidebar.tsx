@@ -584,6 +584,13 @@ const inventoryDamageNavItem: NavItem = {
     icon: Wrench,
 };
 
+/** Sarpras → Stok opname (PRD-013 §12, IV-8). PIC ruangan juga melihatnya (mengisi lembar ruangannya). */
+const inventoryStocktakesNavItem: NavItem = {
+    title: 'Stok opname',
+    href: '/sarpras/opname',
+    icon: ClipboardCheck,
+};
+
 /** Sarpras → Penghapusan (PRD-013 §11, IV-7). */
 const inventoryWriteoffsNavItem: NavItem = {
     title: 'Penghapusan',
@@ -884,6 +891,8 @@ export function useNavGroups(): NavGroup[] {
                         inventoryLoansNavItem,
                         // IV-6a: PIC ruangan melihat laporan kerusakan barang ruangannya.
                         inventoryDamageNavItem,
+                        // IV-8a: PIC ruangan mengisi lembar opname ruangannya.
+                        inventoryStocktakesNavItem,
                     ],
                 ),
                 ...when(permissions.includes('inventory.items.view'), [

@@ -108,6 +108,12 @@ final class InventoryAuditAction
 
     public const WRITEOFF_CANCELLED = 'inventory.writeoff_cancelled';
 
+    public const STOCKTAKE_STARTED = 'inventory.stocktake_started';
+
+    public const STOCKTAKE_CLOSED = 'inventory.stocktake_closed';
+
+    public const STOCKTAKE_CANCELLED = 'inventory.stocktake_cancelled';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -135,6 +141,8 @@ final class InventoryAuditAction
     public const SUBJECT_MAINTENANCE = 'inventory_maintenance';
 
     public const SUBJECT_WRITEOFF = 'inventory_writeoff';
+
+    public const SUBJECT_STOCKTAKE = 'inventory_stocktake';
 
     /**
      * @return array<string, string>
@@ -192,6 +200,9 @@ final class InventoryAuditAction
             self::WRITEOFF_APPROVED => 'Penghapusan aset disetujui',
             self::WRITEOFF_REJECTED => 'Penghapusan aset ditolak',
             self::WRITEOFF_CANCELLED => 'Pengajuan penghapusan dibatalkan',
+            self::STOCKTAKE_STARTED => 'Sesi stok opname dibuka',
+            self::STOCKTAKE_CLOSED => 'Sesi stok opname ditutup',
+            self::STOCKTAKE_CANCELLED => 'Sesi stok opname dibatalkan',
         ];
     }
 }

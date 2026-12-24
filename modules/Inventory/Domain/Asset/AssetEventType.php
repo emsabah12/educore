@@ -3,7 +3,7 @@
 namespace Modules\Inventory\Domain\Asset;
 
 /**
- * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan & perawatan, IV-7 penghapusan.
+ * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan & perawatan, IV-7 penghapusan, IV-8 opname.
  */
 enum AssetEventType: string
 {
@@ -28,6 +28,8 @@ enum AssetEventType: string
     case WrittenOff = 'DIHAPUSKAN';
     case Lost = 'HILANG';
     case WriteoffReturned = 'PENGHAPUSAN_BATAL';
+    /** Hasil stok opname saat sesi ditutup (IV-8a, PRD-013 §12.2 butir 6). */
+    case Stocktake = 'OPNAME';
 
     public function label(): string
     {
@@ -50,6 +52,7 @@ enum AssetEventType: string
             self::WrittenOff => 'Dihapuskan',
             self::Lost => 'Hilang',
             self::WriteoffReturned => 'Pengajuan penghapusan ditolak/dibatalkan',
+            self::Stocktake => 'Opname',
         };
     }
 }

@@ -131,6 +131,10 @@ function describe(item: HistoryItem): string | null {
             : route;
     }
 
+    if (item.type === 'OPNAME') {
+        return `${detailText(details.nomor, '')} · ${detailText(details.hasil, '')}`;
+    }
+
     if (item.type === 'DIAJUKAN_DIHAPUS') {
         return `${detailText(details.nomor, '')} · ${detailText(details.jumlah, '')} buah · ${detailText(details.alasan, '')}`;
     }
