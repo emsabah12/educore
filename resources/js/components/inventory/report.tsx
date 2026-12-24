@@ -1,6 +1,10 @@
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { formatNumber } from '@/components/inventory/format';
+import { selectClass } from '@/components/native-select';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 /** Angka gabungan satu kelompok aset (PRD-013 §13.1). */
@@ -167,7 +171,7 @@ export function ReportNav({
     current,
     canViewReports = true,
 }: {
-    current: 'summary' | 'room-cards';
+    current: 'summary' | 'supplies' | 'activity' | 'room-cards';
     canViewReports?: boolean;
 }) {
     const items = [
@@ -177,6 +181,16 @@ export function ReportNav({
                       key: 'summary',
                       label: 'Ringkasan aset',
                       href: '/sarpras/laporan/ringkasan',
+                  },
+                  {
+                      key: 'activity',
+                      label: 'Kegiatan aset',
+                      href: '/sarpras/laporan/kegiatan',
+                  },
+                  {
+                      key: 'supplies',
+                      label: 'Habis pakai',
+                      href: '/sarpras/laporan/habis-pakai',
                   },
               ]
             : []),
@@ -213,4 +227,120 @@ export function ReportNav({
             ))}
         </nav>
     );
+}
+
+export type Period = {
+    bulan: string | null;
+    dari: string;
+    sampai: string;
+    notice: string | null;
+};
+
+/** Ubah periode jadi parameter alamat (dipakai halaman & tautan unduh). */
+export function periodQuery(period: Period): Record<string, string> {
+    return period.bulan
+        ? { bulan: period.bulan }
+        : { dari: period.dari, sampai: period.sampai };
+}
+
+/** Pilihan periode rekap (PRD-013 §13.6–§13.7): satu bulan atau rentang tanggal maks. 12 bulan. */
+export function PeriodFilter({
+    period,
+    onApply,
+}: {
+    period: Period;
+    onApply: (query: Record<string, string>) => void;
+}) {
+    const [mode, setMode] = useState<'bulan' | 'rentang'>(
+        period.bulan ? 'bulan' : 'rentang',
+    );
+    const [month, setMonth] = useState(
+        period.bulan ?? period.sampai.slice(0, 7),
+    );
+    const [from, setFrom] = useState(period.dari);
+    const [to, setTo] = useState(period.sampai);
+
+    return (
+        <div className="grid gap-2">
+            <div className="flex flex-wrap items-end gap-2">
+                <label className="grid gap-1 text-sm">
+                    <span className="text-muted-foreground">Periode</span>
+                    <select
+                        className={selectClass}
+                        value={mode}
+                        onChange={(event) =>
+                            setMode(event.target.value as 'bulan' | 'rentang')
+                        }
+                    >
+                        <option value="bulan">Per bulan</option>
+                        <option value="rentang">Rentang tanggal</option>
+                    </select>
+                </label>
+                {mode === 'bulan' ? (
+                    <label className="grid gap-1 text-sm">
+                        <span className="text-muted-foreground">Bulan</span>
+                        <Input
+                            type="month"
+                            value={month}
+                            onChange={(event) => setMonth(event.target.value)}
+                        />
+                    </label>
+                ) : (
+                    <>
+                        <label className="grid gap-1 text-sm">
+                            <span className="text-muted-foreground">Dari</span>
+                            <Input
+                                type="date"
+                                value={from}
+                                onChange={(event) =>
+                                    setFrom(event.target.value)
+                                }
+                            />
+                        </label>
+                        <label className="grid gap-1 text-sm">
+                            <span className="text-muted-foreground">
+                                Sampai
+                            </span>
+                            <Input
+                                type="date"
+                                value={to}
+                                onChange={(event) => setTo(event.target.value)}
+                            />
+                        </label>
+                    </>
+                )}
+                <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                        onApply(
+                            mode === 'bulan'
+                                ? { bulan: month }
+                                : { dari: from, sampai: to },
+                        )
+                    }
+                >
+                    Terapkan
+                </Button>
+            </div>
+            {period.notice && (
+                <p className="text-sm text-amber-700 dark:text-amber-300">
+                    {period.notice}
+                </p>
+            )}
+        </div>
+    );
+}
+
+/** Tautan unduh .xlsx dengan parameter alamat yang sama. */
+export function downloadHref(
+    path: string,
+    query: Record<string, string | null | undefined>,
+): string {
+    const params = Object.entries(query)
+        .filter(([, value]) => value)
+        .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`)
+        .join('&');
+
+    return params ? `${path}?${params}` : path;
 }

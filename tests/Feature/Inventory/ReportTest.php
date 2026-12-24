@@ -8,6 +8,7 @@ use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Person\Gender;
+use Modules\Core\Domain\Settings\ScopedSetting;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Core\Support\BusinessClock;
 use Modules\HR\Application\Employee\CreateEmployee;
@@ -21,6 +22,8 @@ use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Location\LocationLevel;
 use Modules\Inventory\Domain\Location\RoomType;
+use Modules\Inventory\Domain\Stock\Supply;
+use Modules\Inventory\Domain\Writeoff\Writeoff;
 use OpenSpout\Reader\XLSX\Reader;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
@@ -228,4 +231,94 @@ test('IV9-6: PIC 8A mencetak KIR 8A dari menu KIR; KIR ruangan lain 404; tanpa t
     $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$lab->id]]))->assertNotFound();
     $this->get(route('inventory.reports.room-cards.print', ['ruang' => [$this->classroom->id, $lab->id]]))->assertNotFound();
     $this->get(route('inventory.reports.summary'))->assertForbidden();
+});
+
+test('IV9-7: rekap habis pakai Desember — saldo awal + masuk bersih − keluar = saldo akhir = saldo stok; pemakaian & rincian; unduh', function () {
+    $atk = Category::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->where('code', 'ATK')->firstOrFail();
+    $warehouse = app(ManageLocations::class)->create($this->tenant->id, $this->classroom->organization_id, $this->building->id, LocationLevel::Room, 'GDG', 'Gudang ATK', RoomType::Warehouse);
+    $this->post(route('inventory.supplies.store'), ['category_id' => $atk->id, 'name' => 'Kertas HVS A4', 'unit' => 'rim'])->assertSessionHasNoErrors();
+    $paper = Supply::query()->withoutGlobalScope('tenant')->where('name', 'Kertas HVS A4')->firstOrFail();
+    $receive = fn (string $date, string $qty) => $this->post(route('inventory.receipts.store-supplies'), [
+        'organization_id' => $this->mts->id, 'location_id' => $warehouse->id, 'received_on' => $date, 'source' => 'PEMBELIAN',
+        'document_number' => 'INV/'.$date, 'lines' => [['supply_id' => $paper->id, 'quantity' => $qty]],
+    ])->assertSessionHasNoErrors();
+
+    $receive('2026-11-20', '10');
+    $receive('2026-12-05', '20');
+    $receive('2026-12-06', '5');
+    $voided = DB::table('inv_receipts')->where('document_number', 'INV/2026-12-06')->value('id');
+    $this->post(route('inventory.receipts.void', ['receipt' => $voided]), ['reason' => 'Salah catat jumlah'])->assertSessionHasNoErrors();
+    $this->post(route('inventory.issues.store'), [
+        'organization_id' => $this->mts->id, 'location_id' => $warehouse->id, 'issued_on' => '2026-12-10', 'recipient_id' => '',
+        'recipient_name' => 'Panitia Class Meeting', 'purpose' => 'Lomba poster class meeting', 'lines' => [['supply_id' => $paper->id, 'quantity' => '6']],
+    ])->assertSessionHasNoErrors();
+
+    $this->get(route('inventory.reports.supplies', ['bulan' => '2026-12']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('inventory/reports/supplies')
+        ->where('period.dari', '2026-12-01')
+        ->where('period.sampai', '2026-12-25')
+        ->where('report.rows.0.opening', 10)
+        ->where('report.rows.0.in', 20)
+        ->where('report.rows.0.out', 6)
+        ->where('report.rows.0.closing', 24)
+        ->where('report.usage.0.recipient', 'Panitia Class Meeting')
+        ->where('report.usage.0.quantity', 6)
+        ->where('report.movement_count', 4)
+        ->where('options.warehouses.0.label', 'Gudang ATK'));
+    expect((int) DB::table('inv_stock_balances')->where('supply_id', $paper->id)->value('quantity'))->toBe(24);
+
+    $this->get(route('inventory.reports.supplies', ['bulan' => '2026-11']))->assertInertia(fn (Assert $page) => $page
+        ->where('report.rows.0.opening', 0)->where('report.rows.0.in', 10)->where('report.rows.0.closing', 10));
+    $this->get(route('inventory.reports.supplies', ['dari' => '2025-01-01', 'sampai' => '2026-12-25']))->assertInertia(fn (Assert $page) => $page
+        ->where('period.bulan', '2026-12')->where('period.notice', fn ($notice) => str_contains((string) $notice, '12 bulan')));
+
+    $rows = ivySheetRows($this->get(route('inventory.reports.supplies.export', ['bulan' => '2026-12']))->assertOk());
+    expect($rows[1])->toBe([$this->mts->name, 'Gudang ATK', 'Kertas HVS A4', 'ATK', 'rim', '10', '20', '6', '24', '', '']);
+    expect(DB::table('audit_logs')->where('action', 'inventory.report_exported')->value('changes'))->toContain('rekap_habis_pakai');
+});
+
+test('IV9-8: rekap kegiatan — biaya perawatan Rp550.000, penghapusan disetujui Rp7.000.000, penerimaan; unduh 8 lembar', function () {
+    $this->post(route('inventory.maintenance.store'), ['asset_id' => $this->chairs->id, 'kind' => 'PERBAIKAN', 'qty_minor' => '2', 'handled_by' => 'VENDOR', 'vendor_name' => 'CV Sinar Teknik', 'started_on' => '2026-12-20'])->assertSessionHasNoErrors();
+    $this->post(route('inventory.maintenance.store'), ['asset_id' => $this->chairs->id, 'kind' => 'SERVIS_RUTIN', 'qty_good' => '3', 'handled_by' => 'INTERNAL', 'started_on' => '2026-12-21'])->assertSessionHasNoErrors();
+    $ids = DB::table('inv_maintenances')->orderBy('started_on')->pluck('id');
+    $this->post(route('inventory.maintenance.finish', ['maintenance' => $ids[0]]), ['finished_on' => '2026-12-22', 'result_good' => '2', 'result_minor' => '0', 'result_major' => '0', 'cost' => '350.000'])->assertSessionHasNoErrors();
+    $this->post(route('inventory.maintenance.finish', ['maintenance' => $ids[1]]), ['finished_on' => '2026-12-23', 'result_good' => '3', 'result_minor' => '0', 'result_major' => '0', 'cost' => '200.000'])->assertSessionHasNoErrors();
+
+    ScopedSetting::query()->create(['tenant_id' => $this->tenant->id, 'organization_id' => $this->mts->id, 'jenjang' => null, 'key' => 'inventory.writeoff_approval_limit', 'value' => 0, 'is_enforced' => false]);
+    $this->post(route('inventory.writeoffs.store'), ['items' => [['asset_id' => $this->laptops[1]->id]], 'reason' => 'RUSAK_BERAT', 'explanation' => 'Sudah diservis, tidak bisa diperbaiki lagi.', 'method' => 'DIMUSNAHKAN'])->assertSessionHasNoErrors();
+    $writeoff = Writeoff::query()->withoutGlobalScope('tenant')->latest('created_at')->firstOrFail();
+    $this->flushSession();
+    $this->actingAs(DevAccounts::user('kepala.unit1'));
+    $this->post(route('inventory.writeoffs.approve', ['writeoff' => $writeoff->id]), [])->assertSessionHasNoErrors();
+    expect($writeoff->fresh()->status->value)->toBe('DISETUJUI');
+
+    $section = fn (array $sections, string $key): array => collect($sections)->firstWhere('key', $key);
+    $value = fn (array $section, string $label): ?string => collect($section['summary'])->firstWhere('label', $label)['value'] ?? null;
+
+    $this->get(route('inventory.reports.activity', ['bulan' => '2026-12']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('inventory/reports/activity')
+        ->has('sections', 7)
+        ->where('sections', function ($sections) use ($section, $value) {
+            $sections = collect($sections)->map(fn ($item) => (array) $item)->all();
+            $maintenance = $section($sections, 'perawatan');
+            $writeoffs = $section($sections, 'penghapusan');
+
+            return $value($maintenance, 'Total biaya') === 'Rp550.000'
+                && $value($maintenance, 'Biaya CV Sinar Teknik') === 'Rp350.000'
+                && $maintenance['total_rows'] === 2
+                && $value($writeoffs, 'Nilai perolehan dihapus') === 'Rp7.000.000'
+                && $value($section($sections, 'penerimaan'), 'Penerimaan') === '1'
+                && $section($sections, 'peminjaman')['total_rows'] === 0;
+        }));
+
+    $response = $this->get(route('inventory.reports.activity.export', ['bulan' => '2026-12']))->assertOk();
+    $reader = new Reader;
+    $reader->open($response->baseResponse->getFile()->getPathname());
+    $names = [];
+    foreach ($reader->getSheetIterator() as $sheet) {
+        $names[] = $sheet->getName();
+    }
+    $reader->close();
+    expect($names)->toBe(['Ringkasan', 'Penerimaan', 'Mutasi', 'Peminjaman', 'Kerusakan', 'Perawatan', 'Penghapusan', 'Opname'])
+        ->and(ivySheetRows($response, 6)[1][6])->toBe('350000');
 });

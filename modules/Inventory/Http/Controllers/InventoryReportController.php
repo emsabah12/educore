@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Http\Controllers;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -11,8 +12,12 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Report\ActivityReport;
 use Modules\Inventory\Application\Report\AssetReports;
 use Modules\Inventory\Application\Report\AssetSummaryExport;
+use Modules\Inventory\Application\Report\ReportPeriod;
+use Modules\Inventory\Application\Report\ReportWorkbook;
+use Modules\Inventory\Application\Report\SupplyReport;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -94,6 +99,123 @@ final class InventoryReportController
         return response()
             ->download($path, AssetSummaryExport::fileName(BusinessClock::today()), ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
             ->deleteFileAfterSend();
+    }
+
+    /** Rekap barang habis pakai per periode (PRD-013 §13.6). */
+    public function supplies(Request $request, SupplyReport $report): Response
+    {
+        $this->assertCanView();
+
+        [$filters, $organizations, $period] = $this->supplyInput($request);
+
+        return Inertia::render('inventory/reports/supplies', [
+            'filters' => $filters,
+            'period' => $period->toArray(),
+            'options' => [
+                'organizations' => $this->reports->organizationOptions($this->tenantId()),
+                'warehouses' => $report->warehouseOptions($this->tenantId(), $organizations),
+                'categories' => $report->categoryOptions($this->tenantId()),
+            ],
+            'report' => $report->build($this->tenantId(), $organizations, $filters, $period),
+            'screenLimit' => SupplyReport::SCREEN_MOVEMENTS,
+        ]);
+    }
+
+    public function suppliesExport(Request $request, SupplyReport $report, ReportWorkbook $workbook, AuditLogger $audit): BinaryFileResponse
+    {
+        $this->assertCanView();
+
+        [$filters, $organizations, $period] = $this->supplyInput($request);
+        $data = $report->build($this->tenantId(), $organizations, $filters, $period, null);
+
+        return $this->download($workbook, $audit, 'rekap-habis-pakai', 'rekap_habis_pakai', count($data['rows']), [
+            ['name' => 'Rekap', 'headings' => ['Lembaga', 'Gudang', 'Barang', 'Kategori', 'Satuan', 'Saldo awal', 'Masuk', 'Keluar', 'Saldo akhir', 'Minimum', 'Menipis'],
+                'rows' => array_map(fn (array $row): array => [$row['organization'], $row['warehouse'], $row['supply'], $row['category'], $row['unit'], $row['opening'], $row['in'], $row['out'], $row['closing'], $row['minimum'], $row['low'] ? 'Ya' : ''], $data['rows'])],
+            ['name' => 'Pemakaian', 'headings' => ['Lembaga', 'Penerima', 'Barang', 'Satuan', 'Jumlah keluar', 'Kali keluar'],
+                'rows' => array_map(fn (array $row): array => [$row['organization'], $row['recipient'], $row['supply'], $row['unit'], $row['quantity'], $row['issues']], $data['usage'])],
+            ['name' => 'Rincian', 'headings' => ['Tanggal', 'Lembaga', 'Gudang', 'Barang', 'Satuan', 'Jenis', 'Jumlah', 'Saldo sesudahnya', 'Dokumen'],
+                'rows' => array_map(fn (array $row): array => [CarbonImmutable::parse($row['date'])->format('d/m/Y'), $row['organization'], $row['warehouse'], $row['supply'], $row['unit'], $row['type'], $row['quantity'], $row['balance_after'], $row['document']], $data['movements'])],
+            ['name' => 'Keterangan', 'headings' => ['Keterangan', 'Isi'], 'rows' => [
+                ['Laporan', 'Rekap barang habis pakai'],
+                ['Periode', $period->label()],
+                ['Masuk', 'Penerimaan dikurangi batal masuk dalam periode.'],
+                ['Keluar', 'Barang keluar dan permintaan diserahkan, dikurangi yang dibatalkan, dalam periode.'],
+                ['Menipis', 'Saldo akhir sama dengan atau di bawah stok minimum yang berlaku sekarang.'],
+                ['Tanggal unduh', BusinessClock::today()->format('d/m/Y')],
+            ]],
+        ]);
+    }
+
+    /** Rekap kegiatan aset per periode (PRD-013 §13.7). */
+    public function activity(Request $request, ActivityReport $report): Response
+    {
+        $this->assertCanView();
+
+        $selected = $this->selectedOrganization($request);
+        $period = ReportPeriod::fromQuery($request->query('bulan'), $request->query('dari'), $request->query('sampai'));
+
+        return Inertia::render('inventory/reports/activity', [
+            'filters' => ['lembaga' => $selected],
+            'period' => $period->toArray(),
+            'organizations' => $this->reports->organizationOptions($this->tenantId()),
+            'sections' => $report->build($this->tenantId(), $this->reports->organizations($selected), $period),
+            'screenLimit' => ActivityReport::SCREEN_ROWS,
+        ]);
+    }
+
+    public function activityExport(Request $request, ActivityReport $report, ReportWorkbook $workbook, AuditLogger $audit): BinaryFileResponse
+    {
+        $this->assertCanView();
+
+        $selected = $this->selectedOrganization($request);
+        $period = ReportPeriod::fromQuery($request->query('bulan'), $request->query('dari'), $request->query('sampai'));
+        $sections = $report->build($this->tenantId(), $this->reports->organizations($selected), $period, null);
+        $summary = [['Periode', $period->label()]];
+
+        foreach ($sections as $section) {
+            foreach ($section['summary'] as $item) {
+                $summary[] = [$section['title'].' — '.$item['label'], $item['value']];
+            }
+        }
+
+        $summary[] = ['Tanggal unduh', BusinessClock::today()->format('d/m/Y')];
+        $sheets = [['name' => 'Ringkasan', 'headings' => ['Keterangan', 'Jumlah'], 'rows' => $summary]];
+
+        foreach ($sections as $section) {
+            $sheets[] = ['name' => $section['title'], 'headings' => $section['columns'], 'rows' => $section['rows']];
+        }
+
+        return $this->download($workbook, $audit, 'rekap-kegiatan-aset', 'rekap_kegiatan_aset', array_sum(array_column($sections, 'total_rows')), $sheets);
+    }
+
+    /**
+     * @param  list<array{name: string, headings: list<string>, rows: iterable<list<string|int|null>>}>  $sheets
+     */
+    private function download(ReportWorkbook $workbook, AuditLogger $audit, string $file, string $kind, int $rows, array $sheets): BinaryFileResponse
+    {
+        $path = tempnam(sys_get_temp_dir(), 'educore-rekap-');
+
+        if ($path === false) {
+            abort(500, 'File rekap tidak bisa dibuat.');
+        }
+
+        $workbook->write($path, $sheets);
+        $audit->record(InventoryAuditAction::REPORT_EXPORTED, InventoryAuditAction::SUBJECT_REPORT, null, ['laporan' => $kind, 'baris' => $rows], tenantId: $this->tenantId());
+
+        return response()
+            ->download($path, $file.'-'.BusinessClock::today()->toDateString().'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+            ->deleteFileAfterSend();
+    }
+
+    /**
+     * @return array{0: array{lembaga: string|null, gudang: string|null, kategori: string|null}, 1: list<string>, 2: ReportPeriod}
+     */
+    private function supplyInput(Request $request): array
+    {
+        $uuid = fn (string $key): ?string => is_string($request->query($key)) && Str::isUuid((string) $request->query($key)) ? (string) $request->query($key) : null;
+        $filters = ['lembaga' => $this->selectedOrganization($request), 'gudang' => $uuid('gudang'), 'kategori' => $uuid('kategori')];
+
+        return [$filters, $this->reports->organizations($filters['lembaga']), ReportPeriod::fromQuery($request->query('bulan'), $request->query('dari'), $request->query('sampai'))];
     }
 
     private function assertCanView(): void

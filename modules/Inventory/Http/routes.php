@@ -54,6 +54,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/dashboard', [InventoryReportController::class, 'dashboard'])->name('inventory.dashboard');
     Route::get('sarpras/laporan/ringkasan', [InventoryReportController::class, 'summary'])->name('inventory.reports.summary');
     Route::get('sarpras/laporan/ringkasan/unduh', [InventoryReportController::class, 'summaryExport'])->name('inventory.reports.summary.export');
+    Route::get('sarpras/laporan/habis-pakai', [InventoryReportController::class, 'supplies'])->name('inventory.reports.supplies');
+    Route::get('sarpras/laporan/habis-pakai/unduh', [InventoryReportController::class, 'suppliesExport'])->name('inventory.reports.supplies.export');
+    Route::get('sarpras/laporan/kegiatan', [InventoryReportController::class, 'activity'])->name('inventory.reports.activity');
+    Route::get('sarpras/laporan/kegiatan/unduh', [InventoryReportController::class, 'activityExport'])->name('inventory.reports.activity.export');
     Route::get('sarpras/laporan/kir', [RoomCardController::class, 'index'])->name('inventory.reports.room-cards');
     Route::get('sarpras/laporan/kir/cetak', [RoomCardController::class, 'print'])->name('inventory.reports.room-cards.print');
     // Impor aset lama (IV-2c, §6.6): inventory.items.manage di lembaga pemilik.
