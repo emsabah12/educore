@@ -19,6 +19,7 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
+use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Transfer\MoveAssets;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
@@ -53,7 +54,7 @@ final class AssetController
             'kategori' => self::uuid($request->query('kategori')),
             'lokasi' => self::uuid($request->query('lokasi')),
             'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
-            'status' => in_array($request->query('status'), ['DIPINJAM', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
+            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
             'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
             'lembaga' => self::uuid($request->query('lembaga')),
         ];
@@ -85,7 +86,7 @@ final class AssetController
         ]);
     }
 
-    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage): Response
+    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance): Response
     {
         $target = $this->visibleAsset($asset);
         $row = $this->directory->rows([$target])[0];
@@ -106,7 +107,18 @@ final class AssetController
                     'supplier' => $receipt->supplier === null ? null : (string) $receipt->supplier,
                 ],
             ],
-            'history' => $history->forAsset($target->tenant_id, $target->id),
+            // IV-6b: biaya perawatan di riwayat hanya untuk pemegang izin lihat (bukan PIC saja, §10.4).
+            'history' => $this->authorization->allows(InventoryAccess::VIEW, $target->organization_id)
+                ? $history->forAsset($target->tenant_id, $target->id)
+                : array_map(function (array $event): array {
+                    unset($event['details']['biaya']);
+
+                    return $event;
+                }, $history->forAsset($target->tenant_id, $target->id)),
+            'maintenances' => $maintenance->runningForAsset($target->tenant_id, $target->id),
+            'canStartMaintenance' => $target->status === AssetStatus::Active
+                && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id)
+                && ($target->tracking === AssetTracking::Unit || $target->freeGood() + $target->qty_minor - $target->qty_repair_minor + $target->qty_major - $target->qty_repair_major > 0),
             // IV-5: pinjaman berjalan & tombol Pinjamkan (izin kelola, masih ada jumlah Baik yang tersedia).
             'loans' => $loans->activeForAsset($target->id),
             'canLend' => $target->availableToLend() > 0 && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
@@ -114,7 +126,7 @@ final class AssetController
             'canRequestLoan' => $target->availableToLend() > 0 && in_array($target->location_id, $this->directory->picRoomIds(), true),
             // IV-6a: siapa pun yang boleh melihat aset boleh melaporkan kerusakannya (§10.4); laporan yang masih menunggu.
             'canReportDamage' => $target->status === AssetStatus::Active
-                && ($target->tracking === AssetTracking::Unit ? $target->qty_major === 0 : $target->qty_good - $target->qty_loaned > 0),
+                && ($target->tracking === AssetTracking::Unit ? $target->qty_major === 0 : $target->freeGood() > 0),
             'damageReports' => $damage->pendingForAsset($target->tenant_id, $target->id),
             'canManage' => $canManage = $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.

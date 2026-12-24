@@ -65,7 +65,7 @@ final class MyDamageReportController
                 'name' => $asset->name,
                 'tracking' => $asset->tracking->value,
                 'location' => $assets->path($asset->location_id),
-                'available' => $asset->qty_good - $asset->qty_loaned,
+                'available' => $asset->freeGood(),
                 'condition' => $asset->tracking === AssetTracking::Unit ? ReportDamage::unitCondition($asset)->value : null,
                 'on_loan' => $asset->status === AssetStatus::Loaned,
             ],

@@ -3,6 +3,7 @@ import {
     ArrowLeft,
     ArrowRightLeft,
     TriangleAlert,
+    Wrench,
     Building2,
     MapPin,
     Pencil,
@@ -13,6 +14,8 @@ import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { LateBadge } from '@/components/inventory/loan';
+import { conditionText } from '@/components/inventory/maintenance';
+import type { MaintenanceRow } from '@/components/inventory/maintenance';
 import { MoveDialog } from '@/components/inventory/move-dialog';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import {
@@ -69,6 +72,9 @@ type Props = {
     canManage: boolean;
     /** IV-6a: boleh melapor kerusakan (siapa pun yang boleh melihat aset, barang masih bisa rusak). */
     canReportDamage: boolean;
+    /** IV-6b: perawatan yang masih berjalan & boleh mulai perawatan baru. */
+    maintenances: MaintenanceRow[];
+    canStartMaintenance: boolean;
     /** Laporan kerusakan yang masih menunggu dicek petugas. */
     damageReports: {
         id: string;
@@ -114,6 +120,24 @@ function describe(item: HistoryItem): string | null {
         return typeof details.alasan === 'string'
             ? `${route} · ${details.alasan}`
             : route;
+    }
+
+    if (item.type === 'PERAWATAN_MULAI') {
+        return `${detailText(details.jenis, '')} · ${detailText(details.jumlah, '')} buah · ${detailText(details.ditangani, '')}`;
+    }
+
+    if (item.type === 'PERAWATAN_SELESAI') {
+        const hasil = (details.hasil ?? {}) as Record<string, number>;
+        const biaya =
+            typeof details.biaya === 'number'
+                ? ` · biaya ${formatRupiah(details.biaya)}`
+                : '';
+
+        return `${detailText(details.jenis, '')}: hasil ${conditionText({ good: hasil.baik ?? 0, minor: hasil.rusak_ringan ?? 0, major: hasil.rusak_berat ?? 0 })}${biaya} · ${detailText(details.ditangani, '')}`;
+    }
+
+    if (item.type === 'PERAWATAN_BATAL') {
+        return `${detailText(details.jenis, '')} dibatalkan: ${detailText(details.alasan, '')}`;
     }
 
     if (item.type === 'KERUSAKAN') {
@@ -206,6 +230,8 @@ export default function InventoryAssetShow({
     canManage,
     canReportDamage,
     damageReports,
+    maintenances,
+    canStartMaintenance,
     csrfToken,
     moveRooms,
     today,
@@ -318,6 +344,30 @@ export default function InventoryAssetShow({
                         </div>
                     )}
 
+                    {maintenances.length > 0 && (
+                        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+                            <p className="font-medium">Sedang diperbaiki</p>
+                            <ul className="space-y-1">
+                                {maintenances.map((item) => (
+                                    <li key={item.id}>
+                                        <Link
+                                            href={`/sarpras/perawatan/${item.id}`}
+                                            className="font-medium text-primary hover:underline"
+                                        >
+                                            {item.kind_label}
+                                            {asset.tracking === 'KOLEKTIF' &&
+                                                ` · ${formatNumber(item.quantity)} buah`}
+                                        </Link>{' '}
+                                        <span className="text-muted-foreground">
+                                            {item.handled_by}, sejak{' '}
+                                            {formatDate(item.started_on)}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
                     {damageReports.length > 0 && (
                         <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
                             <p className="font-medium">
@@ -422,6 +472,16 @@ export default function InventoryAssetShow({
                             >
                                 Koreksi kondisi
                             </Button>
+                            {canStartMaintenance && (
+                                <Button type="button" variant="outline" asChild>
+                                    <Link
+                                        href={`/sarpras/perawatan/baru?aset=${asset.id}`}
+                                    >
+                                        <Wrench />
+                                        Catat perawatan
+                                    </Link>
+                                </Button>
+                            )}
                             {canReportDamage && (
                                 <Button type="button" variant="outline" asChild>
                                     <Link

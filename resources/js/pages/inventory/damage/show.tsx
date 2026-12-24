@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
@@ -18,6 +18,9 @@ type Props = {
     canDecide: boolean;
     canCancel: boolean;
     severities: Option[];
+    /** IV-6b: perawatan yang menindaklanjuti laporan ini / boleh mulai perawatan. */
+    maintenanceId: string | null;
+    canStartMaintenance: boolean;
 };
 
 /**
@@ -30,6 +33,8 @@ export default function InventoryDamageReportShow({
     canDecide,
     canCancel,
     severities,
+    maintenanceId,
+    canStartMaintenance,
 }: Props) {
     const [accepting, setAccepting] = useState(false);
     const free = report.asset_qty.good - report.asset_loaned;
@@ -75,6 +80,24 @@ export default function InventoryDamageReportShow({
                                 }}
                             />
                         </>
+                    )}
+                    {canStartMaintenance && (
+                        <Button asChild>
+                            <Link
+                                href={`/sarpras/perawatan/baru?laporan=${report.id}`}
+                            >
+                                <Wrench />
+                                Mulai perawatan
+                            </Link>
+                        </Button>
+                    )}
+                    {maintenanceId && (
+                        <Button variant="outline" asChild>
+                            <Link href={`/sarpras/perawatan/${maintenanceId}`}>
+                                <Wrench />
+                                Lihat perawatan
+                            </Link>
+                        </Button>
                     )}
                     {canCancel && (
                         <ConfirmAction

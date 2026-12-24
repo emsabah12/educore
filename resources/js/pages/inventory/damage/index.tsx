@@ -5,13 +5,16 @@ import Heading from '@/components/heading';
 import type { Option } from '@/components/inventory/asset';
 import { DamageList } from '@/components/inventory/damage';
 import type { DamageRow } from '@/components/inventory/damage';
+import { MaintenanceList } from '@/components/inventory/maintenance';
+import type { MaintenanceRow } from '@/components/inventory/maintenance';
 import { selectClass } from '@/components/native-select';
 import { PageTabs } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 type Filters = {
-    tab: 'masuk' | 'riwayat';
+    tab: 'masuk' | 'perbaikan' | 'riwayat';
+    jenis: 'laporan' | 'perawatan';
     q: string;
     lembaga: string | null;
 };
@@ -19,22 +22,26 @@ type Filters = {
 type Props = {
     filters: Filters;
     reports: DamageRow[];
+    maintenances: MaintenanceRow[];
     page: { current: number; last: number; total: number };
     pending: number;
+    running: number;
     organizations: Option[];
 };
 
 const BASE = '/sarpras/kerusakan';
 
 /**
- * Sarpras → Kerusakan & perawatan (PRD-013 §10.4, IV-6a): tab Laporan masuk (urut terlama, lencana jumlah
- * Dilaporkan) dan Riwayat (sudah diproses). Tab Dalam perbaikan menyusul di IV-6b.
+ * Sarpras → Kerusakan & perawatan (PRD-013 §10.4): tab Laporan masuk (urut terlama, lencana jumlah Dilaporkan),
+ * Dalam perbaikan (IV-6b, perawatan Berjalan), dan Riwayat (laporan diproses atau perawatan selesai/dibatalkan).
  */
 export default function InventoryDamageReports({
     filters,
     reports,
+    maintenances,
     page,
     pending,
+    running,
     organizations,
 }: Props) {
     const visit = (next: Partial<Filters> & { page?: number }) =>
@@ -46,6 +53,7 @@ export default function InventoryDamageReports({
                         value !== null &&
                         value !== '' &&
                         !(key === 'tab' && value === 'masuk') &&
+                        !(key === 'jenis' && value === 'laporan') &&
                         !(key === 'page' && value === 1),
                 ),
             ),
@@ -80,12 +88,17 @@ export default function InventoryDamageReports({
                             label: 'Laporan masuk',
                             badge: pending,
                         },
+                        {
+                            value: 'perbaikan',
+                            label: 'Dalam perbaikan',
+                            badge: running,
+                        },
                         { value: 'riwayat', label: 'Riwayat' },
                     ]}
                 />
 
                 <section className="rounded-xl border">
-                    <div className="grid gap-3 border-b p-4 sm:grid-cols-[2fr_1fr]">
+                    <div className="grid gap-3 border-b p-4 sm:grid-cols-[2fr_1fr_1fr]">
                         <form
                             onSubmit={submit}
                             role="search"
@@ -96,12 +109,31 @@ export default function InventoryDamageReports({
                                 name="q"
                                 type="search"
                                 defaultValue={filters.q}
-                                placeholder="Cari kode, nama barang, atau pelapor…"
+                                placeholder="Cari kode, nama barang, pelapor, atau vendor…"
                                 aria-label="Cari laporan"
                                 className="pl-9"
                                 maxLength={100}
                             />
                         </form>
+                        {filters.tab === 'riwayat' && (
+                            <select
+                                aria-label="Jenis riwayat"
+                                className={selectClass}
+                                value={filters.jenis}
+                                onChange={(event) =>
+                                    visit({
+                                        jenis: event.target
+                                            .value as Filters['jenis'],
+                                        page: 1,
+                                    })
+                                }
+                            >
+                                <option value="laporan">
+                                    Laporan kerusakan
+                                </option>
+                                <option value="perawatan">Perawatan</option>
+                            </select>
+                        )}
                         {organizations.length > 1 && (
                             <select
                                 aria-label="Lembaga pemilik"
@@ -124,17 +156,32 @@ export default function InventoryDamageReports({
                         )}
                     </div>
 
-                    <DamageList
-                        rows={reports}
-                        href={(row) => `${BASE}/${row.id}`}
-                        empty={
-                            filtered
-                                ? 'Tidak ada laporan yang cocok dengan saringan.'
-                                : filters.tab === 'masuk'
-                                  ? 'Tidak ada laporan kerusakan yang menunggu.'
-                                  : 'Belum ada laporan yang diproses.'
-                        }
-                    />
+                    {filters.tab === 'perbaikan' ||
+                    (filters.tab === 'riwayat' &&
+                        filters.jenis === 'perawatan') ? (
+                        <MaintenanceList
+                            rows={maintenances}
+                            empty={
+                                filtered
+                                    ? 'Tidak ada perawatan yang cocok dengan saringan.'
+                                    : filters.tab === 'perbaikan'
+                                      ? 'Tidak ada barang yang sedang dirawat.'
+                                      : 'Belum ada perawatan yang selesai.'
+                            }
+                        />
+                    ) : (
+                        <DamageList
+                            rows={reports}
+                            href={(row) => `${BASE}/${row.id}`}
+                            empty={
+                                filtered
+                                    ? 'Tidak ada laporan yang cocok dengan saringan.'
+                                    : filters.tab === 'masuk'
+                                      ? 'Tidak ada laporan kerusakan yang menunggu.'
+                                      : 'Belum ada laporan yang diproses.'
+                            }
+                        />
+                    )}
 
                     {page.last > 1 && (
                         <nav

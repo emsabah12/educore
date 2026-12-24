@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 1.5 (2026-12-24)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (dibangun) → **IV-6b** perawatan & biaya.
+- **Versi:** 1.6 (2026-12-24)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (dibangun).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -544,6 +544,16 @@ Aturan:
 3. **Batalkan** (alasan): status aset kembali seperti sebelum perawatan, tanpa mengubah kondisi.
 4. Satu barang per unit hanya boleh punya satu perawatan Berjalan.
 
+Rincian IV-6b saat dibangun [ASUMSI, mohon dikonfirmasi]:
+
+- Barang kolektif yang dirawat dicatat **per kondisi asal** (`qty_repair_good|minor|major`); jumlah per kondisi aset baru berubah saat Selesai. Servis rutin barang Baik ikut mengurangi jumlah yang bisa dipinjam dan yang bisa dilaporkan rusak.
+- Satu laporan kerusakan Diterima hanya bisa ditindaklanjuti **satu** perawatan yang belum dibatalkan (dijaga indeks unik). Perawatan dari laporan selalu berjenis Perbaikan; jumlah per kondisi diisi otomatis dari hasil verifikasi.
+- Per unit: Perbaikan hanya untuk barang rusak, Servis rutin hanya untuk barang Baik; barang yang sedang dipinjam tidak bisa mulai dirawat.
+- Kolektif yang sebagian dirawat tetap berstatus Aktif (daftar aset: "n diperbaiki"); saringan status **Dalam perbaikan** mencakup keduanya.
+- Biaya ditulis rupiah bulat (titik ribuan boleh), maks. Rp1 triliun. Nota disimpan di disk privat seperti nota penerimaan; **biaya & nota tidak tampil bagi PIC ruangan** (termasuk di riwayat aset).
+- Riwayat **Perawatan dibatalkan** menyimpan alasannya (audit tidak).
+- Perbaikan sampingan: halaman cek QR kini menampilkan barang **Dipinjam** dan **Dalam perbaikan** sebagai _Terdaftar aktif_ (sebelumnya barang dipinjam tampil "Tidak aktif").
+
 ### 10.3 Hak akses
 
 - Lapor & lihat laporan **miliknya sendiri**: pegawai aktif (menu **Untuk saya**). Tanpa izin khusus.
@@ -589,20 +599,21 @@ Aturan:
 
 ## 12. Riwayat versi
 
-| Versi | Tanggal    | Perubahan                                                                                                                                                   |
-| ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                                                                       |
-| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                                                                                    |
-| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI]                                                       |
-| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                                                                                |
-| 0.5   | 2026-12-20 | IV-2 selesai; IV-3 mutasi lokasi dirinci (§7): OD-IV-19–21 [OWNER], rincian lain [ASUMSI]; bab lama 7–8 menjadi 8–9                                         |
-| 0.6   | 2026-12-20 | Rincian IV-3 disetujui owner; IV-3 dibangun (tombol cepat Semua/Kosongkan di pop-up kolektif)                                                               |
-| 0.7   | 2026-12-20 | IV-3 selesai; IV-4 barang habis pakai dirinci (§8): OD-IV-22–24 [OWNER], rincian lain [ASUMSI]; bab lama 8–9 menjadi 9–10                                   |
-| 0.8   | 2026-12-20 | Rincian IV-4 disetujui owner; IV-4a dibangun; kunci jenis kategori terpakai (§5.1) ditegakkan                                                               |
-| 0.9   | 2026-12-20 | IV-4a selesai; IV-4b dibangun; penjelasan §8.4 (tab Keluar, batal barang keluar dari permintaan → permintaan kembali Diajukan)                              |
-| 1.0   | 2026-12-20 | IV-4b selesai; IV-4c dibangun; rincian §8.6 [ASUMSI] (minimum dari kartu stok, tanpa email bila sudah menipis saat diatur, kelompok Untuk saya)             |
-| 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                         |
-| 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun |
-| 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                       |
-| 1.5   | 2026-12-24 | Rincian IV-6 disetujui owner; IV-6a dibangun; rincian IV-6a §10.1 [ASUMSI] (tombol QR, foto tanpa EXIF, kunci batal penerimaan)                             |
-| 1.4   | 2026-12-23 | IV-5 selesai; IV-6 kerusakan & perawatan dirinci (§10): OD-IV-29–32 [OWNER], rincian lain [ASUMSI]; bab lama 10–11 menjadi 11–12                            |
+| Versi | Tanggal    | Perubahan                                                                                                                                                                                             |
+| ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1   | 2026-12-12 | Draf pertama; OD-IV-01–03 diputuskan owner; IV-1 dirinci dan dibangun                                                                                                                                 |
+| 0.2   | 2026-12-12 | Disetujui owner (OD-IV-04–17); IV-2 dirinci (§6) dan dipecah IV-2a/2b/2c                                                                                                                              |
+| 0.3   | 2026-12-12 | IV-2a selesai; rincian IV-2b (§6.5: hak cetak, aset aktif saja, posisi A4, termal berurutan) [ASUMSI]                                                                                                 |
+| 0.4   | 2026-12-12 | IV-2b selesai; rincian IV-2c impor aset lama (§6.6) [ASUMSI]                                                                                                                                          |
+| 0.5   | 2026-12-20 | IV-2 selesai; IV-3 mutasi lokasi dirinci (§7): OD-IV-19–21 [OWNER], rincian lain [ASUMSI]; bab lama 7–8 menjadi 8–9                                                                                   |
+| 0.6   | 2026-12-20 | Rincian IV-3 disetujui owner; IV-3 dibangun (tombol cepat Semua/Kosongkan di pop-up kolektif)                                                                                                         |
+| 0.7   | 2026-12-20 | IV-3 selesai; IV-4 barang habis pakai dirinci (§8): OD-IV-22–24 [OWNER], rincian lain [ASUMSI]; bab lama 8–9 menjadi 9–10                                                                             |
+| 0.8   | 2026-12-20 | Rincian IV-4 disetujui owner; IV-4a dibangun; kunci jenis kategori terpakai (§5.1) ditegakkan                                                                                                         |
+| 0.9   | 2026-12-20 | IV-4a selesai; IV-4b dibangun; penjelasan §8.4 (tab Keluar, batal barang keluar dari permintaan → permintaan kembali Diajukan)                                                                        |
+| 1.0   | 2026-12-20 | IV-4b selesai; IV-4c dibangun; rincian §8.6 [ASUMSI] (minimum dari kartu stok, tanpa email bila sudah menipis saat diatur, kelompok Untuk saya)                                                       |
+| 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                   |
+| 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                           |
+| 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                 |
+| 1.6   | 2026-12-24 | IV-6a selesai; IV-6b dibangun; rincian IV-6b §10.2 [ASUMSI] (jumlah dirawat per kondisi, satu perawatan per laporan, biaya tersembunyi dari PIC); halaman cek QR: barang dipinjam/dirawat tetap aktif |
+| 1.5   | 2026-12-24 | Rincian IV-6 disetujui owner; IV-6a dibangun; rincian IV-6a §10.1 [ASUMSI] (tombol QR, foto tanpa EXIF, kunci batal penerimaan)                                                                       |
+| 1.4   | 2026-12-23 | IV-5 selesai; IV-6 kerusakan & perawatan dirinci (§10): OD-IV-29–32 [OWNER], rincian lain [ASUMSI]; bab lama 10–11 menjadi 11–12                                                                      |

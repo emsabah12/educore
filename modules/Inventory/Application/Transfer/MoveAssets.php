@@ -239,6 +239,11 @@ final class MoveAssets
             throw InventoryException::make('aset', "{$asset->code} sedang dipinjam; kembalikan dulu sebelum dipindah.");
         }
 
+        // Kolektif yang sebagian sedang dirawat juga dikunci (§10.2 butir 1); per unit sudah berstatus Dalam perbaikan.
+        if ($asset->isInRepair()) {
+            throw InventoryException::make('aset', "{$asset->code} sedang dirawat; selesaikan perawatannya dulu sebelum dipindah.");
+        }
+
         if ($asset->location_id === $room->id) {
             throw InventoryException::make('location_id', "{$asset->code} sudah berada di {$room->name}.");
         }

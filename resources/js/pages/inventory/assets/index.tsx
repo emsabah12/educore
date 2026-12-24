@@ -271,6 +271,9 @@ export default function InventoryAssets({
                         >
                             <option value="AKTIF">Aktif</option>
                             <option value="DIPINJAM">Dipinjam</option>
+                            <option value="DALAM_PERBAIKAN">
+                                Dalam perbaikan
+                            </option>
                             <option value="DIBATALKAN">Dibatalkan</option>
                             <option value="semua">Semua status</option>
                         </select>
@@ -487,6 +490,12 @@ export default function InventoryAssets({
                                                     />
                                                     <LoanedNote
                                                         loaned={asset.loaned}
+                                                        inRepair={
+                                                            asset.in_repair
+                                                        }
+                                                        tracking={
+                                                            asset.tracking
+                                                        }
                                                     />
                                                 </td>
                                                 <td className="px-4 py-3">
@@ -528,7 +537,11 @@ export default function InventoryAssets({
                                                     qty={asset.qty}
                                                 />
                                             </div>
-                                            <LoanedNote loaned={asset.loaned} />
+                                            <LoanedNote
+                                                loaned={asset.loaned}
+                                                inRepair={asset.in_repair}
+                                                tracking={asset.tracking}
+                                            />
                                             <p className="font-semibold">
                                                 {asset.name}
                                             </p>
@@ -596,11 +609,26 @@ export default function InventoryAssets({
     );
 }
 
-/** Kolektif yang sebagian dipinjam (IV-5): "10 dipinjam". */
-function LoanedNote({ loaned }: { loaned: number }) {
-    return loaned > 0 ? (
+/** Kolektif yang sebagian dipinjam (IV-5) / dirawat (IV-6b): "10 dipinjam · 2 diperbaiki". */
+function LoanedNote({
+    loaned,
+    inRepair = 0,
+    tracking,
+}: {
+    loaned: number;
+    inRepair?: number;
+    tracking?: string;
+}) {
+    const parts = [
+        loaned > 0 ? `${formatNumber(loaned)} dipinjam` : null,
+        inRepair > 0 && tracking === 'KOLEKTIF'
+            ? `${formatNumber(inRepair)} diperbaiki`
+            : null,
+    ].filter(Boolean);
+
+    return parts.length > 0 ? (
         <p className="mt-1 text-xs text-sky-800 dark:text-sky-300">
-            {formatNumber(loaned)} dipinjam
+            {parts.join(' · ')}
         </p>
     ) : null;
 }

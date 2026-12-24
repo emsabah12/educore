@@ -17,6 +17,7 @@ use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
+use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
@@ -53,7 +54,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.requests_pending', fn (): ?array => $this->requestsPendingCard())
             ->register('inventory.loans_late', fn (): ?array => $this->loansLateCard())
             ->register('inventory.loan_requests_pending', fn (): ?array => $this->loanRequestsPendingCard())
-            ->register('inventory.damage_pending', fn (): ?array => $this->damagePendingCard());
+            ->register('inventory.damage_pending', fn (): ?array => $this->damagePendingCard())
+            ->register('inventory.in_repair', fn (): ?array => $this->inRepairCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -168,6 +170,27 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'description' => 'Laporan kerusakan aset dari pegawai yang belum dicek dan diterima atau ditolak.',
             'href' => '/sarpras/kerusakan',
             'tone' => 'warning',
+        ];
+    }
+
+    /**
+     * Aset yang sedang dirawat di lembaga yang dikelola (IV-6b, PRD-013 §10.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function inRepairCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds(InventoryAccess::MANAGE);
+        $count = $context === null ? 0 : $this->app->make(MaintenanceDirectory::class)->assetsInRepair($context->tenantId, $nodes);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.in_repair',
+            'title' => 'Sedang diperbaiki',
+            'value' => $count,
+            'description' => 'Aset yang sedang dirawat atau diservis dan belum dicatat selesai.',
+            'href' => '/sarpras/kerusakan?tab=perbaikan',
+            'tone' => 'default',
         ];
     }
 }

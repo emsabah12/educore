@@ -70,7 +70,7 @@ final class DecideDamage
                 $asset->{$level->column()} = 1;
             } else {
                 $qty = $quantity === null || $quantity === '' ? $target->quantity : filter_var($quantity, FILTER_VALIDATE_INT);
-                $free = $asset->qty_good - $asset->qty_loaned;
+                $free = $asset->freeGood();
 
                 if ($qty === false || $qty < 1 || $qty > $target->quantity) {
                     throw InventoryException::make('quantity', "Jumlah rusak 1–{$target->quantity} (tidak boleh melebihi yang dilaporkan).");

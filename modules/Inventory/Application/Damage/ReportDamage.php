@@ -223,7 +223,7 @@ final class ReportDamage
         }
 
         $qty = filter_var($quantity, FILTER_VALIDATE_INT);
-        $free = $asset->qty_good - $asset->qty_loaned - (int) $pending->sum('quantity');
+        $free = $asset->freeGood() - (int) $pending->sum('quantity');
 
         if ($free < 1) {
             throw InventoryException::make('quantity', "Tidak ada lagi {$asset->name} berkondisi Baik yang bisa dilaporkan (sebagian mungkin sedang dipinjam atau sudah dilaporkan).");

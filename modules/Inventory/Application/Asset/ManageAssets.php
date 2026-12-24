@@ -102,6 +102,11 @@ final class ManageAssets
         if ($asset->isOnLoan()) {
             throw InventoryException::make('form', "{$asset->code} sedang dipinjam ({$asset->qty_loaned} buah); kondisinya dicatat saat dikembalikan.");
         }
+
+        // Barang yang sedang dirawat: kondisinya dicatat saat perawatan selesai (§10.2 butir 1).
+        if ($asset->isInRepair()) {
+            throw InventoryException::make('form', "{$asset->code} sedang dirawat; kondisinya dicatat saat perawatan selesai.");
+        }
         $reason = trim((string) preg_replace('/\s+/u', ' ', (string) $reason));
 
         if (mb_strlen($reason) < self::REASON_MIN || mb_strlen($reason) > self::REASON_MAX) {

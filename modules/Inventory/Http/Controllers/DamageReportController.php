@@ -14,6 +14,7 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Damage\DamagePhotoStore;
 use Modules\Inventory\Application\Damage\DecideDamage;
+use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Damage\DamageReport;
 use Modules\Inventory\Domain\Damage\DamageStatus;
@@ -23,37 +24,48 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 /**
  * Sarpras → Kerusakan & perawatan (PRD-013 §10.3–10.4, IV-6a): antrean laporan masuk & riwayat (izin lihat atau PIC
  * ruangan), detail berfoto, terima/tolak (izin kelola di lembaga pemilik; di luar cakupan 404, tanpa izin 403).
- * Tab Dalam perbaikan menyusul di IV-6b.
+ * Tab Dalam perbaikan & riwayat perawatan: IV-6b.
  */
 final class DamageReportController
 {
     use HandlesInventoryActions;
+
+    /** Laporan masuk · Dalam perbaikan (IV-6b) · Riwayat. */
+    private const TABS = ['masuk', 'perbaikan', 'riwayat'];
 
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly DamageDirectory $directory,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, MaintenanceDirectory $maintenance): Response
     {
         if (! $this->directory->canBrowse()) {
             abort(403);
         }
 
-        $tab = in_array($request->query('tab'), DamageDirectory::TABS, true) ? (string) $request->query('tab') : 'masuk';
+        $tab = in_array($request->query('tab'), self::TABS, true) ? (string) $request->query('tab') : 'masuk';
         $lembaga = $request->query('lembaga');
         $filters = [
             'tab' => $tab,
+            // Riwayat: laporan (bawaan) atau perawatan (IV-6b).
+            'jenis' => $request->query('jenis') === 'perawatan' ? 'perawatan' : 'laporan',
             'q' => mb_substr(trim(is_string($request->query('q')) ? $request->query('q') : ''), 0, 100),
             'lembaga' => is_string($lembaga) && Str::isUuid($lembaga) ? $lembaga : null,
         ];
-        $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'));
+        $page = (int) $request->query('page', '1');
+        $maintenances = $tab === 'perbaikan' || ($tab === 'riwayat' && $filters['jenis'] === 'perawatan');
+        $reportFilters = ['tab' => $tab === 'riwayat' ? 'riwayat' : 'masuk', 'q' => $filters['q'], 'lembaga' => $filters['lembaga']];
+        $reports = $this->directory->list($this->tenantId(), $reportFilters, $maintenances ? 1 : $page);
+        $repairs = $maintenance->list($this->tenantId(), ['running' => $tab === 'perbaikan', 'q' => $filters['q'], 'lembaga' => $filters['lembaga']], $maintenances ? $page : 1);
 
         return Inertia::render('inventory/damage/index', [
             'filters' => $filters,
-            'reports' => $result['rows'],
-            'page' => $result['page'],
-            'pending' => $result['pending'],
+            'reports' => $maintenances ? [] : $reports['rows'],
+            'maintenances' => $maintenances ? $repairs['rows'] : [],
+            'page' => $maintenances ? $repairs['page'] : $reports['page'],
+            'pending' => $reports['pending'],
+            'running' => $repairs['running'],
             'organizations' => $this->viewableOrganizations(),
         ]);
     }
@@ -66,7 +78,13 @@ final class DamageReportController
             abort(404);
         }
 
+        $maintenanceId = app(MaintenanceDirectory::class)->forReport($target->id);
+
         return Inertia::render('inventory/damage/show', $this->directory->show($target) + [
+            // IV-6b: perawatan yang menindaklanjuti laporan ini, atau tombol Mulai perawatan (petugas, laporan Diterima).
+            'maintenanceId' => $maintenanceId,
+            'canStartMaintenance' => $target->status === DamageStatus::Accepted && $maintenanceId === null
+                && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             'canDecide' => $target->status === DamageStatus::Reported && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             'canCancel' => $target->status === DamageStatus::Reported && $target->reporter_id === $this->actorId(),
             'severities' => array_values(array_filter(AssetCondition::options(), fn (array $option): bool => $option['value'] !== AssetCondition::Good->value)),

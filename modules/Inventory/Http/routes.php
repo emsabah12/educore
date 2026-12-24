@@ -10,6 +10,7 @@ use Modules\Inventory\Http\Controllers\DamageReportController;
 use Modules\Inventory\Http\Controllers\IssueController;
 use Modules\Inventory\Http\Controllers\LoanController;
 use Modules\Inventory\Http\Controllers\LocationController;
+use Modules\Inventory\Http\Controllers\MaintenanceController;
 use Modules\Inventory\Http\Controllers\MyDamageReportController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
@@ -113,6 +114,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/kerusakan/{report}/terima', [DamageReportController::class, 'accept'])->whereUuid('report')->name('inventory.damage.accept');
     Route::post('sarpras/kerusakan/{report}/tolak', [DamageReportController::class, 'reject'])->whereUuid('report')->name('inventory.damage.reject');
     Route::get('sarpras/kerusakan/{report}/foto/{photo}', [DamageReportController::class, 'photo'])->whereUuid('report')->whereUuid('photo')->middleware('throttle:300,1')->name('inventory.damage.photo');
+
+    // IV-6b — perawatan / servis (§10.2–10.4).
+    Route::get('sarpras/perawatan/baru', [MaintenanceController::class, 'create'])->name('inventory.maintenance.create');
+    Route::post('sarpras/perawatan', [MaintenanceController::class, 'store'])->name('inventory.maintenance.store');
+    Route::get('sarpras/perawatan/{maintenance}', [MaintenanceController::class, 'show'])->whereUuid('maintenance')->name('inventory.maintenance.show');
+    Route::post('sarpras/perawatan/{maintenance}/selesai', [MaintenanceController::class, 'finish'])->whereUuid('maintenance')->name('inventory.maintenance.finish');
+    Route::post('sarpras/perawatan/{maintenance}/batalkan', [MaintenanceController::class, 'cancel'])->whereUuid('maintenance')->name('inventory.maintenance.cancel');
+    Route::get('sarpras/perawatan/{maintenance}/nota', [MaintenanceController::class, 'invoice'])->whereUuid('maintenance')->name('inventory.maintenance.invoice');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');
