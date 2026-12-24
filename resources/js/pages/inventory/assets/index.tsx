@@ -3,6 +3,7 @@ import {
     ArrowRightLeft,
     ChevronLeft,
     ChevronRight,
+    Download,
     FileText,
     FileUp,
     Package,
@@ -57,6 +58,8 @@ type Props = {
         sources: Option[];
     };
     canReceive: boolean;
+    /** IV-9a: unduh daftar aset .xlsx (pemegang izin lihat saja). */
+    canExport: boolean;
     csrfToken: string;
     /** Pop-up Pindahkan (IV-3); null bila pengguna tidak mengelola barang di lembaga mana pun. */
     move: {
@@ -80,6 +83,7 @@ export default function InventoryAssets({
     summary,
     options,
     canReceive,
+    canExport,
     csrfToken,
     move,
 }: Props) {
@@ -173,6 +177,17 @@ export default function InventoryAssets({
                         description="Aset tetap yang boleh Anda lihat, per unit atau kolektif."
                     />
                     <div className="flex flex-wrap gap-2">
+                        {canExport && (
+                            // Unduhan mengikuti saringan yang sedang dipakai (PRD-013 §13.4); bukan navigasi Inertia.
+                            <Button asChild variant="outline">
+                                <a
+                                    href={`${BASE_URL}/unduh${url.includes('?') ? `?${url.split('?')[1]}` : ''}`}
+                                >
+                                    <Download />
+                                    Unduh .xlsx
+                                </a>
+                            </Button>
+                        )}
                         <Button asChild variant="outline">
                             <Link href="/sarpras/penerimaan">
                                 <FileText />

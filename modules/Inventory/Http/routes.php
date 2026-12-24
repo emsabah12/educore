@@ -7,6 +7,7 @@ use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\DamageReportController;
+use Modules\Inventory\Http\Controllers\InventoryReportController;
 use Modules\Inventory\Http\Controllers\InventorySettingsController;
 use Modules\Inventory\Http\Controllers\IssueController;
 use Modules\Inventory\Http\Controllers\LoanController;
@@ -48,6 +49,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Aset tetap (IV-2a, §6.4): lihat = inventory.items.view atau PIC ruangan; ubah = inventory.items.manage.
     Route::get('sarpras/aset', [AssetController::class, 'index'])->name('inventory.assets.index');
+    Route::get('sarpras/aset/unduh', [AssetController::class, 'export'])->name('inventory.assets.export');
+    Route::get('sarpras/dashboard', [InventoryReportController::class, 'dashboard'])->name('inventory.dashboard');
+    Route::get('sarpras/laporan/ringkasan', [InventoryReportController::class, 'summary'])->name('inventory.reports.summary');
+    Route::get('sarpras/laporan/ringkasan/unduh', [InventoryReportController::class, 'summaryExport'])->name('inventory.reports.summary.export');
     // Impor aset lama (IV-2c, §6.6): inventory.items.manage di lembaga pemilik.
     Route::get('sarpras/aset/impor', [AssetImportController::class, 'index'])->name('inventory.import.index');
     Route::get('sarpras/aset/impor/template', [AssetImportController::class, 'template'])->name('inventory.import.template');

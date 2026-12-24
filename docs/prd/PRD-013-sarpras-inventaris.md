@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 2.2 (2026-12-24)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (dibangun, menunggu uji owner).
+- **Versi:** 2.4 (2026-12-25)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (dibangun, menunggu uji owner) → **IV-9b** KIR → **IV-9c** rekap habis pakai & kegiatan.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -58,6 +58,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-38 | Lembar opname diisi **petugas sarpras** (semua ruangan sesi) dan **PIC ruangan** (ruangannya saja), menegaskan §5.3 butir 4                                                                                                      | [OWNER]  |
 | OD-IV-39 | Temuan **diterapkan saat sesi ditutup** petugas: kondisi & lokasi diperbarui (riwayat Opname); barang tidak ditemukan dibuatkan **pengajuan penghapusan alasan Hilang** (tetap disetujui lewat IV-7)                             | [OWNER]  |
 | OD-IV-40 | Pindai QR dari layar opname memakai pustaka **jsQR** (Apache-2.0, tanpa dependensi lain, dimuat hanya saat pemindai dibuka); cari/centang manual tetap tersedia                                                                  | [OWNER]  |
+| OD-IV-41 | IV-9 memuat empat laporan: **Ringkasan aset**, **Kartu Inventaris Ruangan (KIR)**, **Rekap barang habis pakai**, **Rekap kegiatan aset**                                                                                         | [OWNER]  |
+| OD-IV-42 | **Dashboard Sarpras** di halaman sendiri (menu Sarpras → Dashboard); Beranda tetap berisi kartu tindak lanjut                                                                                                                    | [OWNER]  |
+| OD-IV-43 | **Ekspor daftar aset** lengkap ke .xlsx dari halaman Aset, mengikuti saringan yang sedang dipakai                                                                                                                                | [OWNER]  |
+| OD-IV-44 | Dashboard & laporan dibuka **semua pemegang `inventory.items.view`** (Admin Sarpras, Kepala Lembaga, Pimpinan, Admin Yayasan) sesuai cakupan lembaganya                                                                          | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -70,8 +74,8 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **Selesai** (IV-5a, IV-5b)        |
 | IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | **Selesai** (IV-6a, IV-6b)        |
 | IV-7  | Penghapusan aset + persetujuan berjenjang (§11)                                                                                                      | **Selesai** (IV-7a, IV-7b)        |
-| IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Dibangun** (IV-8a, IV-8b)       |
-| IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                     |
+| IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Selesai** (IV-8a, IV-8b)        |
+| IV-9  | Dashboard, laporan (ringkasan aset, KIR, habis pakai, kegiatan), ekspor .xlsx, cetak/PDF (§13)                                                       | **Dibangun** (IV-9a)              |
 | IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
@@ -695,7 +699,7 @@ Rincian IV-7b saat dibangun [ASUMSI, mohon dikonfirmasi]:
 
 ## 12. IV-8 — Stok opname aset tetap
 
-Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas membuka **sesi opname**; petugas dan PIC ruangan mengisi **lembar per ruangan** di HP — centang manual atau **pindai QR label** (OD-IV-15, OD-IV-40) — dan setiap isian tersimpan otomatis saat online (mode offline di luar ruang lingkup, §13). Saat **sesi ditutup**, temuan diterapkan (OD-IV-39).
+Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas membuka **sesi opname**; petugas dan PIC ruangan mengisi **lembar per ruangan** di HP — centang manual atau **pindai QR label** (OD-IV-15, OD-IV-40) — dan setiap isian tersimpan otomatis saat online (mode offline di luar ruang lingkup, §14). Saat **sesi ditutup**, temuan diterapkan (OD-IV-39).
 
 ### 12.1 Data
 
@@ -784,13 +788,94 @@ Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas me
     - Tiap barang punya tombol **Kosongkan** (kembali ke Belum dicek). Catatan tersimpan saat kolom catatan ditinggalkan.
     - **Tidak ada** hanya bisa diisi dari lembar ruangan asal barang; dari ruangan lain hanya **Ditemukan di sini**.
     - Barang ditemukan di ruangan lain tanpa perubahan kondisi tercatat di hasil sebagai **Di ruang lain** (bukan Sesuai).
-- **IV-8b** (dibangun 2026-12-24): pindai QR (jsQR, kamera belakang), kartu Beranda petugas & PIC. Rincian pembangunan [ASUMSI]:
+- **IV-8b** (selesai, `8e6e4fd`): pindai QR (jsQR, kamera belakang), kartu Beranda petugas & PIC. Rincian pembangunan [ASUMSI]:
     - QR yang diterima: tautan cek aset `…/cek/aset/{kode}` atau kode 32 heksadesimal saja; QR lain (kuitansi, situs, Wi-Fi) → pesan "bukan label aset".
     - Pindai barang yang sudah tercatat di lembar itu tidak mengubah isiannya ("Sudah tercatat"). Kolektif yang dipindai pertama kali tercatat Ada dengan jumlah sama dengan catatan; petugas mengoreksi jumlahnya di lembar bila berbeda.
     - Pemindai tetap terbuka untuk label berikutnya; gambar kamera tidak dikirim/disimpan, hanya isi QR. Kamera hanya bisa di alamat https (server produksi sudah https lewat Cloudflare).
     - Kartu PIC menuju langsung ke lembar ruangannya bila hanya satu ruangan; bila lebih, ke daftar Stok opname.
 
-## 13. Di luar ruang lingkup PRD ini
+## 13. IV-9 — Dashboard & laporan
+
+Pimpinan dan petugas melihat keadaan sarpras sekilas (OD-IV-42) dan mengambil laporan untuk rapat, akreditasi, atau pemeriksaan (OD-IV-41, OD-IV-43). Semua angka nilai adalah **nilai perolehan** tanpa penyusutan (OD-IV-03). Tanpa izin baru: semua memakai `inventory.items.view` di cakupan pengguna (OD-IV-44). Tanpa pustaka grafik baru: grafik berupa batang sederhana (CSS) [ASUMSI].
+
+### 13.1 Istilah hitungan [ASUMSI]
+
+- **Aset dimiliki** = aset berstatus Aktif, Dipinjam, Dalam perbaikan, atau Diajukan dihapus (masih milik lembaga). Dihapuskan, Hilang, Dibatalkan tidak dihitung.
+- **Kode** = jumlah catatan aset; **jumlah barang** = jumlah fisik (per unit 1, kolektif sesuai jumlahnya). Laporan menampilkan keduanya.
+- **Nilai perolehan** = nilai satuan × jumlah; barang tanpa nilai dihitung 0 dan jumlahnya disebut ("n kode tanpa nilai").
+- Angka dashboard & ringkasan = keadaan **saat dibuka** (bukan per tanggal lampau). Rekap habis pakai & kegiatan memakai **periode**.
+
+### 13.2 Dashboard Sarpras — IV-9a
+
+- Menu baru **Sarpras → Dashboard** (paling atas). Saringan **lembaga** (lembaga dalam cakupan; bawaan semua).
+- **Kartu angka**: aset dimiliki (kode & jumlah barang), nilai perolehan, rusak (ringan/berat), dipinjam (terlambat), dalam perbaikan, menunggu penghapusan, stok habis pakai menipis, opname berjalan. Tiap kartu menuju daftar yang sudah ada dengan saringan yang cocok.
+- **Komposisi kondisi** (Baik / Rusak ringan / Rusak berat, batang persen), **10 kategori teratas** menurut nilai perolehan, dan **tabel per lembaga** (kode, jumlah barang, nilai, % rusak).
+- **Kegiatan 30 hari terakhir**: barang masuk, mutasi, peminjaman, kerusakan diterima, perawatan selesai (biaya), penghapusan disetujui.
+
+### 13.3 Ringkasan aset — IV-9a
+
+- **Sarpras → Laporan → Ringkasan aset**: saringan lembaga, kategori, gedung.
+- Tab pengelompokan: **per lembaga**, **per kategori**, **per lokasi** (gedung → ruangan), **per sumber perolehan**, **per tahun masuk**. Kolom: kode, jumlah barang, Baik, Rusak ringan, Rusak berat, nilai perolehan, dan baris jumlah.
+- **Unduh .xlsx**: satu lembar per pengelompokan + lembar Keterangan (saringan, tanggal unduh, istilah §13.1).
+
+### 13.4 Ekspor daftar aset — IV-9a (OD-IV-43)
+
+- Tombol **Unduh .xlsx** di halaman **Aset**, memakai saringan yang sedang dipakai (cari, kategori, lokasi, kondisi, status, sumber, lembaga), semua halaman.
+- Kolom: kode, nama, kategori, merek/tipe, nomor seri, spesifikasi, dicatat (unit/kolektif), jumlah, Baik, Rusak ringan, Rusak berat, dipinjam, diperbaiki, status, lembaga pemilik, lokasi (gedung › lantai › ruangan), PIC ruangan, sumber, tanggal masuk, nilai satuan, nilai perolehan, nomor dokumen.
+- Maks. **20.000 baris** per unduhan; lebih dari itu diminta mempersempit saringan [ASUMSI]. Hanya pemegang izin lihat (PIC ruangan tanpa izin lihat tidak mendapat tombol) [ASUMSI].
+
+### 13.5 Kartu Inventaris Ruangan (KIR) — IV-9b
+
+- Dibuka dari **panel ruangan** (Pengaturan → Lokasi & PIC ruangan), dari **Sarpras → Laporan → KIR** (pilih gedung/lantai → beberapa ruangan sekaligus, maks. 50), dan oleh **PIC** untuk ruangannya [ASUMSI].
+- Halaman cetak A4 (pola cetak berita acara; disimpan PDF lewat dialog cetak browser), satu ruangan per halaman: kepala berisi lembaga pemilik pohon lokasi, gedung › lantai › ruangan, PIC, tanggal cetak; tabel **No, Kode, Nama barang, Merek/tipe, Tahun masuk, Jumlah, B, RR, RB, Keterangan** (mis. "2 dipinjam", "Dalam perbaikan", "Diajukan dihapus"); kolom tanda tangan **PIC ruangan** dan **Admin Sarpras/Kepala lembaga**.
+- Isi: aset dimiliki (§13.1) yang tercatat di ruangan itu, urut kategori lalu kode. **Tanpa nilai rupiah** karena KIR ditempel di ruangan [ASUMSI].
+- Mencetak KIR tercatat di audit (`inventory.room_cards_printed`, jumlah ruangan).
+
+### 13.6 Rekap barang habis pakai — IV-9c
+
+- **Sarpras → Laporan → Habis pakai**: periode (bulan, atau rentang tanggal maks. 12 bulan), saringan lembaga, gudang, kategori.
+- **Lembar Rekap** per barang per gudang: saldo awal, masuk (penerimaan dikurangi batal masuk), keluar (barang keluar + permintaan diserahkan, dikurangi yang dibatalkan), saldo akhir, satuan; tanda Menipis bila saldo akhir ≤ minimum.
+- **Lembar Pemakaian**: jumlah keluar per barang per lembaga penerima/pegawai penerima (nama penerima; tanpa keperluan) [ASUMSI].
+- **Lembar Rincian**: riwayat gerakan periode itu (tanggal, jenis, nomor dokumen, jumlah, saldo sesudahnya). Semua bisa diunduh .xlsx.
+
+### 13.7 Rekap kegiatan aset — IV-9c
+
+- **Sarpras → Laporan → Kegiatan aset**: periode seperti §13.6, saringan lembaga.
+- Bagian: **Penerimaan** (dokumen, kode, jumlah barang, nilai), **Mutasi** (jumlah mutasi & barang), **Peminjaman** (dicatat, kembali, terlambat, masih dipinjam), **Kerusakan** (dilaporkan/diterima/ditolak per tingkat), **Perawatan** (selesai, total biaya per lembaga & per vendor), **Penghapusan** (disetujui per alasan & cara, total nilai, hasil penjualan), **Opname** (sesi ditutup, temuan).
+- Unduh .xlsx: satu lembar per bagian, berisi baris rincian (tanpa uraian, catatan, dan alasan; pola audit §6.7) [ASUMSI].
+
+### 13.8 Hak akses & audit
+
+- Dashboard, Laporan, ekspor: `inventory.items.view` di lembaga yang dipilih (di luar cakupan diabaikan/404). Angka hanya dari lembaga dalam cakupan pengguna.
+- PIC ruangan tanpa izin lihat: hanya **KIR ruangannya**.
+- Audit unduhan `inventory.report_exported` (jenis laporan, jumlah baris, saringan ringkas) dan `inventory.room_cards_printed`.
+
+### 13.9 Skenario uji wajib IV-9
+
+| No.   | Skenario                                                                                         | Hasil                                                             |
+| ----- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| IV9-1 | Dashboard Admin Yayasan: 2 laptop (1 dipinjam) + 40 kursi (2 rusak ringan) + 1 laptop Dihapuskan | 2 kode laptop + 1 kode kursi, 42 barang, nilai tanpa yang dihapus |
+| IV9-2 | Kepala MTs membuka dashboard; memilih lembaga SMK lewat alamat                                   | Hanya angka MTs; SMK diabaikan                                    |
+| IV9-3 | Ringkasan per kategori & per lokasi; unduh .xlsx                                                 | Jumlah & nilai cocok dengan daftar aset; lembar sesuai tab        |
+| IV9-4 | Ekspor daftar aset dengan saringan Rusak berat                                                   | Hanya aset rusak berat; tercatat di audit                         |
+| IV9-5 | KIR Kelas 8A: kolektif 40 kursi (10 dipinjam), laptop dalam perbaikan                            | Baris kursi 40 dengan keterangan "10 dipinjam"; tanpa nilai       |
+| IV9-6 | PIC 8A mencetak KIR 8A; KIR Lab                                                                  | Boleh; 404                                                        |
+| IV9-7 | Rekap habis pakai Desember: masuk 20, keluar 6, batal 1 penerimaan 5                             | Saldo awal + masuk bersih − keluar = saldo akhir = saldo stok     |
+| IV9-8 | Rekap kegiatan: perawatan Rp350.000 + Rp200.000; penghapusan disetujui Rp7.000.000               | Total biaya Rp550.000; nilai dihapus Rp7.000.000                  |
+| IV9-9 | Pengguna tanpa izin lihat membuka Dashboard/Laporan                                              | 403                                                               |
+
+### 13.10 Paket pembangunan
+
+- **IV-9a** (dibangun 2026-12-25): Dashboard, Ringkasan aset (+ .xlsx), ekspor daftar aset. Rincian pembangunan [ASUMSI]:
+    - Saringan **lembaga** memilih satu lembaga pemilik aset (lembaga dalam cakupan yang punya aset); bawaan semua lembaga dalam cakupan.
+    - Kartu **Dipinjam** = jumlah barang yang sedang dipinjam (per unit + jumlah kolektif); keterangan terlambat = jumlah **peminjaman** yang lewat batas kembali.
+    - **Barang masuk** 30 hari = jumlah barang dari penerimaan aset yang tidak dibatalkan; nilai rupiah kegiatan memakai biaya perawatan & total nilai pengajuan penghapusan yang disetujui.
+    - Unduhan yang melebihi 20.000 baris kembali ke halaman Aset dengan pesan "persempit saringan".
+    - Di HP, kartu nilai perolehan selebar dua kolom agar angka rupiah tidak terpotong.
+- **IV-9b**: Kartu Inventaris Ruangan (cetak satu & banyak ruangan, akses PIC).
+- **IV-9c**: Rekap barang habis pakai dan rekap kegiatan aset (+ .xlsx).
+
+## 14. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
@@ -799,7 +884,7 @@ Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas me
 - Hitung stok **barang habis pakai** (opname gudang) — tahap terpisah sesudah IV-8 (OD-IV-37).
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 14. Riwayat versi
+## 15. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                             |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -816,6 +901,8 @@ Mencocokkan catatan aset dengan keadaan fisik per ruangan (OD-IV-37). Petugas me
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                   |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                           |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                 |
+| 2.4   | 2026-12-25 | Rincian IV-9 disetujui owner; IV-9a dibangun; rincian pembangunan IV-9a §13.10 [ASUMSI] (saringan satu lembaga, kartu Dipinjam, barang masuk 30 hari, batas unduhan)                                  |
+| 2.3   | 2026-12-25 | IV-8 selesai; IV-9 dashboard & laporan dirinci (§13): OD-IV-41–44 [OWNER], rincian lain [ASUMSI]; bab lama 13–14 menjadi 14–15                                                                        |
 | 2.2   | 2026-12-24 | IV-8a selesai; IV-8b dibangun; rincian IV-8b §12.7 [ASUMSI] (QR yang diterima, pindai ulang tidak mengubah isian, kolektif dipindai = jumlah catatan, kartu PIC)                                      |
 | 2.1   | 2026-12-24 | Rincian IV-8 disetujui owner; IV-8a dibangun; rincian pembangunan IV-8a §12.7 [ASUMSI] (lembar terkunci sesudah ditutup, tombol Kosongkan, Tidak ada hanya dari ruangan asal, hasil Di ruang lain)    |
 | 2.0   | 2026-12-24 | IV-7 selesai; IV-8 stok opname dirinci (§12): OD-IV-37–40 [OWNER], rincian lain [ASUMSI]; bab lama 12–13 menjadi 13–14                                                                                |

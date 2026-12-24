@@ -9,17 +9,20 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Organization\OrganizationTree;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Asset\ManageAssets;
+use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
+use Modules\Inventory\Application\Report\AssetListExport;
 use Modules\Inventory\Application\Transfer\MoveAssets;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
@@ -30,6 +33,7 @@ use Modules\Inventory\Domain\Asset\AssetTracking;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Sarpras → Aset (PRD-013 §6.4): daftar, detail, ubah, koreksi kondisi. Lihat: `inventory.items.view` di lembaga
@@ -50,15 +54,7 @@ final class AssetController
     {
         $this->assertCanBrowse();
 
-        $filters = [
-            'q' => mb_substr(trim((string) $request->query('q')), 0, 100),
-            'kategori' => self::uuid($request->query('kategori')),
-            'lokasi' => self::uuid($request->query('lokasi')),
-            'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
-            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIAJUKAN_DIHAPUS', 'DIHAPUSKAN', 'HILANG', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
-            'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
-            'lembaga' => self::uuid($request->query('lembaga')),
-        ];
+        $filters = $this->filters($request);
         $result = $this->directory->list($filters, (int) $request->query('page', '1'));
         $manageable = $this->authorization->visibleNodeIds(InventoryAccess::MANAGE);
 
@@ -75,6 +71,8 @@ final class AssetController
                 'sources' => array_map(fn (AcquisitionSource $case): array => ['value' => $case->value, 'label' => $case->label()], AcquisitionSource::cases()),
             ],
             'canReceive' => $manageable !== [],
+            // IV-9a: unduh daftar aset hanya bagi pemegang izin lihat (bukan PIC ruangan saja).
+            'canExport' => $this->authorization->allows(InventoryAccess::VIEW),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),
             // Pop-up Pindahkan (IV-3): layar menyaring ruangan yang bisa menampung semua barang terpilih.
@@ -186,6 +184,57 @@ final class AssetController
     }
 
     /** Daftar aset terbuka bagi pemegang izin lihat di lembaga mana pun atau PIC ruangan. */
+    /**
+     * Unduh daftar aset lengkap sesuai saringan halaman Aset (PRD-013 §13.4, OD-IV-43). Hanya pemegang izin lihat
+     * (OD-IV-44); PIC ruangan tanpa izin lihat tidak mendapat unduhan.
+     */
+    public function export(Request $request, AssetListExport $export, AuditLogger $audit): BinaryFileResponse|RedirectResponse
+    {
+        if (! $this->authorization->allows(InventoryAccess::VIEW)) {
+            abort(403);
+        }
+
+        $filters = $this->filters($request);
+        $count = $this->directory->exportCount($filters);
+
+        if ($count > AssetListExport::MAX_ROWS) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Hasil saringan '.number_format($count, 0, ',', '.').' aset, lebih dari batas '.number_format(AssetListExport::MAX_ROWS, 0, ',', '.').' baris. Persempit saringan lalu unduh lagi.']);
+
+            return back();
+        }
+
+        $path = tempnam(sys_get_temp_dir(), 'educore-aset-');
+
+        if ($path === false) {
+            abort(500, 'File daftar aset tidak bisa dibuat.');
+        }
+
+        $export->write($path, $this->directory->exportRows($filters));
+        $audit->record(InventoryAuditAction::REPORT_EXPORTED, InventoryAuditAction::SUBJECT_REPORT, null, ['laporan' => 'daftar_aset', 'baris' => $count], tenantId: $this->tenantId());
+
+        return response()
+            ->download($path, AssetListExport::fileName(BusinessClock::today()), ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+            ->deleteFileAfterSend();
+    }
+
+    /**
+     * Saringan halaman Aset dari alamat (dipakai daftar & unduhan).
+     *
+     * @return array{q: string, kategori: string|null, lokasi: string|null, kondisi: string|null, status: string, sumber: string|null, lembaga: string|null}
+     */
+    private function filters(Request $request): array
+    {
+        return [
+            'q' => mb_substr(trim((string) $request->query('q')), 0, 100),
+            'kategori' => self::uuid($request->query('kategori')),
+            'lokasi' => self::uuid($request->query('lokasi')),
+            'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
+            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIAJUKAN_DIHAPUS', 'DIHAPUSKAN', 'HILANG', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
+            'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
+            'lembaga' => self::uuid($request->query('lembaga')),
+        ];
+    }
+
     private function assertCanBrowse(): void
     {
         if (! $this->authorization->allows(InventoryAccess::VIEW) && ! $this->directory->visible()->exists()) {

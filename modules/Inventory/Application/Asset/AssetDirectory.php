@@ -20,6 +20,8 @@ use Modules\Inventory\Domain\Location\RoomPic;
  * sebelum paginasi.
  *
  * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, loaned: int, available: int, status: string, status_label: string, source_label: string, location: string, organization_id: string, organization: string, pic: string|null, unit_value: int|null}
+ *
+ * @phpstan-import-type ExportAsset from \Modules\Inventory\Application\Report\AssetListExport
  */
 final class AssetDirectory
 {
@@ -85,6 +87,62 @@ final class AssetDirectory
             ],
             'summary' => ['count' => (int) $summary->count, 'value' => (int) $summary->value],
         ];
+    }
+
+    /**
+     * Jumlah aset yang akan diunduh dengan saringan halaman Aset (PRD-013 §13.4).
+     *
+     * @param  array{q: string, kategori: string|null, lokasi: string|null, kondisi: string|null, status: string, sumber: string|null, lembaga: string|null}  $filters
+     */
+    public function exportCount(array $filters): int
+    {
+        return $this->filtered($filters)->count();
+    }
+
+    /**
+     * Baris unduhan daftar aset (PRD-013 §13.4), dibaca bertahap agar ribuan aset tidak memenuhi memori.
+     *
+     * @param  array{q: string, kategori: string|null, lokasi: string|null, kondisi: string|null, status: string, sumber: string|null, lembaga: string|null}  $filters
+     * @return \Generator<int, ExportAsset>
+     */
+    public function exportRows(array $filters): \Generator
+    {
+        $categories = DB::table('inv_categories')->pluck('name', 'id')->all();
+        $organizations = [];
+        $pics = [];
+
+        foreach ($this->filtered($filters)->orderBy('code')->lazy(500) as $asset) {
+            /** @var Asset $asset */
+            $organizations[$asset->organization_id] ??= (string) DB::table('organizations')->where('id', $asset->organization_id)->value('name');
+
+            if (! array_key_exists($asset->location_id, $pics)) {
+                $pics[$asset->location_id] = $this->activePics([$asset->location_id])[$asset->location_id] ?? null;
+            }
+
+            yield [
+                'code' => $asset->code,
+                'name' => $asset->name,
+                'category' => (string) ($categories[$asset->category_id] ?? '—'),
+                'brand_model' => $asset->brand_model,
+                'serial_number' => $asset->serial_number,
+                'specification' => $asset->specification,
+                'tracking' => self::trackingLabel($asset->tracking->value),
+                'quantity' => $asset->quantity(),
+                'good' => $asset->qty_good,
+                'minor' => $asset->qty_minor,
+                'major' => $asset->qty_major,
+                'loaned' => $asset->status === AssetStatus::Loaned ? 1 : $asset->qty_loaned,
+                'in_repair' => $asset->repairQuantity(),
+                'status' => $asset->status->label(),
+                'organization' => $organizations[$asset->organization_id],
+                'location' => $this->path($asset->location_id),
+                'pic' => $pics[$asset->location_id],
+                'source' => $asset->acquisition_source->label(),
+                'acquired_on' => $asset->acquired_on->toDateString(),
+                'unit_value' => $asset->unit_value,
+                'document_number' => $asset->document_number,
+            ];
+        }
     }
 
     /**

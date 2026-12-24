@@ -114,6 +114,8 @@ final class InventoryAuditAction
 
     public const STOCKTAKE_CANCELLED = 'inventory.stocktake_cancelled';
 
+    public const REPORT_EXPORTED = 'inventory.report_exported';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -143,6 +145,8 @@ final class InventoryAuditAction
     public const SUBJECT_WRITEOFF = 'inventory_writeoff';
 
     public const SUBJECT_STOCKTAKE = 'inventory_stocktake';
+
+    public const SUBJECT_REPORT = 'inventory_report';
 
     /**
      * @return array<string, string>
@@ -203,6 +207,7 @@ final class InventoryAuditAction
             self::STOCKTAKE_STARTED => 'Sesi stok opname dibuka',
             self::STOCKTAKE_CLOSED => 'Sesi stok opname ditutup',
             self::STOCKTAKE_CANCELLED => 'Sesi stok opname dibatalkan',
+            self::REPORT_EXPORTED => 'Laporan Sarpras diunduh',
         ];
     }
 }

@@ -25,6 +25,7 @@ import {
     DoorOpen,
     FileClock,
     FileSpreadsheet,
+    FileBarChart,
     FileText,
     FolderTree,
     Gauge,
@@ -33,6 +34,7 @@ import {
     Heart,
     IdCard,
     Landmark,
+    LayoutDashboard,
     LayoutGrid,
     ListChecks,
     MapPin,
@@ -540,6 +542,19 @@ const platformNavItem: NavItem = {
  * Pintasan menu bawah HP (PRD-000 §13, UX-7): urutan prioritas; diambil 3 pertama yang memang ada di menu
  * samping pengguna (aturan izin sama, tidak ada akses baru).
  */
+/** Sarpras → Dashboard & Laporan (PRD-013 §13, IV-9; OD-IV-42, OD-IV-44: pemegang izin lihat). */
+const inventoryDashboardNavItem: NavItem = {
+    title: 'Dashboard',
+    href: '/sarpras/dashboard',
+    icon: LayoutDashboard,
+};
+
+const inventoryReportsNavItem: NavItem = {
+    title: 'Laporan',
+    href: '/sarpras/laporan/ringkasan',
+    icon: FileBarChart,
+};
+
 const inventoryCategoriesNavItem: NavItem = {
     title: 'Kategori barang',
     href: '/sarpras/kategori',
@@ -881,6 +896,9 @@ export function useNavGroups(): NavGroup[] {
             key: 'inventory',
             title: 'Sarpras',
             items: [
+                ...when(permissions.includes('inventory.items.view'), [
+                    inventoryDashboardNavItem,
+                ]),
                 ...when(
                     permissions.includes('inventory.items.view') ||
                         inventory?.roomPic,
@@ -898,6 +916,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(permissions.includes('inventory.items.view'), [
                     inventoryReceiptsNavItem,
                     inventoryTransfersNavItem,
+                    inventoryReportsNavItem,
                 ]),
                 // IV-7a: petugas & penyetuju penghapusan (PIC ruangan tidak).
                 ...when(
