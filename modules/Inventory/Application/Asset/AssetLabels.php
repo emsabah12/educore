@@ -129,7 +129,7 @@ final class AssetLabels
 
         return [
             // Barang yang dipinjam atau sedang dirawat tetap terdaftar aktif (perbaikan IV-6b; sebelumnya hanya Aktif).
-            'active' => $status !== AssetStatus::Voided,
+            'active' => ! in_array($status, [AssetStatus::Voided, AssetStatus::WrittenOff, AssetStatus::Lost], true),
             'status_label' => $status->label(),
             'code' => (string) $row->code,
             'name' => (string) $row->name,

@@ -62,7 +62,7 @@ final class MaintenanceController
                 'status' => $asset->status->value,
                 'status_label' => $asset->status->label(),
                 'condition' => ReportDamage::unitCondition($asset)->value,
-                'free' => ['good' => $asset->freeGood(), 'minor' => $asset->qty_minor - $asset->qty_repair_minor, 'major' => $asset->qty_major - $asset->qty_repair_major],
+                'free' => ['good' => $asset->freeGood(), 'minor' => $asset->freeMinor(), 'major' => $asset->freeMajor()],
             ],
             'report' => $report === null ? null : [
                 'id' => $report->id,

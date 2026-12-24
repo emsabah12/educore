@@ -13,6 +13,11 @@ enum AssetStatus: string
     case Loaned = 'DIPINJAM';
     /** Barang per unit yang sedang dirawat/diservis (IV-6b, PRD-013 §10.2). Kolektif tetap Aktif dengan `qty_repair_*`. */
     case InRepair = 'DALAM_PERBAIKAN';
+    /** Per unit selama pengajuan penghapusan berjalan (IV-7a, PRD-013 §11.1). Kolektif tetap Aktif dengan `qty_writeoff_*`. */
+    case PendingWriteoff = 'DIAJUKAN_DIHAPUS';
+    case WrittenOff = 'DIHAPUSKAN';
+    /** Penghapusan beralasan Hilang yang disetujui (OD-IV-33). */
+    case Lost = 'HILANG';
     case Voided = 'DIBATALKAN';
 
     public function label(): string
@@ -21,6 +26,9 @@ enum AssetStatus: string
             self::Active => 'Aktif',
             self::Loaned => 'Dipinjam',
             self::InRepair => 'Dalam perbaikan',
+            self::PendingWriteoff => 'Diajukan dihapus',
+            self::WrittenOff => 'Dihapuskan',
+            self::Lost => 'Hilang',
             self::Voided => 'Dibatalkan',
         };
     }

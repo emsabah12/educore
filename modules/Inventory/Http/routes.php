@@ -17,6 +17,7 @@ use Modules\Inventory\Http\Controllers\ReceiptController;
 use Modules\Inventory\Http\Controllers\StockController;
 use Modules\Inventory\Http\Controllers\SupplyRequestController;
 use Modules\Inventory\Http\Controllers\TransferController;
+use Modules\Inventory\Http\Controllers\WriteoffController;
 
 /*
  * Route web modul Inventory/Sarpras (PRD-013). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
@@ -122,6 +123,16 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/perawatan/{maintenance}/selesai', [MaintenanceController::class, 'finish'])->whereUuid('maintenance')->name('inventory.maintenance.finish');
     Route::post('sarpras/perawatan/{maintenance}/batalkan', [MaintenanceController::class, 'cancel'])->whereUuid('maintenance')->name('inventory.maintenance.cancel');
     Route::get('sarpras/perawatan/{maintenance}/nota', [MaintenanceController::class, 'invoice'])->whereUuid('maintenance')->name('inventory.maintenance.invoice');
+
+    // IV-7a — penghapusan aset (§11).
+    Route::get('sarpras/penghapusan', [WriteoffController::class, 'index'])->name('inventory.writeoffs.index');
+    Route::get('sarpras/penghapusan/ajukan', [WriteoffController::class, 'create'])->name('inventory.writeoffs.create');
+    Route::get('sarpras/penghapusan/calon-barang', [WriteoffController::class, 'assets'])->middleware('throttle:60,1')->name('inventory.writeoffs.assets');
+    Route::post('sarpras/penghapusan', [WriteoffController::class, 'store'])->name('inventory.writeoffs.store');
+    Route::get('sarpras/penghapusan/{writeoff}', [WriteoffController::class, 'show'])->whereUuid('writeoff')->name('inventory.writeoffs.show');
+    Route::post('sarpras/penghapusan/{writeoff}/setujui', [WriteoffController::class, 'approve'])->whereUuid('writeoff')->name('inventory.writeoffs.approve');
+    Route::post('sarpras/penghapusan/{writeoff}/tolak', [WriteoffController::class, 'reject'])->whereUuid('writeoff')->name('inventory.writeoffs.reject');
+    Route::post('sarpras/penghapusan/{writeoff}/batalkan', [WriteoffController::class, 'cancel'])->whereUuid('writeoff')->name('inventory.writeoffs.cancel');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');

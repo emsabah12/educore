@@ -56,6 +56,7 @@ import {
     SlidersHorizontal,
     Smartphone,
     Tags,
+    Trash2,
     TriangleAlert,
     Wrench,
     UserCheck,
@@ -583,6 +584,13 @@ const inventoryDamageNavItem: NavItem = {
     icon: Wrench,
 };
 
+/** Sarpras → Penghapusan (PRD-013 §11, IV-7). */
+const inventoryWriteoffsNavItem: NavItem = {
+    title: 'Penghapusan',
+    href: '/sarpras/penghapusan',
+    icon: Trash2,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -875,6 +883,12 @@ export function useNavGroups(): NavGroup[] {
                     inventoryReceiptsNavItem,
                     inventoryTransfersNavItem,
                 ]),
+                // IV-7a: petugas & penyetuju penghapusan (PIC ruangan tidak).
+                ...when(
+                    permissions.includes('inventory.items.view') ||
+                        permissions.includes('inventory.writeoff.approve'),
+                    [inventoryWriteoffsNavItem],
+                ),
             ],
         },
         {

@@ -107,6 +107,11 @@ final class ManageAssets
         if ($asset->isInRepair()) {
             throw InventoryException::make('form', "{$asset->code} sedang dirawat; kondisinya dicatat saat perawatan selesai.");
         }
+
+        // Sedang diajukan dihapus (§11.2 butir 4).
+        if ($asset->isPendingWriteoff()) {
+            throw InventoryException::make('form', "{$asset->code} sedang diajukan dihapus; tunggu keputusan penghapusannya.");
+        }
         $reason = trim((string) preg_replace('/\s+/u', ' ', (string) $reason));
 
         if (mb_strlen($reason) < self::REASON_MIN || mb_strlen($reason) > self::REASON_MAX) {

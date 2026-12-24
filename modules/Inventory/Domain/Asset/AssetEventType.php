@@ -3,7 +3,7 @@
 namespace Modules\Inventory\Domain\Asset;
 
 /**
- * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan & perawatan.
+ * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan & perawatan, IV-7 penghapusan.
  */
 enum AssetEventType: string
 {
@@ -23,6 +23,11 @@ enum AssetEventType: string
     case MaintenanceStarted = 'PERAWATAN_MULAI';
     case MaintenanceFinished = 'PERAWATAN_SELESAI';
     case MaintenanceCancelled = 'PERAWATAN_BATAL';
+    /** Penghapusan (IV-7a, PRD-013 §11.4). */
+    case WriteoffSubmitted = 'DIAJUKAN_DIHAPUS';
+    case WrittenOff = 'DIHAPUSKAN';
+    case Lost = 'HILANG';
+    case WriteoffReturned = 'PENGHAPUSAN_BATAL';
 
     public function label(): string
     {
@@ -41,6 +46,10 @@ enum AssetEventType: string
             self::MaintenanceStarted => 'Perawatan dimulai',
             self::MaintenanceFinished => 'Perawatan selesai',
             self::MaintenanceCancelled => 'Perawatan dibatalkan',
+            self::WriteoffSubmitted => 'Diajukan dihapus',
+            self::WrittenOff => 'Dihapuskan',
+            self::Lost => 'Hilang',
+            self::WriteoffReturned => 'Pengajuan penghapusan ditolak/dibatalkan',
         };
     }
 }

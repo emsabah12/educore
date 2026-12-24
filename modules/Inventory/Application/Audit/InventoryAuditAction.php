@@ -98,6 +98,16 @@ final class InventoryAuditAction
 
     public const MAINTENANCE_CANCELLED = 'inventory.maintenance_cancelled';
 
+    public const WRITEOFF_SUBMITTED = 'inventory.writeoff_submitted';
+
+    public const WRITEOFF_ESCALATED = 'inventory.writeoff_escalated';
+
+    public const WRITEOFF_APPROVED = 'inventory.writeoff_approved';
+
+    public const WRITEOFF_REJECTED = 'inventory.writeoff_rejected';
+
+    public const WRITEOFF_CANCELLED = 'inventory.writeoff_cancelled';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -123,6 +133,8 @@ final class InventoryAuditAction
     public const SUBJECT_DAMAGE = 'inventory_damage_report';
 
     public const SUBJECT_MAINTENANCE = 'inventory_maintenance';
+
+    public const SUBJECT_WRITEOFF = 'inventory_writeoff';
 
     /**
      * @return array<string, string>
@@ -175,6 +187,11 @@ final class InventoryAuditAction
             self::MAINTENANCE_STARTED => 'Perawatan aset dimulai',
             self::MAINTENANCE_FINISHED => 'Perawatan aset selesai',
             self::MAINTENANCE_CANCELLED => 'Perawatan aset dibatalkan',
+            self::WRITEOFF_SUBMITTED => 'Penghapusan aset diajukan',
+            self::WRITEOFF_ESCALATED => 'Penghapusan aset diteruskan ke Yayasan',
+            self::WRITEOFF_APPROVED => 'Penghapusan aset disetujui',
+            self::WRITEOFF_REJECTED => 'Penghapusan aset ditolak',
+            self::WRITEOFF_CANCELLED => 'Pengajuan penghapusan dibatalkan',
         ];
     }
 }

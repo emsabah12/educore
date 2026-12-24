@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 1.6 (2026-12-24)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (dibangun).
+- **Versi:** 1.8 (2026-12-24)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (dibangun) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -50,6 +50,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-30 | Kondisi aset berubah **saat petugas memverifikasi** (Terima) laporan, bukan saat dilaporkan                                                                                                                                      | [OWNER]  |
 | OD-IV-31 | Biaya perbaikan/servis **hanya catatan** (biaya, vendor, nota) di riwayat perawatan; tanpa jurnal/pengeluaran kas (menegaskan OD-IV-03)                                                                                          | [OWNER]  |
 | OD-IV-32 | Barang **kolektif dilaporkan rusak per jumlah** (mis. 3 dari 40 kursi), konsisten dengan OD-IV-25                                                                                                                                | [OWNER]  |
+| OD-IV-33 | Barang **hilang** dicatat lewat **penghapusan** dengan alasan Hilang (tetap butuh persetujuan); sesudah disetujui statusnya **Hilang**, bukan Dihapuskan                                                                         | [OWNER]  |
+| OD-IV-34 | Barang **kolektif dihapuskan per jumlah** (mis. 3 dari 40 kursi); kode & label tetap, jumlahnya berkurang (pola OD-IV-25, OD-IV-32)                                                                                              | [OWNER]  |
+| OD-IV-35 | Batas persetujuan dibandingkan dengan **total nilai perolehan per pengajuan** (barang tanpa nilai dihitung 0), menjelaskan OD-IV-14                                                                                              | [OWNER]  |
+| OD-IV-36 | Pengajuan mencatat **cara penghapusan** (Dimusnahkan/Dijual/Dihibahkan/Lainnya; hasil penjualan catatan saja), **lampiran** foto/dokumen opsional, dan **berita acara** yang bisa dicetak/disimpan PDF                           | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -60,8 +64,8 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)           |
 | IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c) |
 | IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **Selesai** (IV-5a, IV-5b)        |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | IV-6a **dibangun** → IV-6b        |
-| IV-7  | Penghapusan aset + persetujuan berjenjang                                                                                                            | Dirinci nanti                     |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | **Selesai** (IV-6a, IV-6b)        |
+| IV-7  | Penghapusan aset + persetujuan berjenjang (§11)                                                                                                      | **IV-7a dibangun** → IV-7b        |
 | IV-8  | Stok opname: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan                                                                         | Dirinci nanti                     |
 | IV-9  | Dashboard & laporan, ekspor .xlsx, cetak/PDF                                                                                                         | Dirinci nanti                     |
 | IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
@@ -589,7 +593,96 @@ Rincian IV-6b saat dibangun [ASUMSI, mohon dikonfirmasi]:
 | IV6-9  | Perawatan 4 kursi rusak berat: hasil 3 Baik, 1 Rusak berat                                      | Kursi Baik 39, Rusak berat 1, jumlah diperbaiki 0                  |
 | IV6-10 | Kepala (izin lihat) menerima laporan; petugas lembaga lain mulai perawatan                      | 403; 404                                                           |
 
-## 11. Di luar ruang lingkup PRD ini
+## 11. IV-7 — Penghapusan aset
+
+Aset tetap yang **rusak berat, hilang, usang, atau tidak dipakai lagi** dikeluarkan dari daftar aktif lewat **pengajuan penghapusan** yang disetujui berjenjang menurut nilai perolehan (OD-IV-14, OD-IV-35, pola KS-5 PRD-004 §16). Barang hilang lewat alur yang sama, berakhir dengan status **Hilang** (OD-IV-33). Kolektif boleh sebagian (OD-IV-34). Riwayat & data barang tetap tersimpan; hanya statusnya yang berubah.
+
+### 11.1 Data
+
+**`inv_writeoffs`** — satu pengajuan (banyak barang, satu lembaga pemilik):
+
+| Kolom               | Aturan                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| organization_id     | Lembaga pemilik semua barangnya; hak akses mengikuti kolom ini                                                                                 |
+| reason              | `RUSAK_BERAT` (tidak bisa diperbaiki) \| `HILANG` \| `USANG` (tidak layak/tidak terpakai) \| `LAINNYA` [ASUMSI]                                |
+| explanation         | Uraian wajib 10–500 karakter (mis. kronologi hilang, hasil servis)                                                                             |
+| method              | Cara penghapusan (OD-IV-36): `DIMUSNAHKAN` \| `DIJUAL` \| `DIHIBAHKAN` \| `LAINNYA`; **kosong untuk alasan Hilang**                            |
+| proceeds            | Hasil penjualan (rupiah, opsional, hanya untuk Dijual) — **catatan saja**, tanpa kas/jurnal (pola OD-IV-31, OD-IV-03)                          |
+| total_value         | Jumlah nilai perolehan semua baris saat diajukan (nilai satuan × jumlah; barang tanpa nilai = 0, OD-IV-35)                                     |
+| status              | `DIAJUKAN` → `MENUNGGU_YAYASAN` (bila di atas batas) → `DISETUJUI`; atau `DITOLAK` (alasan 5–300) / `DIBATALKAN` (pengaju, selama belum final) |
+| submitted_by        | Petugas pengaju                                                                                                                                |
+| first_decided_by/at | Penyetuju tahap 1 (lembaga) beserta catatannya                                                                                                 |
+| decided_by/at       | Penyetuju final (tahap 1 bila di bawah batas atau penyetujunya tingkat Yayasan; tahap 2 bila naik ke Yayasan)                                  |
+
+**`inv_writeoff_items`** — barang dalam pengajuan: aset, jumlah per kondisi yang dihapuskan (per unit: seluruhnya; kolektif: per jumlah), nilai satuan saat diajukan.
+
+**`inv_writeoff_files`** — lampiran opsional 0–3 (foto/surat; JPG/PNG/PDF maks. 5 MB, disk privat, diperiksa dari isi file; foto disimpan ulang tanpa EXIF seperti §10.1) (OD-IV-36) [ASUMSI jumlah & jenis].
+
+**Aset**: selama diajukan, per unit berstatus **Diajukan dihapus** (OD-IV-06); kolektif tetap Aktif dengan jumlah yang diajukan dicatat per kondisi (pola jumlah dirawat §10.2) [ASUMSI]. Sesudah disetujui: per unit → **Dihapuskan** atau **Hilang**; kolektif → jumlahnya berkurang; bila seluruh jumlahnya dihapuskan → kode itu berstatus Dihapuskan/Hilang.
+
+### 11.2 Aturan
+
+1. **Mengajukan**: pemegang `inventory.items.manage` di lembaga pemilik. Barang harus **Aktif** (per unit yang dipinjam/dirawat ditolak; kolektif dari jumlah yang tidak dipinjam/dirawat/diajukan). Maks. **50 barang** per pengajuan, satu lembaga pemilik, semua tersimpan atau tidak; barang dikunci saat disimpan. [ASUMSI]
+2. Alasan **Rusak berat** hanya untuk barang/jumlah yang berkondisi **Rusak berat** [ASUMSI]; alasan lain boleh kondisi apa pun.
+3. Kolektif sebagian: sisa di kode lama harus **0 atau minimal 2** (barang kolektif minimal 2, sama dengan mutasi §7.2 butir 5).
+4. Selama diajukan, barang **terkunci**: tidak bisa dipinjam, dipindah, dirawat, dikoreksi kondisinya, dilaporkan rusak, atau dimasukkan ke pengajuan lain.
+5. **Tahap 1** (OD-IV-14): pemegang `inventory.writeoff.approve` di lembaga pemilik (Kepala Lembaga, Pimpinan, Admin Yayasan) yang **bukan pengaju**. Setuju / Tolak (alasan).
+    - **Total nilai ≤ batas** lembaga itu, atau penyetuju tahap 1 sudah **tingkat Yayasan** → langsung **Disetujui**.
+    - **Total nilai > batas** → **Menunggu persetujuan Yayasan**; jejak tahap 1 disimpan.
+6. **Tahap 2**: pemegang `inventory.writeoff.approve` **tingkat Yayasan** yang bukan pengaju dan bukan penyetuju tahap 1. Setuju / Tolak (alasan).
+7. **Batas**: aturan berjenjang `inventory.writeoff_approval_limit` (se-Yayasan / per jenjang / per lembaga, bisa dikunci, pola KS-5), **bawaan Rp5.000.000** (OD-IV-14); 0 = tanpa batas. Diubah di **Pengaturan → Sarpras** oleh pemegang `inventory.categories.manage` tingkat Yayasan [ASUMSI penanggung jawab]. Berlaku untuk keputusan berikutnya.
+8. Ditolak/Dibatalkan → barang kembali Aktif seperti sebelumnya. Disetujui **tidak bisa dibatalkan** dari aplikasi (salah catat ditangani Admin Yayasan di luar aplikasi) [ASUMSI].
+9. Penerimaan yang barangnya pernah diajukan dihapus tidak bisa dibatalkan (OD-IV-18).
+
+Rincian IV-7a saat dibangun [ASUMSI, mohon dikonfirmasi]:
+
+- Nomor pengajuan `PH-{tahun}-{urut 4 digit}` per yayasan (mis. `PH-2026-0001`).
+- Kolektif yang diajukan dicatat per kondisi (`qty_writeoff_*`); jumlah yang dipinjam, dirawat, dan diajukan dihapus tidak boleh tumpang tindih (dijaga database).
+- Kolektif yang dihapuskan seluruhnya: kodenya berstatus Dihapuskan/Hilang dan jumlah per kondisi terakhir tetap tersimpan sebagai catatan.
+- Penyetuju tingkat Yayasan = pemegang izin setujui pada tingkat Yayasan (di data contoh: Admin Yayasan), cara yang sama dengan KS-5.
+- Sampai halaman pengaturan dibangun (IV-7b), batas memakai bawaan Rp5.000.000.
+
+### 11.3 Hak akses
+
+- Ajukan, batalkan pengajuan sendiri: `inventory.items.manage` di lembaga pemilik.
+- Setujui/tolak: `inventory.writeoff.approve` (tahap 1 di lembaga pemilik, tahap 2 tingkat Yayasan); pengaju tidak pernah menyetujui pengajuannya sendiri.
+- Lihat daftar, detail, lampiran, berita acara: `inventory.items.view` atau `inventory.writeoff.approve` di lembaga pemilik. PIC ruangan tidak mendapat menu ini [ASUMSI].
+
+### 11.4 Tampilan
+
+- Menu baru **Sarpras → Penghapusan**: tab **Menunggu persetujuan** (lencana: yang bisa saya putuskan) · **Selesai** (disetujui/ditolak/dibatalkan); saringan lembaga, cari kode/nama. Tombol utama **Ajukan penghapusan**.
+- **Form pengajuan** (halaman): barang (dari daftar aset — centang **Hapuskan (n)** —, detail aset, atau cari kode/nama), jumlah per kondisi untuk kolektif, alasan, uraian, cara & hasil penjualan, lampiran; ringkasan **total nilai** dan keterangan "perlu persetujuan Yayasan" bila di atas batas.
+- **Detail pengajuan**: barang & nilai, alasan, cara, lampiran, jejak persetujuan (tahap 1, tahap 2), tombol **Setujui** / **Tolak** / **Batalkan**, dan **Cetak berita acara** (halaman cetak A4 berisi nomor pengajuan, daftar barang, alasan, cara, nama & kolom tanda tangan pengaju dan penyetuju; disimpan PDF lewat dialog cetak browser — pola cetak kartu/slip, tanpa library baru) (OD-IV-36).
+- **Detail aset**: tombol **Ajukan penghapusan** (petugas); kotak "Diajukan dihapus"; riwayat **Diajukan dihapus**, **Dihapuskan** / **Hilang**, **Pengajuan penghapusan ditolak/dibatalkan**. Daftar aset: saringan status Diajukan dihapus, Dihapuskan, Hilang; Dihapuskan/Hilang tidak tampil di daftar aktif.
+- **Halaman cek QR** (§6.5): Dihapuskan/Hilang tampil **Tidak aktif**.
+
+### 11.5 Beranda, notifikasi, audit
+
+- Kartu Beranda penyetuju: **Penghapusan menunggu persetujuan** (tanpa pengajuan sendiri / yang tahap 1-nya ia setujui).
+- Email (Core DM-15, bisa dimatikan): pengajuan baru → penyetuju lembaga pemilik; naik ke Yayasan → penyetuju tingkat Yayasan; disetujui/ditolak → pengaju. Isi tanpa uraian & alasan.
+- Audit `inventory.writeoff_submitted|escalated|approved|rejected|cancelled`, `inventory.writeoff_limit_set`: ringkasan (jumlah barang, total nilai, tingkat), tanpa uraian/alasan.
+
+### 11.6 Skenario uji wajib IV-7
+
+| No.    | Skenario                                                                            | Hasil                                                                |
+| ------ | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| IV7-1  | Ajukan hapus 1 laptop rusak berat (nilai Rp7.000.000) + 3 dari 40 kursi rusak berat | Laptop Diajukan dihapus; 3 kursi terkunci; total Rp8.050.000         |
+| IV7-2  | Pengaju menyetujui pengajuannya sendiri; kepala lembaga lain menyetujui             | 403; 404                                                             |
+| IV7-3  | Kepala Unit 1 menyetujui (total > Rp5.000.000)                                      | Menunggu persetujuan Yayasan                                         |
+| IV7-4  | Kepala Unit 1 (penyetuju tahap 1) menyetujui tahap 2; Pimpinan Yayasan menyetujui   | Ditolak; Disetujui → laptop Dihapuskan, kursi 37, riwayat Dihapuskan |
+| IV7-5  | Pengajuan total Rp2.000.000 disetujui kepala                                        | Langsung Disetujui                                                   |
+| IV7-6  | Alasan Hilang untuk proyektor Baik, disetujui                                       | Status Hilang; halaman cek QR Tidak aktif                            |
+| IV7-7  | Pinjam / pindah / rawat / laporkan rusak barang yang sedang diajukan dihapus        | Ditolak                                                              |
+| IV7-8  | Hapus 39 dari 40 kursi; alasan Rusak berat untuk kursi Baik                         | Ditolak (sisa 1); ditolak                                            |
+| IV7-9  | Tolak tanpa alasan; tolak dengan alasan; pengaju membatalkan yang sudah disetujui   | Ditolak; barang kembali Aktif; ditolak                               |
+| IV7-10 | Batas diubah ke 0 untuk MTs; pengajuan Rp8.050.000 disetujui kepala MTs             | Langsung Disetujui                                                   |
+
+### 11.7 Paket pembangunan [ASUMSI]
+
+- **IV-7a**: data, pengajuan (dari detail/daftar aset), kunci barang, persetujuan dua tahap dengan batas bawaan Rp5.000.000, status Diajukan dihapus/Dihapuskan/Hilang, riwayat, saringan aset, halaman cek QR.
+- **IV-7b**: lampiran, berita acara cetak, pengaturan batas di Pengaturan → Sarpras, kartu Beranda, email.
+
+## 12. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
@@ -597,7 +690,7 @@ Rincian IV-6b saat dibangun [ASUMSI, mohon dikonfirmasi]:
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 12. Riwayat versi
+## 13. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                             |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -614,6 +707,8 @@ Rincian IV-6b saat dibangun [ASUMSI, mohon dikonfirmasi]:
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                   |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                           |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                 |
+| 1.8   | 2026-12-24 | Rincian IV-7 disetujui owner; IV-7a dibangun; rincian IV-7a §11.2 [ASUMSI] (nomor PH, jumlah diajukan per kondisi, kolektif terhapus seluruhnya)                                                      |
+| 1.7   | 2026-12-24 | IV-6 selesai; IV-7 penghapusan dirinci (§11): OD-IV-33–36 [OWNER], rincian lain [ASUMSI]; bab lama 11–12 menjadi 12–13                                                                                |
 | 1.6   | 2026-12-24 | IV-6a selesai; IV-6b dibangun; rincian IV-6b §10.2 [ASUMSI] (jumlah dirawat per kondisi, satu perawatan per laporan, biaya tersembunyi dari PIC); halaman cek QR: barang dipinjam/dirawat tetap aktif |
 | 1.5   | 2026-12-24 | Rincian IV-6 disetujui owner; IV-6a dibangun; rincian IV-6a §10.1 [ASUMSI] (tombol QR, foto tanpa EXIF, kunci batal penerimaan)                                                                       |
 | 1.4   | 2026-12-23 | IV-5 selesai; IV-6 kerusakan & perawatan dirinci (§10): OD-IV-29–32 [OWNER], rincian lain [ASUMSI]; bab lama 10–11 menjadi 11–12                                                                      |

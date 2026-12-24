@@ -191,7 +191,7 @@ final class ManageLocations
                 }
 
                 // Barang aktif tidak boleh tertinggal di ruangan nonaktif (PRD-013 §7.2 butir 7).
-                $activeAssets = DB::table('inv_assets')->where('location_id', $target->id)->whereIn('status', ['AKTIF', 'DIPINJAM', 'DALAM_PERBAIKAN'])->count();
+                $activeAssets = DB::table('inv_assets')->where('location_id', $target->id)->whereIn('status', ['AKTIF', 'DIPINJAM', 'DALAM_PERBAIKAN', 'DIAJUKAN_DIHAPUS'])->count();
 
                 if ($activeAssets > 0) {
                     throw InventoryException::make('form', "{$target->name} masih berisi {$activeAssets} barang aktif. Pindahkan dulu lewat mutasi (Sarpras → Aset → Pindahkan).");

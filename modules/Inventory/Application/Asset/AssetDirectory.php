@@ -149,6 +149,8 @@ final class AssetDirectory
                 'available' => $asset->availableToLend(),
                 // IV-6b: jumlah yang sedang dirawat (kolektif: "n diperbaiki").
                 'in_repair' => $asset->repairQuantity(),
+                // IV-7a: jumlah yang sedang diajukan dihapus (kolektif).
+                'in_writeoff' => $asset->writeoffQuantity(),
                 'status' => $asset->status->value,
                 'status_label' => $asset->status->label(),
                 'source_label' => $asset->acquisition_source->label(),
@@ -214,11 +216,15 @@ final class AssetDirectory
         } elseif ($filters['status'] !== 'semua') {
             $status = AssetStatus::tryFrom($filters['status']) ?? AssetStatus::Active;
             // IV-6b: "Dalam perbaikan" = per unit yang dirawat atau kolektif yang sebagian dirawat; "Aktif" mencakupnya.
-            if ($status === AssetStatus::InRepair) {
+            if ($status === AssetStatus::PendingWriteoff) {
+                // IV-7a: per unit yang diajukan dihapus atau kolektif yang sebagian diajukan.
+                $query->where(fn (Builder $inner) => $inner->where('status', AssetStatus::PendingWriteoff->value)
+                    ->orWhereRaw('qty_writeoff_good + qty_writeoff_minor + qty_writeoff_major > 0'));
+            } elseif ($status === AssetStatus::InRepair) {
                 $query->where(fn (Builder $inner) => $inner->where('status', AssetStatus::InRepair->value)
                     ->orWhereRaw('qty_repair_good + qty_repair_minor + qty_repair_major > 0'));
             } else {
-                $query->whereIn('status', $status === AssetStatus::Active ? [AssetStatus::Active->value, AssetStatus::Loaned->value, AssetStatus::InRepair->value] : [$status->value]);
+                $query->whereIn('status', $status === AssetStatus::Active ? [AssetStatus::Active->value, AssetStatus::Loaned->value, AssetStatus::InRepair->value, AssetStatus::PendingWriteoff->value] : [$status->value]);
             }
         }
 

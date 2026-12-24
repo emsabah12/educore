@@ -9,6 +9,7 @@ use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
+use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\ModuleServiceProvider;
@@ -21,6 +22,7 @@ use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
+use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
 use Modules\Inventory\Console\NotifyLateLoansCommand;
 use Modules\Inventory\Console\PruneAssetImportsCommand;
 
@@ -43,6 +45,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
 
         InventoryAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(InventoryAuditAction::labels());
+        // Batas persetujuan penghapusan berjenjang per jenjang/lembaga (PRD-013 §11.2 butir 7, IV-7).
+        $this->app->make(SettingRegistry::class)->define(WriteoffApprovalLimitSetting::definition());
 
         // Menu Sarpras → Aset untuk PIC ruangan tanpa izin lihat inventaris (PRD-013 §6.4); halaman tetap dicek server.
         Inertia::share('inventory', fn (): array => ['roomPic' => $this->app->make(AssetDirectory::class)->isRoomPic()]);

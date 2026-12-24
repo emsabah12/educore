@@ -339,8 +339,8 @@ final class ManageMaintenance
 
         $minor = self::count($input['qty_minor'] ?? null, 'qty_minor');
         $major = self::count($input['qty_major'] ?? null, 'qty_major');
-        $freeMinor = $asset->qty_minor - $asset->qty_repair_minor;
-        $freeMajor = $asset->qty_major - $asset->qty_repair_major;
+        $freeMinor = $asset->freeMinor();
+        $freeMajor = $asset->freeMajor();
 
         if ($minor > $freeMinor) {
             throw InventoryException::make('qty_minor', "Rusak ringan yang belum dirawat hanya {$freeMinor}.");

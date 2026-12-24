@@ -244,6 +244,10 @@ final class MoveAssets
             throw InventoryException::make('aset', "{$asset->code} sedang dirawat; selesaikan perawatannya dulu sebelum dipindah.");
         }
 
+        if ($asset->isPendingWriteoff()) {
+            throw InventoryException::make('aset', "{$asset->code} sedang diajukan dihapus; tidak bisa dipindah.");
+        }
+
         if ($asset->location_id === $room->id) {
             throw InventoryException::make('location_id', "{$asset->code} sudah berada di {$room->name}.");
         }

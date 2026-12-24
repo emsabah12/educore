@@ -9,6 +9,7 @@ import {
     Plus,
     Search,
     HandCoins,
+    Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -90,6 +91,10 @@ export default function InventoryAssets({
     const chosen = printable.filter((asset) => selected.has(asset.id));
     // Pinjamkan (IV-5): hanya terpilih yang masih punya jumlah Baik tersedia; server memeriksa ulang.
     const lendable = chosen.filter((asset) => asset.available > 0);
+    // Hapuskan (IV-7a): satu pengajuan = satu lembaga; server memeriksa ulang izin & jumlah bebas.
+    const disposable = chosen.filter(
+        (asset) => asset.organization_id === chosen[0]?.organization_id,
+    );
     const allChosen =
         printable.length > 0 && chosen.length === printable.length;
     const toggle = (id: string, on: boolean) =>
@@ -274,6 +279,11 @@ export default function InventoryAssets({
                             <option value="DALAM_PERBAIKAN">
                                 Dalam perbaikan
                             </option>
+                            <option value="DIAJUKAN_DIHAPUS">
+                                Diajukan dihapus
+                            </option>
+                            <option value="DIHAPUSKAN">Dihapuskan</option>
+                            <option value="HILANG">Hilang</option>
                             <option value="DIBATALKAN">Dibatalkan</option>
                             <option value="semua">Semua status</option>
                         </select>
@@ -344,6 +354,38 @@ export default function InventoryAssets({
                                             >
                                                 <HandCoins />
                                                 {`Pinjamkan (${lendable.length})`}
+                                            </Button>
+                                        )}
+                                        {move && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={
+                                                    disposable.length === 0 ||
+                                                    disposable.length !==
+                                                        chosen.length
+                                                }
+                                                title={
+                                                    disposable.length !==
+                                                    chosen.length
+                                                        ? 'Pilih barang dari satu lembaga saja'
+                                                        : undefined
+                                                }
+                                                onClick={() =>
+                                                    router.get(
+                                                        '/sarpras/penghapusan/ajukan',
+                                                        {
+                                                            aset: disposable.map(
+                                                                (asset) =>
+                                                                    asset.id,
+                                                            ),
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                <Trash2 />
+                                                {`Hapuskan (${chosen.length})`}
                                             </Button>
                                         )}
                                         <PrintLabelsForm
@@ -493,6 +535,9 @@ export default function InventoryAssets({
                                                         inRepair={
                                                             asset.in_repair
                                                         }
+                                                        inWriteoff={
+                                                            asset.in_writeoff
+                                                        }
                                                         tracking={
                                                             asset.tracking
                                                         }
@@ -540,6 +585,7 @@ export default function InventoryAssets({
                                             <LoanedNote
                                                 loaned={asset.loaned}
                                                 inRepair={asset.in_repair}
+                                                inWriteoff={asset.in_writeoff}
                                                 tracking={asset.tracking}
                                             />
                                             <p className="font-semibold">
@@ -613,16 +659,21 @@ export default function InventoryAssets({
 function LoanedNote({
     loaned,
     inRepair = 0,
+    inWriteoff = 0,
     tracking,
 }: {
     loaned: number;
     inRepair?: number;
+    inWriteoff?: number;
     tracking?: string;
 }) {
     const parts = [
         loaned > 0 ? `${formatNumber(loaned)} dipinjam` : null,
         inRepair > 0 && tracking === 'KOLEKTIF'
             ? `${formatNumber(inRepair)} diperbaiki`
+            : null,
+        inWriteoff > 0 && tracking === 'KOLEKTIF'
+            ? `${formatNumber(inWriteoff)} diajukan dihapus`
             : null,
     ].filter(Boolean);
 

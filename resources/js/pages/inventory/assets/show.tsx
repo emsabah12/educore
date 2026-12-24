@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
     ArrowRightLeft,
+    Trash2,
     TriangleAlert,
     Wrench,
     Building2,
@@ -75,6 +76,14 @@ type Props = {
     /** IV-6b: perawatan yang masih berjalan & boleh mulai perawatan baru. */
     maintenances: MaintenanceRow[];
     canStartMaintenance: boolean;
+    /** IV-7a: pengajuan penghapusan terbuka & boleh mengajukan. */
+    writeoffs: {
+        id: string;
+        number: string;
+        status_label: string;
+        quantity: number;
+    }[];
+    canSubmitWriteoff: boolean;
     /** Laporan kerusakan yang masih menunggu dicek petugas. */
     damageReports: {
         id: string;
@@ -120,6 +129,25 @@ function describe(item: HistoryItem): string | null {
         return typeof details.alasan === 'string'
             ? `${route} · ${details.alasan}`
             : route;
+    }
+
+    if (item.type === 'DIAJUKAN_DIHAPUS') {
+        return `${detailText(details.nomor, '')} · ${detailText(details.jumlah, '')} buah · ${detailText(details.alasan, '')}`;
+    }
+
+    if (item.type === 'DIHAPUSKAN' || item.type === 'HILANG') {
+        const sisa =
+            typeof details.sisa === 'number' && details.sisa > 0
+                ? ` · sisa ${formatNumber(details.sisa)}`
+                : '';
+        const cara =
+            typeof details.cara === 'string' ? ` · ${details.cara}` : '';
+
+        return `${detailText(details.nomor, '')} · ${detailText(details.jumlah, '')} buah${cara}${sisa}`;
+    }
+
+    if (item.type === 'PENGHAPUSAN_BATAL') {
+        return `${detailText(details.nomor, '')} · ${detailText(details.keterangan, '')}`;
     }
 
     if (item.type === 'PERAWATAN_MULAI') {
@@ -232,6 +260,8 @@ export default function InventoryAssetShow({
     damageReports,
     maintenances,
     canStartMaintenance,
+    writeoffs,
+    canSubmitWriteoff,
     csrfToken,
     moveRooms,
     today,
@@ -338,6 +368,29 @@ export default function InventoryAssetShow({
                                             kembali {formatDate(loan.due_on)}
                                         </span>
                                         {loan.late && <LateBadge />}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {writeoffs.length > 0 && (
+                        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+                            <p className="font-medium">Diajukan dihapus</p>
+                            <ul className="space-y-1">
+                                {writeoffs.map((item) => (
+                                    <li key={item.id}>
+                                        <Link
+                                            href={`/sarpras/penghapusan/${item.id}`}
+                                            className="font-mono font-medium text-primary hover:underline"
+                                        >
+                                            {item.number}
+                                        </Link>{' '}
+                                        <span className="text-muted-foreground">
+                                            {asset.tracking === 'KOLEKTIF' &&
+                                                `${formatNumber(item.quantity)} buah · `}
+                                            {item.status_label}
+                                        </span>
                                     </li>
                                 ))}
                             </ul>
@@ -472,6 +525,16 @@ export default function InventoryAssetShow({
                             >
                                 Koreksi kondisi
                             </Button>
+                            {canSubmitWriteoff && (
+                                <Button type="button" variant="outline" asChild>
+                                    <Link
+                                        href={`/sarpras/penghapusan/ajukan?aset[]=${asset.id}`}
+                                    >
+                                        <Trash2 />
+                                        Ajukan penghapusan
+                                    </Link>
+                                </Button>
+                            )}
                             {canStartMaintenance && (
                                 <Button type="button" variant="outline" asChild>
                                     <Link

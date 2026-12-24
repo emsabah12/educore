@@ -135,7 +135,7 @@ final class DamageDirectory
     {
         $row = $this->base($report->tenant_id)->where('r.id', $report->id)
             ->leftJoin('memberships as md', 'md.id', '=', 'r.decided_by')->leftJoin('persons as pd', 'pd.id', '=', 'md.person_id')
-            ->addSelect(['r.description', 'r.reject_reason', 'r.reporter_id', 'r.asset_id', 'r.organization_id', 'r.accepted_severity', 'r.accepted_quantity', 'pd.name as decider', 'a.qty_good', 'a.qty_minor', 'a.qty_major', 'a.qty_loaned', 'a.qty_repair_good', 'a.status as asset_status'])
+            ->addSelect(['r.description', 'r.reject_reason', 'r.reporter_id', 'r.asset_id', 'r.organization_id', 'r.accepted_severity', 'r.accepted_quantity', 'pd.name as decider', 'a.qty_good', 'a.qty_minor', 'a.qty_major', 'a.qty_loaned', 'a.qty_repair_good', 'a.qty_writeoff_good', 'a.status as asset_status'])
             ->first();
 
         if ($row === null) {
@@ -156,7 +156,7 @@ final class DamageDirectory
                 'accepted_quantity' => $row->accepted_quantity === null ? null : (int) $row->accepted_quantity,
                 'decider' => $row->decider === null ? null : (string) $row->decider,
                 'asset_qty' => ['good' => (int) $row->qty_good, 'minor' => (int) $row->qty_minor, 'major' => (int) $row->qty_major],
-                'asset_loaned' => (int) $row->qty_loaned + (int) $row->qty_repair_good,
+                'asset_loaned' => (int) $row->qty_loaned + (int) $row->qty_repair_good + (int) $row->qty_writeoff_good,
                 'asset_status' => $assetStatus->value,
                 'asset_status_label' => $assetStatus->label(),
             ],
@@ -199,7 +199,7 @@ final class DamageDirectory
             ->where(fn (Builder $match) => $match->whereRaw('lower(code) like ?', [$term])->orWhereRaw('lower(name) like ?', [$term]))
             ->orderBy('code')
             ->limit($limit)
-            ->get(['id', 'code', 'name', 'tracking', 'location_id', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'qty_repair_good', 'status']);
+            ->get(['id', 'code', 'name', 'tracking', 'location_id', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'qty_repair_good', 'qty_writeoff_good', 'status']);
 
         $result = [];
 
@@ -210,7 +210,7 @@ final class DamageDirectory
                 'name' => (string) $row->name,
                 'tracking' => (string) $row->tracking,
                 'location' => $this->assets->path((string) $row->location_id),
-                'available' => (int) $row->qty_good - (int) $row->qty_loaned - (int) $row->qty_repair_good,
+                'available' => (int) $row->qty_good - (int) $row->qty_loaned - (int) $row->qty_repair_good - (int) $row->qty_writeoff_good,
                 // Per unit: kondisi sekarang (form menonaktifkan tingkat yang tidak lebih parah).
                 'condition' => (string) $row->tracking === 'UNIT'
                     ? ((int) $row->qty_major > 0 ? AssetCondition::Major->value : ((int) $row->qty_minor > 0 ? AssetCondition::Minor->value : AssetCondition::Good->value))

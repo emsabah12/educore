@@ -21,6 +21,7 @@ use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Transfer\MoveAssets;
+use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
@@ -54,7 +55,7 @@ final class AssetController
             'kategori' => self::uuid($request->query('kategori')),
             'lokasi' => self::uuid($request->query('lokasi')),
             'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
-            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
+            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIAJUKAN_DIHAPUS', 'DIHAPUSKAN', 'HILANG', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
             'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
             'lembaga' => self::uuid($request->query('lembaga')),
         ];
@@ -86,7 +87,7 @@ final class AssetController
         ]);
     }
 
-    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance): Response
+    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance, WriteoffDirectory $writeoffs): Response
     {
         $target = $this->visibleAsset($asset);
         $row = $this->directory->rows([$target])[0];
@@ -116,9 +117,14 @@ final class AssetController
                     return $event;
                 }, $history->forAsset($target->tenant_id, $target->id)),
             'maintenances' => $maintenance->runningForAsset($target->tenant_id, $target->id),
+            // IV-7a: pengajuan penghapusan terbuka & boleh mengajukan (petugas, masih ada jumlah bebas).
+            'writeoffs' => $writeoffs->openForAsset($target->id),
+            'canSubmitWriteoff' => $target->status === AssetStatus::Active
+                && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id)
+                && $target->freeGood() + $target->freeMinor() + $target->freeMajor() > 0,
             'canStartMaintenance' => $target->status === AssetStatus::Active
                 && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id)
-                && ($target->tracking === AssetTracking::Unit || $target->freeGood() + $target->qty_minor - $target->qty_repair_minor + $target->qty_major - $target->qty_repair_major > 0),
+                && ($target->tracking === AssetTracking::Unit || $target->freeGood() + $target->freeMinor() + $target->freeMajor() > 0),
             // IV-5: pinjaman berjalan & tombol Pinjamkan (izin kelola, masih ada jumlah Baik yang tersedia).
             'loans' => $loans->activeForAsset($target->id),
             'canLend' => $target->availableToLend() > 0 && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
