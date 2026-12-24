@@ -65,13 +65,14 @@ final class DamagePhotoStore
     }
 
     /**
-     * Simpan foto yang sudah lolos `check`; kembalikan path, jenis, dan ukuran yang tersimpan.
+     * Simpan foto yang sudah lolos `check`; kembalikan path, jenis, dan ukuran yang tersimpan. `$folder` dipakai juga
+     * untuk lampiran penghapusan (IV-7b).
      *
      * @return array{path: string, mime: string, size: int}
      *
      * @throws InventoryException
      */
-    public function store(string $tenantId, UploadedFile $file, string $field): array
+    public function store(string $tenantId, UploadedFile $file, string $field, string $folder = 'damage'): array
     {
         $realPath = (string) $file->getRealPath();
         $content = (string) file_get_contents($realPath);
@@ -82,7 +83,7 @@ final class DamagePhotoStore
             $mime = 'image/jpeg';
         }
 
-        $path = "tenants/{$tenantId}/inventory/damage/".Str::uuid7().'.'.self::TYPES[$mime];
+        $path = "tenants/{$tenantId}/inventory/{$folder}/".Str::uuid7().'.'.self::TYPES[$mime];
 
         if (! $this->disk()->put($path, $content)) {
             throw InventoryException::make($field, 'Foto gagal disimpan di server. Coba lagi atau hubungi admin.');

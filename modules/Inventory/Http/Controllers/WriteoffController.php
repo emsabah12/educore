@@ -15,17 +15,20 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Writeoff\ManageWriteoffs;
 use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
+use Modules\Inventory\Application\Writeoff\WriteoffFileStore;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Writeoff\Writeoff;
 use Modules\Inventory\Domain\Writeoff\WriteoffMethod;
 use Modules\Inventory\Domain\Writeoff\WriteoffReason;
 use Modules\Inventory\Domain\Writeoff\WriteoffStatus;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
  * Sarpras → Penghapusan (PRD-013 §11, IV-7a): daftar, form pengajuan, detail, setujui/tolak (dua tahap), batalkan.
  * Mengajukan: `inventory.items.manage` di lembaga pemilik setiap barang. Memutuskan: `inventory.writeoff.approve`
- * (tahap 1 di lembaga pemilik; tahap 2 tingkat Yayasan). Di luar cakupan 404, tanpa izin 403.
+ * (tahap 1 di lembaga pemilik; tahap 2 tingkat Yayasan). Di luar cakupan 404, tanpa izin 403. IV-7b: lampiran &
+ * berita acara cetak.
  */
 final class WriteoffController
 {
@@ -93,6 +96,7 @@ final class WriteoffController
             'methods' => WriteoffMethod::options(),
             'limits' => $limitsByOrg,
             'maxItems' => ManageWriteoffs::MAX_ITEMS,
+            'maxFiles' => WriteoffFileStore::MAX_FILES,
         ]);
     }
 
@@ -131,6 +135,7 @@ final class WriteoffController
             $lines,
             $request->only(['reason', 'explanation', 'method', 'proceeds']),
             $this->actorId(),
+            array_values((array) $request->file('files', [])),
         ), 'writeoff');
 
         return redirect()->route('inventory.writeoffs.show', $created->id)->with('success', "Pengajuan {$created->number} terkirim ke penyetuju.");
@@ -148,6 +153,44 @@ final class WriteoffController
             'writeoff' => $this->directory->show($target, $this->actorId()),
             'canDecide' => $this->directory->canDecide($target, $this->actorId()),
             'canCancel' => $target->status->isOpen() && $target->submitted_by === $this->actorId(),
+        ]);
+    }
+
+    /** Lampiran: hanya bagi yang boleh melihat pengajuan (izin lihat / setujui di lembaga pemilik). */
+    public function file(string $writeoff, string $file, WriteoffFileStore $files): HttpResponse
+    {
+        $target = $this->find($writeoff);
+
+        if (! $this->directory->canView($target)) {
+            abort(404);
+        }
+
+        $row = Str::isUuid($file) ? $this->directory->file($target->id, $file) : null;
+        $response = $row === null ? null : $files->response($row->path, $row->mime, $row->name);
+
+        return $response ?? abort(404);
+    }
+
+    /**
+     * Berita acara penghapusan (OD-IV-36, IV-7b): halaman cetak A4, hanya untuk pengajuan Disetujui. Disimpan PDF lewat
+     * dialog cetak browser.
+     */
+    public function report(string $writeoff): Response
+    {
+        $target = $this->find($writeoff);
+
+        if (! $this->directory->canView($target)) {
+            abort(404);
+        }
+
+        if ($target->status !== WriteoffStatus::Approved) {
+            abort(404);
+        }
+
+        return Inertia::render('print/writeoff-report', [
+            'tenant' => (string) DB::table('tenants')->where('id', $target->tenant_id)->value('name'),
+            'writeoff' => $this->directory->show($target, $this->actorId()),
+            'backUrl' => "/sarpras/penghapusan/{$target->id}",
         ]);
     }
 

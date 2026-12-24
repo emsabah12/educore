@@ -23,6 +23,7 @@ use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
 use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
+use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
 use Modules\Inventory\Console\NotifyLateLoansCommand;
 use Modules\Inventory\Console\PruneAssetImportsCommand;
 
@@ -59,7 +60,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.loans_late', fn (): ?array => $this->loansLateCard())
             ->register('inventory.loan_requests_pending', fn (): ?array => $this->loanRequestsPendingCard())
             ->register('inventory.damage_pending', fn (): ?array => $this->damagePendingCard())
-            ->register('inventory.in_repair', fn (): ?array => $this->inRepairCard());
+            ->register('inventory.in_repair', fn (): ?array => $this->inRepairCard())
+            ->register('inventory.writeoffs_pending', fn (): ?array => $this->writeoffsPendingCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -195,6 +197,26 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'description' => 'Aset yang sedang dirawat atau diservis dan belum dicatat selesai.',
             'href' => '/sarpras/kerusakan?tab=perbaikan',
             'tone' => 'default',
+        ];
+    }
+
+    /**
+     * Pengajuan penghapusan yang bisa diputuskan pengguna ini (IV-7b, PRD-013 §11.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function writeoffsPendingCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $count = $context === null ? 0 : $this->app->make(WriteoffDirectory::class)->decidableCount($context->tenantId, $context->membershipId);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.writeoffs_pending',
+            'title' => 'Penghapusan menunggu persetujuan',
+            'value' => $count,
+            'description' => 'Pengajuan penghapusan aset yang menunggu keputusan Anda.',
+            'href' => '/sarpras/penghapusan',
+            'tone' => 'warning',
         ];
     }
 }

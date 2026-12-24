@@ -2,9 +2,12 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Core\Application\Notification\EmailNotice;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
@@ -261,4 +264,99 @@ test('IV7-10: batas MTs diubah ke 0 → pengajuan Rp8.050.000 langsung disetujui
     $open = ivxLatest();
     $this->post(route('inventory.writeoffs.cancel', ['writeoff' => $open->id]))->assertSessionHasNoErrors();
     expect($open->fresh()->status->value)->toBe('DIBATALKAN')->and(ivxAsset($this->chairs)->qty_writeoff_major)->toBe(0);
+});
+
+/**
+ * @return list<array{0: string, 1: string, 2: string}> [alamat, subjek, isi]
+ */
+function ivxMails(): array
+{
+    $mails = [];
+
+    try {
+        Notification::assertSentOnDemand(EmailNotice::class, function (EmailNotice $notice, array $channels, AnonymousNotifiable $notifiable) use (&$mails): bool {
+            $mails[] = [(string) array_key_first($notifiable->routes['mail']), $notice->message->subject, implode(' ', $notice->message->lines)];
+
+            return true;
+        });
+    } catch (Throwable) {
+        // Belum ada email.
+    }
+
+    return $mails;
+}
+
+test('IV-7b lampiran: foto disimpan ulang JPEG & PDF apa adanya; dibuka kepala, ditolak kepala SMK; jenis lain & lebih dari 3 ditolak', function () {
+    Storage::fake('local');
+    ivxAs($this, $this->sari);
+    $this->post(route('inventory.writeoffs.store'), ivxPayload([['asset_id' => $this->laptops[0]->id]]) + [
+        'files' => [UploadedFile::fake()->create('surat.txt', 10, 'text/plain')],
+    ])->assertSessionHasErrors('files.0', null, 'writeoff');
+    $this->post(route('inventory.writeoffs.store'), ivxPayload([['asset_id' => $this->laptops[0]->id]]) + [
+        'files' => array_fill(0, 4, UploadedFile::fake()->image('a.jpg', 400, 300)),
+    ])->assertSessionHasErrors('files', null, 'writeoff');
+    expect(DB::table('inv_writeoffs')->count())->toBe(0)->and(ivxAsset($this->laptops[0])->status->value)->toBe('AKTIF');
+
+    $pdf = UploadedFile::fake()->createWithContent('berita-servis.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+    $this->post(route('inventory.writeoffs.store'), ivxPayload([['asset_id' => $this->laptops[0]->id]]) + [
+        'files' => [UploadedFile::fake()->image('kondisi.png', 2400, 1800), $pdf],
+    ])->assertSessionHasNoErrors();
+    $writeoff = ivxLatest();
+    $files = DB::table('inv_writeoff_files')->where('writeoff_id', $writeoff->id)->orderBy('position')->get();
+    expect($files)->toHaveCount(2)->and($files[0]->mime)->toBe('image/jpeg')->and($files[1]->mime)->toBe('application/pdf')->and($files[1]->name)->toBe('berita-servis.pdf');
+    Storage::disk('local')->assertExists($files[0]->path);
+
+    ivxAs($this, DevAccounts::user('kepala.unit1'));
+    $this->get(route('inventory.writeoffs.show', ['writeoff' => $writeoff->id]))->assertInertia(fn (Assert $page) => $page->has('writeoff.files', 2)->where('writeoff.files.1.is_pdf', true));
+    $this->get(route('inventory.writeoffs.file', ['writeoff' => $writeoff->id, 'file' => $files[1]->id]))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->get(route('inventory.writeoffs.file', ['writeoff' => $writeoff->id, 'file' => $files[0]->id]))->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+
+    ivxAs($this, DevAccounts::user('kepala.smk'));
+    $this->get(route('inventory.writeoffs.file', ['writeoff' => $writeoff->id, 'file' => $files[0]->id]))->assertNotFound();
+});
+
+test('IV-7b berita acara hanya untuk pengajuan Disetujui; pengaturan batas oleh Admin Yayasan mengubah tahapan; Admin Sarpras 403', function () {
+    ivxAs($this, $this->sari);
+    $this->get(route('inventory.settings.index'))->assertForbidden();
+    $this->post(route('inventory.settings.writeoff-limit'), ['target' => 'yayasan', 'limit' => '0'])->assertForbidden();
+    $this->post(route('inventory.writeoffs.store'), ivxPayload([['asset_id' => $this->laptops[0]->id], ['asset_id' => $this->chairs->id, 'qty_major' => '3']]))->assertSessionHasNoErrors();
+    $writeoff = ivxLatest();
+    $this->get(route('inventory.writeoffs.report', ['writeoff' => $writeoff->id]))->assertNotFound();
+
+    ivxAs($this, $this->admin);
+    $this->get(route('inventory.settings.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->component('inventory/settings')->where('defaultLimit', 5000000));
+    $this->post(route('inventory.settings.writeoff-limit'), ['target' => 'lembaga', 'organization_id' => $this->mts->id, 'limit' => 'abc'])->assertSessionHasErrors('limit', null, 'writeoffLimit');
+    $this->post(route('inventory.settings.writeoff-limit'), ['target' => 'lembaga', 'organization_id' => $this->mts->id, 'limit' => '10.000.000'])->assertSessionHasNoErrors();
+    expect(DB::table('scoped_settings')->where('key', 'inventory.writeoff_approval_limit')->value('value'))->toBe('10000000');
+
+    ivxAs($this, DevAccounts::user('kepala.unit1'));
+    $this->post(route('inventory.writeoffs.approve', ['writeoff' => $writeoff->id]), [])->assertSessionHasNoErrors();
+    expect($writeoff->fresh()->status->value)->toBe('DISETUJUI')->and($writeoff->fresh()->limit_applied)->toBe(10000000);
+
+    $this->get(route('inventory.writeoffs.report', ['writeoff' => $writeoff->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('print/writeoff-report')->where('writeoff.number', 'PH-2026-0001')->has('writeoff.item_list', 2)->where('writeoff.decider', 'Kepala Unit 1'));
+});
+
+test('IV-7b Beranda & email: pengajuan → kepala; naik → Admin Yayasan; disetujui → pengaju; tanpa uraian', function () {
+    Notification::fake();
+    ivxAs($this, $this->sari);
+    $this->post(route('inventory.writeoffs.store'), ivxPayload([['asset_id' => $this->laptops[0]->id]]))->assertSessionHasNoErrors();
+    $writeoff = ivxLatest();
+    $kepala = DevAccounts::user('kepala.unit1');
+
+    $first = collect(ivxMails());
+    expect($first->where(1, 'Pengajuan penghapusan PH-2026-0001')->pluck(0)->all())->toContain($kepala->email)
+        ->and($first->pluck(0))->not->toContain($this->sari->email)
+        ->and($first->pluck(2)->implode(' '))->not->toContain('tidak bisa diperbaiki');
+
+    ivxAs($this, $kepala);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => (collect($cards)->firstWhere('key', 'inventory.writeoffs_pending')['value'] ?? 0) === 1));
+    $this->post(route('inventory.writeoffs.approve', ['writeoff' => $writeoff->id]), [])->assertSessionHasNoErrors();
+    $escalated = collect(ivxMails())->where(1, 'Penghapusan PH-2026-0001 menunggu persetujuan Yayasan');
+    expect($escalated->pluck(0)->all())->toContain($this->admin->email)->not->toContain($kepala->email);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'inventory.writeoffs_pending') === null));
+
+    ivxAs($this, $this->admin);
+    $this->post(route('inventory.writeoffs.approve', ['writeoff' => $writeoff->id]), [])->assertSessionHasNoErrors();
+    expect(collect(ivxMails())->firstWhere(1, 'Penghapusan PH-2026-0001 disetujui')[0] ?? null)->toBe($this->sari->email);
 });

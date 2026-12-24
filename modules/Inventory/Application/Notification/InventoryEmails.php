@@ -7,12 +7,14 @@ use Modules\Core\Application\Notification\EmailMessage;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\EmailRecipients;
 use Modules\Core\Application\Notification\SendEmailNotification;
+use Modules\Core\Domain\Organization\AssignmentStatus;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Stock\SupplyRequests;
 use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Damage\DamageStatus;
 use Modules\Inventory\Domain\Loan\LoanStatus;
 use Modules\Inventory\Domain\Stock\RequestStatus;
+use Modules\Inventory\Domain\Writeoff\WriteoffStatus;
 
 /**
  * Notifikasi email Sarpras (PRD-013 §8.6, IV-4c), lewat infrastruktur Core (PRD-010 DM-15). Email saja, tanpa WhatsApp.
@@ -24,6 +26,8 @@ use Modules\Inventory\Domain\Stock\RequestStatus;
  * - Permintaan diserahkan/ditolak → pengaju.
  * - IV-5b: pengajuan peminjaman → petugas; diserahkan/ditolak → PIC pengaju; terlambat → petugas + penanggung jawab.
  * - IV-6a: laporan kerusakan baru → petugas lembaga pemilik; diterima/ditolak → pelapor. Tanpa uraian, foto, alasan.
+ * - IV-7b: pengajuan penghapusan baru → penyetuju lembaga; naik ke Yayasan → penyetuju tingkat Yayasan; disetujui/ditolak
+ *   → pengaju. Tanpa uraian & alasan.
  *
  * Isi email tanpa catatan pengaju & alasan penolakan; rinciannya dibuka di aplikasi. Email dikirim sesudah transaksi
  * pemicunya selesai (EmailNotice::afterCommit), jadi aksi yang batal tidak mengirim apa pun.
@@ -45,6 +49,10 @@ final class InventoryEmails
     public const DAMAGE_REPORTED = 'inventory.damage_reported';
 
     public const DAMAGE_DECIDED = 'inventory.damage_decided';
+
+    public const WRITEOFF_PENDING = 'inventory.writeoff_pending';
+
+    public const WRITEOFF_DECIDED = 'inventory.writeoff_decided';
 
     public function __construct(
         private readonly SendEmailNotification $sender,
@@ -80,6 +88,115 @@ final class InventoryEmails
         $kinds->register(self::DAMAGE_DECIDED, 'Laporan kerusakan saya diproses', 'Saat laporan kerusakan aset yang Anda kirim diterima atau ditolak petugas sarpras.', EmailNotificationKinds::GROUP_PERSONAL,
             fn (string $tenantId, string $membershipId): bool => DB::table('inv_damage_reports')->where('tenant_id', $tenantId)->where('reporter_id', $membershipId)->exists()
                 || app(SupplyRequests::class)->organizationsOf($tenantId, $membershipId) !== []);
+
+        // IV-7b (PRD-013 §11.5): penghapusan aset.
+        $kinds->register(self::WRITEOFF_PENDING, 'Penghapusan aset menunggu persetujuan', 'Saat ada pengajuan penghapusan aset yang perlu Anda setujui (tahap lembaga atau Yayasan).', EmailNotificationKinds::GROUP_STAFF,
+            fn (string $tenantId, string $membershipId): bool => app(EmailRecipients::class)->holdsAnywhere($tenantId, $membershipId, InventoryAccess::WRITEOFF_APPROVE));
+        $kinds->register(self::WRITEOFF_DECIDED, 'Pengajuan penghapusan saya diputuskan', 'Saat pengajuan penghapusan aset yang Anda kirim disetujui atau ditolak.', EmailNotificationKinds::GROUP_STAFF, $petugas);
+    }
+
+    /** Pengajuan baru → penyetuju tahap 1 di lembaga pemilik (tanpa pengaju). */
+    public function writeoffSubmitted(string $writeoffId): void
+    {
+        $writeoff = $this->writeoff($writeoffId);
+
+        if ($writeoff === null) {
+            return;
+        }
+
+        $this->sender->send($writeoff->tenant_id, self::WRITEOFF_PENDING, $this->recipients->holders($writeoff->tenant_id, InventoryAccess::WRITEOFF_APPROVE, $writeoff->organization_id), new EmailMessage(
+            "Pengajuan penghapusan {$writeoff->number}",
+            ["{$writeoff->submitter} mengajukan penghapusan {$writeoff->items} barang {$writeoff->organization} senilai {$writeoff->total}. Pengajuan menunggu persetujuan Anda."],
+            'Buka pengajuan',
+            "/sarpras/penghapusan/{$writeoff->id}",
+        ), $writeoff->submitted_by);
+    }
+
+    /**
+     * Naik ke Yayasan → penyetuju tingkat Yayasan (peran se-Yayasan atau penugasan tanpa lembaga), selain pengaju dan
+     * penyetuju tahap 1.
+     */
+    public function writeoffEscalated(string $writeoffId): void
+    {
+        $writeoff = $this->writeoff($writeoffId);
+
+        if ($writeoff === null) {
+            return;
+        }
+
+        $holders = $this->recipients->holders($writeoff->tenant_id, InventoryAccess::WRITEOFF_APPROVE, $writeoff->organization_id);
+        $foundation = array_values(array_intersect($holders, $this->foundationMembers($writeoff->tenant_id)));
+        $foundation = array_values(array_diff($foundation, array_filter([$writeoff->first_decided_by])));
+
+        $this->sender->send($writeoff->tenant_id, self::WRITEOFF_PENDING, $foundation, new EmailMessage(
+            "Penghapusan {$writeoff->number} menunggu persetujuan Yayasan",
+            ["Penghapusan {$writeoff->items} barang {$writeoff->organization} senilai {$writeoff->total} sudah disetujui lembaga dan melebihi batas, sehingga perlu persetujuan Yayasan."],
+            'Buka pengajuan',
+            "/sarpras/penghapusan/{$writeoff->id}",
+        ), $writeoff->submitted_by);
+    }
+
+    /** Disetujui (final) / ditolak → pengaju. */
+    public function writeoffDecided(string $writeoffId, string $actorId): void
+    {
+        $writeoff = $this->writeoff($writeoffId);
+
+        if ($writeoff === null || $writeoff->submitted_by === null || ! in_array($writeoff->status, [WriteoffStatus::Approved->value, WriteoffStatus::Rejected->value], true)) {
+            return;
+        }
+
+        $approved = $writeoff->status === WriteoffStatus::Approved->value;
+        $this->sender->send($writeoff->tenant_id, self::WRITEOFF_DECIDED, [$writeoff->submitted_by], new EmailMessage(
+            $approved ? "Penghapusan {$writeoff->number} disetujui" : "Penghapusan {$writeoff->number} ditolak",
+            [$approved
+                ? "Pengajuan penghapusan {$writeoff->items} barang {$writeoff->organization} sudah disetujui. Status barang sudah diperbarui; berita acara bisa dicetak dari aplikasi."
+                : "Pengajuan penghapusan {$writeoff->items} barang {$writeoff->organization} ditolak dan barangnya kembali aktif. Alasannya bisa dilihat di aplikasi."],
+            'Buka pengajuan',
+            "/sarpras/penghapusan/{$writeoff->id}",
+        ), $actorId);
+    }
+
+    /**
+     * Keanggotaan yang punya peran se-Yayasan atau penugasan aktif tanpa lembaga (tingkat Yayasan).
+     *
+     * @return list<string>
+     */
+    private function foundationMembers(string $tenantId): array
+    {
+        return array_values(array_unique(array_map('strval', DB::table('membership_roles')->where('tenant_id', $tenantId)->pluck('membership_id')
+            ->merge(DB::table('organizational_assignments')->where('tenant_id', $tenantId)->whereNull('organization_id')->whereNull('jenjang_filter')->where('status', AssignmentStatus::Active->value)->pluck('membership_id'))
+            ->all())));
+    }
+
+    /**
+     * @return object{id: string, tenant_id: string, organization_id: string, number: string, status: string, submitted_by: string|null, first_decided_by: string|null, items: int, total: string, organization: string, submitter: string}|null
+     */
+    private function writeoff(string $id): ?object
+    {
+        $row = DB::table('inv_writeoffs as w')
+            ->join('organizations as o', 'o.id', '=', 'w.organization_id')
+            ->leftJoin('memberships as m', 'm.id', '=', 'w.submitted_by')
+            ->leftJoin('persons as p', 'p.id', '=', 'm.person_id')
+            ->where('w.id', $id)
+            ->first(['w.id', 'w.tenant_id', 'w.organization_id', 'w.number', 'w.status', 'w.submitted_by', 'w.first_decided_by', 'w.total_value', 'o.name as organization', 'p.name as submitter']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        return (object) [
+            'id' => (string) $row->id,
+            'tenant_id' => (string) $row->tenant_id,
+            'organization_id' => (string) $row->organization_id,
+            'number' => (string) $row->number,
+            'status' => (string) $row->status,
+            'submitted_by' => $row->submitted_by === null ? null : (string) $row->submitted_by,
+            'first_decided_by' => $row->first_decided_by === null ? null : (string) $row->first_decided_by,
+            'items' => DB::table('inv_writeoff_items')->where('writeoff_id', $id)->count(),
+            'total' => 'Rp'.number_format((int) $row->total_value, 0, ',', '.'),
+            'organization' => (string) $row->organization,
+            'submitter' => $row->submitter === null ? 'Petugas sarpras' : (string) $row->submitter,
+        ];
     }
 
     public function damageReported(string $reportId): void

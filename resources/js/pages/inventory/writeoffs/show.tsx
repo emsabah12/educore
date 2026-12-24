@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, FileText, Printer } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { AssetCode } from '@/components/inventory/asset';
 import {
@@ -39,11 +39,12 @@ type Detail = WriteoffRow & {
     decided_at: string | null;
     decision_note: string | null;
     item_list: Item[];
+    files: { id: string; name: string; is_pdf: boolean; size: number }[];
 };
 
 /**
  * Detail pengajuan penghapusan (PRD-013 §11.2, §11.4, IV-7a): barang & nilai, alasan, cara, jejak persetujuan dua
- * tahap; Setujui / Tolak (penyetuju), Batalkan (pengaju). Lampiran & berita acara cetak menyusul di IV-7b.
+ * tahap; Setujui / Tolak (penyetuju), Batalkan (pengaju). IV-7b: lampiran & Cetak berita acara (bila Disetujui).
  */
 export default function WriteoffShow({
     writeoff,
@@ -89,8 +90,20 @@ export default function WriteoffShow({
                                 </span>
                             </div>
                         </div>
-                        {(canDecide || canCancel) && (
+                        {(canDecide ||
+                            canCancel ||
+                            writeoff.status === 'DISETUJUI') && (
                             <div className="flex flex-wrap gap-2">
+                                {writeoff.status === 'DISETUJUI' && (
+                                    <Button variant="outline" asChild>
+                                        <a
+                                            href={`/sarpras/penghapusan/${writeoff.id}/berita-acara`}
+                                        >
+                                            <Printer />
+                                            Cetak berita acara
+                                        </a>
+                                    </Button>
+                                )}
                                 {canDecide && (
                                     <>
                                         <ConfirmAction
@@ -213,6 +226,42 @@ export default function WriteoffShow({
                         ))}
                     </ul>
                 </section>
+
+                {writeoff.files.length > 0 && (
+                    <section className="space-y-3 rounded-xl border p-5">
+                        <h2 className="text-base font-semibold">Lampiran</h2>
+                        <ul className="grid gap-2 sm:grid-cols-3">
+                            {writeoff.files.map((file) => {
+                                const url = `/sarpras/penghapusan/${writeoff.id}/lampiran/${file.id}`;
+
+                                return (
+                                    <li key={file.id}>
+                                        <a
+                                            href={url}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="flex items-center gap-2 overflow-hidden rounded-lg border p-2 text-sm hover:bg-muted/40"
+                                        >
+                                            {file.is_pdf ? (
+                                                <FileText className="size-10 shrink-0 text-muted-foreground" />
+                                            ) : (
+                                                <img
+                                                    src={url}
+                                                    alt=""
+                                                    loading="lazy"
+                                                    className="size-10 shrink-0 rounded object-cover"
+                                                />
+                                            )}
+                                            <span className="min-w-0 truncate">
+                                                {file.name}
+                                            </span>
+                                        </a>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    </section>
+                )}
 
                 <section className="space-y-3 rounded-xl border p-5">
                     <h2 className="text-base font-semibold">

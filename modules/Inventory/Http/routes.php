@@ -7,6 +7,7 @@ use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\DamageReportController;
+use Modules\Inventory\Http\Controllers\InventorySettingsController;
 use Modules\Inventory\Http\Controllers\IssueController;
 use Modules\Inventory\Http\Controllers\LoanController;
 use Modules\Inventory\Http\Controllers\LocationController;
@@ -133,6 +134,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/penghapusan/{writeoff}/setujui', [WriteoffController::class, 'approve'])->whereUuid('writeoff')->name('inventory.writeoffs.approve');
     Route::post('sarpras/penghapusan/{writeoff}/tolak', [WriteoffController::class, 'reject'])->whereUuid('writeoff')->name('inventory.writeoffs.reject');
     Route::post('sarpras/penghapusan/{writeoff}/batalkan', [WriteoffController::class, 'cancel'])->whereUuid('writeoff')->name('inventory.writeoffs.cancel');
+    // IV-7b — lampiran, berita acara cetak, pengaturan batas.
+    Route::get('sarpras/penghapusan/{writeoff}/lampiran/{file}', [WriteoffController::class, 'file'])->whereUuid('writeoff')->whereUuid('file')->middleware('throttle:300,1')->name('inventory.writeoffs.file');
+    Route::get('sarpras/penghapusan/{writeoff}/berita-acara', [WriteoffController::class, 'report'])->whereUuid('writeoff')->name('inventory.writeoffs.report');
+    Route::get('sarpras/pengaturan', [InventorySettingsController::class, 'index'])->name('inventory.settings.index');
+    Route::post('sarpras/pengaturan/batas-penghapusan', [InventorySettingsController::class, 'setWriteoffLimit'])->name('inventory.settings.writeoff-limit');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');

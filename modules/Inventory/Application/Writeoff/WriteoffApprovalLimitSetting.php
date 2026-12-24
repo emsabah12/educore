@@ -9,7 +9,7 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 /**
  * Aturan berjenjang `inventory.writeoff_approval_limit` (PRD-013 §11.2 butir 7, OD-IV-14): total nilai perolehan
  * pengajuan penghapusan DI ATAS batas lembaga → perlu persetujuan kedua tingkat Yayasan. Bawaan Rp5.000.000; 0 = tanpa
- * batas. Halaman pengaturannya di IV-7b.
+ * batas. Diatur di Pengaturan → Sarpras (IV-7b).
  */
 final class WriteoffApprovalLimitSetting
 {
@@ -37,6 +37,11 @@ final class WriteoffApprovalLimitSetting
     public static function normalize(mixed $value): int
     {
         return is_int($value) && $value >= 0 && $value <= self::MAX ? $value : self::DEFAULT;
+    }
+
+    public static function label(int $limit): string
+    {
+        return $limit === 0 ? 'Tanpa batas (cukup pimpinan lembaga)' : 'Di atas Rp'.number_format($limit, 0, ',', '.').' perlu persetujuan Yayasan';
     }
 
     public function for(string $tenantId, string $organizationId): int

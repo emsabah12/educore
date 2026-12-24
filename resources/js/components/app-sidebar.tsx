@@ -591,6 +591,13 @@ const inventoryWriteoffsNavItem: NavItem = {
     icon: Trash2,
 };
 
+/** Pengaturan → Sarpras (PRD-013 §11.2 butir 7, IV-7b): batas persetujuan penghapusan. */
+const inventorySettingsNavItem: NavItem = {
+    title: 'Pengaturan Sarpras',
+    href: '/sarpras/pengaturan',
+    icon: SlidersHorizontal,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -924,7 +931,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(
                     atTenantLevel &&
                         permissions.includes('inventory.categories.manage'),
-                    [inventoryCategoriesNavItem],
+                    [inventoryCategoriesNavItem, inventorySettingsNavItem],
                 ),
                 ...when(permissions.includes('inventory.items.view'), [
                     inventoryLocationsNavItem,

@@ -1,6 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, X } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, FileText, Paperclip, X } from 'lucide-react';
+import { useRef, useState } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { AssetCode } from '@/components/inventory/asset';
@@ -10,6 +10,7 @@ import { RemoteSearch } from '@/components/inventory/loan';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PhotoError, prepareReportPhoto } from '@/lib/photo';
 import { cn } from '@/lib/utils';
 
 type Candidate = {
@@ -32,7 +33,10 @@ type Props = {
     methods: Option[];
     limits: Record<string, number>;
     maxItems: number;
+    maxFiles: number;
 };
+
+type Attachment = { file: File; name: string; isPdf: boolean };
 
 const textareaClass =
     'min-h-24 w-full rounded-md border border-input bg-transparent px-3.5 py-2.5 text-base outline-none transition-colors placeholder:text-muted-foreground hover:border-foreground/60 focus-visible:border-primary focus-visible:ring-1 focus-visible:ring-primary md:text-sm';
@@ -69,7 +73,62 @@ export default function WriteoffCreate({
     methods,
     limits,
     maxItems,
+    maxFiles,
 }: Props) {
+    const [attachments, setAttachments] = useState<Attachment[]>([]);
+    const [fileError, setFileError] = useState<string | null>(null);
+    const [preparing, setPreparing] = useState(false);
+    const fileInput = useRef<HTMLInputElement>(null);
+
+    // Lampiran (IV-7b): foto diperkecil & dibuang metadatanya di peramban; PDF dikirim apa adanya (maks. 5 MB).
+    const addFiles = async (files: FileList | null) => {
+        if (!files || files.length === 0) {
+            return;
+        }
+
+        setFileError(null);
+        setPreparing(true);
+        const room = maxFiles - attachments.length;
+        const next: Attachment[] = [];
+
+        if (files.length > room) {
+            setFileError(`Paling banyak ${maxFiles} lampiran.`);
+        }
+
+        for (const file of Array.from(files).slice(0, Math.max(0, room))) {
+            if (file.type === 'application/pdf') {
+                if (file.size > 5 * 1024 * 1024) {
+                    setFileError(`${file.name} lebih dari 5 MB.`);
+                    continue;
+                }
+
+                next.push({ file, name: file.name, isPdf: true });
+                continue;
+            }
+
+            try {
+                const photo = await prepareReportPhoto(file);
+                next.push({
+                    file: photo,
+                    name: file.name.replace(/\.[^.]+$/, '') + '.jpg',
+                    isPdf: false,
+                });
+            } catch (error) {
+                setFileError(
+                    error instanceof PhotoError
+                        ? error.message
+                        : 'Lampiran harus foto atau PDF.',
+                );
+            }
+        }
+
+        setAttachments((current) => [...current, ...next]);
+        setPreparing(false);
+
+        if (fileInput.current) {
+            fileInput.current.value = '';
+        }
+    };
     const [reason, setReason] = useState('RUSAK_BERAT');
     const [method, setMethod] = useState('DIMUSNAHKAN');
     const [lines, setLines] = useState<Line[]>(() =>
@@ -127,6 +186,15 @@ export default function WriteoffCreate({
                     action="/sarpras/penghapusan"
                     method="post"
                     errorBag="writeoff"
+                    transform={(data) => ({
+                        ...data,
+                        files: attachments.map(
+                            (item) =>
+                                new File([item.file], item.name, {
+                                    type: item.file.type,
+                                }),
+                        ),
+                    })}
                     className="flex flex-col gap-4"
                 >
                     {({ processing, errors }) => {
@@ -253,6 +321,91 @@ export default function WriteoffCreate({
                                             message={errors.explanation}
                                         />
                                     </label>
+                                </section>
+
+                                <section className="space-y-3 rounded-xl border p-4">
+                                    <div>
+                                        <h2 className="text-base font-semibold">
+                                            Lampiran (opsional)
+                                        </h2>
+                                        <p className="text-sm text-muted-foreground">
+                                            Foto kondisi barang atau surat
+                                            pendukung, paling banyak {maxFiles}{' '}
+                                            file (foto atau PDF, maks. 5 MB).
+                                        </p>
+                                    </div>
+                                    {attachments.length > 0 && (
+                                        <ul className="space-y-2">
+                                            {attachments.map((item, index) => (
+                                                <li
+                                                    key={`${item.name}-${index}`}
+                                                    className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm"
+                                                >
+                                                    <span className="flex min-w-0 items-center gap-2">
+                                                        <FileText className="size-4 shrink-0 text-muted-foreground" />
+                                                        <span className="truncate">
+                                                            {item.name}
+                                                        </span>
+                                                    </span>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        aria-label={`Hapus lampiran ${item.name}`}
+                                                        onClick={() =>
+                                                            setAttachments(
+                                                                (current) =>
+                                                                    current.filter(
+                                                                        (
+                                                                            _,
+                                                                            i,
+                                                                        ) =>
+                                                                            i !==
+                                                                            index,
+                                                                    ),
+                                                            )
+                                                        }
+                                                    >
+                                                        <X />
+                                                    </Button>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                    <input
+                                        ref={fileInput}
+                                        type="file"
+                                        accept="image/*,application/pdf"
+                                        multiple
+                                        className="hidden"
+                                        onChange={(event) =>
+                                            void addFiles(event.target.files)
+                                        }
+                                    />
+                                    {attachments.length < maxFiles && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={preparing}
+                                            onClick={() =>
+                                                fileInput.current?.click()
+                                            }
+                                        >
+                                            <Paperclip />
+                                            {preparing
+                                                ? 'Mengolah…'
+                                                : 'Tambah lampiran'}
+                                        </Button>
+                                    )}
+                                    <InputError
+                                        message={
+                                            fileError ??
+                                            fieldErrors.files ??
+                                            fieldErrors['files.0'] ??
+                                            fieldErrors['files.1'] ??
+                                            fieldErrors['files.2']
+                                        }
+                                    />
                                 </section>
 
                                 <section className="space-y-3 rounded-xl border p-4">
@@ -517,7 +670,9 @@ export default function WriteoffCreate({
                                     </div>
                                     <Button
                                         type="submit"
-                                        disabled={processing || !ready}
+                                        disabled={
+                                            processing || !ready || preparing
+                                        }
                                     >
                                         {processing
                                             ? 'Mengirim…'

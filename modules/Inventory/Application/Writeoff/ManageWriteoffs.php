@@ -3,12 +3,14 @@
 namespace Modules\Inventory\Application\Writeoff;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetEventType;
 use Modules\Inventory\Domain\Asset\AssetStatus;
@@ -37,15 +39,18 @@ final class ManageWriteoffs
         private readonly AssetHistory $history,
         private readonly AuditLogger $audit,
         private readonly WriteoffApprovalLimitSetting $limits,
+        private readonly WriteoffFileStore $files,
+        private readonly InventoryEmails $emails,
     ) {}
 
     /**
      * @param  list<array{asset_id?: mixed, qty_good?: mixed, qty_minor?: mixed, qty_major?: mixed}>  $lines
      * @param  array<string, mixed>  $input  reason, explanation, method, proceeds
+     * @param  list<mixed>  $attachments  0–3 lampiran (IV-7b)
      *
      * @throws InventoryException
      */
-    public function submit(string $tenantId, array $lines, array $input, string $actorId): Writeoff
+    public function submit(string $tenantId, array $lines, array $input, string $actorId, array $attachments = []): Writeoff
     {
         $reason = WriteoffReason::tryFrom(self::text($input['reason'] ?? null));
         $explanation = self::text($input['explanation'] ?? null);
@@ -95,7 +100,31 @@ final class ManageWriteoffs
             throw InventoryException::make('items', 'Paling banyak '.self::MAX_ITEMS.' barang per pengajuan.');
         }
 
-        return DB::transaction(function () use ($tenantId, $wanted, $reason, $explanation, $method, $proceeds, $actorId): Writeoff {
+        $uploads = $this->files->check($attachments);
+        $stored = [];
+
+        try {
+            return $this->createSubmission($tenantId, $wanted, $reason, $explanation, $method, $proceeds, $actorId, $uploads, $stored);
+        } catch (\Throwable $exception) {
+            // Transaksi batal: lampiran yang sudah tertulis ke disk tidak boleh tertinggal.
+            foreach ($stored as $path) {
+                $this->files->delete($path);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, array<string, mixed>>  $wanted
+     * @param  list<UploadedFile>  $uploads
+     * @param  list<string>  $stored
+     *
+     * @throws InventoryException
+     */
+    private function createSubmission(string $tenantId, array $wanted, WriteoffReason $reason, string $explanation, ?WriteoffMethod $method, ?int $proceeds, string $actorId, array $uploads, array &$stored): Writeoff
+    {
+        return DB::transaction(function () use ($tenantId, $wanted, $reason, $explanation, $method, $proceeds, $actorId, $uploads, &$stored): Writeoff {
             $assets = Asset::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)
                 ->whereKey(array_keys($wanted))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $organizationId = null;
@@ -166,9 +195,24 @@ final class ManageWriteoffs
                 ], $actorId);
             }
 
+            foreach ($uploads as $index => $upload) {
+                $saved = $this->files->store($tenantId, $upload, 'files.'.$index);
+                $stored[] = $saved['path'];
+                DB::table('inv_writeoff_files')->insert([
+                    'id' => (string) Str::uuid7(),
+                    'writeoff_id' => $writeoff->id,
+                    'path' => $saved['path'],
+                    'mime' => $saved['mime'],
+                    'name' => $saved['name'],
+                    'size_bytes' => $saved['size'],
+                    'position' => $index + 1,
+                ]);
+            }
+
             $this->audit->record(InventoryAuditAction::WRITEOFF_SUBMITTED, InventoryAuditAction::SUBJECT_WRITEOFF, $writeoff->id, [
-                'nomor' => $writeoff->number, 'barang' => count($rows), 'total_nilai' => $total, 'alasan' => $reason->value,
+                'nomor' => $writeoff->number, 'barang' => count($rows), 'total_nilai' => $total, 'alasan' => $reason->value, 'lampiran' => count($uploads),
             ], organizationId: $writeoff->organization_id, tenantId: $tenantId);
+            $this->emails->writeoffSubmitted($writeoff->id);
 
             return $writeoff;
         });
@@ -202,6 +246,7 @@ final class ManageWriteoffs
                     $this->audit->record(InventoryAuditAction::WRITEOFF_ESCALATED, InventoryAuditAction::SUBJECT_WRITEOFF, $target->id, [
                         'nomor' => $target->number, 'total_nilai' => $target->total_value, 'batas' => $limit,
                     ], organizationId: $target->organization_id, tenantId: $target->tenant_id);
+                    $this->emails->writeoffEscalated($target->id);
 
                     return $target;
                 }
@@ -218,6 +263,7 @@ final class ManageWriteoffs
             $this->audit->record(InventoryAuditAction::WRITEOFF_APPROVED, InventoryAuditAction::SUBJECT_WRITEOFF, $target->id, [
                 'nomor' => $target->number, 'total_nilai' => $target->total_value, 'tingkat' => $second || $foundationLevel ? 'Yayasan' : 'lembaga',
             ], organizationId: $target->organization_id, tenantId: $target->tenant_id);
+            $this->emails->writeoffDecided($target->id, $actorId);
 
             return $target;
         });
@@ -235,6 +281,7 @@ final class ManageWriteoffs
             $this->release($target, $actorId, 'ditolak');
             $target->forceFill(['status' => WriteoffStatus::Rejected, 'decided_by' => $actorId, 'decided_at' => now(), 'decision_note' => $text])->save();
             $this->audit->record(InventoryAuditAction::WRITEOFF_REJECTED, InventoryAuditAction::SUBJECT_WRITEOFF, $target->id, ['nomor' => $target->number], organizationId: $target->organization_id, tenantId: $target->tenant_id);
+            $this->emails->writeoffDecided($target->id, $actorId);
 
             return $target;
         });

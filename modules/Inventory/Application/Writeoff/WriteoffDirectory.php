@@ -105,6 +105,19 @@ final class WriteoffDirectory
     }
 
     /** Jumlah pengajuan terbuka yang bisa diputuskan pengguna ini (lencana tab; kartu Beranda di IV-7b). */
+    /**
+     * Lampiran milik pengajuan ini (path, jenis, nama), atau null.
+     *
+     * @return object{path: string, mime: string, name: string}|null
+     */
+    public function file(string $writeoffId, string $fileId): ?object
+    {
+        /** @var object{path: string, mime: string, name: string}|null $row */
+        $row = DB::table('inv_writeoff_files')->where('writeoff_id', $writeoffId)->where('id', $fileId)->first(['path', 'mime', 'name']);
+
+        return $row;
+    }
+
     public function decidableCount(string $tenantId, string $membershipId): int
     {
         $nodes = $this->authorization->visibleNodeIds(InventoryAccess::WRITEOFF_APPROVE);
@@ -197,6 +210,9 @@ final class WriteoffDirectory
             'decided_at' => $row->decided_at === null ? null : CarbonImmutable::parse((string) $row->decided_at)->toIso8601String(),
             'decision_note' => $row->decision_note === null ? null : (string) $row->decision_note,
             'item_list' => $items,
+            // IV-7b: lampiran (nama & jenis saja; isinya lewat controller).
+            'files' => array_values(DB::table('inv_writeoff_files')->where('writeoff_id', $writeoff->id)->orderBy('position')->get(['id', 'name', 'mime', 'size_bytes'])
+                ->map(fn (object $file): array => ['id' => (string) $file->id, 'name' => (string) $file->name, 'is_pdf' => (string) $file->mime === 'application/pdf', 'size' => (int) $file->size_bytes])->all()),
         ];
     }
 
