@@ -125,6 +125,9 @@ final class InventoryAuditAction
 
     public const DORMITORY_INVENTORY_MOVED = 'inventory.dormitory_inventory_moved';
 
+    /** IV-10b §14.4: lembar cek kamar asrama disimpan. */
+    public const ROOM_CHECKED = 'inventory.room_checked';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -224,6 +227,7 @@ final class InventoryAuditAction
             self::DORMITORY_LOCATIONS_LINKED => 'Lokasi Sarpras dibuat/ditautkan dari asrama',
             self::DORMITORY_LINK_CHANGED => 'Tautan ruangan ke kamar asrama diubah',
             self::DORMITORY_INVENTORY_MOVED => 'Inventaris kamar asrama dipindah ke Sarpras',
+            self::ROOM_CHECKED => 'Barang kamar asrama dicek',
         ];
     }
 }

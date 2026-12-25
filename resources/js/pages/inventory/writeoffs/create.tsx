@@ -34,6 +34,16 @@ type Props = {
     limits: Record<string, number>;
     maxItems: number;
     maxFiles: number;
+    /** IV-10b: dari hasil cek kamar asrama — alasan Hilang, uraian & jumlah terisi. */
+    prefill: {
+        roomCheckId: string;
+        reason: string;
+        explanation: string;
+        quantities: Record<
+            string,
+            { good: number; minor: number; major: number }
+        >;
+    } | null;
 };
 
 type Attachment = { file: File; name: string; isPdf: boolean };
@@ -74,6 +84,7 @@ export default function WriteoffCreate({
     limits,
     maxItems,
     maxFiles,
+    prefill,
 }: Props) {
     const [attachments, setAttachments] = useState<Attachment[]>([]);
     const [fileError, setFileError] = useState<string | null>(null);
@@ -129,10 +140,21 @@ export default function WriteoffCreate({
             fileInput.current.value = '';
         }
     };
-    const [reason, setReason] = useState('RUSAK_BERAT');
+    const [reason, setReason] = useState(prefill?.reason ?? 'RUSAK_BERAT');
     const [method, setMethod] = useState('DIMUSNAHKAN');
     const [lines, setLines] = useState<Line[]>(() =>
-        preselected.map((item) => toLine(item, 'RUSAK_BERAT')),
+        preselected.map((item) => {
+            const wanted = prefill?.quantities[item.id];
+
+            return wanted
+                ? {
+                      ...item,
+                      good: Math.min(item.free.good, wanted.good),
+                      minor: Math.min(item.free.minor, wanted.minor),
+                      major: Math.min(item.free.major, wanted.major),
+                  }
+                : toLine(item, prefill?.reason ?? 'RUSAK_BERAT');
+        }),
     );
     const organization = lines[0]?.organization_id ?? null;
     const total = lines.reduce(
@@ -205,6 +227,14 @@ export default function WriteoffCreate({
 
                         return (
                             <>
+                                {prefill && (
+                                    // IV-10b: pengajuan ditautkan ke hasil cek kamar asalnya.
+                                    <input
+                                        type="hidden"
+                                        name="room_check_id"
+                                        value={prefill.roomCheckId}
+                                    />
+                                )}
                                 <section className="space-y-4 rounded-xl border p-4">
                                     <h2 className="text-base font-semibold">
                                         Alasan
@@ -308,6 +338,7 @@ export default function WriteoffCreate({
                                         Uraian
                                         <textarea
                                             name="explanation"
+                                            defaultValue={prefill?.explanation}
                                             className={textareaClass}
                                             maxLength={500}
                                             required

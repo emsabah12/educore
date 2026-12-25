@@ -61,6 +61,13 @@ type LocationNode = {
         unified: boolean;
     } | null;
     dormitory_building: boolean;
+    /** IV-10b: pemeriksaan kamar terakhir. */
+    last_check: {
+        id: string;
+        checked_on: string;
+        checker: string | null;
+        missing_units: number;
+    } | null;
 };
 
 type Option = { value: string; label: string };
@@ -791,6 +798,22 @@ function DormitoryRoomSection({
                                 {' '}
                                 · inventaris disatukan
                             </span>
+                        )}
+                    </p>
+                    <p className="text-muted-foreground">
+                        {node.last_check ? (
+                            <Link
+                                href={`/sarpras/cek-kamar/${node.last_check.id}`}
+                                className="text-primary hover:underline"
+                            >
+                                Terakhir dicek{' '}
+                                {formatDate(node.last_check.checked_on)} oleh{' '}
+                                {node.last_check.checker ?? '-'}
+                                {node.last_check.missing_units > 0 &&
+                                    ` · ${node.last_check.missing_units} tidak ditemukan`}
+                            </Link>
+                        ) : (
+                            'Belum pernah dicek.'
                         )}
                     </p>
                     <div className="flex flex-wrap gap-2">

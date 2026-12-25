@@ -12,6 +12,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Dormitory\ManageRoomChecks;
+use Modules\Inventory\Application\Dormitory\RoomCheckDirectory;
 use Modules\Inventory\Application\Writeoff\ManageWriteoffs;
 use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
@@ -63,7 +65,7 @@ final class WriteoffController
         ]);
     }
 
-    public function create(Request $request, WriteoffApprovalLimitSetting $limits): Response
+    public function create(Request $request, WriteoffApprovalLimitSetting $limits, RoomCheckDirectory $checks): Response
     {
         $managed = array_map('strval', $this->authorization->visibleNodeIds(InventoryAccess::MANAGE));
 
@@ -72,6 +74,36 @@ final class WriteoffController
         }
 
         $ids = array_values(array_filter((array) $request->query('aset'), fn (mixed $id): bool => is_string($id) && Str::isUuid($id)));
+        $prefill = null;
+        $checkId = $request->query('cek');
+
+        // IV-10b (§14.4): dari hasil cek kamar — barang yang tidak ditemukan, alasan Hilang, jumlah terisi.
+        if (is_string($checkId) && Str::isUuid($checkId)) {
+            $detail = $checks->detail($this->tenantId(), $checkId);
+
+            if ($detail === null || ! $this->authorization->allows(InventoryAccess::MANAGE, $detail['organization_id'])) {
+                abort(404);
+            }
+
+            $quantities = [];
+
+            foreach ($detail['items'] as $item) {
+                if (array_sum($item['missing']) > 0) {
+                    $quantities[$item['asset_id']] = $item['missing'];
+                }
+            }
+
+            if ($detail['check']['writeoff_id'] === null && $quantities !== []) {
+                $ids = array_keys($quantities);
+                $prefill = [
+                    'roomCheckId' => $checkId,
+                    'reason' => 'HILANG',
+                    'explanation' => "Tidak ditemukan saat cek barang kamar {$detail['check']['checked_on']}.",
+                    'quantities' => $quantities,
+                ];
+            }
+        }
+
         $assets = array_slice($ids, 0, ManageWriteoffs::MAX_ITEMS);
 
         foreach ($assets as $id) {
@@ -97,6 +129,7 @@ final class WriteoffController
             'limits' => $limitsByOrg,
             'maxItems' => ManageWriteoffs::MAX_ITEMS,
             'maxFiles' => WriteoffFileStore::MAX_FILES,
+            'prefill' => $prefill,
         ]);
     }
 
@@ -114,7 +147,7 @@ final class WriteoffController
         return response()->json(['assets' => $this->directory->candidates($this->tenantId(), $managed, $query)]);
     }
 
-    public function store(Request $request, ManageWriteoffs $manage): RedirectResponse
+    public function store(Request $request, ManageWriteoffs $manage, ManageRoomChecks $manageChecks): RedirectResponse
     {
         $lines = array_values(array_filter((array) $request->input('items'), 'is_array'));
 
@@ -137,6 +170,13 @@ final class WriteoffController
             $this->actorId(),
             array_values((array) $request->file('files', [])),
         ), 'writeoff');
+
+        // IV-10b: pengajuan dari hasil cek kamar ditautkan ke pemeriksaannya (tombol tidak muncul lagi).
+        $checkId = $request->input('room_check_id');
+
+        if (is_string($checkId) && Str::isUuid($checkId)) {
+            $manageChecks->attachWriteoff($this->tenantId(), $checkId, $created);
+        }
 
         return redirect()->route('inventory.writeoffs.show', $created->id)->with('success', "Pengajuan {$created->number} terkirim ke penyetuju.");
     }

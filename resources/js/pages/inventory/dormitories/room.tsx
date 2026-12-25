@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, MapPinned, Printer } from 'lucide-react';
-import { formatNumber } from '@/components/inventory/format';
+import { ArrowLeft, ClipboardCheck, MapPinned, Printer } from 'lucide-react';
+import { formatDate, formatNumber } from '@/components/inventory/format';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,16 @@ type Props = {
         kirUrl: string | null;
     } | null;
     assets: RoomAsset[];
+    /** IV-10b: riwayat pemeriksaan & hak mengisi lembar cek. */
+    checks: {
+        id: string;
+        checked_on: string;
+        checker: string | null;
+        item_count: number;
+        problem_units: number;
+        missing_units: number;
+    }[];
+    canCheck: boolean;
     backUrl: string;
 };
 
@@ -57,6 +67,8 @@ export default function DormitoryRoom({
     room,
     location,
     assets,
+    checks,
+    canCheck,
     backUrl,
 }: Props) {
     const units = assets.reduce((sum, asset) => sum + asset.quantity, 0);
@@ -98,6 +110,14 @@ export default function DormitoryRoom({
                                 </span>{' '}
                                 {location.pic ?? 'Belum ada'}
                             </p>
+                            <p>
+                                <span className="text-muted-foreground">
+                                    Terakhir dicek:
+                                </span>{' '}
+                                {checks[0]
+                                    ? `${formatDate(checks[0].checked_on)} oleh ${checks[0].checker ?? '-'}`
+                                    : 'Belum pernah'}
+                            </p>
                             {!room.unified && (
                                 <p className="text-muted-foreground">
                                     Inventaris asrama ini belum disatukan;
@@ -106,6 +126,16 @@ export default function DormitoryRoom({
                                 </p>
                             )}
                             <div className="flex flex-wrap gap-2 pt-1">
+                                {canCheck && (
+                                    <Button asChild size="sm">
+                                        <Link
+                                            href={`/sarpras/kamar-asrama/${room.id}/cek`}
+                                        >
+                                            <ClipboardCheck />
+                                            Cek barang kamar
+                                        </Link>
+                                    </Button>
+                                )}
                                 {location.locationsUrl && (
                                     <Button asChild size="sm" variant="outline">
                                         <Link href={location.locationsUrl}>
@@ -170,6 +200,38 @@ export default function DormitoryRoom({
                                     </li>
                                 ))}
                             </ul>
+                        )}
+
+                        {checks.length > 0 && (
+                            <section className="space-y-2">
+                                <h2 className="text-base font-semibold">
+                                    Riwayat pemeriksaan
+                                </h2>
+                                <ul className="divide-y rounded-xl border">
+                                    {checks.map((check) => (
+                                        <li key={check.id}>
+                                            <Link
+                                                href={`/sarpras/cek-kamar/${check.id}`}
+                                                className="block px-4 py-3 text-sm hover:bg-muted/50"
+                                            >
+                                                <p className="font-medium">
+                                                    {formatDate(
+                                                        check.checked_on,
+                                                    )}{' '}
+                                                    · {check.checker ?? '-'}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {check.item_count} barang ·{' '}
+                                                    {check.problem_units} unit
+                                                    rusak
+                                                    {check.missing_units > 0 &&
+                                                        ` · ${check.missing_units} tidak ditemukan`}
+                                                </p>
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
                         )}
                     </>
                 )}

@@ -59,6 +59,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/lokasi/{location}/lepas-kamar-asrama', [DormitoryInventoryController::class, 'unlink'])->whereUuid('location')->name('inventory.locations.dormitory-room.unlink');
     // Barang kamar asrama (tujuan tautan dari Asrama): izin lihat Sarpras/fasilitas asrama, PIC, atau wali kamar.
     Route::get('sarpras/kamar-asrama/{room}', [DormitoryInventoryController::class, 'room'])->whereUuid('room')->name('inventory.dormitory-rooms.show');
+    // Lembar cek kamar asrama (IV-10b, §14.4): wali kamar aktif atau pemegang izin kelola.
+    Route::get('sarpras/kamar-asrama/{room}/cek', [DormitoryInventoryController::class, 'checkSheet'])->whereUuid('room')->name('inventory.dormitory-rooms.check');
+    Route::post('sarpras/kamar-asrama/{room}/cek', [DormitoryInventoryController::class, 'storeCheck'])->whereUuid('room')->name('inventory.dormitory-rooms.check.store');
+    Route::get('sarpras/cek-kamar/{check}', [DormitoryInventoryController::class, 'showCheck'])->whereUuid('check')->name('inventory.room-checks.show');
 
     // Aset tetap (IV-2a, §6.4): lihat = inventory.items.view atau PIC ruangan; ubah = inventory.items.manage.
     Route::get('sarpras/aset', [AssetController::class, 'index'])->name('inventory.assets.index');

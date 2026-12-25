@@ -8,6 +8,7 @@ use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Dormitory\Contracts\DormitoryFacilities;
 use Modules\HR\Contracts\ActiveEmployees;
+use Modules\Inventory\Application\Dormitory\RoomCheckDirectory;
 use Modules\Inventory\Domain\Location\Location;
 use Modules\Inventory\Domain\Location\LocationLevel;
 use Modules\Inventory\Domain\Location\RoomPic;
@@ -16,13 +17,14 @@ use Modules\Inventory\Domain\Location\RoomPic;
  * Data tampilan halaman Lokasi & PIC ruangan (PRD-013 §5.2–§5.3): pilihan lembaga pemilik dan isi pohon lokasinya.
  *
  * @phpstan-type PicRow array{id: string, membership_id: string, name: string, start_on: string, end_on: string|null, note: string|null, employee_active: bool}
- * @phpstan-type NodeRow array{id: string, parent_id: string|null, level: string, level_label: string, code: string, name: string, room_type: string|null, room_type_label: string|null, is_active: bool, children: int, pic: PicRow|null, pic_history: list<PicRow>, dormitory_room: array{id: string, label: string, active: bool, unified: bool}|null, dormitory_building: bool}
+ * @phpstan-type NodeRow array{id: string, parent_id: string|null, level: string, level_label: string, code: string, name: string, room_type: string|null, room_type_label: string|null, is_active: bool, children: int, pic: PicRow|null, pic_history: list<PicRow>, dormitory_room: array{id: string, label: string, active: bool, unified: bool}|null, dormitory_building: bool, last_check: array{id: string, checked_on: string, checker: string|null, missing_units: int}|null}
  */
 final class LocationDirectory
 {
     public function __construct(
         private readonly ActiveEmployees $employees,
         private readonly DormitoryFacilities $facilities,
+        private readonly RoomCheckDirectory $checks,
     ) {}
 
     /**
@@ -107,6 +109,8 @@ final class LocationDirectory
         $pics = $this->pics($tenantId, $ids);
         // Kamar asrama tertaut (PRD-013 IV-10 §14.2).
         $dmRooms = $this->facilities->rooms($tenantId, array_values(array_filter($locations->map(fn (Location $location): ?string => $location->dormitory_room_id)->all())));
+        // Pemeriksaan terakhir ruangan Kamar asrama tertaut (IV-10b §14.4).
+        $lastChecks = $this->checks->latest(array_values(array_map('strval', $locations->filter(fn (Location $location): bool => $location->dormitory_room_id !== null)->pluck('id')->all())));
         $rows = [];
 
         foreach ($locations as $location) {
@@ -140,6 +144,12 @@ final class LocationDirectory
                     'unified' => $dmRooms[$location->dormitory_room_id]['unified'],
                 ] : ['id' => $location->dormitory_room_id, 'label' => 'Kamar asrama tidak ditemukan', 'active' => false, 'unified' => false]),
                 'dormitory_building' => $location->dormitory_building_id !== null,
+                'last_check' => isset($lastChecks[$location->id]) ? [
+                    'id' => $lastChecks[$location->id]['id'],
+                    'checked_on' => $lastChecks[$location->id]['checked_on'],
+                    'checker' => $lastChecks[$location->id]['checker'],
+                    'missing_units' => $lastChecks[$location->id]['missing_units'],
+                ] : null,
             ];
         }
 

@@ -17,6 +17,7 @@ use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
+use Modules\Inventory\Application\Dormitory\RoomCheckDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
@@ -64,7 +65,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.in_repair', fn (): ?array => $this->inRepairCard())
             ->register('inventory.writeoffs_pending', fn (): ?array => $this->writeoffsPendingCard())
             ->register('inventory.stocktakes_running', fn (): ?array => $this->stocktakesRunningCard())
-            ->register('inventory.stocktake_rooms_pic', fn (): ?array => $this->stocktakePicCard());
+            ->register('inventory.stocktake_rooms_pic', fn (): ?array => $this->stocktakePicCard())
+            ->register('inventory.room_checks_due', fn (): ?array => $this->roomChecksDueCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -263,6 +265,30 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'value' => count($rooms),
             'description' => 'Ruangan yang Anda pegang sedang diopname. Hitung barangnya lalu tandai Selesai dihitung.',
             'href' => count($rooms) === 1 ? '/sarpras/opname/'.$rooms[0]['stocktake_id'].'/ruang/'.$rooms[0]['room_id'] : '/sarpras/opname',
+            'tone' => 'warning',
+        ];
+    }
+
+    /**
+     * Kamar asrama wali kamar yang belum dicek 30 hari terakhir (IV-10b, PRD-013 §14.4).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function roomChecksDueCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $rooms = $context === null ? [] : $this->app->make(RoomCheckDirectory::class)->supervisorPending($context->tenantId, $context->membershipId);
+
+        if ($rooms === []) {
+            return null;
+        }
+
+        return [
+            'key' => 'inventory.room_checks_due',
+            'title' => 'Cek barang kamar',
+            'value' => count($rooms),
+            'description' => 'Kamar yang Anda walikan belum dicek barangnya dalam 30 hari terakhir.',
+            'href' => count($rooms) === 1 ? '/sarpras/kamar-asrama/'.$rooms[0]['room_id'].'/cek' : '/kamar-saya',
             'tone' => 'warning',
         ];
     }

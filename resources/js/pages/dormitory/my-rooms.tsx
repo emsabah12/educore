@@ -242,6 +242,16 @@ export default function MyRooms({
                                                 </Link>
                                             </Button>
                                         )}
+                                        {inventory[room.id]?.unified && (
+                                            // IV-10b: lembar cek kamar di Sarpras.
+                                            <Button size="sm" asChild>
+                                                <Link
+                                                    href={`${sarprasRoomUrl(room.id)}/cek`}
+                                                >
+                                                    Cek barang kamar
+                                                </Link>
+                                            </Button>
+                                        )}
                                     </div>
                                     {inventory[room.id]?.unified && (
                                         <p className="text-xs text-muted-foreground">

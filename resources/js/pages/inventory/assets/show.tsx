@@ -131,6 +131,16 @@ function describe(item: HistoryItem): string | null {
             : route;
     }
 
+    if (item.type === 'DICEK_KAMAR') {
+        const missing =
+            typeof details.tidak_ditemukan === 'number' &&
+            details.tidak_ditemukan > 0
+                ? ` · ${formatNumber(details.tidak_ditemukan)} tidak ditemukan`
+                : '';
+
+        return `${detailText(details.sebelum, '-')} → ${detailText(details.sesudah, '-')}${missing}`;
+    }
+
     if (item.type === 'OPNAME') {
         return `${detailText(details.nomor, '')} · ${detailText(details.hasil, '')}`;
     }

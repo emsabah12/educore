@@ -4,18 +4,22 @@ namespace Modules\Inventory\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
+use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Contracts\DormitoryFacilities;
 use Modules\Dormitory\Contracts\DormitoryRoomInventory;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Dormitory\DormitoryLocations;
 use Modules\Inventory\Application\Dormitory\DormitoryRoomAssets;
+use Modules\Inventory\Application\Dormitory\ManageRoomChecks;
+use Modules\Inventory\Application\Dormitory\RoomCheckDirectory;
 use Modules\Inventory\Application\Dormitory\UnifyDormitoryInventory;
 use Modules\Inventory\Application\Report\RoomCards;
 use Modules\Inventory\Domain\Category\Category;
@@ -155,7 +159,7 @@ final class DormitoryInventoryController
     /**
      * Barang kamar asrama di Sarpras (tujuan tautan dari halaman kamar asrama & Kamar saya).
      */
-    public function room(string $room, DormitoryRoomAssets $reader, AssetDirectory $assets, RoomCards $cards): Response
+    public function room(string $room, DormitoryRoomAssets $reader, AssetDirectory $assets, RoomCards $cards, RoomCheckDirectory $checks): Response
     {
         $tenantId = $this->tenantId();
         $dmRoom = Str::isUuid($room) ? ($this->facilities->rooms($tenantId, [$room])[$room] ?? null) : null;
@@ -197,10 +201,120 @@ final class DormitoryInventoryController
                 'kirUrl' => $cards->allows($tenantId, [$location->id]) ? "/sarpras/laporan/kir/cetak?ruang[]={$location->id}" : null,
             ] : null,
             'assets' => $data['assets'] ?? [],
+            // IV-10b (§14.4): lembar cek kamar & riwayatnya.
+            'checks' => $location instanceof Location ? $checks->history($location->id) : [],
+            'canCheck' => $location instanceof Location && $location->is_active && $this->canCheck($location, $dmRoom),
             'backUrl' => $this->authorization->allows(DormitoryFacilities::VIEW_PERMISSION, $dmRoom['organization_id'])
                 ? "/asrama/kamar/{$dmRoom['id']}?tab=inventaris"
                 : '/kamar-saya',
         ]);
+    }
+
+    /**
+     * Lembar cek kamar asrama (IV-10b, §14.4).
+     */
+    public function checkSheet(string $room, RoomCheckDirectory $checks): Response
+    {
+        [$dmRoom, $location] = $this->checkTarget($room);
+
+        return Inertia::render('inventory/dormitories/check', [
+            'room' => ['id' => $dmRoom['id'], 'code' => $dmRoom['code'], 'dormitory' => $dmRoom['dormitory'], 'building' => $dmRoom['building']],
+            'location' => ['id' => $location->id, 'name' => $location->name],
+            'rows' => $checks->sheet($location),
+            'today' => BusinessClock::todayString(),
+            'noteMax' => ManageRoomChecks::NOTE_MAX,
+        ]);
+    }
+
+    public function storeCheck(Request $request, string $room, ManageRoomChecks $manage): RedirectResponse
+    {
+        [$dmRoom, $location] = $this->checkTarget($room);
+        $items = $request->input('items');
+        $checkId = $this->attempt(fn (): string => $manage->save(
+            $location,
+            $dmRoom['id'],
+            is_array($items) ? $items : [],
+            $request->string('note')->value(),
+            $this->actorId(),
+        ));
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pemeriksaan barang kamar tersimpan.']);
+
+        return redirect()->route('inventory.room-checks.show', ['check' => $checkId]);
+    }
+
+    /**
+     * Detail satu pemeriksaan: pemeriksa, pemegang izin lihat di lembaga pemilik ruangan, atau wali kamar kamar itu.
+     */
+    public function showCheck(string $check, RoomCheckDirectory $checks): Response
+    {
+        $tenantId = $this->tenantId();
+        $detail = Str::isUuid($check) ? $checks->detail($tenantId, $check) : null;
+
+        if ($detail === null) {
+            abort(404);
+        }
+
+        $allowed = $detail['checked_by'] === $this->actorId()
+            || $this->authorization->allows(InventoryAccess::VIEW, $detail['organization_id'])
+            || ($detail['dormitory_room_id'] !== null && in_array($detail['dormitory_room_id'], $this->facilities->supervisedRoomIds($tenantId, $this->actorId()), true));
+
+        if (! $allowed) {
+            abort(404);
+        }
+
+        $location = Location::query()->withoutGlobalScope('tenant')->findOrFail($detail['location_id']);
+        $missing = array_values(array_filter($detail['items'], fn (array $item): bool => array_sum($item['missing']) > 0));
+        $canWriteoff = $missing !== [] && $detail['check']['writeoff_id'] === null
+            && $this->authorization->allows(InventoryAccess::MANAGE, $detail['organization_id']);
+
+        return Inertia::render('inventory/dormitories/check-show', [
+            'check' => $detail['check'],
+            'items' => $detail['items'],
+            'location' => ['id' => $location->id, 'name' => $location->name, 'path' => app(AssetDirectory::class)->path($location->id)],
+            'roomUrl' => $detail['dormitory_room_id'] === null ? null : "/sarpras/kamar-asrama/{$detail['dormitory_room_id']}",
+            'writeoffUrl' => $canWriteoff ? '/sarpras/penghapusan/ajukan?cek='.$detail['check']['id'] : null,
+            'writeoff' => $detail['check']['writeoff_id'] === null ? null
+                : DB::table('inv_writeoffs')->where('id', $detail['check']['writeoff_id'])->first(['id', 'number', 'status']),
+        ]);
+    }
+
+    /**
+     * @param  array{organization_id: string, id: string, unified: bool}  $dmRoom
+     */
+    private function canCheck(Location $location, array $dmRoom): bool
+    {
+        return $this->authorization->allows(InventoryAccess::MANAGE, $location->organization_id)
+            || ($dmRoom['unified'] && in_array($dmRoom['id'], $this->facilities->supervisedRoomIds($this->tenantId(), $this->actorId()), true));
+    }
+
+    /**
+     * Kamar asrama tertaut yang boleh dicek pengguna ini: wali kamar aktif (asrama sudah disatukan) atau pemegang izin
+     * kelola Sarpras di lembaga pemilik ruangan. Yang hanya boleh melihat → 403; lainnya 404.
+     *
+     * @return array{0: array{id: string, code: string, dormitory: string, building: string, organization_id: string, unified: bool}, 1: Location}
+     */
+    private function checkTarget(string $room): array
+    {
+        $tenantId = $this->tenantId();
+        $dmRoom = Str::isUuid($room) ? ($this->facilities->rooms($tenantId, [$room])[$room] ?? null) : null;
+        $location = $dmRoom === null ? null : Location::query()->where('dormitory_room_id', $dmRoom['id'])->first();
+
+        if ($dmRoom === null || ! $location instanceof Location) {
+            abort(404);
+        }
+
+        if (! $this->canCheck($location, $dmRoom)) {
+            $viewer = $this->authorization->allows(InventoryAccess::VIEW, $location->organization_id)
+                || $this->authorization->allows(DormitoryFacilities::VIEW_PERMISSION, $dmRoom['organization_id']);
+            abort($viewer ? 403 : 404);
+        }
+
+        if (! $location->is_active) {
+            abort(404);
+        }
+
+        return [$dmRoom, $location];
     }
 
     /**

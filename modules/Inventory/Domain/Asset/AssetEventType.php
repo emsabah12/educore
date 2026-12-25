@@ -30,6 +30,8 @@ enum AssetEventType: string
     case WriteoffReturned = 'PENGHAPUSAN_BATAL';
     /** Hasil stok opname saat sesi ditutup (IV-8a, PRD-013 §12.2 butir 6). */
     case Stocktake = 'OPNAME';
+    /** Lembar cek kamar asrama (IV-10b, PRD-013 §14.4). */
+    case RoomChecked = 'DICEK_KAMAR';
 
     public function label(): string
     {
@@ -53,6 +55,7 @@ enum AssetEventType: string
             self::Lost => 'Hilang',
             self::WriteoffReturned => 'Pengajuan penghapusan ditolak/dibatalkan',
             self::Stocktake => 'Opname',
+            self::RoomChecked => 'Dicek kamar',
         };
     }
 }
