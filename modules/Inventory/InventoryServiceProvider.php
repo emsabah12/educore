@@ -24,6 +24,7 @@ use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
 use Modules\Inventory\Application\Stocktake\StocktakeDirectory;
+use Modules\Inventory\Application\SupplyCount\SupplyCountDirectory;
 use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
 use Modules\Inventory\Console\NotifyLateLoansCommand;
@@ -66,7 +67,9 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.writeoffs_pending', fn (): ?array => $this->writeoffsPendingCard())
             ->register('inventory.stocktakes_running', fn (): ?array => $this->stocktakesRunningCard())
             ->register('inventory.stocktake_rooms_pic', fn (): ?array => $this->stocktakePicCard())
-            ->register('inventory.room_checks_due', fn (): ?array => $this->roomChecksDueCard());
+            ->register('inventory.room_checks_due', fn (): ?array => $this->roomChecksDueCard())
+            ->register('inventory.supply_counts_running', fn (): ?array => $this->supplyCountsRunningCard())
+            ->register('inventory.supply_counts_pic', fn (): ?array => $this->supplyCountPicCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -289,6 +292,55 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'value' => count($rooms),
             'description' => 'Kamar yang Anda walikan belum dicek barangnya dalam 30 hari terakhir.',
             'href' => count($rooms) === 1 ? '/sarpras/kamar-asrama/'.$rooms[0]['room_id'].'/cek' : '/kamar-saya',
+            'tone' => 'warning',
+        ];
+    }
+
+    /**
+     * Sesi hitung stok barang habis pakai yang belum ditutup (IV-11, PRD-013 §15.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function supplyCountsRunningCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $nodes = $this->app->make(AuthorizationService::class)->visibleNodeIds(InventoryAccess::MANAGE);
+        $count = $context === null ? 0 : $this->app->make(SupplyCountDirectory::class)->runningCount($context->tenantId, $nodes);
+
+        if ($count === 0) {
+            return null;
+        }
+
+        return [
+            'key' => 'inventory.supply_counts_running',
+            'title' => 'Hitung stok berjalan',
+            'value' => $count,
+            'description' => 'Sesi hitung stok gudang yang belum ditutup. Tutup & terapkan sesudah semua barang dihitung.',
+            'href' => '/sarpras/stok?tab=hitung',
+            'tone' => 'default',
+        ];
+    }
+
+    /**
+     * Lembar hitung stok gudang yang di-PIC-i dan belum selesai dihitung (IV-11, PRD-013 §15.5).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function supplyCountPicCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $counts = $context === null ? [] : $this->app->make(SupplyCountDirectory::class)->picPending($context->tenantId);
+
+        if ($counts === []) {
+            return null;
+        }
+
+        return [
+            'key' => 'inventory.supply_counts_pic',
+            'title' => 'Lembar hitung stok gudang Anda',
+            'value' => count($counts),
+            'description' => 'Gudang yang Anda pegang sedang dihitung stoknya. Isi jumlah fisik lalu tandai Selesai dihitung.',
+            'href' => count($counts) === 1 ? '/sarpras/hitung-stok/'.$counts[0].'/lembar' : '/sarpras/stok?tab=hitung',
             'tone' => 'warning',
         ];
     }

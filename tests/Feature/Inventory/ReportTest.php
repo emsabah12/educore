@@ -273,7 +273,7 @@ test('IV9-7: rekap habis pakai Desember — saldo awal + masuk bersih − keluar
         ->where('period.bulan', '2026-12')->where('period.notice', fn ($notice) => str_contains((string) $notice, '12 bulan')));
 
     $rows = ivySheetRows($this->get(route('inventory.reports.supplies.export', ['bulan' => '2026-12']))->assertOk());
-    expect($rows[1])->toBe([$this->mts->name, 'Gudang ATK', 'Kertas HVS A4', 'ATK', 'rim', '10', '20', '6', '24', '', '']);
+    expect($rows[1])->toBe([$this->mts->name, 'Gudang ATK', 'Kertas HVS A4', 'ATK', 'rim', '10', '20', '6', '0', '24', '', '']);
     expect(DB::table('audit_logs')->where('action', 'inventory.report_exported')->value('changes'))->toContain('rekap_habis_pakai');
 });
 

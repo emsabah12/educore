@@ -8,6 +8,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Application\Organization\OrganizationTree;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Stock\IssueDirectory;
 use Modules\Inventory\Application\Stock\ManageSupplies;
@@ -15,9 +16,12 @@ use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\SetStockMinimum;
 use Modules\Inventory\Application\Stock\StockDirectory;
 use Modules\Inventory\Application\Stock\SupplyCatalog;
+use Modules\Inventory\Application\Stock\Warehouses;
+use Modules\Inventory\Application\SupplyCount\SupplyCountDirectory;
 use Modules\Inventory\Domain\Stock\RequestStatus;
 use Modules\Inventory\Domain\Stock\Supply;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+use Modules\Inventory\Http\Controllers\Concerns\OffersManagedOwners;
 
 /**
  * Sarpras → Stok habis pakai (PRD-013 §8.1–§8.2, IV-4a): tab Stok (saldo per gudang) & Katalog, kartu stok, kelola
@@ -27,6 +31,7 @@ use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 final class StockController
 {
     use HandlesInventoryActions;
+    use OffersManagedOwners;
 
     public function __construct(
         private readonly AuthorizationService $authorization,
@@ -34,7 +39,7 @@ final class StockController
         private readonly SupplyCatalog $catalog,
     ) {}
 
-    public function index(Request $request, IssueDirectory $issues, RequestDirectory $requests): Response
+    public function index(Request $request, IssueDirectory $issues, RequestDirectory $requests, SupplyCountDirectory $counts, OrganizationTree $tree, Warehouses $warehouses): Response
     {
         if (! $this->directory->canBrowse()) {
             abort(403);
@@ -67,6 +72,10 @@ final class StockController
             'requestStatus' => $status?->value,
             'requestStatuses' => array_map(fn (RequestStatus $s): array => ['value' => $s->value, 'label' => $s->label()], RequestStatus::cases()),
             'pendingRequests' => $requests->pendingCount($this->tenantId()),
+            // IV-11 (§15.4): tab Hitung stok.
+            'counts' => $counts->list($this->tenantId()),
+            'countOwners' => $canManage ? $this->ownerOptions($tree) : [],
+            'warehouses' => $canManage ? $warehouses->options($this->tenantId()) : [],
         ]);
     }
 

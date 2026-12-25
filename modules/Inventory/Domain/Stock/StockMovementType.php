@@ -2,7 +2,10 @@
 
 namespace Modules\Inventory\Domain\Stock;
 
-/** Jenis riwayat stok habis pakai (PRD-013 §8.2). Masuk/Batal keluar menambah, sisanya mengurangi. */
+/**
+ * Jenis riwayat stok habis pakai (PRD-013 §8.2). Masuk/Batal keluar menambah, Keluar/Diserahkan/Batal masuk mengurangi,
+ * Penyesuaian opname (IV-11 §15) bisa keduanya.
+ */
 enum StockMovementType: string
 {
     case In = 'MASUK';
@@ -10,6 +13,7 @@ enum StockMovementType: string
     case Out = 'KELUAR';
     case Handed = 'DISERAHKAN';
     case OutVoided = 'BATAL_KELUAR';
+    case Adjustment = 'PENYESUAIAN';
 
     public function label(): string
     {
@@ -19,6 +23,7 @@ enum StockMovementType: string
             self::Out => 'Keluar',
             self::Handed => 'Diserahkan',
             self::OutVoided => 'Batal keluar',
+            self::Adjustment => 'Penyesuaian opname',
         };
     }
 }

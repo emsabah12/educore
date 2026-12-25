@@ -10,7 +10,7 @@ use Modules\Inventory\Domain\Stock\StockMovementType;
  * Rekap barang habis pakai per periode (PRD-013 §13.6, IV-9c). Jumlah di `inv_stock_movements.quantity` bertanda
  * (masuk +, keluar −), jadi saldo awal = jumlah gerakan sebelum periode dan saldo akhir = saldo awal + gerakan periode.
  *
- * @phpstan-type SupplyRow array{organization: string, warehouse: string, supply: string, category: string, unit: string, opening: int, in: int, out: int, closing: int, minimum: int|null, low: bool}
+ * @phpstan-type SupplyRow array{organization: string, warehouse: string, supply: string, category: string, unit: string, opening: int, in: int, out: int, adjust: int, closing: int, minimum: int|null, low: bool}
  * @phpstan-type UsageRow array{organization: string, recipient: string, supply: string, unit: string, quantity: int, issues: int}
  * @phpstan-type MovementRow array{date: string, organization: string, warehouse: string, supply: string, unit: string, type: string, quantity: int, balance_after: int, document: string}
  * @phpstan-type SupplyFilters array{lembaga: string|null, gudang: string|null, kategori: string|null}
@@ -23,7 +23,7 @@ final class SupplyReport
     /**
      * @param  list<string>  $organizations
      * @param  SupplyFilters  $filters
-     * @return array{rows: list<SupplyRow>, totals: array{in: int, out: int}, usage: list<UsageRow>, movements: list<MovementRow>, movement_count: int}
+     * @return array{rows: list<SupplyRow>, totals: array{in: int, out: int, adjust: int}, usage: list<UsageRow>, movements: list<MovementRow>, movement_count: int}
      */
     public function build(string $tenantId, array $organizations, array $filters, ReportPeriod $period, ?int $movementLimit = self::SCREEN_MOVEMENTS): array
     {
@@ -38,7 +38,8 @@ final class SupplyReport
             ->selectRaw('m.organization_id, m.location_id, m.supply_id, '
                 .'coalesce(sum(m.quantity) filter (where m.happened_on < ?), 0) as opening, '
                 .'coalesce(sum(m.quantity) filter (where m.happened_on >= ? and m.type in (?, ?)), 0) as moved_in, '
-                .'coalesce(sum(m.quantity) filter (where m.happened_on >= ? and m.type in (?, ?, ?)), 0) as moved_out', [$from, $from, ...$in, $from, ...$out])
+                .'coalesce(sum(m.quantity) filter (where m.happened_on >= ? and m.type in (?, ?, ?)), 0) as moved_out, '
+                .'coalesce(sum(m.quantity) filter (where m.happened_on >= ? and m.type = ?), 0) as adjusted', [$from, $from, ...$in, $from, ...$out, $from, StockMovementType::Adjustment->value])
             ->get();
 
         $names = $this->names($aggregates->pluck('organization_id')->all(), $aggregates->pluck('location_id')->all(), $aggregates->pluck('supply_id')->all());
@@ -52,12 +53,14 @@ final class SupplyReport
             $opening = (int) $row->opening;
             $movedIn = (int) $row->moved_in;
             $movedOut = -(int) $row->moved_out;
+            $adjusted = (int) $row->adjusted;
 
-            if ($opening === 0 && $movedIn === 0 && $movedOut === 0) {
+            if ($opening === 0 && $movedIn === 0 && $movedOut === 0 && $adjusted === 0) {
                 continue;
             }
 
-            $closing = $opening + $movedIn - $movedOut;
+            // IV-11 (§15.4): Penyesuaian opname kolom sendiri.
+            $closing = $opening + $movedIn - $movedOut + $adjusted;
             $minimum = $minimums[$row->organization_id.'|'.$row->location_id.'|'.$row->supply_id] ?? null;
             $supply = $names['supplies'][(string) $row->supply_id] ?? ['name' => '—', 'unit' => '', 'category' => '—'];
             $rows[] = [
@@ -69,6 +72,7 @@ final class SupplyReport
                 'opening' => $opening,
                 'in' => $movedIn,
                 'out' => $movedOut,
+                'adjust' => $adjusted,
                 'closing' => $closing,
                 'minimum' => $minimum,
                 'low' => $minimum !== null && $closing <= $minimum,
@@ -79,7 +83,7 @@ final class SupplyReport
 
         return [
             'rows' => $rows,
-            'totals' => ['in' => array_sum(array_column($rows, 'in')), 'out' => array_sum(array_column($rows, 'out'))],
+            'totals' => ['in' => array_sum(array_column($rows, 'in')), 'out' => array_sum(array_column($rows, 'out')), 'adjust' => array_sum(array_column($rows, 'adjust'))],
             'usage' => $this->usage($tenantId, $organizations, $filters, $from, $to),
             'movements' => $this->detail($tenantId, $organizations, $filters, $from, $to, $movementLimit),
             'movement_count' => $this->movements($tenantId, $organizations, $filters)->whereBetween('m.happened_on', [$from, $to])->count(),

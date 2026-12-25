@@ -25,6 +25,12 @@ import {
     LowStockBadge,
     RequestsTab,
 } from '@/components/inventory/stock-activity';
+import type {
+    CountOwner,
+    SupplyCountRow,
+    WarehouseOption,
+} from '@/components/inventory/supply-count';
+import { SupplyCountsTab } from '@/components/inventory/supply-count';
 import { selectClass } from '@/components/native-select';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Button } from '@/components/ui/button';
@@ -76,10 +82,14 @@ type Props = {
     requestStatus: string | null;
     requestStatuses: Option[];
     pendingRequests: number;
+    /** IV-11: tab Hitung stok. */
+    counts: SupplyCountRow[];
+    countOwners: CountOwner[];
+    warehouses: WarehouseOption[];
 };
 
 const BASE = '/sarpras/stok';
-const TABS = ['stok', 'keluar', 'permintaan', 'katalog'] as const;
+const TABS = ['stok', 'keluar', 'permintaan', 'hitung', 'katalog'] as const;
 
 /**
  * Sarpras → Stok habis pakai (PRD-013 §8.1–§8.2, IV-4a): tab Stok (saldo per lembaga × gudang × barang) dan tab
@@ -98,6 +108,9 @@ export default function InventoryStock({
     requestStatus,
     requestStatuses,
     pendingRequests,
+    counts,
+    countOwners,
+    warehouses,
 }: Props) {
     const [requestedTab, setTab] = usePageTab(TABS, 'stok', 'tab');
     // Tab Permintaan hanya untuk petugas; alamat lama ?tab=permintaan jatuh ke Stok.
@@ -197,6 +210,13 @@ export default function InventoryStock({
                               ]
                             : []),
                         {
+                            value: 'hitung',
+                            label: 'Hitung stok',
+                            badge: counts.filter(
+                                (count) => count.status === 'BERJALAN',
+                            ).length,
+                        },
+                        {
                             value: 'katalog',
                             label: 'Katalog',
                             badge: catalog.filter((item) => item.active).length,
@@ -204,7 +224,13 @@ export default function InventoryStock({
                     ]}
                 />
 
-                {tab === 'stok' ? (
+                {tab === 'hitung' ? (
+                    <SupplyCountsTab
+                        counts={counts}
+                        owners={countOwners}
+                        warehouses={warehouses}
+                    />
+                ) : tab === 'stok' ? (
                     <section className="rounded-xl border">
                         <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
                             <form

@@ -20,6 +20,7 @@ use Modules\Inventory\Http\Controllers\ReceiptController;
 use Modules\Inventory\Http\Controllers\RoomCardController;
 use Modules\Inventory\Http\Controllers\StockController;
 use Modules\Inventory\Http\Controllers\StocktakeController;
+use Modules\Inventory\Http\Controllers\SupplyCountController;
 use Modules\Inventory\Http\Controllers\SupplyRequestController;
 use Modules\Inventory\Http\Controllers\TransferController;
 use Modules\Inventory\Http\Controllers\WriteoffController;
@@ -182,6 +183,16 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/opname/{stocktake}/ruang/{room}/selesai', [StocktakeController::class, 'roomDone'])->whereUuid('stocktake')->name('inventory.stocktakes.room-done');
     Route::post('sarpras/opname/{stocktake}/tutup', [StocktakeController::class, 'close'])->whereUuid('stocktake')->name('inventory.stocktakes.close');
     Route::post('sarpras/opname/{stocktake}/batalkan', [StocktakeController::class, 'cancel'])->whereUuid('stocktake')->name('inventory.stocktakes.cancel');
+
+    // IV-11 — hitung stok barang habis pakai per gudang (§15).
+    Route::post('sarpras/hitung-stok', [SupplyCountController::class, 'store'])->name('inventory.supply-counts.store');
+    Route::get('sarpras/hitung-stok/{count}', [SupplyCountController::class, 'show'])->whereUuid('count')->name('inventory.supply-counts.show');
+    Route::get('sarpras/hitung-stok/{count}/lembar', [SupplyCountController::class, 'sheet'])->whereUuid('count')->name('inventory.supply-counts.sheet');
+    Route::post('sarpras/hitung-stok/{count}/barang/{item}', [SupplyCountController::class, 'record'])->whereUuid('count')->middleware('throttle:600,1')->name('inventory.supply-counts.record');
+    Route::post('sarpras/hitung-stok/{count}/tambah', [SupplyCountController::class, 'add'])->whereUuid('count')->name('inventory.supply-counts.add');
+    Route::post('sarpras/hitung-stok/{count}/selesai', [SupplyCountController::class, 'toggleDone'])->whereUuid('count')->name('inventory.supply-counts.done');
+    Route::post('sarpras/hitung-stok/{count}/tutup', [SupplyCountController::class, 'close'])->whereUuid('count')->name('inventory.supply-counts.close');
+    Route::post('sarpras/hitung-stok/{count}/batalkan', [SupplyCountController::class, 'cancel'])->whereUuid('count')->name('inventory.supply-counts.cancel');
 
     // Mutasi lokasi (IV-3, §7): kelola = inventory.items.manage di lembaga pemilik setiap barang.
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');

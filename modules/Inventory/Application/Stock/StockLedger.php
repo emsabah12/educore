@@ -42,6 +42,7 @@ final class StockLedger
         string $field = 'quantity',
         string $label = 'Barang',
         string $unit = '',
+        ?string $supplyCountId = null,
     ): int {
         if ($delta === 0) {
             return $this->balance($organizationId, $locationId, $supplyId);
@@ -90,6 +91,7 @@ final class StockLedger
             'happened_on' => $date->toDateString(),
             'receipt_id' => $receiptId,
             'issue_id' => $issueId,
+            'supply_count_id' => $supplyCountId,
             'unit_price' => $unitPrice,
             'created_by' => $actorId,
         ]);

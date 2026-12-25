@@ -128,6 +128,15 @@ final class InventoryAuditAction
     /** IV-10b §14.4: lembar cek kamar asrama disimpan. */
     public const ROOM_CHECKED = 'inventory.room_checked';
 
+    /** IV-11 §15.5: hitung stok barang habis pakai. */
+    public const SUPPLY_COUNT_STARTED = 'inventory.supply_count_started';
+
+    public const SUPPLY_COUNT_CLOSED = 'inventory.supply_count_closed';
+
+    public const SUPPLY_COUNT_CANCELLED = 'inventory.supply_count_cancelled';
+
+    public const SUBJECT_SUPPLY_COUNT = 'inv_supply_count';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -228,6 +237,9 @@ final class InventoryAuditAction
             self::DORMITORY_LINK_CHANGED => 'Tautan ruangan ke kamar asrama diubah',
             self::DORMITORY_INVENTORY_MOVED => 'Inventaris kamar asrama dipindah ke Sarpras',
             self::ROOM_CHECKED => 'Barang kamar asrama dicek',
+            self::SUPPLY_COUNT_STARTED => 'Sesi hitung stok dibuat',
+            self::SUPPLY_COUNT_CLOSED => 'Sesi hitung stok ditutup & diterapkan',
+            self::SUPPLY_COUNT_CANCELLED => 'Sesi hitung stok dibatalkan',
         ];
     }
 }

@@ -129,8 +129,8 @@ final class InventoryReportController
         $data = $report->build($this->tenantId(), $organizations, $filters, $period, null);
 
         return $this->download($workbook, $audit, 'rekap-habis-pakai', 'rekap_habis_pakai', count($data['rows']), [
-            ['name' => 'Rekap', 'headings' => ['Lembaga', 'Gudang', 'Barang', 'Kategori', 'Satuan', 'Saldo awal', 'Masuk', 'Keluar', 'Saldo akhir', 'Minimum', 'Menipis'],
-                'rows' => array_map(fn (array $row): array => [$row['organization'], $row['warehouse'], $row['supply'], $row['category'], $row['unit'], $row['opening'], $row['in'], $row['out'], $row['closing'], $row['minimum'], $row['low'] ? 'Ya' : ''], $data['rows'])],
+            ['name' => 'Rekap', 'headings' => ['Lembaga', 'Gudang', 'Barang', 'Kategori', 'Satuan', 'Saldo awal', 'Masuk', 'Keluar', 'Penyesuaian', 'Saldo akhir', 'Minimum', 'Menipis'],
+                'rows' => array_map(fn (array $row): array => [$row['organization'], $row['warehouse'], $row['supply'], $row['category'], $row['unit'], $row['opening'], $row['in'], $row['out'], $row['adjust'], $row['closing'], $row['minimum'], $row['low'] ? 'Ya' : ''], $data['rows'])],
             ['name' => 'Pemakaian', 'headings' => ['Lembaga', 'Penerima', 'Barang', 'Satuan', 'Jumlah keluar', 'Kali keluar'],
                 'rows' => array_map(fn (array $row): array => [$row['organization'], $row['recipient'], $row['supply'], $row['unit'], $row['quantity'], $row['issues']], $data['usage'])],
             ['name' => 'Rincian', 'headings' => ['Tanggal', 'Lembaga', 'Gudang', 'Barang', 'Satuan', 'Jenis', 'Jumlah', 'Saldo sesudahnya', 'Dokumen'],
@@ -140,6 +140,7 @@ final class InventoryReportController
                 ['Periode', $period->label()],
                 ['Masuk', 'Penerimaan dikurangi batal masuk dalam periode.'],
                 ['Keluar', 'Barang keluar dan permintaan diserahkan, dikurangi yang dibatalkan, dalam periode.'],
+                ['Penyesuaian', 'Penyesuaian opname dari sesi hitung stok yang ditutup dalam periode (+ lebih, − kurang).'],
                 ['Menipis', 'Saldo akhir sama dengan atau di bawah stok minimum yang berlaku sekarang.'],
                 ['Tanggal unduh', BusinessClock::today()->format('d/m/Y')],
             ]],

@@ -22,6 +22,8 @@ type Movement = {
     unit_price: number | null;
     receipt: { id: string; document_number: string | null } | null;
     issue_id: string | null;
+    /** IV-11: penyesuaian dari sesi hitung stok. */
+    supply_count: { id: string; number: string } | null;
     actor: string | null;
 };
 
@@ -202,6 +204,21 @@ export default function InventoryStockCard({
                                                         className="font-normal text-primary hover:underline"
                                                     >
                                                         lihat catatan
+                                                    </Link>
+                                                </>
+                                            )}
+                                            {movement.supply_count && (
+                                                <>
+                                                    {' · '}
+                                                    <Link
+                                                        href={`/sarpras/hitung-stok/${movement.supply_count.id}`}
+                                                        className="font-normal text-primary hover:underline"
+                                                    >
+                                                        {
+                                                            movement
+                                                                .supply_count
+                                                                .number
+                                                        }
                                                     </Link>
                                                 </>
                                             )}

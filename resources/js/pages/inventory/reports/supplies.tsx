@@ -28,6 +28,8 @@ type SupplyRow = {
     opening: number;
     in: number;
     out: number;
+    /** IV-11: penyesuaian opname (+/−). */
+    adjust: number;
     closing: number;
     minimum: number | null;
     low: boolean;
@@ -78,7 +80,7 @@ export default function SuppliesReport({
     };
     report: {
         rows: SupplyRow[];
-        totals: { in: number; out: number };
+        totals: { in: number; out: number; adjust: number };
         usage: UsageRow[];
         movements: MovementRow[];
         movement_count: number;
@@ -229,6 +231,7 @@ export default function SuppliesReport({
                                 'Saldo awal',
                                 'Masuk',
                                 'Keluar',
+                                'Penyesuaian',
                                 'Saldo akhir',
                             ]}
                             rows={report.rows.map((row) => [
@@ -242,6 +245,9 @@ export default function SuppliesReport({
                                 `${formatNumber(row.opening)} ${row.unit}`,
                                 formatNumber(row.in),
                                 formatNumber(row.out),
+                                row.adjust > 0
+                                    ? `+${formatNumber(row.adjust)}`
+                                    : formatNumber(row.adjust),
                                 <span
                                     key="c"
                                     className={cn(

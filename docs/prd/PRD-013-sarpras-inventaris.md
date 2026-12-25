@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 2.9 (2026-12-25)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (dibangun, menunggu uji owner).
+- **Versi:** 3.2 (2026-12-25)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), dibangun (menunggu uji owner).
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -66,21 +66,26 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-46 | Ruangan Sarpras **dibuat otomatis dari data asrama dan saling tertaut** (§14.2)                                                                                                                                                  | [OWNER]  |
 | OD-IV-47 | Barang DM-12 **dipindah lewat pratinjau per asrama**; jumlah Hilang → pengajuan penghapusan alasan Hilang (§14.3)                                                                                                                | [OWNER]  |
 | OD-IV-48 | **Wali kamar aktif** mengisi **lembar cek** barang kamarnya di Sarpras (§14.4)                                                                                                                                                   | [OWNER]  |
+| OD-IV-49 | Hitung stok habis pakai: selisih **langsung diterapkan** saat ditutup sebagai **Penyesuaian opname**, tanpa persetujuan (§15)                                                                                                    | [OWNER]  |
+| OD-IV-50 | Satu sesi hitung stok = **satu gudang** satu lembaga (§15)                                                                                                                                                                       | [OWNER]  |
+| OD-IV-51 | **Hitung buta**: saldo sistem tidak tampil ke penghitung (§15)                                                                                                                                                                   | [OWNER]  |
+| OD-IV-52 | Lembar hitung stok diisi **petugas + PIC gudang**; tutup hanya petugas (§15)                                                                                                                                                     | [OWNER]  |
 
 ## 3. Tahapan
 
-| Tahap | Isi                                                                                                                                                  | Status                                |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                          |
-| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c)     |
-| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)               |
-| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c)     |
-| IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **Selesai** (IV-5a, IV-5b)            |
-| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | **Selesai** (IV-6a, IV-6b)            |
-| IV-7  | Penghapusan aset + persetujuan berjenjang (§11)                                                                                                      | **Selesai** (IV-7a, IV-7b)            |
-| IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Selesai** (IV-8a, IV-8b)            |
-| IV-9  | Dashboard, laporan (ringkasan aset, KIR, habis pakai, kegiatan), ekspor .xlsx, cetak/PDF (§13)                                                       | **Selesai** (`929496b`)               |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01) (§14)                                                                                             | **Dibangun** (IV-10a selesai, IV-10b) |
+| Tahap | Isi                                                                                                                                                  | Status                            |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| IV-1  | Kerangka modul, izin & role, **kategori barang**, **pohon lokasi**, **PIC ruangan** (§5)                                                             | **Dibangun**                      |
+| IV-2  | Aset tetap: data barang (per unit & kolektif), kode, **penerimaan barang** (satu nota banyak baris), label QR, halaman cek, **impor aset lama** (§6) | **Selesai** (IV-2a, IV-2b, IV-2c) |
+| IV-3  | Mutasi lokasi + riwayat per barang (§7)                                                                                                              | **Selesai** (`e7440b2`)           |
+| IV-4  | Habis pakai: katalog barang, penerimaan, stok per gudang, barang keluar, permintaan barang, stok minimum + kartu Beranda/notifikasi (§8)             | **Selesai** (IV-4a, IV-4b, IV-4c) |
+| IV-5  | Peminjaman & pengembalian, tanda terlambat (§9)                                                                                                      | **Selesai** (IV-5a, IV-5b)        |
+| IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | **Selesai** (IV-6a, IV-6b)        |
+| IV-7  | Penghapusan aset + persetujuan berjenjang (§11)                                                                                                      | **Selesai** (IV-7a, IV-7b)        |
+| IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Selesai** (IV-8a, IV-8b)        |
+| IV-9  | Dashboard, laporan (ringkasan aset, KIR, habis pakai, kegiatan), ekspor .xlsx, cetak/PDF (§13)                                                       | **Selesai** (`929496b`)           |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01) (§14)                                                                                             | **Selesai** (IV-10a, IV-10b)      |
+| IV-11 | Hitung stok barang habis pakai (opname gudang) (§15)                                                                                                 | **Dibangun**                      |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1010,16 +1015,110 @@ Rincian pembangunan IV-10b (2026-12-25) [ASUMSI, mohon dikonfirmasi]:
 - Kartu Beranda **Cek barang kamar** untuk wali kamar (kamar disatukan & tertaut yang belum dicek 30 hari); satu kamar → langsung ke lembar, lebih → Kamar saya.
 - Halaman Barang kamar asrama: "Terakhir dicek", tombol **Cek barang kamar** bagi yang berhak, dan 20 pemeriksaan terakhir. Panel ruangan Lokasi & PIC ruangan menampilkan pemeriksaan terakhir (tautan ke detail).
 
-## 15. Di luar ruang lingkup PRD ini
+## 15. IV-11 — Hitung stok barang habis pakai (opname gudang)
+
+Mencocokkan saldo barang habis pakai dengan jumlah fisik di gudang (lanjutan OD-IV-37). Petugas membuka **sesi hitung stok** untuk satu gudang; petugas dan PIC gudang mengisi jumlah fisik di HP **tanpa melihat saldo sistem**; saat sesi ditutup, saldo disamakan dengan hasil hitung lewat gerakan stok **Penyesuaian opname**.
+
+| ID       | Keputusan                                                                                                                                                                           | Sumber  |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-49 | Selisih **langsung diterapkan** saat sesi ditutup petugas, sebagai gerakan stok baru **Penyesuaian opname** (+/−) di kartu stok, **tanpa persetujuan** (stok tanpa nilai, OD-IV-24) | [OWNER] |
+| OD-IV-50 | Satu sesi = **satu gudang** milik satu lembaga; gudang lain boleh punya sesi sendiri bersamaan                                                                                      | [OWNER] |
+| OD-IV-51 | **Hitung buta**: penghitung hanya mengisi jumlah fisik; saldo sistem & selisih baru tampil di layar tinjauan petugas sebelum ditutup                                                | [OWNER] |
+| OD-IV-52 | Lembar diisi **petugas sarpras** lembaga itu dan **PIC aktif ruangan gudang** (pola OD-IV-38); menutup & menerapkan hanya petugas                                                   | [OWNER] |
+
+### 15.1 Data [ASUMSI]
+
+**`inv_supply_counts`** — satu sesi:
+
+| Kolom                  | Aturan                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| number                 | `HS-{tahun}-{urut 4}` per yayasan (pola nomor opname aset)                     |
+| organization_id        | Lembaga pemilik stok; hak akses mengikuti kolom ini                            |
+| warehouse_id           | Gudang (ruangan berjenis Gudang yang boleh menampung barang lembaga itu, §8.3) |
+| note                   | Catatan sesi, opsional, maks. 200                                              |
+| status                 | `BERJALAN` → `DITUTUP`; atau `DIBATALKAN` (alasan 5–300; stok tidak berubah)   |
+| started_on, created_by | Tanggal dibuat & petugas                                                       |
+| closed_by/at           | Petugas yang menutup & menerapkan                                              |
+
+**`inv_supply_count_items`** — satu barang dalam sesi:
+
+| Kolom               | Aturan                                                                                                   |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| supply_id           | Barang dari katalog; satu baris per barang per sesi                                                      |
+| counted_qty         | Jumlah fisik 0–1.000.000; kosong = belum dihitung                                                        |
+| system_qty          | Saldo sistem **saat baris diisi** (direkam ulang setiap isian diubah); tidak dikirim ke layar penghitung |
+| adjustment          | Penyesuaian yang benar-benar diterapkan saat ditutup (boleh 0)                                           |
+| counted_by/at, note | Siapa & kapan mengisi; catatan maks. 200                                                                 |
+
+Satu sesi berjalan per lembaga × gudang (partial unique). Sesi yang ditutup atau dibatalkan tidak bisa diubah.
+
+### 15.2 Aturan [ASUMSI kecuali disebut]
+
+1. **Membuat sesi**: `inventory.items.manage` di lembaga yang dipilih; pilih gudang. Baris awal = semua barang yang **saldonya > 0** di lembaga × gudang itu.
+2. **Tambah barang**: barang katalog aktif yang ditemukan di gudang tetapi belum ada di lembar (saldo 0 atau belum pernah masuk gudang ini) boleh ditambahkan saat menghitung.
+3. **Mengisi** (OD-IV-52): petugas atau PIC aktif gudang; setiap isian tersimpan langsung (pola §12, ikon tersimpan/gagal). Tombol **Kosongkan** mengembalikan ke Belum dihitung. Lembar bisa ditandai **Selesai dihitung** (bisa dibuka lagi).
+4. **Hitung buta** (OD-IV-51): halaman lembar dan data yang dikirim ke penghitung **tidak memuat** saldo sistem maupun selisih, bukan sekadar disembunyikan tampilannya.
+5. Gudang **tidak dikunci**: penerimaan, barang keluar, dan permintaan tetap jalan. Selisih per barang = jumlah fisik − saldo **saat baris diisi**, sehingga gerakan sesudah barang itu dihitung tetap dihormati.
+6. **Tutup & terapkan** (petugas; OD-IV-49): layar tinjauan per barang (saldo saat dihitung, jumlah fisik, selisih, saldo sekarang, saldo sesudah) dengan ringkasan Sesuai / Lebih / Kurang / Belum dihitung. **Barang belum dihitung tidak diubah.** Sesudah dikonfirmasi, dalam satu transaksi: setiap barang berselisih mendapat gerakan **Penyesuaian opname** (+/−) bertanggal hari tutup, rujukan sesi, saldo sesudahnya tercatat.
+7. Saldo tidak boleh minus (OD-IV-13): bila penyesuaian kurang akan membuat saldo sekarang < 0 (karena barang keluar sesudah dihitung), penyesuaian dibatasi sampai saldo 0 dan barang itu ditandai di hasil.
+8. Stok yang turun ke/di bawah minimum karena penyesuaian memicu tanda Menipis & email seperti biasa (§8.6).
+9. **Batalkan** (alasan 5–300): tanpa perubahan stok.
+
+### 15.3 Hak akses
+
+- Buat, tutup, batalkan: `inventory.items.manage` di lembaga sesi (di luar cakupan 404, tanpa izin 403).
+- Isi lembar: petugas atau PIC aktif ruangan gudang itu.
+- Lihat daftar & hasil: `inventory.items.view` di lembaga sesi; PIC melihat sesi gudangnya. Saldo sistem & selisih hanya terlihat petugas di tinjauan dan, sesudah ditutup, oleh semua yang boleh melihat hasil.
+
+### 15.4 Tampilan [ASUMSI]
+
+- Halaman **Sarpras → Stok habis pakai** mendapat tab **Hitung stok**: daftar sesi Berjalan · Selesai, tombol **Buat sesi hitung stok** (lembaga, gudang, catatan).
+- **Lembar hitung** (dirancang untuk HP): cari barang, per baris nama & satuan + isian jumlah fisik + catatan, tombol **Tambah barang**, **Selesai dihitung**; progres n dari m.
+- **Detail sesi**: progres, tombol **Tutup & terapkan** (layar tinjauan) dan **Batalkan**; sesudah ditutup berisi hasil per barang.
+- **Kartu stok**: jenis gerakan baru **Penyesuaian opname** (dengan nomor sesi).
+- **Rekap habis pakai** (§13.6): kolom baru **Penyesuaian** di lembar Rekap; Rincian ikut memuat jenis itu. Saldo awal + masuk − keluar ± penyesuaian = saldo akhir.
+
+### 15.5 Beranda & audit
+
+- Kartu Beranda: petugas **Hitung stok berjalan** (jumlah sesi); PIC gudang **Lembar hitung stok gudang Anda** (sesi berjalan yang belum Selesai dihitung). Tanpa email.
+- Audit `inventory.supply_count_started|closed|cancelled`: ringkasan (gudang, jumlah barang, jumlah berselisih), tanpa catatan & alasan.
+
+### 15.6 Skenario uji wajib IV-11
+
+| No.    | Skenario                                                                        | Hasil                                                    |
+| ------ | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| IV11-1 | Buat sesi Gudang ATK Unit 1: HVS saldo 20, Spidol saldo 0, Tinta saldo 5        | Lembar berisi HVS & Tinta                                |
+| IV11-2 | Sesi kedua untuk gudang yang sama saat yang pertama berjalan; gudang lain boleh | Ditolak; boleh                                           |
+| IV11-3 | PIC gudang membuka lembar: data yang diterima tidak memuat saldo sistem         | Tanpa saldo & selisih                                    |
+| IV11-4 | PIC ruangan lain / pegawai biasa mengisi lembar                                 | 404/403                                                  |
+| IV11-5 | HVS dihitung 18, lalu 3 rim keluar (saldo 17), lalu ditutup                     | Penyesuaian −2 → saldo 15; kartu stok Penyesuaian opname |
+| IV11-6 | Tambah barang Spidol (saldo 0) dihitung 4; Tinta belum dihitung                 | Spidol +4; Tinta tidak berubah                           |
+| IV11-7 | Penyesuaian kurang yang akan membuat saldo minus                                | Dibatasi sampai 0, ditandai                              |
+| IV11-8 | Penyesuaian menurunkan saldo ke ≤ minimum                                       | Tanda Menipis + satu email                               |
+| IV11-9 | Kepala (izin lihat) menutup; batal tanpa alasan; lembar diisi sesudah ditutup   | 403; ditolak; ditolak                                    |
+
+### 15.7 Paket pembangunan [ASUMSI]
+
+Satu paket **IV-11**: data & migrasi, sesi, lembar hitung buta, tambah barang, tutup & terapkan (Penyesuaian opname), batalkan, kartu stok & rekap habis pakai, kartu Beranda. Ada migrasi (dua tabel baru + jenis gerakan `PENYESUAIAN` pada `inv_stock_movements`).
+
+Rincian pembangunan IV-11 (2026-12-25) [ASUMSI, mohon dikonfirmasi]:
+
+- Tab **Hitung stok** berlencana jumlah sesi berjalan; sesudah sesi dibuat, layar langsung membuka lembar hitung.
+- Barang bersaldo > 0 ikut lembar walau barangnya sudah dinonaktifkan di katalog; **Tambah barang** hanya menawarkan barang katalog aktif.
+- **Selesai dihitung** satu tanda per sesi (satu gudang = satu lembar); bisa dibuka lagi.
+- Isian jumlah fisik menerima angka bulat (titik ribuan boleh); kosong = belum dihitung. Catatan tersimpan bersama isian.
+- Detail sesi: pemegang izin lihat tanpa izin kelola (mis. Kepala Lembaga) dan PIC hanya melihat progres selama berjalan; saldo & selisih tampil untuk semua yang boleh melihat sesudah ditutup.
+- Kartu stok menautkan gerakan Penyesuaian opname ke sesinya (nomor HS-…).
+
+## 16. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Pindah kepemilikan aset antar lembaga (OD-IV-19) dan cetak berita acara mutasi — dicatat sebagai usulan.
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
-- Hitung stok **barang habis pakai** (opname gudang) — tahap terpisah sesudah IV-8 (OD-IV-37).
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 16. Riwayat versi
+## 17. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1036,6 +1135,9 @@ Rincian pembangunan IV-10b (2026-12-25) [ASUMSI, mohon dikonfirmasi]:
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 3.2   | 2026-12-25 | Rincian IV-11 disetujui owner; IV-11 dibangun; rincian pembangunan IV-11 §15.7 [ASUMSI]                                                                                                                                        |
+| 3.1   | 2026-12-25 | IV-11 hitung stok barang habis pakai dirinci (§15): OD-IV-49–52 [OWNER], rincian lain [ASUMSI]; bab lama 15–16 menjadi 16–17                                                                                                   |
+| 3.0   | 2026-12-25 | IV-10b selesai; seluruh tahap Sarpras IV-1 s.d. IV-10 selesai                                                                                                                                                                  |
 | 2.9   | 2026-12-25 | IV-10a selesai; IV-10b lembar cek kamar asrama dibangun; rincian IV-10b §14.7 [ASUMSI] (siapa mengecek, wajib semua barang, "Tidak ada" menurut kondisi sebelumnya, pengajuan Hilang tertaut, kartu Beranda); IV10-7 → 404/403 |
 | 2.8   | 2026-12-25 | Rincian IV-10 disetujui owner; IV-10a dibangun; rincian pembangunan IV-10a §14.7 [ASUMSI] (menu Dari asrama, halaman Barang kamar asrama, keterangan di menu Asrama, hapus lokasi berriwayat ditolak)                          |
 | 2.7   | 2026-12-25 | IV-9 selesai; IV-10 penyatuan inventaris kamar asrama dirinci (§14): OD-IV-45–48 [OWNER], rincian lain [ASUMSI]; bab lama 14–15 menjadi 15–16                                                                                  |

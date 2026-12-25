@@ -124,6 +124,7 @@ final class StockDirectory
 
         $rows = DB::table('inv_stock_movements as m')
             ->leftJoin('inv_receipts as r', 'r.id', '=', 'm.receipt_id')
+            ->leftJoin('inv_supply_counts as sc', 'sc.id', '=', 'm.supply_count_id')
             ->leftJoin('memberships as mb', 'mb.id', '=', 'm.created_by')
             ->leftJoin('persons as p', 'p.id', '=', 'mb.person_id')
             ->where('m.organization_id', $balance->organization_id)
@@ -132,7 +133,7 @@ final class StockDirectory
             ->orderByDesc('m.happened_on')
             ->orderByDesc('m.id')
             ->limit(200)
-            ->get(['m.id', 'm.type', 'm.quantity', 'm.balance_after', 'm.happened_on', 'm.unit_price', 'r.id as receipt_id', 'r.document_number', 'm.issue_id', 'p.name as actor']);
+            ->get(['m.id', 'm.type', 'm.quantity', 'm.balance_after', 'm.happened_on', 'm.unit_price', 'r.id as receipt_id', 'r.document_number', 'm.issue_id', 'p.name as actor', 'sc.id as count_id', 'sc.number as count_number']);
 
         $movements = [];
 
@@ -148,6 +149,8 @@ final class StockDirectory
                 'unit_price' => $row->unit_price === null ? null : (int) $row->unit_price,
                 'receipt' => $row->receipt_id === null ? null : ['id' => (string) $row->receipt_id, 'document_number' => $row->document_number === null ? null : (string) $row->document_number],
                 'issue_id' => $row->issue_id === null ? null : (string) $row->issue_id,
+                // IV-11: penyesuaian dari sesi hitung stok.
+                'supply_count' => $row->count_id === null ? null : ['id' => (string) $row->count_id, 'number' => (string) $row->count_number],
                 'actor' => $row->actor === null ? null : (string) $row->actor,
             ];
         }
