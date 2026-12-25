@@ -232,7 +232,8 @@ final class ManageLocations
                 // Savepoint: lokasi yang pernah dipakai barang/stok/opname masih dirujuk riwayatnya (FK restrict).
                 DB::transaction(fn () => $target->delete());
             } catch (QueryException $exception) {
-                if ($exception->getCode() !== '23503') {
+                // 23001 = RESTRICT, 23503 = foreign key (NO ACTION); keduanya berarti lokasi masih dirujuk.
+                if (! in_array((string) $exception->getCode(), ['23001', '23503'], true)) {
                     throw $exception;
                 }
 
