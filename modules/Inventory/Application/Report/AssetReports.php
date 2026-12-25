@@ -21,7 +21,7 @@ use Modules\Inventory\Domain\Asset\AssetStatus;
 final class AssetReports
 {
     /** Status "aset dimiliki" (§13.1): masih milik lembaga. */
-    public const OWNED = [AssetStatus::Active, AssetStatus::Loaned, AssetStatus::InRepair, AssetStatus::PendingWriteoff];
+    public const OWNED = [AssetStatus::Active, AssetStatus::Loaned, AssetStatus::InRepair, AssetStatus::PendingWriteoff, AssetStatus::PendingTransfer];
 
     /** Pengelompokan ringkasan aset (§13.3) beserta judulnya. */
     public const GROUPS = [

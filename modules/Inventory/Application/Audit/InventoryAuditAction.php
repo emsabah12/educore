@@ -137,6 +137,17 @@ final class InventoryAuditAction
 
     public const SUBJECT_SUPPLY_COUNT = 'inv_supply_count';
 
+    /** IV-12a §16.6: pindah kepemilikan antar lembaga. */
+    public const OWNERSHIP_TRANSFER_SUBMITTED = 'inventory.ownership_transfer_submitted';
+
+    public const OWNERSHIP_TRANSFER_ACCEPTED = 'inventory.ownership_transfer_accepted';
+
+    public const OWNERSHIP_TRANSFER_REJECTED = 'inventory.ownership_transfer_rejected';
+
+    public const OWNERSHIP_TRANSFER_CANCELLED = 'inventory.ownership_transfer_cancelled';
+
+    public const SUBJECT_OWNERSHIP_TRANSFER = 'inventory_ownership_transfer';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';

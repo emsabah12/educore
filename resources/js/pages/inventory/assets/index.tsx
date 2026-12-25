@@ -11,6 +11,7 @@ import {
     Search,
     HandCoins,
     Trash2,
+    Landmark,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -23,6 +24,7 @@ import {
 import type { AssetRow, Option } from '@/components/inventory/asset';
 import { formatNumber, formatRupiah } from '@/components/inventory/format';
 import { MoveDialog } from '@/components/inventory/move-dialog';
+import { OwnershipDialog } from '@/components/inventory/ownership-dialog';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
@@ -68,6 +70,8 @@ type Props = {
         max: number;
         today: string;
     } | null;
+    /** IV-12a: Pindah kepemilikan (n) dari centangan (utuh, satu lembaga asal). */
+    ownership: { organizations: Option[]; max: number } | null;
 };
 
 const BASE_URL = '/sarpras/aset';
@@ -86,8 +90,10 @@ export default function InventoryAssets({
     canExport,
     csrfToken,
     move,
+    ownership,
 }: Props) {
     const [moving, setMoving] = useState(false);
+    const [transferring, setTransferring] = useState(false);
     // Pilihan cetak label (IV-2b): hanya aset aktif di halaman ini; server memeriksa ulang izin kelola per aset.
     const { url } = usePage();
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -297,6 +303,9 @@ export default function InventoryAssets({
                             <option value="DIAJUKAN_DIHAPUS">
                                 Diajukan dihapus
                             </option>
+                            <option value="DIAJUKAN_PINDAH">
+                                Diajukan pindah
+                            </option>
                             <option value="DIHAPUSKAN">Dihapuskan</option>
                             <option value="HILANG">Hilang</option>
                             <option value="DIBATALKAN">Dibatalkan</option>
@@ -403,6 +412,32 @@ export default function InventoryAssets({
                                                 {`Hapuskan (${chosen.length})`}
                                             </Button>
                                         )}
+                                        {ownership && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                disabled={
+                                                    disposable.length === 0 ||
+                                                    disposable.length !==
+                                                        chosen.length ||
+                                                    chosen.length >
+                                                        ownership.max
+                                                }
+                                                title={
+                                                    disposable.length !==
+                                                    chosen.length
+                                                        ? 'Pilih barang dari satu lembaga saja'
+                                                        : undefined
+                                                }
+                                                onClick={() =>
+                                                    setTransferring(true)
+                                                }
+                                            >
+                                                <Landmark />
+                                                {`Pindah kepemilikan (${chosen.length})`}
+                                            </Button>
+                                        )}
                                         <PrintLabelsForm
                                             assetIds={chosen.map(
                                                 (asset) => asset.id,
@@ -414,6 +449,20 @@ export default function InventoryAssets({
                                         />
                                     </div>
                                 </div>
+                            )}
+                            {ownership && transferring && (
+                                <OwnershipDialog
+                                    open={transferring}
+                                    onOpenChange={setTransferring}
+                                    title={`Pindah kepemilikan ${chosen.length} barang`}
+                                    description={`Milik ${chosen[0]?.organization ?? '-'}. Semua barang terpilih pindah utuh; barang kolektif yang mau dipindah sebagian: buka detailnya.`}
+                                    organizations={ownership.organizations.filter(
+                                        (organization) =>
+                                            organization.value !==
+                                            chosen[0]?.organization_id,
+                                    )}
+                                    assetIds={chosen.map((asset) => asset.id)}
+                                />
                             )}
                             {move && moving && (
                                 <MoveDialog
@@ -553,6 +602,9 @@ export default function InventoryAssets({
                                                         inWriteoff={
                                                             asset.in_writeoff
                                                         }
+                                                        inTransfer={
+                                                            asset.in_transfer
+                                                        }
                                                         tracking={
                                                             asset.tracking
                                                         }
@@ -601,6 +653,7 @@ export default function InventoryAssets({
                                                 loaned={asset.loaned}
                                                 inRepair={asset.in_repair}
                                                 inWriteoff={asset.in_writeoff}
+                                                inTransfer={asset.in_transfer}
                                                 tracking={asset.tracking}
                                             />
                                             <p className="font-semibold">
@@ -675,11 +728,13 @@ function LoanedNote({
     loaned,
     inRepair = 0,
     inWriteoff = 0,
+    inTransfer = 0,
     tracking,
 }: {
     loaned: number;
     inRepair?: number;
     inWriteoff?: number;
+    inTransfer?: number;
     tracking?: string;
 }) {
     const parts = [
@@ -689,6 +744,9 @@ function LoanedNote({
             : null,
         inWriteoff > 0 && tracking === 'KOLEKTIF'
             ? `${formatNumber(inWriteoff)} diajukan dihapus`
+            : null,
+        inTransfer > 0 && tracking === 'KOLEKTIF'
+            ? `${formatNumber(inTransfer)} diajukan pindah`
             : null,
     ].filter(Boolean);
 

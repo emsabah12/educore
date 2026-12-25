@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 3.3 (2026-12-25)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`).
+- **Versi:** 3.4 (2026-12-25)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (dibangun) → **IV-12b** berita acara, label, Beranda, email, rekap.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -70,6 +70,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-50 | Satu sesi hitung stok = **satu gudang** satu lembaga (§15)                                                                                                                                                                       | [OWNER]  |
 | OD-IV-51 | **Hitung buta**: saldo sistem tidak tampil ke penghitung (§15)                                                                                                                                                                   | [OWNER]  |
 | OD-IV-52 | Lembar hitung stok diisi **petugas + PIC gudang**; tutup hanya petugas (§15)                                                                                                                                                     | [OWNER]  |
+| OD-IV-53 | Pindah kepemilikan aset: **diajukan lembaga asal, diterima lembaga tujuan** (§16)                                                                                                                                                | [OWNER]  |
+| OD-IV-54 | Sesudah diterima, aset mendapat **kode baru** lembaga tujuan (§16)                                                                                                                                                               | [OWNER]  |
+| OD-IV-55 | Kolektif **boleh dipindah kepemilikannya sebagian** (§16)                                                                                                                                                                        | [OWNER]  |
+| OD-IV-56 | **Berita acara** untuk serah terima pindah kepemilikan dan mutasi ruangan (§16)                                                                                                                                                  | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -86,6 +90,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-9  | Dashboard, laporan (ringkasan aset, KIR, habis pakai, kegiatan), ekspor .xlsx, cetak/PDF (§13)                                                       | **Selesai** (`929496b`)           |
 | IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01) (§14)                                                                                             | **Selesai** (IV-10a, IV-10b)      |
 | IV-11 | Hitung stok barang habis pakai (opname gudang) (§15)                                                                                                 | **Selesai** (`fd9d79d`)           |
+| IV-12 | Pindah kepemilikan aset antar lembaga & berita acara (§16)                                                                                           | IV-12a dibangun                   |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1110,15 +1115,110 @@ Rincian pembangunan IV-11 (2026-12-25) [ASUMSI, mohon dikonfirmasi]:
 - Detail sesi: pemegang izin lihat tanpa izin kelola (mis. Kepala Lembaga) dan PIC hanya melihat progres selama berjalan; saldo & selisih tampil untuk semua yang boleh melihat sesudah ditutup.
 - Kartu stok menautkan gerakan Penyesuaian opname ke sesinya (nomor HS-…).
 
-## 16. Di luar ruang lingkup PRD ini
+## 16. IV-12 — Pindah kepemilikan aset antar lembaga & berita acara
+
+Aset tetap bisa **berpindah pemilik** dari satu lembaga ke lembaga lain di yayasan yang sama (melengkapi OD-IV-19, yang membatasi mutasi IV-3 pada pindah ruangan). Lembaga asal mengajukan, lembaga tujuan menerima; aset mendapat **kode baru** lembaga tujuan. Serah terima dan mutasi ruangan bisa dicetak sebagai **berita acara**.
+
+| ID       | Keputusan                                                                                                                                                       | Sumber  |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-53 | Pindah kepemilikan **diajukan petugas lembaga asal, diterima petugas lembaga tujuan** (sekaligus memilih ruangan) atau ditolak. Barang terkunci selama menunggu | [OWNER] |
+| OD-IV-54 | Sesudah diterima, aset mendapat **kode baru berawalan lembaga tujuan** (OD-IV-05); kode lama tercatat di riwayat dan label perlu dicetak ulang                  | [OWNER] |
+| OD-IV-55 | Barang **kolektif boleh dipindah sebagian** (pola OD-IV-21): bagian yang dipindah menjadi aset baru milik lembaga tujuan; sisa di lembaga asal 0 atau minimal 2 | [OWNER] |
+| OD-IV-56 | **Berita acara** cetak/PDF untuk **serah terima pindah kepemilikan** dan untuk **mutasi ruangan** (IV-3)                                                        | [OWNER] |
+
+### 16.1 Data [ASUMSI]
+
+**`inv_ownership_transfers`** — satu pengajuan (banyak barang, satu lembaga asal → satu lembaga tujuan):
+
+| Kolom                | Aturan                                                                                           |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| number               | `PK-{tahun}-{urut 4}` per yayasan (pola nomor penghapusan)                                       |
+| from_organization_id | Lembaga pemilik semua barangnya                                                                  |
+| to_organization_id   | Lembaga tujuan: node aktif lain di yayasan yang sama                                             |
+| reason               | Alasan wajib 5–300 (mis. "Laptop dipakai Lab MA mulai semester genap")                           |
+| status               | `DIAJUKAN` → `DITERIMA`; atau `DITOLAK` (alasan 5–300) / `DIBATALKAN` (pengaju, selama Diajukan) |
+| submitted_by         | Petugas lembaga asal                                                                             |
+| decided_by/at        | Petugas lembaga tujuan yang menerima/menolak                                                     |
+| to_location_id       | Ruangan tujuan, diisi saat diterima                                                              |
+
+**`inv_ownership_transfer_items`** — barang di pengajuan: aset asal, kode asal, jumlah per kondisi yang dipindah (per unit: seluruhnya), aset hasil & kode barunya (diisi saat diterima).
+
+### 16.2 Aturan [ASUMSI kecuali disebut]
+
+1. **Mengajukan** (OD-IV-53): pemegang `inventory.items.manage` di lembaga pemilik barang. Barang **Aktif** dengan kondisi apa pun; bagian yang sedang dipinjam, dirawat, atau diajukan dihapus tidak bisa ikut. Maks. **50 barang**, satu lembaga asal & satu lembaga tujuan, semua tersimpan atau tidak.
+2. Selama **Diajukan**, barang **terkunci** (tidak bisa dipinjam, dipindah ruangan, dirawat, dikoreksi kondisinya, dilaporkan rusak, diajukan dihapus, atau masuk pengajuan pindah lain); per unit tampil berstatus **Diajukan pindah**, kolektif mencatat jumlah yang diajukan per kondisi.
+3. **Kolektif sebagian** (OD-IV-55): jumlah per kondisi yang dipindah; sisa di kode lama 0 (berarti pindah utuh) atau minimal 2.
+4. **Menerima**: pemegang `inventory.items.manage` di lembaga tujuan; memilih **ruangan tujuan** yang boleh menampung barang lembaga tujuan (OD-IV-08; boleh ruangan yang sama bila pohonnya cocok). Tanggal = hari diterima. Dalam satu transaksi:
+    - **Utuh** (per unit, atau kolektif seluruhnya): aset yang sama berganti lembaga pemilik, **kode baru** `{kode lembaga tujuan}-{kode kategori}-{tahun masuk asal}-{urut}` (OD-IV-54), dan ruangan. Riwayat lama (penerimaan, peminjaman, perawatan) tetap melekat.
+    - **Sebagian**: aset baru milik lembaga tujuan (kolektif bila ≥ 2, per unit bila 1) dengan data disalin dari aset asal (pola pecahan mutasi §7.2 butir 5); jumlah aset asal berkurang.
+    - Riwayat: aset asal/yang berpindah **Pindah kepemilikan** (dari → ke, kode lama → kode baru); aset baru **Diterima dari** (lembaga & kode asal).
+    - Nilai satuan, sumber, tanggal masuk, nomor dokumen, dan penerimaan asal ikut.
+5. **Label**: QR lama tetap mengarah ke aset yang sama (kode acak QR tidak diganti), tetapi kode tercetak sudah berubah, sehingga sesudah diterima muncul tombol **Cetak label** untuk kode baru.
+6. **Menolak** (alasan 5–300) atau **Membatalkan** (pengaju): barang kembali tidak terkunci.
+7. Orang yang berhak di kedua lembaga (mis. Admin Yayasan) boleh mengajukan sekaligus menerima.
+8. Penerimaan yang barangnya pernah dipindah kepemilikan tidak bisa dibatalkan (OD-IV-18).
+
+### 16.3 Berita acara (OD-IV-56) [ASUMSI]
+
+- **Berita acara serah terima** (pengajuan **Diterima**): halaman cetak A4 (pola berita acara penghapusan, disimpan PDF lewat dialog cetak browser): nomor, tanggal terima, lembaga asal & tujuan, ruangan tujuan, alasan, tabel barang (kode lama → kode baru, nama, jumlah per kondisi, nilai), total nilai, kolom tanda tangan **Yang menyerahkan** (pengaju), **Yang menerima** (penerima), **Mengetahui** (kosong).
+- **Berita acara mutasi** (IV-3): dari detail mutasi; berisi tanggal pindah, ruangan tujuan & PIC-nya, alasan, tabel barang (kode, nama, jumlah per kondisi, ruangan asal), kolom tanda tangan **Petugas Sarpras** (pencatat), **PIC ruangan tujuan**, **Mengetahui**. Tanpa nomor baru; acuan = tanggal & ruangan tujuan.
+- Tanpa nilai rupiah di berita acara mutasi (pola KIR); serah terima memuat nilai karena berpindah pemilik.
+
+### 16.4 Hak akses
+
+- Ajukan, batalkan: `inventory.items.manage` di lembaga asal (di luar cakupan 404, tanpa izin 403).
+- Terima, tolak: `inventory.items.manage` di lembaga tujuan.
+- Lihat daftar, detail, berita acara serah terima: `inventory.items.view` di lembaga asal **atau** tujuan. Berita acara mutasi: izin lihat mutasi yang sudah ada (§7).
+
+### 16.5 Tampilan [ASUMSI]
+
+- **Sarpras → Mutasi** mendapat tab **Pindah ruangan** (yang sudah ada) · **Pindah kepemilikan** (lencana: menunggu diterima lembaga saya): daftar pengajuan (nomor, asal → tujuan, jumlah barang, status) dan detail dengan **Terima** (pop-up ruangan tujuan) / **Tolak** / **Batalkan** / **Cetak berita acara** / **Cetak label**.
+- **Detail aset**: tombol **Pindah kepemilikan** (pop-up lembaga tujuan, alasan, jumlah per kondisi untuk kolektif); kotak "Diajukan pindah ke {lembaga}". **Daftar aset**: centangan yang sama mendapat **Pindah kepemilikan (n)** (utuh). Saringan status **Diajukan pindah**.
+- **Detail mutasi** (pindah ruangan): tombol **Cetak berita acara**.
+
+### 16.6 Beranda, notifikasi, audit [ASUMSI]
+
+- Kartu Beranda petugas lembaga tujuan: **Pindah kepemilikan menunggu diterima**.
+- Email (Core DM-15, bisa dimatikan): pengajuan baru → petugas lembaga tujuan; diterima/ditolak → pengaju. Isi tanpa alasan.
+- Audit `inventory.ownership_transfer_submitted|accepted|rejected|cancelled`: ringkasan (lembaga asal/tujuan, jumlah barang, total nilai), tanpa alasan.
+- Rekap kegiatan aset (§13.7) bagian Mutasi ikut menghitung pindah kepemilikan yang diterima.
+
+### 16.7 Skenario uji wajib IV-12
+
+| No.     | Skenario                                                                                          | Hasil                                                                                      |
+| ------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| IV12-1  | MTs mengajukan 1 laptop + 10 dari 40 kursi ke MA                                                  | Diajukan; laptop Diajukan pindah; 10 kursi terkunci                                        |
+| IV12-2  | Pinjam / pindah ruangan / ajukan hapus laptop yang diajukan pindah                                | Ditolak                                                                                    |
+| IV12-3  | Petugas MA menerima ke Lab MA                                                                     | Laptop milik MA, kode `U1-MA-KOM-…`, di Lab MA; kursi: aset baru 10 milik MA, aset lama 30 |
+| IV12-4  | Riwayat laptop                                                                                    | Pindah kepemilikan (U1-MTS-… → U1-MA-…); riwayat peminjaman lama tetap                     |
+| IV12-5  | Ruangan tujuan di pohon yang tidak boleh menampung barang MA                                      | Ditolak                                                                                    |
+| IV12-6  | Kolektif 40 kursi, pindah 39                                                                      | Ditolak (sisa 1)                                                                           |
+| IV12-7  | Petugas MTs menerima pengajuannya sendiri ke MA (tanpa izin di MA); petugas SMK membuka pengajuan | 403; 404                                                                                   |
+| IV12-8  | Tolak tanpa alasan; tolak dengan alasan; pengaju membatalkan yang sudah diterima                  | Ditolak; barang tidak terkunci; ditolak                                                    |
+| IV12-9  | Berita acara serah terima pengajuan Diajukan; Diterima                                            | 404; berisi kode lama → baru & tanda tangan                                                |
+| IV12-10 | Berita acara mutasi ruangan                                                                       | Berisi barang, ruangan asal, tanpa nilai rupiah                                            |
+
+### 16.8 Paket pembangunan [ASUMSI]
+
+- **IV-12a**: data & migrasi, ajukan (detail/daftar aset), kunci barang, terima (kode baru, utuh/sebagian, ruangan), tolak, batalkan, riwayat, tab Pindah kepemilikan, saringan status.
+- **IV-12b**: berita acara serah terima & mutasi, cetak label dari pengajuan, kartu Beranda, email, rekap kegiatan.
+
+### 16.9 Rincian pembangunan IV-12a [ASUMSI]
+
+- Riwayat aset juga mencatat **Diajukan pindah kepemilikan** saat diajukan dan **Pengajuan pindah ditolak/dibatalkan** saat barang dilepas (pola penghapusan §11.4). Karena kejadian ini, penerimaan asal juga tidak bisa dibatalkan selama barangnya sedang diajukan pindah.
+- Dari **daftar aset**, kolektif selalu pindah utuh; dari **detail aset**, jumlah per kondisi bawaannya semua yang bebas.
+- Pilihan lembaga tujuan = semua node aktif di yayasan selain lembaga pemilik; ruangan tujuan = ruangan aktif di pohon lokasi lembaga tujuan atau induknya.
+- Barang yang sedang diajukan pindah tetap ikut stok opname dan KIR (masih milik lembaga asal); perubahan kondisi hasil opname tidak diterapkan (peringatan), seperti barang yang diajukan dihapus.
+- Detail pengajuan: kode lama → kode baru tertaut ke aset hasilnya; tombol **Cetak label** per pengajuan menyusul di IV-12b (sementara lewat halaman aset).
+
+## 17. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
-- Pindah kepemilikan aset antar lembaga (OD-IV-19) dan cetak berita acara mutasi — dicatat sebagai usulan.
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 17. Riwayat versi
+## 18. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1135,6 +1235,8 @@ Rincian pembangunan IV-11 (2026-12-25) [ASUMSI, mohon dikonfirmasi]:
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 3.5   | 2026-12-25 | Rincian IV-12 disetujui owner; IV-12a dibangun; rincian pembangunan IV-12a §16.9 [ASUMSI]                                                                                                                                      |
+| 3.4   | 2026-12-25 | IV-12 pindah kepemilikan & berita acara dirinci (§16): OD-IV-53–56 [OWNER], rincian lain [ASUMSI]; bab lama 16–17 menjadi 17–18                                                                                                |
 | 3.3   | 2026-12-25 | IV-11 selesai                                                                                                                                                                                                                  |
 | 3.2   | 2026-12-25 | Rincian IV-11 disetujui owner; IV-11 dibangun; rincian pembangunan IV-11 §15.7 [ASUMSI]                                                                                                                                        |
 | 3.1   | 2026-12-25 | IV-11 hitung stok barang habis pakai dirinci (§15): OD-IV-49–52 [OWNER], rincian lain [ASUMSI]; bab lama 15–16 menjadi 16–17                                                                                                   |

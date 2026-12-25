@@ -3,7 +3,7 @@
 namespace Modules\Inventory\Domain\Asset;
 
 /**
- * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan & perawatan, IV-7 penghapusan, IV-8 opname.
+ * Jenis kejadian di riwayat barang (PRD-013 §6.3). IV-3 menambah mutasi (§7.3), IV-5 peminjaman, IV-6 kerusakan & perawatan, IV-7 penghapusan, IV-8 opname, IV-12 pindah kepemilikan.
  */
 enum AssetEventType: string
 {
@@ -32,6 +32,11 @@ enum AssetEventType: string
     case Stocktake = 'OPNAME';
     /** Lembar cek kamar asrama (IV-10b, PRD-013 §14.4). */
     case RoomChecked = 'DICEK_KAMAR';
+    /** Pindah kepemilikan antar lembaga (IV-12a, PRD-013 §16.2). */
+    case TransferSubmitted = 'DIAJUKAN_PINDAH';
+    case OwnershipTransferred = 'PINDAH_KEPEMILIKAN';
+    case TransferredFrom = 'DITERIMA_DARI';
+    case TransferReturned = 'PINDAH_BATAL';
 
     public function label(): string
     {
@@ -56,6 +61,10 @@ enum AssetEventType: string
             self::WriteoffReturned => 'Pengajuan penghapusan ditolak/dibatalkan',
             self::Stocktake => 'Opname',
             self::RoomChecked => 'Dicek kamar',
+            self::TransferSubmitted => 'Diajukan pindah kepemilikan',
+            self::OwnershipTransferred => 'Pindah kepemilikan',
+            self::TransferredFrom => 'Diterima dari lembaga lain',
+            self::TransferReturned => 'Pengajuan pindah ditolak/dibatalkan',
         };
     }
 }

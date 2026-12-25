@@ -248,6 +248,10 @@ final class MoveAssets
             throw InventoryException::make('aset', "{$asset->code} sedang diajukan dihapus; tidak bisa dipindah.");
         }
 
+        if ($asset->isPendingTransfer()) {
+            throw InventoryException::make('aset', "{$asset->code} sedang diajukan pindah kepemilikan; tidak bisa dipindah ruangan.");
+        }
+
         if ($asset->location_id === $room->id) {
             throw InventoryException::make('location_id', "{$asset->code} sudah berada di {$room->name}.");
         }

@@ -63,7 +63,7 @@ final class ManageStocktakes
             return DB::transaction(function () use ($tenantId, $organizationId, $organizations, $name, $roomIds, $actorId): Stocktake {
                 $query = Asset::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)
                     ->whereIn('organization_id', $organizations)
-                    ->whereIn('status', [AssetStatus::Active->value, AssetStatus::PendingWriteoff->value]);
+                    ->whereIn('status', [AssetStatus::Active->value, AssetStatus::PendingWriteoff->value, AssetStatus::PendingTransfer->value]);
 
                 if ($roomIds !== null) {
                     $query->whereIn('location_id', $roomIds);
@@ -380,6 +380,9 @@ final class ManageStocktakes
         if ($conditionChanged && $asset->isPendingWriteoff()) {
             $summary['warnings'][] = "{$asset->code}: sedang diajukan dihapus; perubahan kondisi tidak diterapkan.";
             $conditionChanged = false;
+        } elseif ($conditionChanged && $asset->isPendingTransfer()) {
+            $summary['warnings'][] = "{$asset->code}: sedang diajukan pindah kepemilikan; perubahan kondisi tidak diterapkan.";
+            $conditionChanged = false;
         } elseif ($conditionChanged) {
             $asset->forceFill(['qty_good' => $final['good'], 'qty_minor' => $final['minor'], 'qty_major' => $final['major']])->save();
             $summary['condition']++;
@@ -493,6 +496,7 @@ final class ManageStocktakes
             $asset->qty_good, $asset->qty_minor, $asset->qty_major, $asset->qty_loaned,
             $asset->qty_repair_good, $asset->qty_repair_minor, $asset->qty_repair_major,
             $asset->qty_writeoff_good, $asset->qty_writeoff_minor, $asset->qty_writeoff_major,
+            $asset->qty_transfer_good, $asset->qty_transfer_minor, $asset->qty_transfer_major,
         ]);
     }
 

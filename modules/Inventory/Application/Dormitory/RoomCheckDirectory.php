@@ -46,9 +46,9 @@ final class RoomCheckDirectory
         }
 
         return [
-            'good' => max(0, $asset->qty_good - $asset->qty_loaned - $asset->qty_repair_good - $asset->qty_writeoff_good),
-            'minor' => max(0, $asset->qty_minor - $asset->qty_repair_minor - $asset->qty_writeoff_minor),
-            'major' => max(0, $asset->qty_major - $asset->qty_repair_major - $asset->qty_writeoff_major),
+            'good' => max(0, $asset->freeGood()),
+            'minor' => max(0, $asset->freeMinor()),
+            'major' => max(0, $asset->freeMajor()),
         ];
     }
 

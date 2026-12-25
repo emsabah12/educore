@@ -76,7 +76,7 @@ final class StocktakeController
         $rooms = [];
 
         foreach (DB::table('inv_assets')->where('tenant_id', $this->tenantId())->whereIn('organization_id', $tree->descendantIds($this->tenantId(), $organizationId))
-            ->whereIn('status', [AssetStatus::Active->value, AssetStatus::PendingWriteoff->value])
+            ->whereIn('status', [AssetStatus::Active->value, AssetStatus::PendingWriteoff->value, AssetStatus::PendingTransfer->value])
             ->groupBy('location_id')->selectRaw('location_id, count(*) as total')->get() as $row) {
             $rooms[] = ['value' => (string) $row->location_id, 'label' => $assets->path((string) $row->location_id), 'assets' => (int) $row->total];
         }

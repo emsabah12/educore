@@ -35,6 +35,9 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property int $qty_writeoff_good jumlah Baik yang sedang diajukan dihapus (IV-7a)
  * @property int $qty_writeoff_minor jumlah Rusak ringan yang sedang diajukan dihapus (IV-7a)
  * @property int $qty_writeoff_major jumlah Rusak berat yang sedang diajukan dihapus (IV-7a)
+ * @property int $qty_transfer_good jumlah Baik yang sedang diajukan pindah kepemilikan (IV-12a)
+ * @property int $qty_transfer_minor jumlah Rusak ringan yang sedang diajukan pindah kepemilikan (IV-12a)
+ * @property int $qty_transfer_major jumlah Rusak berat yang sedang diajukan pindah kepemilikan (IV-12a)
  * @property AssetStatus $status
  * @property AcquisitionSource $acquisition_source
  * @property CarbonImmutable $acquired_on
@@ -53,7 +56,7 @@ class Asset extends Model implements OwnedByOrganization
 
     protected $fillable = [
         'tenant_id', 'organization_id', 'category_id', 'location_id', 'receipt_id', 'code', 'name', 'brand_model',
-        'serial_number', 'specification', 'tracking', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'qty_repair_good', 'qty_repair_minor', 'qty_repair_major', 'qty_writeoff_good', 'qty_writeoff_minor', 'qty_writeoff_major', 'status',
+        'serial_number', 'specification', 'tracking', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'qty_repair_good', 'qty_repair_minor', 'qty_repair_major', 'qty_writeoff_good', 'qty_writeoff_minor', 'qty_writeoff_major', 'qty_transfer_good', 'qty_transfer_minor', 'qty_transfer_major', 'status',
         'acquisition_source', 'acquired_on', 'unit_value', 'document_number',
     ];
 
@@ -77,6 +80,9 @@ class Asset extends Model implements OwnedByOrganization
             'qty_writeoff_good' => 'integer',
             'qty_writeoff_minor' => 'integer',
             'qty_writeoff_major' => 'integer',
+            'qty_transfer_good' => 'integer',
+            'qty_transfer_minor' => 'integer',
+            'qty_transfer_major' => 'integer',
             'unit_value' => 'integer',
         ];
     }
@@ -125,28 +131,39 @@ class Asset extends Model implements OwnedByOrganization
         return $this->qty_writeoff_good + $this->qty_writeoff_minor + $this->qty_writeoff_major;
     }
 
-    /** Dirawat atau diajukan dihapus: tidak bisa dimutasi, dipecah, atau dikoreksi kondisinya. */
+    /** Sedang diajukan pindah kepemilikan (seluruhnya untuk per unit, sebagian untuk kolektif)? (§16.2 butir 2) */
+    public function isPendingTransfer(): bool
+    {
+        return $this->status === AssetStatus::PendingTransfer || $this->transferQuantity() > 0;
+    }
+
+    public function transferQuantity(): int
+    {
+        return $this->qty_transfer_good + $this->qty_transfer_minor + $this->qty_transfer_major;
+    }
+
+    /** Dirawat, diajukan dihapus, atau diajukan pindah: tidak bisa dimutasi, dipecah, atau dikoreksi kondisinya. */
     public function isLockedForChange(): bool
     {
-        return $this->isInRepair() || $this->isPendingWriteoff();
+        return $this->isInRepair() || $this->isPendingWriteoff() || $this->isPendingTransfer();
     }
 
-    /** Jumlah Baik yang bebas: tidak dipinjam, tidak diservis, tidak diajukan dihapus (pinjam & lapor kerusakan). */
+    /** Jumlah Baik yang bebas: tidak dipinjam, tidak diservis, tidak diajukan dihapus/pindah (pinjam & lapor kerusakan). */
     public function freeGood(): int
     {
-        return $this->qty_good - $this->qty_loaned - $this->qty_repair_good - $this->qty_writeoff_good;
+        return $this->qty_good - $this->qty_loaned - $this->qty_repair_good - $this->qty_writeoff_good - $this->qty_transfer_good;
     }
 
-    /** Rusak ringan yang bebas: tidak dirawat & tidak diajukan dihapus. */
+    /** Rusak ringan yang bebas: tidak dirawat & tidak diajukan dihapus/pindah. */
     public function freeMinor(): int
     {
-        return $this->qty_minor - $this->qty_repair_minor - $this->qty_writeoff_minor;
+        return $this->qty_minor - $this->qty_repair_minor - $this->qty_writeoff_minor - $this->qty_transfer_minor;
     }
 
-    /** Rusak berat yang bebas: tidak dirawat & tidak diajukan dihapus. */
+    /** Rusak berat yang bebas: tidak dirawat & tidak diajukan dihapus/pindah. */
     public function freeMajor(): int
     {
-        return $this->qty_major - $this->qty_repair_major - $this->qty_writeoff_major;
+        return $this->qty_major - $this->qty_repair_major - $this->qty_writeoff_major - $this->qty_transfer_major;
     }
 
     /** Jumlah yang bisa dipinjam sekarang: aset Aktif, kondisi Baik, belum dipinjam, tidak diservis (§9.2 butir 1). */

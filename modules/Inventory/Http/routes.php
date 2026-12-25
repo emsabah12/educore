@@ -16,6 +16,7 @@ use Modules\Inventory\Http\Controllers\LocationController;
 use Modules\Inventory\Http\Controllers\MaintenanceController;
 use Modules\Inventory\Http\Controllers\MyDamageReportController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
+use Modules\Inventory\Http\Controllers\OwnershipTransferController;
 use Modules\Inventory\Http\Controllers\ReceiptController;
 use Modules\Inventory\Http\Controllers\RoomCardController;
 use Modules\Inventory\Http\Controllers\StockController;
@@ -199,6 +200,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/mutasi', [TransferController::class, 'store'])->name('inventory.transfers.store');
     Route::get('sarpras/mutasi/{transfer}', [TransferController::class, 'show'])->whereUuid('transfer')->name('inventory.transfers.show');
     Route::post('sarpras/aset/{asset}/pindahkan', [TransferController::class, 'storeOne'])->whereUuid('asset')->name('inventory.assets.move');
+
+    // Pindah kepemilikan antar lembaga (IV-12a, §16): ajukan/batalkan di lembaga asal, terima/tolak di lembaga tujuan.
+    Route::post('sarpras/mutasi/kepemilikan', [OwnershipTransferController::class, 'store'])->name('inventory.ownership-transfers.store');
+    Route::get('sarpras/mutasi/kepemilikan/{transfer}', [OwnershipTransferController::class, 'show'])->whereUuid('transfer')->name('inventory.ownership-transfers.show');
+    Route::post('sarpras/mutasi/kepemilikan/{transfer}/terima', [OwnershipTransferController::class, 'accept'])->whereUuid('transfer')->name('inventory.ownership-transfers.accept');
+    Route::post('sarpras/mutasi/kepemilikan/{transfer}/tolak', [OwnershipTransferController::class, 'reject'])->whereUuid('transfer')->name('inventory.ownership-transfers.reject');
+    Route::post('sarpras/mutasi/kepemilikan/{transfer}/batalkan', [OwnershipTransferController::class, 'cancel'])->whereUuid('transfer')->name('inventory.ownership-transfers.cancel');
 
     // Label QR (IV-2b, §6.5): cetak = inventory.items.manage di lembaga pemilik (disaring per aset).
     Route::post('sarpras/label/cetak', [AssetLabelController::class, 'print'])->name('inventory.labels.print');

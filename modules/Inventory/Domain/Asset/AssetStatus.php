@@ -15,6 +15,8 @@ enum AssetStatus: string
     case InRepair = 'DALAM_PERBAIKAN';
     /** Per unit selama pengajuan penghapusan berjalan (IV-7a, PRD-013 §11.1). Kolektif tetap Aktif dengan `qty_writeoff_*`. */
     case PendingWriteoff = 'DIAJUKAN_DIHAPUS';
+    /** Per unit selama pengajuan pindah kepemilikan berjalan (IV-12a, PRD-013 §16.2). Kolektif tetap Aktif dengan `qty_transfer_*`. */
+    case PendingTransfer = 'DIAJUKAN_PINDAH';
     case WrittenOff = 'DIHAPUSKAN';
     /** Penghapusan beralasan Hilang yang disetujui (OD-IV-33). */
     case Lost = 'HILANG';
@@ -27,6 +29,7 @@ enum AssetStatus: string
             self::Loaned => 'Dipinjam',
             self::InRepair => 'Dalam perbaikan',
             self::PendingWriteoff => 'Diajukan dihapus',
+            self::PendingTransfer => 'Diajukan pindah',
             self::WrittenOff => 'Dihapuskan',
             self::Lost => 'Hilang',
             self::Voided => 'Dibatalkan',

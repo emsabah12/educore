@@ -10,10 +10,12 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\OwnershipTransfer\OwnershipTransferDirectory;
 use Modules\Inventory\Application\Transfer\MoveAssets;
 use Modules\Inventory\Application\Transfer\TransferDirectory;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetTracking;
+use Modules\Inventory\Domain\OwnershipTransfer\OwnershipTransferStatus;
 use Modules\Inventory\Domain\Transfer\Transfer;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 
@@ -31,7 +33,7 @@ final class TransferController
         private readonly TransferDirectory $directory,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, OwnershipTransferDirectory $ownershipDirectory): Response
     {
         if (! $this->authorization->allows(InventoryAccess::VIEW)) {
             abort(403);
@@ -41,12 +43,22 @@ final class TransferController
         $room = is_string($request->query('ruangan')) && Str::isUuid($request->query('ruangan')) ? $request->query('ruangan') : null;
         $filters = ['bulan' => $month, 'ruangan' => $room];
         $result = $this->directory->list($this->tenantId(), $filters, (int) $request->query('page', '1'));
+        // IV-12a: tab Pindah kepemilikan (§16.5), saringan status & halaman sendiri.
+        $ownershipStatus = OwnershipTransferStatus::tryFrom((string) $request->query('pk_status', ''))?->value;
+        $ownership = $ownershipDirectory->list($this->tenantId(), $ownershipStatus, (int) $request->query('pk_hal', '1'));
 
         return Inertia::render('inventory/transfers/index', [
             'filters' => $filters,
             'transfers' => $result['transfers'],
             'page' => $result['page'],
             'rooms' => $this->directory->roomOptions($this->tenantId()),
+            'ownership' => [
+                'status' => $ownershipStatus,
+                'rows' => $ownership['rows'],
+                'page' => $ownership['page'],
+                'pending' => $ownershipDirectory->pendingIncoming($this->tenantId()),
+                'statuses' => OwnershipTransferDirectory::statusOptions(),
+            ],
         ]);
     }
 

@@ -149,6 +149,7 @@ final class RoomCards
                 AssetStatus::Loaned => 'Dipinjam',
                 AssetStatus::InRepair => 'Dalam perbaikan',
                 AssetStatus::PendingWriteoff => 'Diajukan dihapus',
+                AssetStatus::PendingTransfer => 'Diajukan pindah',
                 default => '',
             };
         }
@@ -157,6 +158,7 @@ final class RoomCards
             $asset->qty_loaned > 0 ? $asset->qty_loaned.' dipinjam' : null,
             $asset->repairQuantity() > 0 ? $asset->repairQuantity().' diperbaiki' : null,
             $asset->writeoffQuantity() > 0 ? $asset->writeoffQuantity().' diajukan dihapus' : null,
+            $asset->transferQuantity() > 0 ? $asset->transferQuantity().' diajukan pindah' : null,
         ]));
     }
 

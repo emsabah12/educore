@@ -22,6 +22,8 @@ use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
+use Modules\Inventory\Application\OwnershipTransfer\ManageOwnershipTransfers;
+use Modules\Inventory\Application\OwnershipTransfer\OwnershipTransferDirectory;
 use Modules\Inventory\Application\Report\AssetListExport;
 use Modules\Inventory\Application\Transfer\MoveAssets;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
@@ -50,7 +52,7 @@ final class AssetController
         private readonly OrganizationTree $tree,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, OwnershipTransferDirectory $ownershipDirectory): Response
     {
         $this->assertCanBrowse();
 
@@ -82,10 +84,15 @@ final class AssetController
                 'max' => MoveAssets::MAX_ASSETS,
                 'today' => BusinessClock::todayString(),
             ],
+            // IV-12a: Pindah kepemilikan (n) dari centangan — utuh, satu lembaga asal.
+            'ownership' => $manageable === [] ? null : [
+                'organizations' => $ownershipDirectory->organizationOptions($this->tenantId(), []),
+                'max' => ManageOwnershipTransfers::MAX_ITEMS,
+            ],
         ]);
     }
 
-    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance, WriteoffDirectory $writeoffs): Response
+    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance, WriteoffDirectory $writeoffs, OwnershipTransferDirectory $ownership): Response
     {
         $target = $this->visibleAsset($asset);
         $row = $this->directory->rows([$target])[0];
@@ -132,6 +139,13 @@ final class AssetController
             'canReportDamage' => $target->status === AssetStatus::Active
                 && ($target->tracking === AssetTracking::Unit ? $target->qty_major === 0 : $target->freeGood() > 0),
             'damageReports' => $damage->pendingForAsset($target->tenant_id, $target->id),
+            // IV-12a: pengajuan pindah kepemilikan terbuka & boleh mengajukan (petugas lembaga pemilik, ada jumlah bebas).
+            'ownershipTransfers' => $ownership->openForAsset($target->id),
+            'canTransferOwnership' => $canTransfer = $target->status === AssetStatus::Active
+                && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id)
+                && $target->freeGood() + $target->freeMinor() + $target->freeMajor() > 0,
+            'transferFree' => ['good' => max(0, $target->freeGood()), 'minor' => max(0, $target->freeMinor()), 'major' => max(0, $target->freeMajor())],
+            'transferOrganizations' => $canTransfer ? $ownership->organizationOptions($target->tenant_id, [$target->organization_id]) : [],
             'canManage' => $canManage = $target->status === AssetStatus::Active && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),
@@ -229,7 +243,7 @@ final class AssetController
             'kategori' => self::uuid($request->query('kategori')),
             'lokasi' => self::uuid($request->query('lokasi')),
             'kondisi' => AssetCondition::tryFrom((string) $request->query('kondisi'))?->value,
-            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIAJUKAN_DIHAPUS', 'DIHAPUSKAN', 'HILANG', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
+            'status' => in_array($request->query('status'), ['DIPINJAM', 'DALAM_PERBAIKAN', 'DIAJUKAN_DIHAPUS', 'DIAJUKAN_PINDAH', 'DIHAPUSKAN', 'HILANG', 'DIBATALKAN', 'semua'], true) ? (string) $request->query('status') : AssetStatus::Active->value,
             'sumber' => AcquisitionSource::tryFrom((string) $request->query('sumber'))?->value,
             'lembaga' => self::uuid($request->query('lembaga')),
         ];

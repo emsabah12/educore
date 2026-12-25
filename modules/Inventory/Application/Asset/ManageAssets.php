@@ -112,6 +112,11 @@ final class ManageAssets
         if ($asset->isPendingWriteoff()) {
             throw InventoryException::make('form', "{$asset->code} sedang diajukan dihapus; tunggu keputusan penghapusannya.");
         }
+
+        // Sedang diajukan pindah kepemilikan (§16.2 butir 2).
+        if ($asset->isPendingTransfer()) {
+            throw InventoryException::make('form', "{$asset->code} sedang diajukan pindah kepemilikan; tunggu keputusan lembaga tujuan.");
+        }
         $reason = trim((string) preg_replace('/\s+/u', ' ', (string) $reason));
 
         if (mb_strlen($reason) < self::REASON_MIN || mb_strlen($reason) > self::REASON_MAX) {

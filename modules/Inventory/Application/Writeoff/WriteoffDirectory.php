@@ -264,9 +264,9 @@ final class WriteoffDirectory
                 'location' => $this->assets->path((string) $row->location_id),
                 'unit_value' => $row->unit_value === null ? null : (int) $row->unit_value,
                 'free' => [
-                    'good' => (int) $row->qty_good - (int) $row->qty_loaned - (int) $row->qty_repair_good - (int) $row->qty_writeoff_good,
-                    'minor' => (int) $row->qty_minor - (int) $row->qty_repair_minor - (int) $row->qty_writeoff_minor,
-                    'major' => (int) $row->qty_major - (int) $row->qty_repair_major - (int) $row->qty_writeoff_major,
+                    'good' => (int) $row->qty_good - (int) $row->qty_loaned - (int) $row->qty_repair_good - (int) $row->qty_writeoff_good - (int) $row->qty_transfer_good,
+                    'minor' => (int) $row->qty_minor - (int) $row->qty_repair_minor - (int) $row->qty_writeoff_minor - (int) $row->qty_transfer_minor,
+                    'major' => (int) $row->qty_major - (int) $row->qty_repair_major - (int) $row->qty_writeoff_major - (int) $row->qty_transfer_major,
                 ],
                 'total' => (int) $row->qty_good + (int) $row->qty_minor + (int) $row->qty_major,
             ];

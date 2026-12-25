@@ -10,6 +10,7 @@ import {
     Pencil,
     UserRound,
     HandCoins,
+    Landmark,
 } from 'lucide-react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
@@ -18,6 +19,7 @@ import { LateBadge } from '@/components/inventory/loan';
 import { conditionText } from '@/components/inventory/maintenance';
 import type { MaintenanceRow } from '@/components/inventory/maintenance';
 import { MoveDialog } from '@/components/inventory/move-dialog';
+import { OwnershipDialog } from '@/components/inventory/ownership-dialog';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import {
     AssetCode,
@@ -84,6 +86,16 @@ type Props = {
         quantity: number;
     }[];
     canSubmitWriteoff: boolean;
+    /** IV-12a: pengajuan pindah kepemilikan terbuka & boleh mengajukan. */
+    ownershipTransfers: {
+        id: string;
+        number: string;
+        to: string;
+        quantity: number;
+    }[];
+    canTransferOwnership: boolean;
+    transferFree: { good: number; minor: number; major: number };
+    transferOrganizations: Option[];
     /** Laporan kerusakan yang masih menunggu dicek petugas. */
     damageReports: {
         id: string;
@@ -158,6 +170,27 @@ function describe(item: HistoryItem): string | null {
             typeof details.cara === 'string' ? ` · ${details.cara}` : '';
 
         return `${detailText(details.nomor, '')} · ${detailText(details.jumlah, '')} buah${cara}${sisa}`;
+    }
+
+    if (item.type === 'DIAJUKAN_PINDAH') {
+        return `${detailText(details.nomor, '')} · ${detailText(details.jumlah, '')} buah ke ${detailText(details.ke, '-')}`;
+    }
+
+    if (item.type === 'PINDAH_KEPEMILIKAN') {
+        const sisa =
+            typeof details.sisa === 'number' && details.sisa > 0
+                ? ` · ${detailText(details.jumlah, '')} buah pindah, sisa ${formatNumber(details.sisa)}`
+                : '';
+
+        return `${detailText(details.dari, '-')} → ${detailText(details.ke, '-')} · ${detailText(details.kode_lama, '')} → ${detailText(details.kode_baru, '')}${sisa}`;
+    }
+
+    if (item.type === 'DITERIMA_DARI') {
+        return `${detailText(details.jumlah, '')} buah dari ${detailText(details.dari, '-')} (${detailText(details.kode_asal, '')}) ke ${detailText(details.ruangan, '-')}`;
+    }
+
+    if (item.type === 'PINDAH_BATAL') {
+        return `${detailText(details.nomor, '')} · ${detailText(details.keterangan, '')}`;
     }
 
     if (item.type === 'PENGHAPUSAN_BATAL') {
@@ -276,14 +309,18 @@ export default function InventoryAssetShow({
     canStartMaintenance,
     writeoffs,
     canSubmitWriteoff,
+    ownershipTransfers,
+    canTransferOwnership,
+    transferFree,
+    transferOrganizations,
     csrfToken,
     moveRooms,
     today,
     options,
 }: Props) {
-    const [dialog, setDialog] = useState<null | 'edit' | 'condition' | 'move'>(
-        null,
-    );
+    const [dialog, setDialog] = useState<
+        null | 'edit' | 'condition' | 'move' | 'ownership'
+    >(null);
     const value =
         asset.unit_value === null ? null : asset.unit_value * asset.quantity;
     const fields: [string, string][] = [
@@ -404,6 +441,31 @@ export default function InventoryAssetShow({
                                             {asset.tracking === 'KOLEKTIF' &&
                                                 `${formatNumber(item.quantity)} buah · `}
                                             {item.status_label}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+
+                    {ownershipTransfers.length > 0 && (
+                        <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:bg-amber-950/40">
+                            <p className="font-medium">
+                                Diajukan pindah kepemilikan
+                            </p>
+                            <ul className="space-y-1">
+                                {ownershipTransfers.map((item) => (
+                                    <li key={item.id}>
+                                        <Link
+                                            href={`/sarpras/mutasi/kepemilikan/${item.id}`}
+                                            className="font-mono font-medium text-primary hover:underline"
+                                        >
+                                            {item.number}
+                                        </Link>{' '}
+                                        <span className="text-muted-foreground">
+                                            {asset.tracking === 'KOLEKTIF' &&
+                                                `${formatNumber(item.quantity)} buah · `}
+                                            ke {item.to}
                                         </span>
                                     </li>
                                 ))}
@@ -547,6 +609,16 @@ export default function InventoryAssetShow({
                                         <Trash2 />
                                         Ajukan penghapusan
                                     </Link>
+                                </Button>
+                            )}
+                            {canTransferOwnership && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setDialog('ownership')}
+                                >
+                                    <Landmark />
+                                    Pindah kepemilikan
                                 </Button>
                             )}
                             {canStartMaintenance && (
@@ -804,6 +876,28 @@ export default function InventoryAssetShow({
                             )}
                         </Form>
                     </FormDialog>
+
+                    {canTransferOwnership && (
+                        <OwnershipDialog
+                            key={`ownership-${dialog === 'ownership'}`}
+                            open={dialog === 'ownership'}
+                            onOpenChange={(open) =>
+                                setDialog(open ? 'ownership' : null)
+                            }
+                            title={`Pindah kepemilikan ${asset.code}`}
+                            description={`Milik ${asset.organization}. Diajukan ke lembaga tujuan; saat diterima, barang mendapat kode baru lembaga itu.`}
+                            organizations={transferOrganizations}
+                            assetIds={[asset.id]}
+                            collective={
+                                asset.tracking === 'KOLEKTIF'
+                                    ? {
+                                          free: transferFree,
+                                          total: asset.quantity,
+                                      }
+                                    : undefined
+                            }
+                        />
+                    )}
 
                     <MoveDialog
                         key={`move-${dialog === 'move'}`}

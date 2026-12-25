@@ -328,6 +328,7 @@ final class ManageWriteoffs
                 AssetStatus::Loaned => 'sedang dipinjam',
                 AssetStatus::InRepair => 'sedang dirawat',
                 AssetStatus::PendingWriteoff => 'sudah diajukan dihapus',
+                AssetStatus::PendingTransfer => 'sedang diajukan pindah kepemilikan',
                 default => 'berstatus '.$asset->status->label(),
             };
 

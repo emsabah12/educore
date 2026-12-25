@@ -24,11 +24,14 @@ export type AssetRow = {
     in_repair: number;
     /** IV-7a: jumlah yang sedang diajukan dihapus (kolektif). */
     in_writeoff: number;
+    /** IV-12a: jumlah yang sedang diajukan pindah kepemilikan (kolektif). */
+    in_transfer: number;
     status:
         | 'AKTIF'
         | 'DIPINJAM'
         | 'DALAM_PERBAIKAN'
         | 'DIAJUKAN_DIHAPUS'
+        | 'DIAJUKAN_PINDAH'
         | 'DIHAPUSKAN'
         | 'HILANG'
         | 'DIBATALKAN';
@@ -82,7 +85,8 @@ export function StatusBadge({
                     : status === 'DIPINJAM'
                       ? 'bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-200'
                       : status === 'DALAM_PERBAIKAN' ||
-                          status === 'DIAJUKAN_DIHAPUS'
+                          status === 'DIAJUKAN_DIHAPUS' ||
+                          status === 'DIAJUKAN_PINDAH'
                         ? 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
                         : status === 'DIHAPUSKAN' || status === 'HILANG'
                           ? 'bg-muted text-muted-foreground line-through'

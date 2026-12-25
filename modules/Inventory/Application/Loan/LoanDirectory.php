@@ -181,7 +181,7 @@ final class LoanDirectory
             // PIC (IV-5b): hanya barang di ruangan yang di-PIC-i.
             ->when($rooms !== null, fn (Builder $inner) => $inner->whereIn('a.location_id', $rooms ?? []))
             ->where('a.status', 'AKTIF')
-            ->whereRaw('a.qty_good - a.qty_loaned - a.qty_repair_good - a.qty_writeoff_good > 0');
+            ->whereRaw('a.qty_good - a.qty_loaned - a.qty_repair_good - a.qty_writeoff_good - a.qty_transfer_good > 0');
 
         if ($ids !== null) {
             $builder->whereIn('a.id', $ids);
@@ -191,13 +191,13 @@ final class LoanDirectory
         }
 
         return array_values($builder->orderBy('a.code')->limit($ids === null ? $limit : 50)
-            ->get(['a.id', 'a.code', 'a.name', 'a.tracking', 'a.qty_good', 'a.qty_loaned', 'a.qty_repair_good', 'a.qty_writeoff_good', 'a.organization_id', 'r.name as location'])
+            ->get(['a.id', 'a.code', 'a.name', 'a.tracking', 'a.qty_good', 'a.qty_loaned', 'a.qty_repair_good', 'a.qty_writeoff_good', 'a.qty_transfer_good', 'a.organization_id', 'r.name as location'])
             ->map(fn (object $row): array => [
                 'id' => (string) $row->id,
                 'code' => (string) $row->code,
                 'name' => (string) $row->name,
                 'tracking' => (string) $row->tracking,
-                'available' => (string) $row->tracking === AssetTracking::Unit->value ? 1 : (int) $row->qty_good - (int) $row->qty_loaned - (int) $row->qty_repair_good - (int) $row->qty_writeoff_good,
+                'available' => (string) $row->tracking === AssetTracking::Unit->value ? 1 : (int) $row->qty_good - (int) $row->qty_loaned - (int) $row->qty_repair_good - (int) $row->qty_writeoff_good - (int) $row->qty_transfer_good,
                 'location' => (string) $row->location,
                 'organization_id' => (string) $row->organization_id,
             ])->all());
