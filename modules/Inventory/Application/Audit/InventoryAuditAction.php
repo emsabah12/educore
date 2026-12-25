@@ -118,6 +118,13 @@ final class InventoryAuditAction
 
     public const ROOM_CARDS_PRINTED = 'inventory.room_cards_printed';
 
+    /** PRD-013 IV-10 §14.5 */
+    public const DORMITORY_LOCATIONS_LINKED = 'inventory.dormitory_locations_linked';
+
+    public const DORMITORY_LINK_CHANGED = 'inventory.dormitory_link_changed';
+
+    public const DORMITORY_INVENTORY_MOVED = 'inventory.dormitory_inventory_moved';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -149,6 +156,9 @@ final class InventoryAuditAction
     public const SUBJECT_STOCKTAKE = 'inventory_stocktake';
 
     public const SUBJECT_REPORT = 'inventory_report';
+
+    /** Asrama (id dari modul Dormitory) untuk audit penyatuan IV-10. */
+    public const SUBJECT_DORMITORY = 'dm_dormitory';
 
     /**
      * @return array<string, string>
@@ -211,6 +221,9 @@ final class InventoryAuditAction
             self::STOCKTAKE_CANCELLED => 'Sesi stok opname dibatalkan',
             self::REPORT_EXPORTED => 'Laporan Sarpras diunduh',
             self::ROOM_CARDS_PRINTED => 'Kartu inventaris ruangan dicetak',
+            self::DORMITORY_LOCATIONS_LINKED => 'Lokasi Sarpras dibuat/ditautkan dari asrama',
+            self::DORMITORY_LINK_CHANGED => 'Tautan ruangan ke kamar asrama diubah',
+            self::DORMITORY_INVENTORY_MOVED => 'Inventaris kamar asrama dipindah ke Sarpras',
         ];
     }
 }

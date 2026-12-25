@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 2.6 (2026-12-25)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (dibangun, menunggu uji owner).
+- **Versi:** 2.8 (2026-12-25)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (dibangun, menunggu uji owner) → **IV-10b** lembar cek kamar asrama.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -62,6 +62,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-42 | **Dashboard Sarpras** di halaman sendiri (menu Sarpras → Dashboard); Beranda tetap berisi kartu tindak lanjut                                                                                                                    | [OWNER]  |
 | OD-IV-43 | **Ekspor daftar aset** lengkap ke .xlsx dari halaman Aset, mengikuti saringan yang sedang dipakai                                                                                                                                | [OWNER]  |
 | OD-IV-44 | Dashboard & laporan dibuka **semua pemegang `inventory.items.view`** (Admin Sarpras, Kepala Lembaga, Pimpinan, Admin Yayasan) sesuai cakupan lembaganya                                                                          | [OWNER]  |
+| OD-IV-45 | Barang kamar asrama sesudah disatukan **hanya dikelola di Sarpras**; DM-12 dimatikan per asrama yang disatukan (§14)                                                                                                             | [OWNER]  |
+| OD-IV-46 | Ruangan Sarpras **dibuat otomatis dari data asrama dan saling tertaut** (§14.2)                                                                                                                                                  | [OWNER]  |
+| OD-IV-47 | Barang DM-12 **dipindah lewat pratinjau per asrama**; jumlah Hilang → pengajuan penghapusan alasan Hilang (§14.3)                                                                                                                | [OWNER]  |
+| OD-IV-48 | **Wali kamar aktif** mengisi **lembar cek** barang kamarnya di Sarpras (§14.4)                                                                                                                                                   | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -75,8 +79,8 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-6  | Laporan kerusakan (foto) & perawatan (riwayat servis, biaya) (§10)                                                                                   | **Selesai** (IV-6a, IV-6b)        |
 | IV-7  | Penghapusan aset + persetujuan berjenjang (§11)                                                                                                      | **Selesai** (IV-7a, IV-7b)        |
 | IV-8  | Stok opname aset tetap: sesi, lembar per ruangan di HP, pindai QR, tindak lanjut temuan (§12)                                                        | **Selesai** (IV-8a, IV-8b)        |
-| IV-9  | Dashboard, laporan (ringkasan aset, KIR, habis pakai, kegiatan), ekspor .xlsx, cetak/PDF (§13)                                                       | **Dibangun** (IV-9a–9c)           |
-| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01)                                                                                                   | Dirinci nanti                     |
+| IV-9  | Dashboard, laporan (ringkasan aset, KIR, habis pakai, kegiatan), ekspor .xlsx, cetak/PDF (§13)                                                       | **Selesai** (`929496b`)           |
+| IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01) (§14)                                                                                             | **Dibangun** (IV-10a)             |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -885,7 +889,118 @@ Pimpinan dan petugas melihat keadaan sarpras sekilas (OD-IV-42) dan mengambil la
     - Kegiatan aset: penerimaan per tanggal terima (jumlah barang = jumlah sekarang pada aset dari penerimaan itu), mutasi per tanggal pindah, peminjaman per tanggal serah (terlambat = masih dipinjam lewat batas, atau kembali sesudah batas), kerusakan per tanggal lapor, perawatan per tanggal selesai (biaya per vendor, 5 terbesar di ringkasan), penghapusan per tanggal disetujui, opname per tanggal ditutup. Layar menampilkan 50 baris pertama per bagian di dalam "Lihat rincian".
     - Tab laporan: Ringkasan aset · Kegiatan aset · Habis pakai · Kartu inventaris ruangan.
 
-## 14. Di luar ruang lingkup PRD ini
+## 14. IV-10 — Penyatuan inventaris kamar asrama
+
+Barang kamar asrama (lemari, kasur, kipas, lampu) yang selama ini dicatat di DM-12 (PRD-010 §8) **pindah ke Sarpras dan dikelola di sana saja**. Kamar asrama menjadi ruangan berjenis **Kamar asrama** di pohon lokasi yang tertaut ke kamarnya di modul Asrama. Wali kamar tetap memeriksa barang kamarnya lewat lembar cek, sekarang di Sarpras. Paket modul Asrama untuk mitra (PRD-011) tidak berubah.
+
+| ID       | Keputusan                                                                                                                                                                                                                                                       | Sumber  |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-45 | Sesudah disatukan, barang kamar asrama **hanya dikelola di Sarpras**. Tab Inventaris di halaman kamar asrama diganti tautan ke Sarpras; fitur DM-12 dimatikan **per asrama** yang sudah disatukan (kodenya tetap untuk paket mitra)                             | [OWNER] |
+| OD-IV-46 | Ruangan Sarpras **dibuat otomatis dari data asrama dan saling tertaut**: gedung asrama → gedung Sarpras, kamar → ruangan berjenis Kamar asrama. Kamar baru sesudahnya ditautkan atau dibuat dari panel lokasi                                                   | [OWNER] |
+| OD-IV-47 | Barang DM-12 yang sudah tercatat **dipindah lewat halaman pratinjau per asrama** (pilih kategori tiap barang, Siap/Salah, simpan semua atau tidak). Jumlah **Hilang** otomatis menjadi **pengajuan penghapusan alasan Hilang**. Riwayat DM-12 tetap bisa dibaca | [OWNER] |
+| OD-IV-48 | **Wali kamar aktif** mengisi **lembar cek** kondisi barang kamarnya di Sarpras (pola DM-12 OD-DA-18); tampil "terakhir dicek"                                                                                                                                   | [OWNER] |
+
+### 14.1 Batas modul [ASUMSI]
+
+- OD-IV-04 diperluas: **Inventory boleh memakai kontrak publik Dormitory** (`Modules\Dormitory\Contracts`). Arahnya satu: **Dormitory tetap tidak memakai Inventory** (arch test tetap), sehingga paket mitra PRD-011 tidak membutuhkan Sarpras.
+- Kontrak baru di Dormitory:
+    - **`DormitoryFacilities`** (baca): asrama, gedung, dan kamar milik lembaga tertentu (id, kode, nama, aktif); kamar yang **diwalikan** seorang anggota pada hari ini; apakah sebuah kamar ada dan siapa pemiliknya.
+    - **`DormitoryRoomInventory`**: daftar barang aktif DM-12 per asrama (kamar, nama, nomor inventaris, catatan, jumlah Baik/RR/RB/Hilang, tanggal dicatat) dan **tandai asrama disatukan**: semua barang aktifnya ditandai keluar dari daftar dengan alasan "Dipindah ke Sarpras: {kode aset}", dan asrama mendapat penanda `inventory_unified_at`.
+- Dormitory hanya tahu **penanda** itu. Bila terisi, halaman Asrama menampilkan tautan ke alamat Sarpras yang tetap (`/sarpras/kamar-asrama/{kamar}` dan `…/cek`). Sarpras yang menerjemahkan kamar asrama → ruangan tertaut. Tanpa Sarpras, penanda tidak pernah terisi dan DM-12 berjalan seperti sekarang.
+
+### 14.2 Tautan lokasi — IV-10a
+
+**Data**: kolom baru di `inv_locations`: `dormitory_building_id` (pada gedung) dan `dormitory_room_id` (pada ruangan), opsional, **unik per yayasan**, tanpa foreign key ke tabel Asrama (dijaga lewat kontrak) [ASUMSI]. Satu kamar asrama tertaut ke paling banyak satu ruangan, dan sebaliknya.
+
+**Buat lokasi dari asrama** (tombol di **Pengaturan → Lokasi & PIC ruangan**, lembaga pemilik terpilih):
+
+1. Pilih asrama milik lembaga pemilik pohon itu (asrama aktif yang `organization_id`-nya sama). Butuh `inventory.items.manage` di lembaga itu.
+2. **Pratinjau** per gedung dan kamar: kode dan nama usulan (diambil dari asrama, dirapikan ke pola kode lokasi), lalu aksi:
+    - **Buat baru**: gedung baru di pohon, atau ruangan **langsung di bawah gedung** (OD-IV-07) berjenis Kamar asrama.
+    - **Tautkan ke yang ada**: bila kode yang sama sudah ada (gedung di pohon itu, atau ruangan di bawah gedung tertaut) dan belum tertaut, aksi bawaannya tautkan.
+    - **Salah**: kode bentrok dengan lokasi yang sudah tertaut ke hal lain, atau sudah tertaut. Baris Salah harus diperbaiki di Asrama/Sarpras dulu.
+3. Simpan: semua tersimpan atau tidak. Bisa dijalankan ulang; yang sudah tertaut dilewati, sehingga kamar baru cukup ditambahkan dengan menjalankan ulang.
+4. Nama atau kode yang diubah sesudahnya **tidak disinkronkan** otomatis [ASUMSI]. Kamar yang dinonaktifkan di Asrama tetap menjadi ruangan aktif sampai dinonaktifkan di Sarpras; panel ruangan menampilkan "Kamar asrama nonaktif".
+
+**Panel ruangan** (jenis Kamar asrama): menampilkan "Tertaut ke kamar {asrama › gedung › kamar}". Tombol **Tautkan ke kamar asrama** (pilih kamar yang belum tertaut, dari asrama milik lembaga pemilik pohon) dan **Lepas tautan** (ditolak bila asramanya sudah disatukan dan ruangan itu masih berisi aset aktif) [ASUMSI].
+
+### 14.3 Pindahkan barang DM-12 — IV-10a
+
+Halaman **Pindahkan inventaris asrama** (dibuka dari Pengaturan → Lokasi & PIC ruangan, per asrama, `inventory.items.manage` di lembaga pemilik asrama):
+
+1. Syarat: semua kamar yang punya barang aktif DM-12 **sudah tertaut** ke ruangan aktif. Bila belum, halaman menyebut kamar yang belum tertaut dan tombol Simpan tidak aktif.
+2. **Pratinjau** per barang: kamar → ruangan, nama, nomor inventaris lama, jumlah Baik/RR/RB/Hilang, lalu **kategori aset tetap** yang dipilih per baris (dengan "Terapkan ke semua baris yang belum diisi"). Baris tanpa kategori = Salah.
+3. Simpan: **semua tersimpan atau tidak**, maks. **1.000 barang** per asrama [ASUMSI].
+4. Hasil per barang DM-12 [ASUMSI]:
+    - **Aset** di ruangan tertaut, lembaga pemilik = lembaga pemilik asrama, sumber **Inventarisasi awal**, tanggal masuk = tanggal barang dicatat di DM-12, tanpa nilai. Jumlah Baik+RR+RB = 1 → **per unit**; ≥ 2 → **kolektif** dengan jumlah per kondisi yang sama. Nomor inventaris lama dan catatan DM-12 masuk ke **spesifikasi** ("No. inventaris asrama: …").
+    - Jumlah **Hilang** > 0 → **aset terpisah** sejumlah yang hilang (1 → per unit, ≥ 2 → kolektif, kondisi dicatat Baik karena kondisi terakhirnya tidak diketahui), lalu langsung dimasukkan ke **pengajuan penghapusan alasan Hilang** atas nama petugas yang memindahkan. Uraian otomatis: "Tercatat hilang di inventaris kamar asrama sebelum disatukan". Maks. 50 barang per pengajuan (§11.2), jadi bisa terbentuk beberapa pengajuan. Persetujuannya tetap lewat IV-7.
+    - Riwayat aset: **Diimpor** dengan keterangan "dari inventaris kamar asrama".
+5. Sesudah tersimpan, asrama **disatukan** (OD-IV-45): DM-12 untuk asrama itu menjadi **baca saja**. Tambah/Ubah/Hapus barang dan Cek inventaris di Asrama hilang; tab Inventaris menampilkan "Barang kamar ini dikelola di Sarpras" + tautan, dan riwayat DM-12 lama tetap bisa dibuka.
+6. Asrama **tanpa barang aktif** tetap bisa disatukan (pratinjau kosong → Satukan). Penyatuan **tidak bisa dibatalkan** dari aplikasi [ASUMSI].
+7. Menu **Asrama → Inventaris**: asrama yang sudah disatukan tampil dengan keterangan "Dikelola di Sarpras" dan tautan, dan tidak ikut di unduhan .xlsx DM-12 [ASUMSI].
+
+### 14.4 Lembar cek kamar asrama — IV-10b (OD-IV-48)
+
+**Siapa** [ASUMSI]: **wali kamar aktif** dari kamar asrama yang tertaut (dibaca lewat `DormitoryFacilities`, tanpa izin Sarpras), dan pemegang `inventory.items.manage` di lembaga pemilik ruangan.
+
+**Halaman cek** (`/sarpras/kamar-asrama/{kamar}/cek`, pola lembar isian bukan pop-up, nyaman di HP):
+
+- Semua aset di ruangan itu yang **dimiliki** (Aktif, termasuk yang sebagian dipinjam/dirawat), urut kategori lalu kode. Tanpa nilai rupiah.
+- Per baris: jumlah **Baik / Rusak ringan / Rusak berat / Tidak ada**. Jumlah yang bisa dicek = jumlah tercatat dikurangi yang sedang dipinjam, dirawat, atau diajukan dihapus (ditampilkan sebagai keterangan, tidak bisa diubah). **Total tiap baris tidak boleh berubah**. Per unit yang sedang terkunci tampil tanpa isian.
+- Catatan pemeriksaan ≤ 200. Tanggal = hari ini.
+
+**Simpan** [ASUMSI]:
+
+- Satu pemeriksaan tersimpan (`inv_room_checks`: ruangan, tanggal, pemeriksa, jumlah barang, unit bermasalah, catatan) beserta hasil per aset (`inv_room_check_items`: jumlah per kondisi sebelum & sesudah, jumlah Tidak ada).
+- Perubahan kondisi **langsung diterapkan** ke aset (seperti DM-12) dengan riwayat **Dicek kamar** (pemeriksa, sebelum → sesudah).
+- **Tidak ada** tidak langsung mengurangi aset. Unit tetap tercatat dan hasil cek ditandai "**N unit tidak ditemukan**". Pemegang `inventory.items.manage` membuka detail cek lalu memakai tombol **Ajukan penghapusan Hilang**, yang membuka pengajuan IV-7 terisi barang & jumlahnya. Kenapa tidak otomatis: wali kamar tidak berhak mengajukan penghapusan (§11.3), dan barang bisa saja hanya dipinjam santri lain.
+- Aset yang terkunci atau berubah sejak halaman dibuka → baris itu ditolak dengan pesan dan halaman dimuat ulang (pola opname §12.2).
+
+**Tampilan lain**:
+
+- Panel ruangan Sarpras dan halaman kamar asrama (lewat tautan) menampilkan "**Terakhir dicek {tanggal} oleh {nama}**" dan riwayat 20 pemeriksaan terakhir [ASUMSI].
+- **Kamar saya** (Asrama) untuk asrama yang disatukan: tombol **Cek barang kamar** menuju halaman cek Sarpras.
+- Wali kamar tanpa izin Sarpras **tidak mendapat menu Sarpras**. Ia masuk lewat Kamar saya atau kartu Beranda "**Cek barang kamar**" yang tampil bila kamarnya belum dicek 30 hari terakhir [ASUMSI].
+- Detail cek bisa dibuka pemeriksa dan pemegang `inventory.items.view` di lembaga pemilik ruangan.
+
+### 14.5 Hak akses & audit
+
+- Tanpa izin baru. Pengurus Asrama (`dormitory.facilities.manage`) **tidak otomatis** mendapat izin Sarpras; bila perlu mengelola barang kamar, Admin Yayasan memberinya peran **Admin Sarpras** di lembaga pemilik asrama [ASUMSI].
+- Audit: `inventory.dormitory_locations_linked` (asrama, jumlah gedung & kamar dibuat/ditautkan), `inventory.dormitory_link_changed` (tautkan/lepas), `inventory.dormitory_inventory_moved` (asrama, jumlah barang, aset, pengajuan Hilang), `inventory.room_checked` (ruangan, jumlah barang, unit bermasalah, tanpa isi catatan).
+
+### 14.6 Skenario uji wajib IV-10
+
+| No.     | Skenario                                                                                                  | Hasil                                                                                                                               |
+| ------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| IV10-1  | Buat lokasi dari asrama dengan 2 gedung, 5 kamar; satu gedung berkode sama dengan gedung Sarpras yang ada | 1 gedung dibuat + 1 ditautkan, 5 ruangan Kamar asrama tertaut; jalankan ulang → tidak ada yang dobel                                |
+| IV10-2  | Pengguna tanpa `inventory.items.manage` di lembaga pemilik asrama; asrama lembaga di luar cakupan         | 403 / 404                                                                                                                           |
+| IV10-3  | Pindahkan: satu kamar belum tertaut                                                                       | Simpan ditolak, kamar disebut                                                                                                       |
+| IV10-4  | Pindahkan 3 barang: lemari 1 Baik; 10 kursi (7 B, 1 RR, 2 Hilang); kipas 2 Hilang saja                    | Lemari per unit; kursi kolektif 8 (7 B, 1 RR) + aset hilang kolektif 2; kipas hanya aset hilang 2; 1 pengajuan Hilang berisi 2 aset |
+| IV10-5  | Sesudah disatukan: pengurus asrama mencoba tambah/ubah barang atau cek inventaris DM-12                   | Ditolak; tab menampilkan tautan Sarpras; riwayat DM-12 tetap terbaca                                                                |
+| IV10-6  | Wali kamar aktif mengisi cek: kursi 1 jadi RR, 1 Tidak ada                                                | Kondisi aset berubah + riwayat Dicek kamar; hasil cek "1 unit tidak ditemukan"; aset tidak berkurang                                |
+| IV10-7  | Wali kamar kamar lain / wali yang penugasannya sudah berakhir membuka halaman cek                         | 403                                                                                                                                 |
+| IV10-8  | Cek mengubah total satu baris, atau aset dikunci (dipinjam) setelah halaman dibuka                        | Ditolak dengan pesan                                                                                                                |
+| IV10-9  | Admin Sarpras: Ajukan penghapusan Hilang dari hasil cek                                                   | Pengajuan IV-7 terisi barang & jumlah yang tidak ditemukan                                                                          |
+| IV10-10 | Arch test                                                                                                 | Inventory hanya memakai `Dormitory\Contracts`; Dormitory tidak memakai Inventory                                                    |
+
+### 14.7 Paket pembangunan [ASUMSI]
+
+- **IV-10a**: kontrak Dormitory, tautan lokasi (buat dari asrama, tautkan/lepas), pindahkan barang + pengajuan Hilang, DM-12 baca saja per asrama, keterangan di menu Asrama → Inventaris. Ada migrasi (kolom tautan di `inv_locations`, `inventory_unified_at` di `dm_dormitories`).
+- **IV-10b**: lembar cek kamar asrama, terakhir dicek, Kamar saya & kartu Beranda wali kamar, Ajukan penghapusan Hilang dari hasil cek. Ada migrasi (`inv_room_checks`, `inv_room_check_items`).
+
+Rincian pembangunan IV-10a (2026-12-25) [ASUMSI, mohon dikonfirmasi]:
+
+- Menu masuk: tombol **Dari asrama** di Pengaturan → Lokasi & PIC ruangan (tampil bila lembaga terpilih punya asrama) → halaman **Sarpras → Asrama** (`/sarpras/asrama`) berisi semua asrama milik lembaga yang dikelola pengguna, dengan langkah 1 Lokasi (n dari m kamar tertaut) dan langkah 2 Barang kamar.
+- Hanya gedung & kamar **aktif** yang ikut. Nama ruangan bawaan = nama kamar, atau "Kamar {kode}" bila kamar tanpa nama. Lokasi yang dibuat tercatat juga di audit lokasi biasa.
+- Tautan manual hanya untuk ruangan (bukan gedung); kamar yang bisa dipilih = kamar aktif di asrama milik lembaga pemilik pohon yang belum tertaut.
+- Tujuan tautan dari Asrama adalah halaman **Barang kamar asrama** (`/sarpras/kamar-asrama/{kamar}`): jalur ruangan, PIC, dan daftar aset dimiliki di ruangan itu tanpa nilai (pola KIR), plus tombol Lokasi & PIC ruangan / Cetak KIR bagi yang berhak. Terbuka untuk izin lihat Sarpras di pohon ruangan, PIC ruangan, izin lihat fasilitas asrama, dan wali kamar aktif kamar itu; selain itu 404.
+- Menu Asrama → Inventaris menampilkan asrama yang sudah disatukan sebagai keterangan "Dikelola di Sarpras" (tanpa tautan langsung, karena per kamar); barangnya tidak ikut ringkasan & unduhan DM-12.
+- Antara IV-10a dan IV-10b, wali kamar di asrama yang sudah disatukan hanya **melihat** barang kamarnya (Kamar saya → Barang kamar); lembar cek di Sarpras menyusul di IV-10b.
+- Riwayat DM-12 mendapat jenis **Dipindah ke Sarpras** (alasan berisi kode aset). DM-12 juga mencatat audit `dormitory.inventory_unified`.
+- Asrama yang dipindah ke lembaga lain (OD-DA-23) sesudah disatukan: tautan lokasi tetap, aset tetap milik lembaga lama (pindah kepemilikan aset di luar ruang lingkup, OD-IV-19).
+- Perbaikan sampingan: menghapus lokasi yang pernah dipakai barang/stok kini ditolak dengan pesan "punya riwayat barang … Nonaktifkan saja" (sebelumnya galat server).
+
+## 15. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
@@ -894,7 +1009,7 @@ Pimpinan dan petugas melihat keadaan sarpras sekilas (OD-IV-42) dan mengambil la
 - Hitung stok **barang habis pakai** (opname gudang) — tahap terpisah sesudah IV-8 (OD-IV-37).
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 15. Riwayat versi
+## 16. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                             |
 | ----- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -911,6 +1026,8 @@ Pimpinan dan petugas melihat keadaan sarpras sekilas (OD-IV-42) dan mengambil la
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                   |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                           |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                 |
+| 2.8   | 2026-12-25 | Rincian IV-10 disetujui owner; IV-10a dibangun; rincian pembangunan IV-10a §14.7 [ASUMSI] (menu Dari asrama, halaman Barang kamar asrama, keterangan di menu Asrama, hapus lokasi berriwayat ditolak) |
+| 2.7   | 2026-12-25 | IV-9 selesai; IV-10 penyatuan inventaris kamar asrama dirinci (§14): OD-IV-45–48 [OWNER], rincian lain [ASUMSI]; bab lama 14–15 menjadi 15–16                                                         |
 | 2.6   | 2026-12-25 | IV-9b selesai; IV-9c rekap habis pakai & kegiatan aset dibangun; rincian IV-9c §13.10 [ASUMSI] (periode, batal masuk pada tanggal pembatalan, batas baris layar)                                      |
 | 2.5   | 2026-12-25 | IV-9a selesai; IV-9b KIR dibangun; rincian IV-9b §13.10 [ASUMSI] (ruangan yang bisa dicetak, isi = barang yang boleh dilihat, menu PIC)                                                               |
 | 2.4   | 2026-12-25 | Rincian IV-9 disetujui owner; IV-9a dibangun; rincian pembangunan IV-9a §13.10 [ASUMSI] (saringan satu lembaga, kartu Dipinjam, barang masuk 30 hari, batas unduhan)                                  |

@@ -120,6 +120,9 @@ final class DormitoryAuditAction
 
     public const INVENTORY_CHECKED = 'dormitory.inventory_checked';
 
+    /** PRD-013 IV-10: inventaris kamar asrama disatukan ke Sarpras (DM-12 asrama itu jadi baca saja). */
+    public const INVENTORY_UNIFIED = 'dormitory.inventory_unified';
+
     public const SUBJECT_INVENTORY_ITEM = 'dm_inventory_item';
 
     public const OVERFLOW_REQUESTED = 'dormitory.overflow_requested';
@@ -207,6 +210,7 @@ final class DormitoryAuditAction
             self::INVENTORY_ITEM_UPDATED => 'Barang inventaris kamar diubah',
             self::INVENTORY_ITEM_REMOVED => 'Barang inventaris kamar dihapus dari daftar',
             self::INVENTORY_CHECKED => 'Inventaris kamar dicek',
+            self::INVENTORY_UNIFIED => 'Inventaris kamar asrama disatukan ke Sarpras',
             self::OVERFLOW_REQUESTED => 'Kelebihan muatan darurat diajukan',
             self::OVERFLOW_APPROVED => 'Kelebihan muatan darurat disetujui & dilaksanakan',
             self::OVERFLOW_REJECTED => 'Kelebihan muatan darurat ditolak',

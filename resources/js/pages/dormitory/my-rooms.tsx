@@ -21,7 +21,10 @@ import {
     PermitDetails,
     PermitRequestDialog,
 } from '@/components/dormitory/permit-forms';
-import { inventoryDate } from '@/components/dormitory/inventory-forms';
+import {
+    inventoryDate,
+    sarprasRoomUrl,
+} from '@/components/dormitory/inventory-forms';
 import type {
     ViolationOptions,
     ViolationType,
@@ -84,6 +87,8 @@ type Props = {
             units: number;
             problem_units: number;
             last_checked_on: string | null;
+            /** PRD-013 IV-10: barang kamar dikelola di Sarpras. */
+            unified: boolean;
         }
     >;
 };
@@ -222,27 +227,44 @@ export default function MyRooms({
                                                 asChild
                                             >
                                                 <Link
-                                                    href={`/asrama/kamar/${room.id}/cek-inventaris`}
+                                                    href={
+                                                        inventory[room.id]
+                                                            .unified
+                                                            ? sarprasRoomUrl(
+                                                                  room.id,
+                                                              )
+                                                            : `/asrama/kamar/${room.id}/cek-inventaris`
+                                                    }
                                                 >
-                                                    Cek inventaris
+                                                    {inventory[room.id].unified
+                                                        ? 'Barang kamar'
+                                                        : 'Cek inventaris'}
                                                 </Link>
                                             </Button>
                                         )}
                                     </div>
-                                    {inventory[room.id] && (
+                                    {inventory[room.id]?.unified && (
                                         <p className="text-xs text-muted-foreground">
-                                            Inventaris:{' '}
-                                            {inventory[room.id].items} barang ·{' '}
-                                            {inventory[room.id].units} unit
-                                            {inventory[room.id].problem_units >
-                                                0 &&
-                                                ` · ${inventory[room.id].problem_units} rusak/hilang`}{' '}
-                                            ·{' '}
-                                            {inventory[room.id].last_checked_on
-                                                ? `dicek ${inventoryDate(inventory[room.id].last_checked_on ?? '')}`
-                                                : 'belum pernah dicek'}
+                                            Barang kamar dikelola di Sarpras.
                                         </p>
                                     )}
+                                    {inventory[room.id] &&
+                                        !inventory[room.id].unified && (
+                                            <p className="text-xs text-muted-foreground">
+                                                Inventaris:{' '}
+                                                {inventory[room.id].items}{' '}
+                                                barang ·{' '}
+                                                {inventory[room.id].units} unit
+                                                {inventory[room.id]
+                                                    .problem_units > 0 &&
+                                                    ` · ${inventory[room.id].problem_units} rusak/hilang`}{' '}
+                                                ·{' '}
+                                                {inventory[room.id]
+                                                    .last_checked_on
+                                                    ? `dicek ${inventoryDate(inventory[room.id].last_checked_on ?? '')}`
+                                                    : 'belum pernah dicek'}
+                                            </p>
+                                        )}
                                     {overCapacity && (
                                         <p className="flex items-center gap-1 text-sm text-destructive">
                                             <TriangleAlert className="size-4" />

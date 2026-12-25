@@ -1,5 +1,7 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import {
+    BedDouble,
+    Link2,
     Printer,
     Building2,
     ChevronDown,
@@ -51,6 +53,14 @@ type LocationNode = {
     children: number;
     pic: Pic | null;
     pic_history: Pic[];
+    /** Kamar asrama tertaut (PRD-013 IV-10 §14.2). */
+    dormitory_room: {
+        id: string;
+        label: string;
+        active: boolean;
+        unified: boolean;
+    } | null;
+    dormitory_building: boolean;
 };
 
 type Option = { value: string; label: string };
@@ -64,6 +74,9 @@ type Props = {
     roomTypes: Option[];
     today: string;
     noteMax: number;
+    /** IV-10: jumlah asrama milik lembaga terpilih (tombol Asrama) & kamar asrama yang bisa ditautkan. */
+    dormitoryCount: number;
+    dormitoryRoomOptions: Option[];
 };
 
 const BASE_URL = '/sarpras/lokasi';
@@ -189,13 +202,24 @@ export default function InventoryLocations(props: Props) {
                         description="Pohon lokasi fisik: gedung, lantai, ruangan. Jenis ruang adalah keterangan ruangan, bukan tingkat."
                     />
                     {canManage && filters.lembaga && (
-                        <Button
-                            type="button"
-                            onClick={() => setAddingBuilding(true)}
-                        >
-                            <Plus />
-                            Tambah gedung
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            {props.dormitoryCount > 0 && (
+                                // IV-10 (§14.2–§14.3): buat lokasi dari asrama & pindahkan inventaris kamar.
+                                <Button asChild variant="outline">
+                                    <Link href="/sarpras/asrama">
+                                        <BedDouble />
+                                        Dari asrama
+                                    </Link>
+                                </Button>
+                            )}
+                            <Button
+                                type="button"
+                                onClick={() => setAddingBuilding(true)}
+                            >
+                                <Plus />
+                                Tambah gedung
+                            </Button>
+                        </div>
                     )}
                 </div>
 
@@ -442,7 +466,7 @@ function Detail({
 }) {
     const { canManage, moveTargets, roomTypes, today, noteMax } = props;
     const [dialog, setDialog] = useState<
-        null | 'floor' | 'room' | 'edit' | 'move' | 'pic'
+        null | 'floor' | 'room' | 'edit' | 'move' | 'pic' | 'dormitory'
     >(null);
     const url = `${BASE_URL}/${node.id}`;
     const deletable =
@@ -463,6 +487,9 @@ function Detail({
                     <Badge variant={node.is_active ? 'secondary' : 'outline'}>
                         {node.is_active ? 'Aktif' : 'Nonaktif'}
                     </Badge>
+                    {node.dormitory_building && (
+                        <Badge variant="outline">Tertaut ke asrama</Badge>
+                    )}
                 </div>
                 <h2 className="mt-2 text-xl font-semibold break-words">
                     {node.name}
@@ -577,6 +604,16 @@ function Detail({
                 </Button>
             )}
 
+            {node.level === 'RUANGAN' &&
+                (node.dormitory_room !== null ||
+                    (canManage && node.room_type === 'KAMAR')) && (
+                    <DormitoryRoomSection
+                        node={node}
+                        canManage={canManage}
+                        onLink={() => setDialog('dormitory')}
+                    />
+                )}
+
             {node.level === 'RUANGAN' && (
                 <PicSection
                     node={node}
@@ -666,6 +703,51 @@ function Detail({
                     </div>
                 )}
             </DialogForm>
+            {node.level === 'RUANGAN' && node.dormitory_room === null && (
+                <DialogForm
+                    open={dialog === 'dormitory'}
+                    onClose={() => setDialog(null)}
+                    title={`Tautkan ${node.name} ke kamar asrama`}
+                    description="Pilih kamar aktif di asrama milik lembaga ini yang belum tertaut ke ruangan lain."
+                    action={`${url}/kamar-asrama`}
+                    errorBag="dormitory-link"
+                    submitLabel="Tautkan"
+                >
+                    {(errors) => (
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="dormitory-room">Kamar asrama</Label>
+                            {props.dormitoryRoomOptions.length === 0 ? (
+                                <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                                    Tidak ada kamar asrama yang bisa ditautkan.
+                                </p>
+                            ) : (
+                                <select
+                                    id="dormitory-room"
+                                    name="dormitory_room_id"
+                                    className={selectClass}
+                                    required
+                                >
+                                    {props.dormitoryRoomOptions.map(
+                                        (option) => (
+                                            <option
+                                                key={option.value}
+                                                value={option.value}
+                                            >
+                                                {option.label}
+                                            </option>
+                                        ),
+                                    )}
+                                </select>
+                            )}
+                            <InputError
+                                message={
+                                    errors.dormitory_room_id ?? errors.form
+                                }
+                            />
+                        </div>
+                    )}
+                </DialogForm>
+            )}
             {node.level === 'RUANGAN' && (
                 <PicDialog
                     open={dialog === 'pic'}
@@ -676,6 +758,88 @@ function Detail({
                 />
             )}
         </div>
+    );
+}
+
+/** Tautan ruangan Kamar asrama ↔ kamar di modul Asrama (PRD-013 IV-10 §14.2). */
+function DormitoryRoomSection({
+    node,
+    canManage,
+    onLink,
+}: {
+    node: LocationNode;
+    canManage: boolean;
+    onLink: () => void;
+}) {
+    const room = node.dormitory_room;
+
+    return (
+        <section className="space-y-2 rounded-lg border p-3 text-sm">
+            <h3 className="font-semibold">Kamar asrama</h3>
+            {room ? (
+                <>
+                    <p className="break-words">
+                        Tertaut ke kamar {room.label}
+                        {!room.active && (
+                            <span className="text-muted-foreground">
+                                {' '}
+                                · Kamar asrama nonaktif
+                            </span>
+                        )}
+                        {room.unified && (
+                            <span className="text-muted-foreground">
+                                {' '}
+                                · inventaris disatukan
+                            </span>
+                        )}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={`/sarpras/kamar-asrama/${room.id}`}>
+                                <BedDouble />
+                                Barang kamar asrama
+                            </Link>
+                        </Button>
+                        {canManage && (
+                            <ConfirmAction
+                                trigger={
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                    >
+                                        Lepas tautan
+                                    </Button>
+                                }
+                                title={`Lepas tautan ${node.name}?`}
+                                description="Ruangan tidak lagi terhubung ke kamar asrama. Ditolak bila inventaris asramanya sudah disatukan dan ruangan masih berisi barang."
+                                action={`${BASE_URL}/${node.id}/lepas-kamar-asrama`}
+                                confirmLabel="Lepas tautan"
+                                errorBag={`dormitory-unlink-${node.id}`}
+                            />
+                        )}
+                    </div>
+                </>
+            ) : (
+                <>
+                    <p className="text-muted-foreground">
+                        Belum tertaut ke kamar asrama.
+                    </p>
+                    {canManage && node.is_active && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="w-fit"
+                            onClick={onLink}
+                        >
+                            <Link2 />
+                            Tautkan ke kamar asrama
+                        </Button>
+                    )}
+                </>
+            )}
+        </section>
     );
 }
 

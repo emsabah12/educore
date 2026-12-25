@@ -21,6 +21,7 @@ use stdClass;
  * - Nomor inventaris opsional, unik per asrama (tanpa beda huruf besar/kecil).
  * - Hapus = disembunyikan dengan alasan; riwayat tetap.
  * - Lembar cek: total tiap barang tidak boleh berubah; tersimpan sebagai satu pemeriksaan + riwayat per barang yang berubah.
+ * - Asrama yang sudah disatukan ke Sarpras (PRD-013 IV-10) baca saja: semua aksi ditolak.
  *
  * @phpstan-type Counts array{good: int, minor: int, major: int, lost: int}
  */
@@ -56,6 +57,7 @@ final class ManageInventory
 
         return DB::transaction(function () use ($room, $name, $code, $note, $qty, $actorId): string {
             $this->lockRoom($room);
+            $this->assertNotUnified($room);
 
             if (DB::table('dm_inventory_items')->where('tenant_id', $room->tenant_id)->where('room_id', $room->id)->whereNull('removed_at')->count() >= self::ITEMS_MAX) {
                 throw InventoryException::make('name', 'Satu kamar paling banyak '.self::ITEMS_MAX.' barang.');
@@ -92,6 +94,7 @@ final class ManageInventory
         $after = self::counts($counts);
 
         DB::transaction(function () use ($room, $itemId, $name, $code, $note, $after, $actorId): void {
+            $this->assertNotUnified($room);
             $item = $this->item($room, $itemId);
             $this->assertCodeFree($room, $code, $item->id);
             $before = self::current($item);
@@ -117,6 +120,7 @@ final class ManageInventory
         }
 
         DB::transaction(function () use ($room, $itemId, $reason, $actorId): void {
+            $this->assertNotUnified($room);
             $item = $this->item($room, $itemId);
             DB::table('dm_inventory_items')->where('id', $item->id)->update([
                 'removed_at' => CarbonImmutable::now(), 'remove_reason' => $reason, 'updated_at' => CarbonImmutable::now(),
@@ -140,6 +144,7 @@ final class ManageInventory
 
         return DB::transaction(function () use ($room, $items, $note, $actorId): array {
             $this->lockRoom($room);
+            $this->assertNotUnified($room);
             $rows = DB::table('dm_inventory_items')->where('tenant_id', $room->tenant_id)->where('room_id', $room->id)
                 ->whereNull('removed_at')->orderBy('name')->lockForUpdate()->get();
 
@@ -289,6 +294,31 @@ final class ManageInventory
         }
 
         return $note === '' ? null : $note;
+    }
+
+    /**
+     * Asrama yang inventarisnya sudah disatukan ke Sarpras (PRD-013 IV-10, OD-IV-45) tidak bisa diubah di DM-12. Baris
+     * asrama dibaca FOR SHARE, sehingga menunggu penyatuan yang sedang berjalan (yang menguncinya FOR UPDATE).
+     *
+     * @throws InventoryException
+     */
+    private function assertNotUnified(Room $room): void
+    {
+        if (self::unified($room->dormitory_id, true)) {
+            throw InventoryException::make('form', 'Barang kamar asrama ini sudah dikelola di Sarpras.');
+        }
+    }
+
+    /** Apakah inventaris asrama ini sudah disatukan ke Sarpras (PRD-013 IV-10). */
+    public static function unified(string $dormitoryId, bool $lock = false): bool
+    {
+        $query = DB::table('dm_dormitories')->where('id', $dormitoryId);
+
+        if ($lock) {
+            $query->sharedLock();
+        }
+
+        return $query->value('inventory_unified_at') !== null;
     }
 
     private function lockRoom(Room $room): void

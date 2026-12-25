@@ -1,5 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
-import { ClipboardCheck, Pencil, Plus } from 'lucide-react';
+import { ClipboardCheck, ExternalLink, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
@@ -36,7 +36,7 @@ export type LastCheck = {
 export type InventoryHistory = {
     id: string;
     at: string;
-    kind: 'TAMBAH' | 'UBAH' | 'CEK' | 'HAPUS';
+    kind: 'TAMBAH' | 'UBAH' | 'CEK' | 'HAPUS' | 'PINDAH';
     item: string;
     before: Counts | null;
     after: Counts | null;
@@ -56,7 +56,13 @@ export type RoomInventory = {
     lastCheck: LastCheck | null;
     history: InventoryHistory[];
     options: InventoryOptions;
+    /** PRD-013 IV-10: asrama sudah disatukan ke Sarpras → DM-12 baca saja. */
+    unified: boolean;
 };
+
+/** Halaman barang kamar asrama di Sarpras (PRD-013 IV-10). */
+export const sarprasRoomUrl = (roomId: string): string =>
+    `/sarpras/kamar-asrama/${roomId}`;
 
 export const CONDITION_LABEL: Record<ConditionKey, string> = {
     good: 'Baik',
@@ -70,6 +76,7 @@ const KIND_LABEL: Record<InventoryHistory['kind'], string> = {
     UBAH: 'Diubah',
     CEK: 'Dicek',
     HAPUS: 'Dihapus dari daftar',
+    PINDAH: 'Dipindah ke Sarpras',
 };
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', {
@@ -116,7 +123,7 @@ export function LastCheckLine({ check }: { check: LastCheck | null }) {
 export function InventoryTab({
     roomId,
     inventory,
-    canManage,
+    canManage: canManageRoom,
 }: {
     roomId: string;
     inventory: RoomInventory | null;
@@ -130,94 +137,116 @@ export function InventoryTab({
         );
     }
 
-    const { items, lastCheck, history, options } = inventory;
+    const { items, lastCheck, history, options, unified } = inventory;
+
+    const canManage = canManageRoom && !unified;
 
     return (
         <div className="space-y-4">
-            <section className="space-y-3 rounded-xl border p-4 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                        <h2 className="font-semibold">Inventaris kamar</h2>
-                        <LastCheckLine check={lastCheck} />
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {canManage && (
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => setEditing('new')}
-                            >
-                                <Plus />
-                                Tambah barang
-                            </Button>
-                        )}
-                        {canManage && items.length > 0 && (
-                            <Button asChild size="sm">
-                                <Link
-                                    href={`/asrama/kamar/${roomId}/cek-inventaris`}
-                                >
-                                    <ClipboardCheck />
-                                    Cek inventaris
-                                </Link>
-                            </Button>
-                        )}
-                    </div>
-                </div>
-
-                {items.length === 0 ? (
+            {unified && (
+                <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm">
+                    <h2 className="font-semibold">
+                        Barang kamar ini dikelola di Sarpras
+                    </h2>
                     <p className="text-muted-foreground">
-                        Belum ada barang inventaris di kamar ini.
+                        Inventaris asrama ini sudah disatukan ke Sarpras. Daftar
+                        barang, kondisi, dan pemeriksaan kamar dibuka di sana.
+                        Riwayat inventaris lama tetap bisa dilihat di bawah.
                     </p>
-                ) : (
-                    <ul className="divide-y rounded-lg border">
-                        {items.map((item) => (
-                            <li
-                                key={item.id}
-                                className="flex items-start justify-between gap-2 px-3 py-2"
-                            >
-                                <div className="min-w-0 flex-1 space-y-0.5">
-                                    <p className="flex flex-wrap items-center gap-1.5">
-                                        <span className="font-medium">
-                                            {item.name}
-                                        </span>
-                                        <Badge variant="secondary">
-                                            {item.total} unit
-                                        </Badge>
-                                        {problemUnits(item) > 0 && (
-                                            <Badge className="bg-destructive text-white">
-                                                {problemUnits(item)}{' '}
-                                                rusak/hilang
-                                            </Badge>
-                                        )}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {countsText(item)}
-                                        {item.code && ` · No. ${item.code}`}
-                                    </p>
-                                    {item.note && (
-                                        <p className="text-xs text-muted-foreground">
-                                            {item.note}
-                                        </p>
-                                    )}
-                                </div>
-                                {canManage && (
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="ghost"
-                                        className="shrink-0"
-                                        aria-label={`Ubah ${item.name}`}
-                                        onClick={() => setEditing(item)}
+                    <Button asChild size="sm" className="w-fit">
+                        <Link href={sarprasRoomUrl(roomId)}>
+                            <ExternalLink />
+                            Lihat barang kamar di Sarpras
+                        </Link>
+                    </Button>
+                </section>
+            )}
+            {!unified && (
+                <section className="space-y-3 rounded-xl border p-4 text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 className="font-semibold">Inventaris kamar</h2>
+                            <LastCheckLine check={lastCheck} />
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {canManage && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => setEditing('new')}
+                                >
+                                    <Plus />
+                                    Tambah barang
+                                </Button>
+                            )}
+                            {canManage && items.length > 0 && (
+                                <Button asChild size="sm">
+                                    <Link
+                                        href={`/asrama/kamar/${roomId}/cek-inventaris`}
                                     >
-                                        <Pencil />
-                                    </Button>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
+                                        <ClipboardCheck />
+                                        Cek inventaris
+                                    </Link>
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+
+                    {items.length === 0 ? (
+                        <p className="text-muted-foreground">
+                            Belum ada barang inventaris di kamar ini.
+                        </p>
+                    ) : (
+                        <ul className="divide-y rounded-lg border">
+                            {items.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="flex items-start justify-between gap-2 px-3 py-2"
+                                >
+                                    <div className="min-w-0 flex-1 space-y-0.5">
+                                        <p className="flex flex-wrap items-center gap-1.5">
+                                            <span className="font-medium">
+                                                {item.name}
+                                            </span>
+                                            <Badge variant="secondary">
+                                                {item.total} unit
+                                            </Badge>
+                                            {problemUnits(item) > 0 && (
+                                                <Badge className="bg-destructive text-white">
+                                                    {problemUnits(item)}{' '}
+                                                    rusak/hilang
+                                                </Badge>
+                                            )}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {countsText(item)}
+                                            {item.code && ` · No. ${item.code}`}
+                                        </p>
+                                        {item.note && (
+                                            <p className="text-xs text-muted-foreground">
+                                                {item.note}
+                                            </p>
+                                        )}
+                                    </div>
+                                    {canManage && (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            className="shrink-0"
+                                            aria-label={`Ubah ${item.name}`}
+                                            onClick={() => setEditing(item)}
+                                        >
+                                            <Pencil />
+                                        </Button>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            )}
 
             {history.length > 0 && (
                 <section className="space-y-2 rounded-xl border p-4 text-sm">

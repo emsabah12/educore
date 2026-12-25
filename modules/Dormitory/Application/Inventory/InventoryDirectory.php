@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * @phpstan-type Item array{id: string, name: string, code: string|null, good: int, minor: int, major: int, lost: int, total: int, note: string|null}
  * @phpstan-type LastCheck array{checked_on: string, by: string|null, problem_units: int, note: string|null}
- * @phpstan-type RoomSummary array{room_id: string, room: string, building: string, dormitory_id: string, dormitory: string, items: int, units: int, problem_units: int, last_checked_on: string|null}
+ * @phpstan-type RoomSummary array{room_id: string, room: string, building: string, dormitory_id: string, dormitory: string, items: int, units: int, problem_units: int, last_checked_on: string|null, unified: bool}
  * @phpstan-type HistoryRow array{id: string, at: string, kind: string, item: string, before: Counts|null, after: Counts|null, by: string|null}
  * @phpstan-type ExportRow array{dormitory: string, building: string, room: string, name: string, code: string|null, good: int, minor: int, major: int, lost: int, total: int, note: string|null, last_checked_on: string|null}
  */
@@ -123,7 +123,7 @@ final class InventoryDirectory
             ->where(fn (Builder $q) => $q->whereNotNull('i.room_id')->orWhereNotNull('c.room_id'))
             ->when($problemsOnly, fn (Builder $q) => $q->where('i.problems', '>', 0))
             ->orderBy('d.name')->orderBy('b.code')->orderBy('r.code')
-            ->get(['r.id', 'r.code', 'b.name as building', 'd.id as dormitory_id', 'd.name as dormitory', 'i.items', 'i.units', 'i.problems', 'c.last_checked_on']);
+            ->get(['r.id', 'r.code', 'b.name as building', 'd.id as dormitory_id', 'd.name as dormitory', 'i.items', 'i.units', 'i.problems', 'c.last_checked_on', 'd.inventory_unified_at']);
         $result = [];
 
         foreach ($rows as $row) {
@@ -137,6 +137,7 @@ final class InventoryDirectory
                 'units' => (int) ($row->units ?? 0),
                 'problem_units' => (int) ($row->problems ?? 0),
                 'last_checked_on' => $row->last_checked_on === null ? null : (string) $row->last_checked_on,
+                'unified' => $row->inventory_unified_at !== null,
             ];
         }
 

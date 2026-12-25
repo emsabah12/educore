@@ -21,6 +21,8 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $name
  * @property RoomType|null $room_type
  * @property bool $is_active
+ * @property string|null $dormitory_building_id gedung asrama tertaut (IV-10)
+ * @property string|null $dormitory_room_id kamar asrama tertaut (IV-10)
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */

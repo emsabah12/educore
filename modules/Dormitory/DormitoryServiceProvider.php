@@ -19,7 +19,9 @@ use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Dormitory\Application\Attendance\DormitoryKioskTap;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
+use Modules\Dormitory\Application\Facility\DormitoryFacilityReader;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
+use Modules\Dormitory\Application\Inventory\DormitoryInventoryUnifier;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
 use Modules\Dormitory\Application\Notification\DormitoryEmails;
 use Modules\Dormitory\Application\Overflow\OverflowDirectory;
@@ -32,7 +34,9 @@ use Modules\Dormitory\Application\Violation\ViolationDirectory;
 use Modules\Dormitory\Application\Visit\VisitDirectory;
 use Modules\Dormitory\Console\NotifyLateReturnsCommand;
 use Modules\Dormitory\Console\PrunePlacementImportsCommand;
+use Modules\Dormitory\Contracts\DormitoryFacilities;
 use Modules\Dormitory\Contracts\DormitoryResidents;
+use Modules\Dormitory\Contracts\DormitoryRoomInventory;
 
 /**
  * Modul Dormitory (Asrama), spesifikasi: PRD-008.
@@ -51,6 +55,9 @@ class DormitoryServiceProvider extends ModuleServiceProvider
     {
         // Santri penghuni asrama untuk Finance (biaya asrama, PRD-003 §20).
         $this->app->singleton(DormitoryResidents::class, PlacementDormitoryResidents::class);
+        // PRD-013 IV-10: kontrak untuk Sarpras (penyatuan inventaris kamar asrama).
+        $this->app->singleton(DormitoryFacilities::class, DormitoryFacilityReader::class);
+        $this->app->singleton(DormitoryRoomInventory::class, DormitoryInventoryUnifier::class);
     }
 
     public function boot(): void

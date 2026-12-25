@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
+use Modules\Dormitory\Contracts\DormitoryFacilities;
 use Modules\HR\Contracts\ActiveEmployees;
 use Modules\Inventory\Domain\Location\Location;
 use Modules\Inventory\Domain\Location\LocationLevel;
@@ -15,11 +16,14 @@ use Modules\Inventory\Domain\Location\RoomPic;
  * Data tampilan halaman Lokasi & PIC ruangan (PRD-013 §5.2–§5.3): pilihan lembaga pemilik dan isi pohon lokasinya.
  *
  * @phpstan-type PicRow array{id: string, membership_id: string, name: string, start_on: string, end_on: string|null, note: string|null, employee_active: bool}
- * @phpstan-type NodeRow array{id: string, parent_id: string|null, level: string, level_label: string, code: string, name: string, room_type: string|null, room_type_label: string|null, is_active: bool, children: int, pic: PicRow|null, pic_history: list<PicRow>}
+ * @phpstan-type NodeRow array{id: string, parent_id: string|null, level: string, level_label: string, code: string, name: string, room_type: string|null, room_type_label: string|null, is_active: bool, children: int, pic: PicRow|null, pic_history: list<PicRow>, dormitory_room: array{id: string, label: string, active: bool, unified: bool}|null, dormitory_building: bool}
  */
 final class LocationDirectory
 {
-    public function __construct(private readonly ActiveEmployees $employees) {}
+    public function __construct(
+        private readonly ActiveEmployees $employees,
+        private readonly DormitoryFacilities $facilities,
+    ) {}
 
     /**
      * Lembaga aktif yang boleh dipilih sebagai pemilik pohon (semua node dalam cakupan izin, bukan hanya LEMBAGA).
@@ -101,6 +105,8 @@ final class LocationDirectory
             ->pluck('total', 'parent_id')
             ->all();
         $pics = $this->pics($tenantId, $ids);
+        // Kamar asrama tertaut (PRD-013 IV-10 §14.2).
+        $dmRooms = $this->facilities->rooms($tenantId, array_values(array_filter($locations->map(fn (Location $location): ?string => $location->dormitory_room_id)->all())));
         $rows = [];
 
         foreach ($locations as $location) {
@@ -127,6 +133,13 @@ final class LocationDirectory
                 'children' => (int) ($children[$location->id] ?? 0),
                 'pic' => $active,
                 'pic_history' => array_values($history),
+                'dormitory_room' => $location->dormitory_room_id === null ? null : (isset($dmRooms[$location->dormitory_room_id]) ? [
+                    'id' => $location->dormitory_room_id,
+                    'label' => "{$dmRooms[$location->dormitory_room_id]['dormitory']} › {$dmRooms[$location->dormitory_room_id]['building']} › {$dmRooms[$location->dormitory_room_id]['code']}",
+                    'active' => $dmRooms[$location->dormitory_room_id]['is_active'],
+                    'unified' => $dmRooms[$location->dormitory_room_id]['unified'],
+                ] : ['id' => $location->dormitory_room_id, 'label' => 'Kamar asrama tidak ditemukan', 'active' => false, 'unified' => false]),
+                'dormitory_building' => $location->dormitory_building_id !== null,
             ];
         }
 

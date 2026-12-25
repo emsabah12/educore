@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Application\Location;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Audit\AuditLogger;
@@ -226,7 +227,17 @@ final class ManageLocations
             }
 
             $this->record(InventoryAuditAction::LOCATION_DELETED, $target, []);
-            $target->delete();
+
+            try {
+                // Savepoint: lokasi yang pernah dipakai barang/stok/opname masih dirujuk riwayatnya (FK restrict).
+                DB::transaction(fn () => $target->delete());
+            } catch (QueryException $exception) {
+                if ($exception->getCode() !== '23503') {
+                    throw $exception;
+                }
+
+                throw InventoryException::make('form', "{$target->name} punya riwayat barang, jadi tidak bisa dihapus. Nonaktifkan saja.");
+            }
         });
     }
 

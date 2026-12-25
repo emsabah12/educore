@@ -49,11 +49,15 @@ final class InventoryController
         $dormitory = in_array($request->query('asrama'), array_column($dormitories, 'value'), true) ? (string) $request->query('asrama') : null;
         $problemsOnly = $request->boolean('bermasalah');
 
+        $unified = $this->unifiedDormitories($nodes);
+
         return Inertia::render('dormitory/inventory', [
             'dormitories' => $dormitories,
             'dormitory' => $dormitory,
             'problemsOnly' => $problemsOnly,
-            'rooms' => $this->directory->summary($this->tenantId(), $nodes, $dormitory, $problemsOnly),
+            // Asrama yang sudah disatukan ke Sarpras (PRD-013 IV-10) tidak ikut ringkasan DM-12; tampil sebagai tautan.
+            'rooms' => array_values(array_filter($this->directory->summary($this->tenantId(), $nodes, $dormitory, $problemsOnly), fn (array $row): bool => ! $row['unified'])),
+            'unifiedDormitories' => $dormitory === null ? $unified : array_values(array_filter($unified, fn (array $row): bool => $row['value'] === $dormitory)),
         ]);
     }
 
@@ -111,9 +115,16 @@ final class InventoryController
     /**
      * Lembar cek inventaris kamar (pengurus atau wali kamar).
      */
-    public function sheet(string $room): Response
+    public function sheet(string $room): Response|RedirectResponse
     {
         $target = $this->checkableRoom($room);
+
+        if (ManageInventory::unified($target->dormitory_id)) {
+            // PRD-013 IV-10: barang kamar ini dikelola di Sarpras.
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Barang kamar asrama ini sudah dikelola di Sarpras.']);
+
+            return redirect("/sarpras/kamar-asrama/{$target->id}");
+        }
         $tenantId = $this->tenantId();
         $dormitory = (string) DB::table('dm_dormitories')->where('id', $target->dormitory_id)->value('name');
 
@@ -192,6 +203,23 @@ final class InventoryController
         Gate::authorize(DormitoryAccess::FACILITIES_MANAGE, $room);
 
         return $room;
+    }
+
+    /**
+     * Asrama dalam cakupan yang inventarisnya sudah disatukan ke Sarpras (PRD-013 IV-10).
+     *
+     * @param  list<string>  $nodes
+     * @return list<array{value: string, label: string}>
+     */
+    private function unifiedDormitories(array $nodes): array
+    {
+        $options = [];
+
+        foreach (DB::table('dm_dormitories')->where('tenant_id', $this->tenantId())->whereIn('organization_id', $nodes)->whereNotNull('inventory_unified_at')->orderBy('name')->get(['id', 'name']) as $row) {
+            $options[] = ['value' => (string) $row->id, 'label' => (string) $row->name];
+        }
+
+        return $options;
     }
 
     /**

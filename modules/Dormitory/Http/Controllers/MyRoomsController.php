@@ -3,6 +3,7 @@
 namespace Modules\Dormitory\Http\Controllers;
 
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
@@ -111,14 +112,22 @@ final class MyRoomsController
 
     /**
      * @param  list<string>  $roomIds
-     * @return array<string, array{items: int, units: int, problem_units: int, last_checked_on: string|null}>
+     * @return array<string, array{items: int, units: int, problem_units: int, last_checked_on: string|null, unified: bool}>
      */
     private function inventoryByRoom(InventoryDirectory $inventory, string $tenantId, array $roomIds): array
     {
         $result = [];
 
         foreach ($inventory->summary($tenantId, [], null, false, $roomIds) as $row) {
-            $result[$row['room_id']] = ['items' => $row['items'], 'units' => $row['units'], 'problem_units' => $row['problem_units'], 'last_checked_on' => $row['last_checked_on']];
+            if (! $row['unified']) {
+                $result[$row['room_id']] = ['items' => $row['items'], 'units' => $row['units'], 'problem_units' => $row['problem_units'], 'last_checked_on' => $row['last_checked_on'], 'unified' => false];
+            }
+        }
+
+        // PRD-013 IV-10: kamar di asrama yang sudah disatukan → barangnya dikelola di Sarpras (tampil sebagai tautan).
+        foreach (DB::table('dm_rooms as r')->join('dm_dormitories as d', 'd.id', '=', 'r.dormitory_id')
+            ->where('r.tenant_id', $tenantId)->whereIn('r.id', $roomIds)->whereNotNull('d.inventory_unified_at')->pluck('r.id') as $roomId) {
+            $result[(string) $roomId] = ['items' => 0, 'units' => 0, 'problem_units' => 0, 'last_checked_on' => null, 'unified' => true];
         }
 
         return $result;

@@ -18,6 +18,7 @@ use Modules\Dormitory\Application\Facility\ManageRoomResources;
 use Modules\Dormitory\Application\Facility\ManageRooms;
 use Modules\Dormitory\Application\Facility\RoomData;
 use Modules\Dormitory\Application\Inventory\InventoryDirectory;
+use Modules\Dormitory\Application\Inventory\ManageInventory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
 use Modules\Dormitory\Application\Placement\ManagePlacements;
 use Modules\Dormitory\Application\Placement\PlacementDirectory;
@@ -95,6 +96,8 @@ final class RoomController
                 'lastCheck' => $inventory->lastCheck($this->tenantId(), $target->id),
                 'history' => $inventory->history($this->tenantId(), $target->id),
                 'options' => InventoryController::options(),
+                // PRD-013 IV-10: asrama yang sudah disatukan → DM-12 baca saja, barang dikelola di Sarpras.
+                'unified' => ManageInventory::unified($target->dormitory_id),
             ] : null,
             'options' => [
                 'emergencyCategories' => EmergencyCategory::options(),

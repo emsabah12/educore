@@ -13,7 +13,9 @@ use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Support\BusinessClock;
+use Modules\Dormitory\Contracts\DormitoryFacilities;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Dormitory\DormitoryLocations;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Location\ManageLocations;
 use Modules\Inventory\Application\Location\ManageRoomPics;
@@ -34,7 +36,7 @@ final class LocationController
 
     public function __construct(private readonly AuthorizationService $authorization) {}
 
-    public function index(Request $request, LocationDirectory $directory): Response
+    public function index(Request $request, LocationDirectory $directory, DormitoryFacilities $facilities, DormitoryLocations $dormitoryLinks): Response
     {
         Gate::authorize(InventoryAccess::VIEW);
 
@@ -47,16 +49,20 @@ final class LocationController
         $nodes = $owner === null ? [] : $directory->tree($this->tenantId(), $owner, $includeInactive);
         $selected = $request->query('lokasi');
         $selectedId = is_string($selected) && in_array($selected, array_column($nodes, 'id'), true) ? $selected : null;
+        $canManage = $owner !== null && $this->authorization->allows(InventoryAccess::MANAGE, $owner);
 
         return Inertia::render('inventory/locations', [
             'filters' => ['lembaga' => $owner, 'status' => $includeInactive ? 'semua' : 'aktif', 'lokasi' => $selectedId],
             'owners' => $owners,
-            'canManage' => $owner !== null && $this->authorization->allows(InventoryAccess::MANAGE, $owner),
+            'canManage' => $canManage,
             'nodes' => $nodes,
             'moveTargets' => $selectedId === null ? [] : $directory->moveTargets(Location::query()->findOrFail($selectedId)),
             'roomTypes' => RoomType::options(),
             'today' => BusinessClock::todayString(),
             'noteMax' => ManageRoomPics::NOTE_MAX_LENGTH,
+            // IV-10 (§14.2): asrama milik lembaga ini & kamar asrama yang bisa ditautkan ke ruangan terpilih.
+            'dormitoryCount' => $canManage ? count($facilities->dormitoriesOwnedBy($this->tenantId(), $owner)) : 0,
+            'dormitoryRoomOptions' => $canManage && $selectedId !== null ? $dormitoryLinks->linkOptions(Location::query()->findOrFail($selectedId)) : [],
         ]);
     }
 

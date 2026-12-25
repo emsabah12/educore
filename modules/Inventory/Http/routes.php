@@ -7,6 +7,7 @@ use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\DamageReportController;
+use Modules\Inventory\Http\Controllers\DormitoryInventoryController;
 use Modules\Inventory\Http\Controllers\InventoryReportController;
 use Modules\Inventory\Http\Controllers\InventorySettingsController;
 use Modules\Inventory\Http\Controllers\IssueController;
@@ -47,6 +48,17 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/lokasi/{location}/calon-pic', [LocationController::class, 'candidates'])->whereUuid('location')->middleware('throttle:60,1')->name('inventory.locations.pic-candidates');
     Route::post('sarpras/lokasi/{location}/pic', [LocationController::class, 'assignPic'])->whereUuid('location')->name('inventory.locations.pic.store');
     Route::post('sarpras/pic/{pic}/akhiri', [LocationController::class, 'endPic'])->whereUuid('pic')->name('inventory.pics.end');
+
+    // Penyatuan inventaris kamar asrama (IV-10, §14): inventory.items.manage di lembaga pemilik asrama/pohon.
+    Route::get('sarpras/asrama', [DormitoryInventoryController::class, 'index'])->name('inventory.dormitories.index');
+    Route::get('sarpras/asrama/{dormitory}/lokasi', [DormitoryInventoryController::class, 'locations'])->whereUuid('dormitory')->name('inventory.dormitories.locations');
+    Route::post('sarpras/asrama/{dormitory}/lokasi', [DormitoryInventoryController::class, 'storeLocations'])->whereUuid('dormitory')->name('inventory.dormitories.locations.store');
+    Route::get('sarpras/asrama/{dormitory}/pindahkan', [DormitoryInventoryController::class, 'move'])->whereUuid('dormitory')->name('inventory.dormitories.move');
+    Route::post('sarpras/asrama/{dormitory}/pindahkan', [DormitoryInventoryController::class, 'storeMove'])->whereUuid('dormitory')->name('inventory.dormitories.move.store');
+    Route::post('sarpras/lokasi/{location}/kamar-asrama', [DormitoryInventoryController::class, 'link'])->whereUuid('location')->name('inventory.locations.dormitory-room.link');
+    Route::post('sarpras/lokasi/{location}/lepas-kamar-asrama', [DormitoryInventoryController::class, 'unlink'])->whereUuid('location')->name('inventory.locations.dormitory-room.unlink');
+    // Barang kamar asrama (tujuan tautan dari Asrama): izin lihat Sarpras/fasilitas asrama, PIC, atau wali kamar.
+    Route::get('sarpras/kamar-asrama/{room}', [DormitoryInventoryController::class, 'room'])->whereUuid('room')->name('inventory.dormitory-rooms.show');
 
     // Aset tetap (IV-2a, §6.4): lihat = inventory.items.view atau PIC ruangan; ubah = inventory.items.manage.
     Route::get('sarpras/aset', [AssetController::class, 'index'])->name('inventory.assets.index');

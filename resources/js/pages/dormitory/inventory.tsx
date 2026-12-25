@@ -25,6 +25,8 @@ type Props = {
     dormitory: string | null;
     problemsOnly: boolean;
     rooms: RoomSummary[];
+    /** PRD-013 IV-10: asrama yang barang kamarnya sudah dikelola di Sarpras. */
+    unifiedDormitories: { value: string; label: string }[];
 };
 
 /**
@@ -35,6 +37,7 @@ export default function Inventory({
     dormitory,
     problemsOnly,
     rooms,
+    unifiedDormitories,
 }: Props) {
     const go = (params: { asrama?: string | null; bermasalah?: boolean }) =>
         router.get(
@@ -112,6 +115,17 @@ export default function Inventory({
                         Hanya kamar dengan barang rusak/hilang
                     </label>
                 </div>
+
+                {unifiedDormitories.length > 0 && (
+                    <p className="rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm">
+                        <span className="font-medium">
+                            Dikelola di Sarpras:
+                        </span>{' '}
+                        {unifiedDormitories.map((row) => row.label).join(', ')}.
+                        Barang kamarnya tidak lagi tercatat di sini; buka tab
+                        Inventaris di halaman kamar untuk menuju Sarpras.
+                    </p>
+                )}
 
                 <p className="text-sm text-muted-foreground">
                     {rooms.length} kamar · {totals.items} barang ·{' '}
