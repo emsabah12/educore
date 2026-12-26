@@ -1,5 +1,5 @@
-import { Form, Head, router } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { FileUp, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { StudentHit } from '@/components/finance/student-search';
 import { StudentSearch } from '@/components/finance/student-search';
@@ -168,14 +168,24 @@ export default function Discounts({
                                 </p>
                             ) : (
                                 <>
-                                    <Button
-                                        type="button"
-                                        onClick={() => setAdding(true)}
-                                        className="w-full sm:w-auto sm:self-start"
-                                    >
-                                        <Plus />
-                                        Tambah potongan
-                                    </Button>
+                                    <div className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-2 sm:flex sm:flex-wrap">
+                                        <Button
+                                            type="button"
+                                            onClick={() => setAdding(true)}
+                                        >
+                                            <Plus />
+                                            Tambah potongan
+                                        </Button>
+                                        {/* FN-12 (PRD-003 §27): impor banyak potongan sekaligus. */}
+                                        <Button variant="outline" asChild>
+                                            <Link
+                                                href={`/keuangan/potongan/impor?lembaga=${encodeURIComponent(organizationId)}&tahun=${encodeURIComponent(yearId)}`}
+                                            >
+                                                <FileUp />
+                                                Impor potongan
+                                            </Link>
+                                        </Button>
+                                    </div>
                                     <FormDialog
                                         open={adding}
                                         onOpenChange={setAdding}

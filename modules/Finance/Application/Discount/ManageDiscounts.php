@@ -82,42 +82,13 @@ final class ManageDiscounts
                 }
 
                 $startsOn = $this->startsOn($type->kind === FeeKind::Monthly, $startsMonth, $year);
-
-                $existing = DB::table('fn_discounts')
-                    ->where('enrollment_id', $enrollmentId)
-                    ->where('fee_type_id', $type->id)
-                    ->where('academic_year_id', $year['id'])
-                    ->lockForUpdate()
-                    ->first(['id']);
-
-                $values = [
-                    'percent' => $percent,
-                    'amount' => $amount,
-                    'reason' => $reason,
-                    'starts_on' => $startsOn,
-                    'updated_by_membership_id' => $membershipId,
-                    'updated_at' => now(),
-                ];
-
-                if ($existing === null) {
-                    DB::table('fn_discounts')->insert($values + [
-                        'id' => (string) Str::uuid7(),
-                        'tenant_id' => $tenantId,
-                        'organization_id' => $organizationId,
-                        'enrollment_id' => $enrollmentId,
-                        'fee_type_id' => $type->id,
-                        'academic_year_id' => $year['id'],
-                        'created_at' => now(),
-                    ]);
-                } else {
-                    DB::table('fn_discounts')->where('id', $existing->id)->update($values);
-                }
+                $created = $this->write($tenantId, $organizationId, $enrollmentId, $type->id, $year['id'], $percent, $amount, $reason, $startsOn, $membershipId);
 
                 $this->audit->record(
                     FinanceAuditAction::DISCOUNT_SET,
                     FinanceAuditAction::SUBJECT_ENROLLMENT,
                     $enrollmentId,
-                    ['jenis_biaya' => $type->code, 'tahun_ajaran' => $year['name'], 'potongan' => $percent !== null ? "{$percent}%" : Rupiah::format((int) $amount), 'mulai' => $startsOn === null ? null : substr($startsOn, 0, 7), 'baru' => $existing === null],
+                    ['jenis_biaya' => $type->code, 'tahun_ajaran' => $year['name'], 'potongan' => $percent !== null ? "{$percent}%" : Rupiah::format((int) $amount), 'mulai' => $startsOn === null ? null : substr($startsOn, 0, 7), 'baru' => $created],
                     organizationId: $organizationId,
                     tenantId: $tenantId,
                 );
@@ -128,11 +99,75 @@ final class ManageDiscounts
                     $result = $this->applyNow($tenantId, $organizationId, $enrollmentId, $type->id, (string) $type->code, $year, ['percent' => $percent, 'amount' => $amount], $startsOn);
                 }
 
-                return ['created' => $existing === null] + $result;
+                return ['created' => $created] + $result;
             });
         } catch (UniqueConstraintViolationException) {
             throw FinanceException::make('form', 'Potongan ini baru saja disimpan pengguna lain. Muat ulang halaman lalu coba lagi.');
         }
+    }
+
+    /**
+     * Satu baris impor potongan (FN-12, §27), di dalam transaksi pemanggil: isian sudah diperiksa importer (siswa aktif,
+     * jenis biaya aktif, besar, bulan mulai, alasan). Tanpa audit per baris — importer mencatat satu audit per impor.
+     *
+     * @return array{created: bool, applied: int, skipped: int, difference: int}
+     */
+    public function importRow(string $tenantId, string $organizationId, string $enrollmentId, string $typeId, string $yearId, ?int $percent, ?int $amount, string $reason, ?string $startsOn, ?string $membershipId, bool $apply): array
+    {
+        $type = $this->types->lock($tenantId, $typeId);
+
+        if (! $type->is_active) {
+            throw FinanceException::make('form', "{$type->name} nonaktif; tidak bisa diberi potongan.");
+        }
+
+        $created = $this->write($tenantId, $organizationId, $enrollmentId, $type->id, $yearId, $percent, $amount, $reason, $startsOn, $membershipId);
+
+        if (! $apply) {
+            return ['created' => $created, 'applied' => 0, 'skipped' => 0, 'difference' => 0];
+        }
+
+        $plan = $this->applier->plan($tenantId, $enrollmentId, $type->id, $yearId, ['percent' => $percent, 'amount' => $amount], $startsOn, forUpdate: true);
+        $this->applier->apply($plan);
+
+        return ['created' => $created, 'applied' => count($plan['changes']), 'skipped' => count($plan['skipped']), 'difference' => $plan['difference']];
+    }
+
+    /**
+     * Tulis potongan (baru atau ganti); true bila baru.
+     */
+    private function write(string $tenantId, string $organizationId, string $enrollmentId, string $typeId, string $yearId, ?int $percent, ?int $amount, string $reason, ?string $startsOn, ?string $membershipId): bool
+    {
+        $existing = DB::table('fn_discounts')
+            ->where('enrollment_id', $enrollmentId)
+            ->where('fee_type_id', $typeId)
+            ->where('academic_year_id', $yearId)
+            ->lockForUpdate()
+            ->first(['id']);
+
+        $values = [
+            'percent' => $percent,
+            'amount' => $amount,
+            'reason' => $reason,
+            'starts_on' => $startsOn,
+            'updated_by_membership_id' => $membershipId,
+            'updated_at' => now(),
+        ];
+
+        if ($existing === null) {
+            DB::table('fn_discounts')->insert($values + [
+                'id' => (string) Str::uuid7(),
+                'tenant_id' => $tenantId,
+                'organization_id' => $organizationId,
+                'enrollment_id' => $enrollmentId,
+                'fee_type_id' => $typeId,
+                'academic_year_id' => $yearId,
+                'created_at' => now(),
+            ]);
+        } else {
+            DB::table('fn_discounts')->where('id', $existing->id)->update($values);
+        }
+
+        return $existing === null;
     }
 
     /**

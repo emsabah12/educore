@@ -13,6 +13,7 @@ use Modules\Finance\Http\Controllers\ChildOnlinePaymentController;
 use Modules\Finance\Http\Controllers\ChildSavingsController;
 use Modules\Finance\Http\Controllers\CohortOverrideController;
 use Modules\Finance\Http\Controllers\DiscountController;
+use Modules\Finance\Http\Controllers\DiscountImportController;
 use Modules\Finance\Http\Controllers\DocumentVerificationController;
 use Modules\Finance\Http\Controllers\ExpenseController;
 use Modules\Finance\Http\Controllers\FeeSettingsController;
@@ -190,6 +191,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('keuangan/potongan', [DiscountController::class, 'index'])->name('finance.discounts.index');
     Route::post('keuangan/potongan', [DiscountController::class, 'store'])->name('finance.discounts.store');
     Route::get('keuangan/potongan/pratinjau', [DiscountController::class, 'preview'])->middleware('throttle:60,1')->name('finance.discounts.preview');
+    // Impor potongan massal (FN-12, PRD-003 §27).
+    Route::get('keuangan/potongan/impor', [DiscountImportController::class, 'index'])->name('finance.discount-import.index');
+    Route::get('keuangan/potongan/impor/template', [DiscountImportController::class, 'template'])->middleware('throttle:10,1')->name('finance.discount-import.template');
+    Route::post('keuangan/potongan/impor', [DiscountImportController::class, 'upload'])->middleware('throttle:20,1')->name('finance.discount-import.upload');
+    Route::post('keuangan/potongan/impor/simpan', [DiscountImportController::class, 'save'])->name('finance.discount-import.save');
+    Route::post('keuangan/potongan/impor/batal', [DiscountImportController::class, 'cancel'])->name('finance.discount-import.cancel');
     Route::delete('keuangan/potongan/{discount}', [DiscountController::class, 'destroy'])->whereUuid('discount')->name('finance.discounts.destroy');
     // Cari siswa aktif di lembaga untuk form keuangan; dibatasi 30 kali/menit.
     Route::get('keuangan/siswa/cari', [DiscountController::class, 'searchStudents'])->middleware('throttle:30,1')->name('finance.students.search');
