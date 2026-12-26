@@ -26,6 +26,8 @@ type ReceiptRow = {
     items: number;
     value: number;
     voided: boolean;
+    /** IV-13: bertaut ke pengeluaran Keuangan; null = bukan pembelian. */
+    linked: boolean | null;
     kind: 'ASET' | 'HABIS_PAKAI';
     kind_label: string;
 };
@@ -34,6 +36,7 @@ type Props = {
     receipts: ReceiptRow[];
     page: { current: number; last: number; total: number };
     canReceive: boolean;
+    unlinkedOnly: boolean;
 };
 
 /**
@@ -43,12 +46,16 @@ export default function InventoryReceipts({
     receipts,
     page,
     canReceive,
+    unlinkedOnly,
 }: Props) {
     const [choosing, setChoosing] = useState(false);
-    const go = (target: number) =>
+    const go = (target: number, unlinked = unlinkedOnly) =>
         router.get(
             '/sarpras/penerimaan',
-            { page: target },
+            {
+                ...(target > 1 ? { page: target } : {}),
+                ...(unlinked ? { tautan: 'belum' } : {}),
+            },
             { preserveScroll: true },
         );
 
@@ -70,10 +77,22 @@ export default function InventoryReceipts({
                     )}
                 </div>
 
+                <label className="flex w-fit items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        className="size-4"
+                        checked={unlinkedOnly}
+                        onChange={(event) => go(1, event.target.checked)}
+                    />
+                    Hanya pembelian yang belum bertaut ke pengeluaran
+                </label>
+
                 <section className="rounded-xl border">
                     {receipts.length === 0 ? (
                         <p className="p-6 text-center text-sm text-muted-foreground">
-                            Belum ada penerimaan barang.
+                            {unlinkedOnly
+                                ? 'Semua penerimaan pembelian sudah bertaut ke pengeluaran.'
+                                : 'Belum ada penerimaan barang.'}
                         </p>
                     ) : (
                         <ul className="divide-y">
@@ -120,6 +139,20 @@ export default function InventoryReceipts({
                                                         )}{' '}
                                                         barang
                                                     </p>
+                                                    {receipt.linked !==
+                                                        null && (
+                                                        <p
+                                                            className={
+                                                                receipt.linked
+                                                                    ? 'text-xs text-emerald-700 dark:text-emerald-400'
+                                                                    : 'text-xs text-amber-700 dark:text-amber-400'
+                                                            }
+                                                        >
+                                                            {receipt.linked
+                                                                ? 'Bertaut'
+                                                                : 'Belum bertaut'}
+                                                        </p>
+                                                    )}
                                                 </>
                                             )}
                                         </div>

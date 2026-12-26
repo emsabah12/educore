@@ -46,6 +46,7 @@ final class ReceiveAssets
         private readonly AssetHistory $history,
         private readonly AssetPlacement $placement,
         private readonly ReceiptFileStore $files,
+        private readonly ReceiptExpenses $expenses,
     ) {}
 
     /**
@@ -54,7 +55,7 @@ final class ReceiveAssets
      *
      * @throws InventoryException
      */
-    public function handle(string $tenantId, array $data, array $lines, ?UploadedFile $file, string $actorId): Receipt
+    public function handle(string $tenantId, array $data, array $lines, ?UploadedFile $file, string $actorId, ?string $expenseId = null): Receipt
     {
         $receivedOn = self::date($data['received_on'] ?? null);
         $source = AcquisitionSource::tryFrom(self::text($data['source'] ?? null) ?? '');
@@ -77,7 +78,7 @@ final class ReceiveAssets
         $stored = $file === null ? null : $this->files->store($tenantId, $file, 'file');
 
         try {
-            return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $owner, $parsed, $stored, $actorId): Receipt {
+            return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $owner, $parsed, $stored, $actorId, $expenseId): Receipt {
                 $room = Location::query()->withoutGlobalScope('tenant')
                     ->where('tenant_id', $tenantId)
                     ->whereKey(self::text($data['location_id'] ?? null) ?? '')
@@ -153,6 +154,11 @@ final class ReceiveAssets
                     organizationId: $owner->id,
                     tenantId: $tenantId,
                 );
+
+                // IV-13 §17.2 butir 5a: pengeluaran Keuangan dipilih di form (opsional); gagal → seluruh penerimaan batal.
+                if ($expenseId !== null && $expenseId !== '') {
+                    $this->expenses->link($receipt, $expenseId, $actorId);
+                }
 
                 return $receipt;
             });

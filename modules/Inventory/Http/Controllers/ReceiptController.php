@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -16,6 +17,7 @@ use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Location\LocationDirectory;
+use Modules\Inventory\Application\Receipt\ReceiptExpenses;
 use Modules\Inventory\Application\Receipt\ReceiptFileStore;
 use Modules\Inventory\Application\Receipt\ReceiveAssets;
 use Modules\Inventory\Application\Receipt\ReceiveSupplies;
@@ -50,8 +52,11 @@ final class ReceiptController
         Gate::authorize(InventoryAccess::VIEW);
 
         $organizations = $this->authorization->visibleNodeIds(InventoryAccess::VIEW);
+        // IV-13 §17.4: saringan "Pembelian belum bertaut" ke pengeluaran Keuangan.
+        $unlinked = $request->query('tautan') === 'belum';
         $paginator = Receipt::query()
             ->whereIn('organization_id', $organizations === [] ? ['00000000-0000-0000-0000-000000000000'] : $organizations)
+            ->when($unlinked, fn ($query) => $query->where('source', AcquisitionSource::Purchase->value)->whereNull('expense_id')->whereNull('voided_at'))
             ->orderByDesc('received_on')
             ->orderByDesc('id')
             ->paginate(25, ['*'], 'page', max(1, (int) $request->query('page', '1')));
@@ -86,7 +91,10 @@ final class ReceiptController
                 'items' => (int) (($receipt->kind === ReceiptKind::Supply ? $supplyTotals : $totals)[$receipt->id]->items ?? 0),
                 'value' => (int) (($receipt->kind === ReceiptKind::Supply ? $supplyTotals : $totals)[$receipt->id]->value ?? 0),
                 'voided' => $receipt->isVoided(),
+                // IV-13: null = bukan pembelian (tidak perlu tautan).
+                'linked' => $receipt->source === AcquisitionSource::Purchase ? $receipt->expense_id !== null : null,
             ], $items),
+            'unlinkedOnly' => $unlinked,
             'page' => [
                 'current' => $paginator->currentPage(),
                 'last' => $paginator->lastPage(),
@@ -158,6 +166,7 @@ final class ReceiptController
             is_array($lines) ? array_values($lines) : [],
             $file instanceof UploadedFile ? $file : null,
             $this->actorId(),
+            self::optional($request->input('expense_id')),
         ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Penerimaan disimpan.']);
@@ -223,6 +232,7 @@ final class ReceiptController
             is_array($lines) ? array_values($lines) : [],
             $file instanceof UploadedFile ? $file : null,
             $this->actorId(),
+            self::optional($request->input('expense_id')),
         ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Penerimaan disimpan; stok bertambah.']);
@@ -230,7 +240,7 @@ final class ReceiptController
         return redirect()->route('inventory.receipts.show', ['receipt' => $receipt->id]);
     }
 
-    public function show(string $receipt, AssetDirectory $directory): Response
+    public function show(string $receipt, AssetDirectory $directory, ReceiptExpenses $expenses): Response
     {
         $target = $this->find($receipt);
         Gate::authorize(InventoryAccess::VIEW, $target);
@@ -245,9 +255,11 @@ final class ReceiptController
                 'id' => $target->id,
                 'received_on' => $target->received_on->toDateString(),
                 'source_label' => $target->source->label(),
+                'source' => $target->source->value,
                 'document_number' => $target->document_number,
                 'supplier' => $target->supplier,
                 'note' => $target->note,
+                'organization_id' => $target->organization_id,
                 'organization' => (string) DB::table('organizations')->where('id', $target->organization_id)->value('name'),
                 'location' => $directory->path($target->location_id),
                 'file_name' => $target->file_name,
@@ -261,7 +273,12 @@ final class ReceiptController
             ],
             'assets' => $directory->rows(array_values($assets->all())),
             'supplyLines' => $target->kind === ReceiptKind::Supply ? $this->supplyLines($target) : [],
-            'canManage' => ! $target->isVoided() && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            'canManage' => $canManage = ! $target->isVoided() && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
+            // IV-13 §17.4: pengeluaran Keuangan bertaut (data ringkas) & hak menautkan.
+            'expense' => $expense = $expenses->summary($target),
+            'expenseFinanceUrl' => $expense !== null && $this->authorization->allows('finance.cash.view', $expense['organization_id']) ? '/keuangan/pengeluaran' : null,
+            'receiptValue' => $expenses->value($target),
+            'canLinkExpense' => $canManage && $target->source === AcquisitionSource::Purchase,
             // Form cetak label ke tab baru (IV-2b) adalah form biasa, jadi butuh token CSRF.
             'csrfToken' => csrf_token(),
         ]);
@@ -276,6 +293,40 @@ final class ReceiptController
         $this->attempt(fn (): Receipt => $void->handle($target, self::optional($request->input('reason')), $this->actorId()), $bag);
 
         return $this->done('Penerimaan dibatalkan.');
+    }
+
+    /**
+     * Calon pengeluaran untuk pop-up cari (IV-13 §17.4), JSON. Butuh izin kelola di lembaga pemilik; data ringkas saja.
+     */
+    public function expenseCandidates(Request $request, ReceiptExpenses $expenses): JsonResponse
+    {
+        $organizationId = (string) $request->query('lembaga', '');
+
+        if (! Str::isUuid($organizationId) || ! $this->authorization->allows(InventoryAccess::MANAGE, $organizationId)) {
+            abort(404);
+        }
+
+        $search = $request->query('q');
+
+        return response()->json(['expenses' => $expenses->candidates($this->tenantId(), $organizationId, is_string($search) ? mb_substr($search, 0, 100) : null)]);
+    }
+
+    public function linkExpense(Request $request, string $receipt, ReceiptExpenses $expenses): RedirectResponse
+    {
+        $target = $this->find($receipt);
+        Gate::authorize(InventoryAccess::MANAGE, $target);
+        $this->attempt(fn () => $expenses->link($target, $request->input('expense_id'), $this->actorId()), 'expense');
+
+        return $this->done('Penerimaan ditautkan ke pengeluaran.');
+    }
+
+    public function unlinkExpense(string $receipt, ReceiptExpenses $expenses): RedirectResponse
+    {
+        $target = $this->find($receipt);
+        Gate::authorize(InventoryAccess::MANAGE, $target);
+        $expenses->unlink($target, $this->actorId());
+
+        return $this->done('Tautan ke pengeluaran dilepas.');
     }
 
     public function file(string $receipt, ReceiptFileStore $files): BinaryFileResponse

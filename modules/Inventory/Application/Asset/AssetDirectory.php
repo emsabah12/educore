@@ -2,11 +2,13 @@
 
 namespace Modules\Inventory\Application\Asset;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Tenancy\TenantContext;
+use Modules\Finance\Contracts\ExpenseLinks;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
@@ -110,6 +112,8 @@ final class AssetDirectory
         $categories = DB::table('inv_categories')->pluck('name', 'id')->all();
         $organizations = [];
         $pics = [];
+        $expenses = [];
+        $links = app(ExpenseLinks::class);
 
         foreach ($this->filtered($filters)->orderBy('code')->lazy(500) as $asset) {
             /** @var Asset $asset */
@@ -117,6 +121,20 @@ final class AssetDirectory
 
             if (! array_key_exists($asset->location_id, $pics)) {
                 $pics[$asset->location_id] = $this->activePics([$asset->location_id])[$asset->location_id] ?? null;
+            }
+
+            // IV-13 §17.4: pengeluaran Keuangan dari penerimaan asal (tanggal realisasi · uraian), bila bertaut.
+            $expenseText = null;
+
+            if ($asset->receipt_id !== null) {
+                if (! array_key_exists($asset->receipt_id, $expenses)) {
+                    $expenseId = DB::table('inv_receipts')->where('id', $asset->receipt_id)->value('expense_id');
+                    $expense = $expenseId === null ? null : $links->find($asset->tenant_id, (string) $expenseId);
+                    $expenses[$asset->receipt_id] = $expense === null ? null
+                        : CarbonImmutable::parse($expense['realized_on'])->format('d/m/Y').' · '.$expense['description'];
+                }
+
+                $expenseText = $expenses[$asset->receipt_id];
             }
 
             yield [
@@ -141,6 +159,7 @@ final class AssetDirectory
                 'acquired_on' => $asset->acquired_on->toDateString(),
                 'unit_value' => $asset->unit_value,
                 'document_number' => $asset->document_number,
+                'expense' => $expenseText,
             ];
         }
     }

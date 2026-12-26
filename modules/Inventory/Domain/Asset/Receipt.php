@@ -28,6 +28,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property CarbonImmutable|null $voided_at
  * @property string|null $voided_by
  * @property string|null $void_reason
+ * @property string|null $expense_id pengeluaran Keuangan yang bertaut (IV-13)
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */

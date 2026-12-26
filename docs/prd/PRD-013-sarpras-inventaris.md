@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 3.7 (2026-12-26)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.**
+- **Versi:** 3.9 (2026-12-26)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), dibangun.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -74,6 +74,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-54 | Sesudah diterima, aset mendapat **kode baru** lembaga tujuan (§16)                                                                                                                                                               | [OWNER]  |
 | OD-IV-55 | Kolektif **boleh dipindah kepemilikannya sebagian** (§16)                                                                                                                                                                        | [OWNER]  |
 | OD-IV-56 | **Berita acara** untuk serah terima pindah kepemilikan dan mutasi ruangan (§16)                                                                                                                                                  | [OWNER]  |
+| OD-IV-57 | Tautan penerimaan ↔ pengeluaran **dibuat dari penerimaan Sarpras**: petugas memilih pengeluaran Keuangan yang sudah direalisasi (§17)                                                                                            | [OWNER]  |
+| OD-IV-58 | Tautan **opsional dengan pengingat**: penerimaan Pembelian yang belum bertaut ditandai di daftar & Beranda (§17)                                                                                                                 | [OWNER]  |
+| OD-IV-59 | **Satu pengeluaran untuk banyak penerimaan** (barang datang bertahap); satu penerimaan hanya ke satu pengeluaran (§17)                                                                                                           | [OWNER]  |
+| OD-IV-60 | Total nilai penerimaan bertaut **tidak boleh melebihi** jumlah realisasi pengeluaran; selisih kurang tampil sebagai sisa (§17)                                                                                                   | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -91,6 +95,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-10 | Penyatuan inventaris kamar asrama DM-12 (OD-IV-01) (§14)                                                                                             | **Selesai** (IV-10a, IV-10b)      |
 | IV-11 | Hitung stok barang habis pakai (opname gudang) (§15)                                                                                                 | **Selesai** (`fd9d79d`)           |
 | IV-12 | Pindah kepemilikan aset antar lembaga & berita acara (§16)                                                                                           | **Selesai** (IV-12a, IV-12b)      |
+| IV-13 | Tautan penerimaan barang ke pengeluaran Keuangan (PRD-004) (§17)                                                                                     | Dibangun                          |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1221,14 +1226,95 @@ Rincian pembangunan IV-12b (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
 - Email masuk kelompok petugas di Pengaturan → Notifikasi email: **Pindah kepemilikan aset masuk** dan **Pengajuan pindah kepemilikan saya diputuskan**.
 - Perbaikan sampingan: jenis audit pindah kepemilikan kini berlabel di halaman audit.
 
-## 17. Di luar ruang lingkup PRD ini
+## 17. IV-13 — Tautan penerimaan barang ke pengeluaran Keuangan
+
+Barang yang **dibeli** dicatat dua kali di dua tempat: uangnya di **Keuangan → Pengeluaran** (PRD-004 KS-3, sudah direalisasi dan masuk buku kas & jurnal PRD-007), barangnya di **Sarpras → Penerimaan** (§6.2, §8.3). IV-13 menautkan keduanya supaya satu nota tidak dianggap dua pembelian, petugas tidak perlu mengetik ulang nilai/nota, dan bendahara tahu barangnya sudah masuk (melanjutkan OD-IV-03). **Tidak ada transaksi uang, jurnal, atau persetujuan baru**; tautan hanya rujukan.
+
+| ID       | Keputusan                                                                                                                                                  | Sumber  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-57 | Tautan dibuat **dari penerimaan Sarpras**: petugas memilih pengeluaran yang sudah **direalisasi** saat mencatat penerimaan atau sesudahnya dari detailnya  | [OWNER] |
+| OD-IV-58 | **Opsional + pengingat**: penerimaan bersumber Pembelian boleh disimpan tanpa tautan (mis. dibeli di luar kas aplikasi), tetapi ditandai **Belum bertaut** | [OWNER] |
+| OD-IV-59 | **Satu pengeluaran → banyak penerimaan** (barang datang bertahap); satu penerimaan paling banyak ke satu pengeluaran                                       | [OWNER] |
+| OD-IV-60 | Jumlah nilai semua penerimaan yang bertaut **≤ jumlah realisasi**; selisih (ongkir, pajak, barang di luar Sarpras) tampil sebagai **sisa**                 | [OWNER] |
+
+### 17.1 Batas modul [ASUMSI]
+
+- OD-IV-04 diperluas (pola §14.1): **Inventory boleh memakai kontrak publik Finance** (`Modules\Finance\Contracts`). **Finance tetap tidak memakai Inventory** (arch test), sehingga Keuangan tetap bisa dipakai tanpa Sarpras.
+- Kontrak baru di Finance, **`ExpenseLinks`**:
+    - **cari** pengeluaran berstatus Direalisasi untuk kas tertentu (tanggal realisasi, kas, kategori, uraian, jumlah realisasi, jumlah yang sudah bertaut, sisa);
+    - **tautkan** / **lepas**: menulis baris rujukan di tabel Finance baru `fn_expense_links` (pengeluaran, sumber `SARPRAS`, id rujukan, label mis. "Penerimaan barang 12 Des 2026 · 3 barang", alamat `/sarpras/penerimaan/{id}`, nilai). Pemeriksaan sisa (OD-IV-60) dilakukan di sini dengan mengunci baris pengeluaran, jadi dua petugas tidak bisa melampaui realisasi bersamaan.
+- Finance hanya tahu label, alamat, dan nilai rujukan, tidak tahu isi Sarpras. Sarpras menyimpan `inv_receipts.expense_id` (tanpa foreign key lintas modul) untuk saringan & tampilan; keduanya ditulis dalam satu transaksi.
+
+### 17.2 Aturan [ASUMSI kecuali disebut]
+
+1. **Penerimaan yang bisa ditautkan**: aset tetap **dan** habis pakai, sumber **Pembelian**, belum dibatalkan. Sumber lain (hibah, wakaf, sewa/pinjam, inventarisasi awal) tidak ditautkan.
+2. **Pengeluaran yang bisa dipilih** (OD-IV-57): status **Direalisasi**, dari **kas lembaga pemilik penerimaan** (bila lembaga itu punya kas) **atau kas Yayasan** (pembelian pusat untuk lembaga). Pengeluaran yang masih diajukan/disetujui belum bisa dipilih karena uangnya belum keluar.
+3. **Nilai penerimaan**: aset tetap = Σ nilai satuan × jumlah (tanpa nilai = 0); habis pakai = Σ harga satuan × jumlah (catatan harga, OD-IV-24). Penerimaan bernilai 0 tetap boleh ditautkan.
+4. **Sisa** (OD-IV-60) = jumlah realisasi − Σ nilai penerimaan bertaut. Tautan ditolak bila nilai penerimaan > sisa, dengan pesan yang menyebut sisanya.
+5. **Kapan**: (a) di form penerimaan, bila sumber Pembelian, ada isian **Pengeluaran Keuangan** (cari & pilih, opsional); (b) di detail penerimaan: **Tautkan pengeluaran** / **Ganti** / **Lepas tautan** (alasan tidak wajib). Penerimaan lama boleh ditautkan kapan saja.
+6. **Nomor & nota**: saat pengeluaran dipilih di form, **nomor nota** dan **pemasok** boleh diisi otomatis dari uraian bila masih kosong [ASUMSI: hanya saran, bisa diubah]. File nota tidak disalin; bila penerimaan tidak punya file nota, detail menampilkan "Nota ada di pengeluaran" (bisa dibuka pemegang izin lihat kas itu, aturan PRD-004 §14).
+7. **Penerimaan dibatalkan** (§6.2, §8.3) → tautannya otomatis dilepas.
+8. **Realisasi dibatalkan** di Keuangan (PRD-004 §14) → **ditolak selama masih ada penerimaan bertaut**, dengan pesan "lepas tautannya di Sarpras dulu" berisi daftar penerimaannya. Alasannya: pembatalan realisasi berarti uang dianggap belum keluar, sehingga tautannya harus diputuskan sadar oleh petugas Sarpras.
+9. Tautan **tidak mengubah** nilai aset, buku kas, maupun jurnal PRD-007 (jurnal tetap dari realisasi pengeluaran, akun dari kategori kas).
+
+### 17.3 Hak akses [ASUMSI]
+
+- **Tautkan / lepas**: `inventory.items.manage` di lembaga pemilik penerimaan (di luar cakupan 404, tanpa izin 403). **Tidak perlu izin Keuangan**: saat memilih, petugas Sarpras hanya melihat data ringkas pengeluaran yang direalisasi (tanggal, kas, kategori, uraian, jumlah, sisa) — **tanpa** lampiran, bukti, pengaju, dan catatan persetujuan.
+- **Melihat tautan**: yang boleh melihat penerimaan (§6.4) melihat ringkasan pengeluaran; yang boleh melihat kas (`finance.cash.view`) mendapat tautan ke detail pengeluaran & buktinya.
+- **Di Keuangan**: pemegang `finance.cash.view` kas itu melihat daftar penerimaan bertaut di detail pengeluaran (label, nilai, tautan ke Sarpras — terbuka bila ia juga berhak melihat penerimaan itu).
+
+### 17.4 Tampilan [ASUMSI]
+
+- **Form penerimaan** (aset tetap & habis pakai): bila sumber Pembelian, kotak **Pengeluaran Keuangan** (opsional) → pop-up cari (kas, bulan, uraian) berisi pengeluaran Direalisasi dengan jumlah & sisa; ringkasan "Nilai penerimaan Rp… · sisa pengeluaran Rp…".
+- **Detail penerimaan**: kotak **Pengeluaran** (tanggal realisasi, kas, uraian, jumlah, sisa) + tombol **Tautkan pengeluaran** / **Ganti** / **Lepas tautan**; tanda **Belum bertaut** untuk Pembelian tanpa tautan.
+- **Daftar penerimaan**: kolom/lencana **Bertaut** · **Belum bertaut**; saringan "Pembelian belum bertaut".
+- **Beranda** petugas: kartu **Penerimaan pembelian belum bertaut** (jumlah penerimaan Pembelian 90 hari terakhir tanpa tautan) → daftar dengan saringan itu.
+- **Keuangan → Pengeluaran → detail**: bagian **Barang tercatat di Sarpras** (label, nilai, sisa); daftar pengeluaran mendapat lencana kecil **Barang tercatat** [ASUMSI].
+- **Ekspor daftar aset** (§13.4) mendapat kolom **Pengeluaran** (tanggal realisasi & uraian) bila penerimaan asalnya bertaut [ASUMSI].
+
+### 17.5 Audit
+
+- `inventory.receipt_expense_linked|unlinked` (penerimaan, pengeluaran, nilai), dicatat per lembaga pemilik penerimaan. Tanpa uraian pengeluaran.
+- Keuangan tidak menambah jenis audit; penolakan batal realisasi cukup berupa pesan.
+
+### 17.6 Skenario uji wajib IV-13
+
+| No.     | Skenario                                                                                                   | Hasil                                                                        |
+| ------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| IV13-1  | Pengeluaran kas MTs direalisasi Rp15.000.000; penerimaan Pembelian 2 laptop @Rp7.000.000 ditautkan di form | Bertaut; sisa Rp1.000.000; detail pengeluaran menampilkannya                 |
+| IV13-2  | Penerimaan kedua (barang datang bertahap) Rp1.000.000 ke pengeluaran yang sama; lalu Rp500.000 lagi        | Boleh (sisa 0); ditolak (melebihi realisasi)                                 |
+| IV13-3  | Memilih pengeluaran yang masih Disetujui / milik kas SMK untuk penerimaan MTs                              | Ditolak; ditolak                                                             |
+| IV13-4  | Pengeluaran kas Yayasan untuk penerimaan MTs                                                               | Boleh                                                                        |
+| IV13-5  | Penerimaan Hibah ditautkan                                                                                 | Ditolak                                                                      |
+| IV13-6  | Batalkan realisasi yang masih bertaut; lepas tautan di Sarpras lalu batalkan realisasi                     | Ditolak dengan daftar penerimaan; boleh                                      |
+| IV13-7  | Batalkan penerimaan yang bertaut                                                                           | Tautan lepas; sisa pengeluaran kembali                                       |
+| IV13-8  | Petugas Sarpras tanpa izin Keuangan memilih pengeluaran                                                    | Melihat data ringkas saja (tanpa lampiran/bukti/pengaju)                     |
+| IV13-9  | Petugas SMK menautkan penerimaan MTs; kepala (izin lihat) menautkan                                        | 404; 403                                                                     |
+| IV13-10 | Dua petugas menautkan penerimaan Rp1.000.000 bersamaan ke pengeluaran bersisa Rp1.000.000                  | Hanya satu tersimpan                                                         |
+| IV13-11 | Arch test                                                                                                  | Inventory hanya memakai `Finance\Contracts`; Finance tidak memakai Inventory |
+
+### 17.7 Paket pembangunan [ASUMSI]
+
+Satu paket **IV-13**: kontrak Finance `ExpenseLinks` + tabel `fn_expense_links`, kolom `inv_receipts.expense_id`, tautkan di form & detail penerimaan (aset & habis pakai), lepas/ganti, lepas otomatis saat penerimaan dibatalkan, tolak batal realisasi yang bertaut, tampilan di detail pengeluaran, saringan & kartu Beranda Belum bertaut, kolom ekspor aset, audit. Ada migrasi di dua modul.
+
+Rincian pembangunan IV-13 (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
+
+- **Nilai tautan = nilai penerimaan saat ditautkan.** Mengubah nilai satuan aset sesudahnya, menghapuskan sebagian kolektif, atau memindah kepemilikan tidak mengubah nilai tautan; tautkan ulang (Ganti → pengeluaran yang sama) untuk memperbaruinya.
+- Butir §17.2.6 disederhanakan: nomor nota & pemasok **tidak diisi otomatis** dari pengeluaran (uraian pengeluaran bukan nomor nota). File nota tetap tidak disalin.
+- Pengeluaran yang **sisanya 0** tetap tampil di pencarian tetapi tidak bisa dipilih. Pencarian memuat 30 pengeluaran terbaru (kas lembaga pemilik + kas Yayasan), saringan kata pada uraian & kategori.
+- Halaman Keuangan belum punya halaman detail per pengeluaran, jadi **Barang tercatat di Sarpras** tampil di kartu pengeluaran pada daftar Keuangan → Pengeluaran (label, nilai, sisa). Tombol **Buka di Keuangan** di detail penerimaan menuju daftar itu, hanya bagi pemegang `finance.cash.view`.
+- Label rujukan di Keuangan: "Penerimaan barang {tanggal} · {n} barang · nota {nomor}" (habis pakai: "{n} jenis barang").
+- Kartu Beranda **Pembelian belum bertaut ke pengeluaran** untuk pemegang `inventory.items.manage` (penerimaan 90 hari terakhir, belum dibatalkan).
+- Saringan daftar penerimaan: centang **Hanya pembelian yang belum bertaut ke pengeluaran** (`?tautan=belum`).
+
+## 18. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 18. Riwayat versi
+## 19. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1245,6 +1331,8 @@ Rincian pembangunan IV-12b (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 3.9   | 2026-12-26 | Rincian IV-13 disetujui owner; IV-13 dibangun; rincian pembangunan IV-13 §17.7 [ASUMSI]                                                                                                                                        |
+| 3.8   | 2026-12-26 | IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci (§17): OD-IV-57–60 [OWNER], rincian lain [ASUMSI]; bab lama 17–18 menjadi 18–19                                                                                 |
 | 3.7   | 2026-12-26 | IV-12 selesai                                                                                                                                                                                                                  |
 | 3.6   | 2026-12-26 | IV-12a selesai; IV-12b dibangun; rincian pembangunan IV-12b §16.9 [ASUMSI]                                                                                                                                                     |
 | 3.5   | 2026-12-25 | Rincian IV-12 disetujui owner; IV-12a dibangun; rincian pembangunan IV-12a §16.9 [ASUMSI]                                                                                                                                      |

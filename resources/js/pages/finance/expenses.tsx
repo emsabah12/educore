@@ -48,6 +48,8 @@ type Expense = {
     attachment_name: string | null;
     proof_name: string | null;
     realized: { account: string; date: string; amount: number } | null;
+    /** PRD-013 IV-13: penerimaan barang Sarpras yang bertaut ke pengeluaran ini. */
+    links?: { label: string; url: string; value: number }[];
     is_own: boolean;
     can_cancel: boolean;
     can_decide: boolean;
@@ -479,6 +481,36 @@ function ExpenseCard({
                     {expense.realized.account} pada{' '}
                     {formatDate(expense.realized.date)}
                 </p>
+            )}
+
+            {expense.links && expense.links.length > 0 && expense.realized && (
+                <div className="space-y-1 rounded-md border border-dashed p-2">
+                    <p className="text-xs font-medium">
+                        Barang tercatat di Sarpras · sisa{' '}
+                        {formatRupiah(
+                            expense.realized.amount -
+                                expense.links.reduce(
+                                    (sum, link) => sum + link.value,
+                                    0,
+                                ),
+                        )}
+                    </p>
+                    <ul className="space-y-0.5">
+                        {expense.links.map((link) => (
+                            <li key={link.url}>
+                                <a
+                                    href={link.url}
+                                    className="underline underline-offset-4"
+                                >
+                                    {link.label}
+                                </a>{' '}
+                                <span className="text-muted-foreground">
+                                    {formatRupiah(link.value)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
 
             {(expense.attachment_name || expense.proof_name) && (

@@ -331,6 +331,13 @@ final class ManageExpenses
                 throw FinanceException::make('form', 'Pengajuan ini belum direalisasi.');
             }
 
+            // PRD-013 IV-13 §17.2 butir 8: selama barangnya tercatat bertaut di Sarpras, realisasi tidak dibatalkan.
+            $links = DB::table('fn_expense_links')->where('expense_request_id', $requestId)->orderBy('created_at')->pluck('label')->all();
+
+            if ($links !== []) {
+                throw FinanceException::make('reason', 'Realisasi ini masih bertaut ke penerimaan barang di Sarpras ('.implode('; ', array_map('strval', $links)).'). Minta petugas Sarpras melepas tautannya dulu.');
+            }
+
             $entry = DB::table('fn_cash_entries')->where('id', $request->realized_entry_id)->first(['id', 'account_id', 'amount', 'entry_date']);
 
             if ($entry !== null) {

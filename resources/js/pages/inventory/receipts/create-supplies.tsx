@@ -8,6 +8,8 @@ import { formatNumber, formatRupiah } from '@/components/inventory/format';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ExpensePicker } from '@/components/inventory/expense-picker';
+import type { ExpenseSummary } from '@/components/inventory/expense-picker';
 
 type Owner = Option & { ancestors: string[] };
 type Warehouse = Option & { owner: string };
@@ -64,6 +66,8 @@ export default function InventorySupplyReceiptCreate({
 }: Props) {
     const [ownerId, setOwnerId] = useState(owners[0]?.value ?? '');
     const [source, setSource] = useState(sources[0]?.value ?? '');
+    // IV-13: pengeluaran Keuangan yang dipilih (opsional, hanya Pembelian).
+    const [expense, setExpense] = useState<ExpenseSummary | null>(null);
     const [lines, setLines] = useState<Line[]>(() => [newLine()]);
 
     const owner = owners.find((item) => item.value === ownerId);
@@ -144,9 +148,10 @@ export default function InventorySupplyReceiptCreate({
                                         <select
                                             name="organization_id"
                                             value={ownerId}
-                                            onChange={(event) =>
-                                                setOwnerId(event.target.value)
-                                            }
+                                            onChange={(event) => {
+                                                setOwnerId(event.target.value);
+                                                setExpense(null);
+                                            }}
                                             className={selectClass}
                                             required
                                         >
@@ -258,6 +263,30 @@ export default function InventorySupplyReceiptCreate({
                                             maxLength={150}
                                         />
                                     </Field>
+                                    {source === 'PEMBELIAN' && (
+                                        <div className="sm:col-span-2">
+                                            <div className="grid gap-1.5">
+                                                <p className="text-sm font-medium">
+                                                    Pengeluaran Keuangan
+                                                    (opsional)
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Tautkan ke pengeluaran yang
+                                                    sudah direalisasi agar nota
+                                                    ini tidak dianggap pembelian
+                                                    lain.
+                                                </p>
+                                                <ExpensePicker
+                                                    key={ownerId}
+                                                    organizationId={ownerId}
+                                                    value={expense}
+                                                    onChange={setExpense}
+                                                    name="expense_id"
+                                                    error={errors.expense_id}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
                                     <Field
                                         label="File nota (opsional)"
                                         error={errors.file}

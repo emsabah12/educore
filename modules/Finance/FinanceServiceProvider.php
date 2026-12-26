@@ -27,6 +27,7 @@ use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ExpenseList;
+use Modules\Finance\Application\Expense\ExpenseLinkRegistry;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Invoice\DueDaySetting;
 use Modules\Finance\Application\Invoice\VoidDormitoryInvoicesAfterLeaving;
@@ -42,6 +43,7 @@ use Modules\Finance\Application\Savings\SavingsReport;
 use Modules\Finance\Console\ProcessLedgerCommand;
 use Modules\Finance\Console\PrunePaymentImportsCommand;
 use Modules\Finance\Console\RecordInvoiceScopesCommand;
+use Modules\Finance\Contracts\ExpenseLinks;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
 /**
@@ -62,6 +64,8 @@ class FinanceServiceProvider extends ModuleServiceProvider
     {
         // Klien Midtrans (PRD-006 MG-1): HTTP client Laravel; test bisa menggantinya dengan tiruan.
         $this->app->singleton(MidtransGateway::class, HttpMidtransGateway::class);
+        // PRD-013 IV-13: kontrak publik tautan pengeluaran untuk Sarpras.
+        $this->app->singleton(ExpenseLinks::class, ExpenseLinkRegistry::class);
     }
 
     public function boot(): void

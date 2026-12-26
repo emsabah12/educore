@@ -148,6 +148,11 @@ final class InventoryAuditAction
 
     public const SUBJECT_OWNERSHIP_TRANSFER = 'inventory_ownership_transfer';
 
+    /** IV-13 §17.5: tautan penerimaan ↔ pengeluaran Keuangan. */
+    public const RECEIPT_EXPENSE_LINKED = 'inventory.receipt_expense_linked';
+
+    public const RECEIPT_EXPENSE_UNLINKED = 'inventory.receipt_expense_unlinked';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -255,6 +260,8 @@ final class InventoryAuditAction
             self::OWNERSHIP_TRANSFER_ACCEPTED => 'Pindah kepemilikan aset diterima',
             self::OWNERSHIP_TRANSFER_REJECTED => 'Pindah kepemilikan aset ditolak',
             self::OWNERSHIP_TRANSFER_CANCELLED => 'Pindah kepemilikan aset dibatalkan',
+            self::RECEIPT_EXPENSE_LINKED => 'Penerimaan ditautkan ke pengeluaran',
+            self::RECEIPT_EXPENSE_UNLINKED => 'Tautan penerimaan ke pengeluaran dilepas',
         ];
     }
 }

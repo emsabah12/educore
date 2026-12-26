@@ -33,6 +33,7 @@ final class VoidReceipt
         private readonly AuditLogger $audit,
         private readonly AssetHistory $history,
         private readonly StockLedger $ledger,
+        private readonly ReceiptExpenses $expenses,
     ) {}
 
     /**
@@ -52,6 +53,9 @@ final class VoidReceipt
             if ($target->isVoided()) {
                 throw InventoryException::make('reason', 'Penerimaan ini sudah dibatalkan.');
             }
+
+            // IV-13 §17.2 butir 7: tautan ke pengeluaran ikut lepas (sisa pengeluaran kembali). Ikut batal bila gagal.
+            $this->expenses->unlink($target, $actorId, silent: true);
 
             if ($target->kind === ReceiptKind::Supply) {
                 return $this->voidSupplies($target, $reason, $actorId);

@@ -95,6 +95,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/penerimaan/{receipt}', [ReceiptController::class, 'show'])->whereUuid('receipt')->name('inventory.receipts.show');
     Route::post('sarpras/penerimaan/{receipt}/batalkan', [ReceiptController::class, 'void'])->whereUuid('receipt')->name('inventory.receipts.void');
     Route::get('sarpras/penerimaan/{receipt}/nota', [ReceiptController::class, 'file'])->whereUuid('receipt')->name('inventory.receipts.file');
+    // IV-13 (§17): tautan penerimaan ↔ pengeluaran Keuangan.
+    Route::get('sarpras/penerimaan/pengeluaran', [ReceiptController::class, 'expenseCandidates'])->name('inventory.receipts.expense-candidates');
+    Route::post('sarpras/penerimaan/{receipt}/pengeluaran', [ReceiptController::class, 'linkExpense'])->whereUuid('receipt')->name('inventory.receipts.link-expense');
+    Route::post('sarpras/penerimaan/{receipt}/lepas-pengeluaran', [ReceiptController::class, 'unlinkExpense'])->whereUuid('receipt')->name('inventory.receipts.unlink-expense');
 
     // Barang habis pakai (IV-4a, §8): stok & kartu stok (lihat), katalog (kelola), penerimaan ke gudang.
     Route::get('sarpras/stok', [StockController::class, 'index'])->name('inventory.stock.index');

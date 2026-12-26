@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Download } from 'lucide-react';
+import { Form, Head, Link } from '@inertiajs/react';
+import { ArrowLeft, Download, Link2 } from 'lucide-react';
+import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import {
     AssetCode,
@@ -7,7 +8,13 @@ import {
     StatusBadge,
 } from '@/components/inventory/asset';
 import type { AssetRow } from '@/components/inventory/asset';
+import {
+    ExpenseCard,
+    ExpensePicker,
+} from '@/components/inventory/expense-picker';
+import type { ExpenseSummary } from '@/components/inventory/expense-picker';
 import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
+import { FormDialog } from '@/components/form-dialog';
 import {
     formatDate,
     formatNumber,
@@ -20,10 +27,12 @@ type Props = {
         id: string;
         received_on: string;
         source_label: string;
+        source: string;
         document_number: string | null;
         supplier: string | null;
         note: string | null;
         organization: string;
+        organization_id: string;
         location: string;
         file_name: string | null;
         created_by: string | null;
@@ -45,6 +54,11 @@ type Props = {
     }[];
     canManage: boolean;
     csrfToken: string;
+    /** IV-13: pengeluaran Keuangan bertaut (ringkas), tautan ke Keuangan bila berhak, nilai penerimaan, hak menautkan. */
+    expense: ExpenseSummary | null;
+    expenseFinanceUrl: string | null;
+    receiptValue: number;
+    canLinkExpense: boolean;
 };
 
 /**
@@ -57,7 +71,14 @@ export default function InventoryReceiptShow({
     supplyLines,
     canManage,
     csrfToken,
+    expense,
+    expenseFinanceUrl,
+    receiptValue,
+    canLinkExpense,
 }: Props) {
+    const [linking, setLinking] = useState(false);
+    const [chosen, setChosen] = useState<ExpenseSummary | null>(null);
+    const isPurchase = receipt.source === 'PEMBELIAN';
     const isSupply = receipt.kind === 'HABIS_PAKAI';
     const total = isSupply
         ? supplyLines.reduce(
@@ -185,6 +206,119 @@ export default function InventoryReceiptShow({
                         </p>
                     )}
                 </section>
+
+                {isPurchase && !receipt.voided && (
+                    <section className="space-y-3 rounded-xl border p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 className="text-base font-semibold">
+                                Pengeluaran Keuangan
+                            </h2>
+                            {!expense && (
+                                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                                    Belum bertaut
+                                </span>
+                            )}
+                        </div>
+                        {expense ? (
+                            <ExpenseCard
+                                expense={expense}
+                                receiptValue={receiptValue}
+                            />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Pembelian ini belum ditautkan ke pengeluaran
+                                yang sudah direalisasi di Keuangan.
+                            </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {expenseFinanceUrl && (
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link href={expenseFinanceUrl}>
+                                        Buka di Keuangan
+                                    </Link>
+                                </Button>
+                            )}
+                            {canLinkExpense && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setChosen(null);
+                                        setLinking(true);
+                                    }}
+                                >
+                                    <Link2 />
+                                    {expense
+                                        ? 'Ganti pengeluaran'
+                                        : 'Tautkan pengeluaran'}
+                                </Button>
+                            )}
+                            {canLinkExpense && expense && (
+                                <ConfirmAction
+                                    trigger={
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                        >
+                                            Lepas tautan
+                                        </Button>
+                                    }
+                                    title="Lepas tautan pengeluaran?"
+                                    description="Sisa pengeluaran di Keuangan bertambah kembali. Penerimaan tetap tersimpan."
+                                    action={`/sarpras/penerimaan/${receipt.id}/lepas-pengeluaran`}
+                                    confirmLabel="Lepas tautan"
+                                    errorBag="expense"
+                                />
+                            )}
+                        </div>
+                    </section>
+                )}
+
+                {canLinkExpense && (
+                    <FormDialog
+                        open={linking}
+                        onOpenChange={setLinking}
+                        title="Tautkan pengeluaran"
+                        description={`Pilih pengeluaran yang sudah direalisasi. Nilai penerimaan ${formatRupiah(receiptValue)} tidak boleh melebihi sisa pengeluaran.`}
+                    >
+                        <Form
+                            action={`/sarpras/penerimaan/${receipt.id}/pengeluaran`}
+                            method="post"
+                            errorBag="expense"
+                            onSuccess={() => setLinking(false)}
+                            className="space-y-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <ExpensePicker
+                                        organizationId={receipt.organization_id}
+                                        value={chosen}
+                                        onChange={setChosen}
+                                        name="expense_id"
+                                        error={errors.expense_id}
+                                    />
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            type="submit"
+                                            disabled={processing || !chosen}
+                                        >
+                                            Simpan tautan
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            onClick={() => setLinking(false)}
+                                        >
+                                            Batal
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </FormDialog>
+                )}
 
                 {isSupply && (
                     <section className="rounded-xl border">

@@ -2,7 +2,9 @@
 
 namespace Modules\Inventory;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
@@ -30,6 +32,7 @@ use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
 use Modules\Inventory\Application\Writeoff\WriteoffDirectory;
 use Modules\Inventory\Console\NotifyLateLoansCommand;
 use Modules\Inventory\Console\PruneAssetImportsCommand;
+use Modules\Inventory\Domain\Asset\AcquisitionSource;
 
 /**
  * Modul Inventory (Sarpras), spesifikasi: PRD-013.
@@ -71,7 +74,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.room_checks_due', fn (): ?array => $this->roomChecksDueCard())
             ->register('inventory.supply_counts_running', fn (): ?array => $this->supplyCountsRunningCard())
             ->register('inventory.supply_counts_pic', fn (): ?array => $this->supplyCountPicCard())
-            ->register('inventory.ownership_transfers_pending', fn (): ?array => $this->ownershipPendingCard());
+            ->register('inventory.ownership_transfers_pending', fn (): ?array => $this->ownershipPendingCard())
+            ->register('inventory.receipts_unlinked', fn (): ?array => $this->unlinkedReceiptsCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -227,6 +231,30 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'description' => 'Pengajuan penghapusan aset yang menunggu keputusan Anda.',
             'href' => '/sarpras/penghapusan',
             'tone' => 'warning',
+        ];
+    }
+
+    /**
+     * Penerimaan Pembelian 90 hari terakhir yang belum bertaut ke pengeluaran Keuangan (IV-13 §17.4, OD-IV-58).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function unlinkedReceiptsCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $managed = $context === null ? [] : $this->app->make(AuthorizationService::class)->visibleNodeIds(InventoryAccess::MANAGE);
+        $since = CarbonImmutable::createFromFormat('!Y-m-d', BusinessClock::todayString())?->subDays(90)->toDateString();
+        $count = $context === null || $managed === [] ? 0 : DB::table('inv_receipts')->where('tenant_id', $context->tenantId)
+            ->whereIn('organization_id', $managed)->where('source', AcquisitionSource::Purchase->value)
+            ->whereNull('expense_id')->whereNull('voided_at')->where('received_on', '>=', $since)->count();
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.receipts_unlinked',
+            'title' => 'Pembelian belum bertaut ke pengeluaran',
+            'value' => $count,
+            'description' => 'Penerimaan barang hasil pembelian 90 hari terakhir yang belum ditautkan ke pengeluaran Keuangan.',
+            'href' => '/sarpras/penerimaan?tautan=belum',
+            'tone' => 'default',
         ];
     }
 

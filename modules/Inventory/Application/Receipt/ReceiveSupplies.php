@@ -36,6 +36,7 @@ final class ReceiveSupplies
         private readonly Warehouses $warehouses,
         private readonly ReceiptFileStore $files,
         private readonly StockLedger $ledger,
+        private readonly ReceiptExpenses $expenses,
     ) {}
 
     /**
@@ -44,7 +45,7 @@ final class ReceiveSupplies
      *
      * @throws InventoryException
      */
-    public function handle(string $tenantId, array $data, array $lines, ?UploadedFile $file, string $actorId): Receipt
+    public function handle(string $tenantId, array $data, array $lines, ?UploadedFile $file, string $actorId, ?string $expenseId = null): Receipt
     {
         $receivedOn = self::date($data['received_on'] ?? null, '');
         $source = AcquisitionSource::tryFrom(self::text($data['source'] ?? null) ?? '');
@@ -66,7 +67,7 @@ final class ReceiveSupplies
         $stored = $file === null ? null : $this->files->store($tenantId, $file, 'file');
 
         try {
-            return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $owner, $parsed, $stored, $actorId): Receipt {
+            return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $owner, $parsed, $stored, $actorId, $expenseId): Receipt {
                 $warehouse = $this->warehouses->assertWarehouse($tenantId, self::text($data['location_id'] ?? null), $owner->id);
 
                 $receipt = new Receipt;
@@ -115,6 +116,11 @@ final class ReceiveSupplies
                     organizationId: $owner->id,
                     tenantId: $tenantId,
                 );
+
+                // IV-13 §17.2 butir 5a: pengeluaran Keuangan dipilih di form (opsional); gagal → seluruh penerimaan batal.
+                if ($expenseId !== null && $expenseId !== '') {
+                    $this->expenses->link($receipt, $expenseId, $actorId);
+                }
 
                 return $receipt;
             });

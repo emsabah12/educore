@@ -11,7 +11,7 @@ use OpenSpout\Writer\XLSX\Writer;
 /**
  * Unduhan daftar aset lengkap (.xlsx, PRD-013 §13.4, OD-IV-43) sesuai saringan halaman Aset.
  *
- * @phpstan-type ExportAsset array{code: string, name: string, category: string, brand_model: string|null, serial_number: string|null, specification: string|null, tracking: string, quantity: int, good: int, minor: int, major: int, loaned: int, in_repair: int, status: string, organization: string, location: string, pic: string|null, source: string, acquired_on: string, unit_value: int|null, document_number: string|null}
+ * @phpstan-type ExportAsset array{code: string, name: string, category: string, brand_model: string|null, serial_number: string|null, specification: string|null, tracking: string, quantity: int, good: int, minor: int, major: int, loaned: int, in_repair: int, status: string, organization: string, location: string, pic: string|null, source: string, acquired_on: string, unit_value: int|null, document_number: string|null, expense?: string|null}
  */
 final class AssetListExport
 {
@@ -21,10 +21,10 @@ final class AssetListExport
     private const HEADINGS = [
         'Kode', 'Nama barang', 'Kategori', 'Merek/tipe', 'Nomor seri', 'Spesifikasi', 'Dicatat', 'Jumlah', 'Baik', 'Rusak ringan',
         'Rusak berat', 'Dipinjam', 'Diperbaiki', 'Status', 'Lembaga pemilik', 'Lokasi', 'PIC ruangan', 'Sumber perolehan',
-        'Tanggal masuk', 'Nilai satuan (Rp)', 'Nilai perolehan (Rp)', 'Nomor dokumen',
+        'Tanggal masuk', 'Nilai satuan (Rp)', 'Nilai perolehan (Rp)', 'Nomor dokumen', 'Pengeluaran Keuangan',
     ];
 
-    private const WIDTHS = [26, 32, 18, 20, 18, 30, 10, 8, 8, 12, 12, 10, 11, 16, 26, 40, 22, 18, 13, 16, 18, 18];
+    private const WIDTHS = [26, 32, 18, 20, 18, 30, 10, 8, 8, 12, 12, 10, 11, 16, 26, 40, 22, 18, 13, 16, 18, 18, 36];
 
     public static function fileName(CarbonImmutable $today): string
     {
@@ -74,6 +74,7 @@ final class AssetListExport
                     $row['unit_value'] ?? '',
                     $row['unit_value'] === null ? '' : $row['unit_value'] * $row['quantity'],
                     $row['document_number'] ?? '',
+                    $row['expense'] ?? '',
                 ]));
             }
         } finally {
