@@ -34,7 +34,7 @@ final class CohortResolver
         }
 
         $entries = $this->students->enrollmentEntries($tenantId, $enrollmentIds);
-        $formal = $this->students->formalEntryDates($tenantId, array_values(array_unique(array_column($entries, 'membership_id'))));
+        $formal = $this->students->formalSchools($tenantId, array_values(array_unique(array_column($entries, 'membership_id'))));
         $years = $this->years->forOrganization($tenantId, $organizationId);
         /** @var array<string, stdClass> $overrides */
         $overrides = [];
@@ -45,16 +45,21 @@ final class CohortResolver
             }
         }
 
+        $schoolCodes = $formal === [] ? [] : DB::table('organizations')->where('tenant_id', $tenantId)
+            ->whereIn('id', array_values(array_unique(array_column($formal, 'organization_id'))))->pluck('code', 'id')->all();
         $result = [];
 
         foreach ($enrollmentIds as $enrollmentId) {
+            $entry = $entries[$enrollmentId] ?? null;
+            $school = $entry === null ? null : ($formal[$entry['membership_id']] ?? null);
+            $schoolId = $school['organization_id'] ?? null;
+            $schoolCode = $schoolId === null ? null : (string) ($schoolCodes[$schoolId] ?? '');
+
             if (isset($overrides[$enrollmentId])) {
-                $result[$enrollmentId] = new CohortOfStudent((int) $overrides[$enrollmentId]->cohort, true, (string) $overrides[$enrollmentId]->reason);
+                $result[$enrollmentId] = new CohortOfStudent((int) $overrides[$enrollmentId]->cohort, true, (string) $overrides[$enrollmentId]->reason, $schoolId, $schoolCode);
 
                 continue;
             }
-
-            $entry = $entries[$enrollmentId] ?? null;
 
             if ($entry === null) {
                 $result[$enrollmentId] = new CohortOfStudent(null, false, null);
@@ -62,8 +67,8 @@ final class CohortResolver
                 continue;
             }
 
-            $date = max($entry['start_date'], $formal[$entry['membership_id']] ?? $entry['start_date']);
-            $result[$enrollmentId] = new CohortOfStudent(Cohort::forDate($date, $years), false, null);
+            $date = max($entry['start_date'], $school['start_date'] ?? $entry['start_date']);
+            $result[$enrollmentId] = new CohortOfStudent(Cohort::forDate($date, $years), false, null, $schoolId, $schoolCode);
         }
 
         return $result;

@@ -242,11 +242,13 @@ final class GenerateMonthlyInvoices
                     continue;
                 }
 
-                $cohort = $pricing->byCohort() ? ($cohorts[$student['enrollment_id']] ?? null)?->cohort : null;
-                $price = $pricing->price($student['enrollment_id'], $student['grade'], $period, $cohort);
+                $of = $pricing->byCohort() ? ($cohorts[$student['enrollment_id']] ?? null) : null;
+                $cohort = $of?->cohort;
+                $school = $cohort === null ? null : $of->schoolId;
+                $price = $pricing->price($student['enrollment_id'], $student['grade'], $period, $cohort, $school);
 
                 if ($price === null) {
-                    $missing[$student['enrollment_id']] = ['name' => $student['name'], 'class' => self::missingNote($pricing, $cohort, $student['class'])];
+                    $missing[$student['enrollment_id']] = ['name' => $student['name'], 'class' => self::missingNote($pricing, $cohort, $student['class'], $of?->schoolCode)];
 
                     continue;
                 }
@@ -264,6 +266,7 @@ final class GenerateMonthlyInvoices
                     'description' => "{$type->name} — ".self::monthLabel($month),
                     'grade' => $student['grade'],
                     'cohort' => $cohort,
+                    'cohort_school_organization_id' => $school,
                     'base_amount' => $price['base_amount'],
                     'discount_amount' => $price['discount_amount'],
                     'discount_label' => $price['discount_label'],
@@ -298,15 +301,16 @@ final class GenerateMonthlyInvoices
     /**
      * Keterangan santri tanpa tarif di pratinjau: kelasnya, atau angkatannya bila jenis biaya bertarif angkatan.
      */
-    public static function missingNote(InvoicePricing $pricing, ?int $cohort, ?string $class): ?string
+    public static function missingNote(InvoicePricing $pricing, ?int $cohort, ?string $class, ?string $schoolCode = null): ?string
     {
         if (! $pricing->byCohort()) {
             return $class;
         }
 
+        // FN-11 (§26.3): sebut sekolahnya, karena tarif sekolah itu & tarif semua sekolah sama-sama kosong.
         return $cohort === null
             ? 'angkatan tidak bisa dihitung (kalender lembaga kosong)'
-            : 'angkatan '.Cohort::label($cohort).' belum bertarif';
+            : 'angkatan '.Cohort::label($cohort).($schoolCode === null || $schoolCode === '' ? '' : " · {$schoolCode}").' belum bertarif';
     }
 
     /**

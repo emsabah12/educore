@@ -71,6 +71,8 @@ final class FeeSettingsController
             'rates' => $organizationId === null || $yearId === null ? [] : $overview->rates($tenantId, $organizationId, $yearId),
             // FN-10a (PRD-003 §25.3): pilihan angkatan untuk tarif per angkatan.
             'cohortOptions' => $organizationId === null ? [] : $overview->cohortOptions($tenantId, $organizationId),
+            // FN-11 (PRD-003 §26): sekolah formal untuk tarif angkatan per sekolah.
+            'schoolOptions' => $overview->schoolOptions($tenantId),
             // FN-2a: jatuh tempo tagihan bulanan per jenjang/lembaga (aturan berjenjang).
             'dueDay' => [
                 'rules' => $settings->rules($tenantId, DueDaySetting::KEY, fn (mixed $value): string => DueDaySetting::label(DueDaySetting::normalize($value))),
@@ -195,7 +197,10 @@ final class FeeSettingsController
             'organization_id' => ['required', 'uuid'],
             'cohort' => ['required', 'integer', 'between:'.Cohort::MIN.','.Cohort::MAX],
             'amount' => ['required', 'string', 'max:30'],
+            // FN-11 (§26): kosong = semua sekolah.
+            'school_organization_id' => ['nullable', 'uuid'],
         ], [
+            'school_organization_id.uuid' => 'Pilih sekolah formal yang aktif, atau Semua sekolah.',
             'organization_id.required' => 'Pilih lembaga.',
             'cohort.required' => 'Pilih angkatan.',
             'cohort.integer' => 'Pilih angkatan.',
@@ -209,6 +214,7 @@ final class FeeSettingsController
             $request->input('cohort'),
             $request->input('amount'),
             $this->tenantContext->require()->membershipId,
+            $request->filled('school_organization_id') ? $request->string('school_organization_id')->value() : null,
         ));
 
         return $this->done($created ? 'Tarif angkatan ditambahkan.' : 'Tarif angkatan disimpan.');

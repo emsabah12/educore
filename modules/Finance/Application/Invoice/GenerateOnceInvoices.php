@@ -204,11 +204,13 @@ final class GenerateOnceInvoices
                 continue;
             }
 
-            $cohort = $pricing->byCohort() ? ($cohorts[$student['enrollment_id']] ?? null)?->cohort : null;
-            $price = $pricing->price($student['enrollment_id'], $student['grade'], null, $cohort);
+            $of = $pricing->byCohort() ? ($cohorts[$student['enrollment_id']] ?? null) : null;
+            $cohort = $of?->cohort;
+            $school = $cohort === null ? null : $of->schoolId;
+            $price = $pricing->price($student['enrollment_id'], $student['grade'], null, $cohort, $school);
 
             if ($price === null) {
-                $missing[] = ['name' => $student['name'], 'class' => GenerateMonthlyInvoices::missingNote($pricing, $cohort, $student['class'])];
+                $missing[] = ['name' => $student['name'], 'class' => GenerateMonthlyInvoices::missingNote($pricing, $cohort, $student['class'], $of?->schoolCode)];
 
                 continue;
             }
@@ -223,6 +225,7 @@ final class GenerateOnceInvoices
                 'description' => "{$type->name} — {$year['name']}",
                 'grade' => $student['grade'],
                 'cohort' => $cohort,
+                'cohort_school_organization_id' => $school,
                 'due_date' => $dueDate,
                 'status' => $price['amount'] === 0 ? InvoiceStatus::Paid->value : InvoiceStatus::Open->value,
             ];

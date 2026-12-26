@@ -63,14 +63,15 @@ interface EnrolledStudents
     public function activeBetween(string $tenantId, string $organizationId, string $academicYearId, string $from, string $to): array;
 
     /**
-     * Tanggal masuk sekolah formal (lembaga berkategori FORMAL) per keanggotaan siswa, untuk angkatan tarif
-     * (PRD-003 §25.3, OD-FN-27): pendaftaran formal yang masih berjalan dengan tanggal masuk paling akhir; bila tidak
-     * ada yang berjalan, pendaftaran formal yang terakhir ditutup. Keanggotaan tanpa sekolah formal tidak muncul.
+     * Sekolah formal (lembaga berkategori FORMAL) per keanggotaan siswa beserta tanggal masuknya, untuk angkatan &
+     * tarif angkatan per sekolah (PRD-003 §25.3 OD-FN-27, §26 OD-FN-28): pendaftaran formal yang masih berjalan
+     * dengan tanggal masuk paling akhir; bila tidak ada yang berjalan, pendaftaran formal yang terakhir ditutup.
+     * Keanggotaan tanpa sekolah formal tidak muncul.
      *
      * @param  list<string>  $membershipIds
-     * @return array<string, string> id keanggotaan → tanggal masuk (Y-m-d)
+     * @return array<string, array{organization_id: string, start_date: string}> id keanggotaan → sekolah & tanggal masuk (Y-m-d)
      */
-    public function formalEntryDates(string $tenantId, array $membershipIds): array;
+    public function formalSchools(string $tenantId, array $membershipIds): array;
 
     /**
      * Keanggotaan & tanggal masuk pendaftaran (angkatan tarif, PRD-003 §25.3). Id yang tidak dikenal tidak muncul.

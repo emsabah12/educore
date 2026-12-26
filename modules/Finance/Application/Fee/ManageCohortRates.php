@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Domain\Organization\Organization;
+use Modules\Core\Domain\Organization\OrganizationCategory;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
@@ -15,7 +16,7 @@ use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 /**
  * Tarif per angkatan (PRD-003 §25.3, FN-10a, OD-FN-27): jenis biaya × lembaga × angkatan → nominal, tidak terikat
  * tahun ajaran tagihan. Bila sebuah jenis biaya punya tarif angkatan di lembaga itu, tagihan memakai tarif angkatan
- * santri (InvoicePricing). Hak akses (finance.settings.manage tingkat Yayasan) dicek pemanggil.
+ * santri (InvoicePricing). FN-11 (§26): tarif boleh khusus satu sekolah formal; kosong = semua sekolah. Hak akses (finance.settings.manage tingkat Yayasan) dicek pemanggil.
  */
 final class ManageCohortRates
 {
@@ -29,14 +30,15 @@ final class ManageCohortRates
      *
      * @throws FinanceException
      */
-    public function set(string $tenantId, string $typeId, string $organizationId, mixed $cohort, mixed $amount, ?string $membershipId): bool
+    public function set(string $tenantId, string $typeId, string $organizationId, mixed $cohort, mixed $amount, ?string $membershipId, ?string $schoolId = null): bool
     {
         $cohortValue = Cohort::parse($cohort);
         $value = Rupiah::parse($amount, 'amount', 'nominal tarif', ManageFeeRates::MIN_AMOUNT, ManageFeeRates::MAX_AMOUNT);
         $organization = $this->organization($tenantId, $organizationId);
+        $school = $schoolId === null || $schoolId === '' ? null : $this->school($tenantId, $schoolId);
 
         try {
-            return DB::transaction(function () use ($tenantId, $typeId, $organization, $cohortValue, $value, $membershipId): bool {
+            return DB::transaction(function () use ($tenantId, $typeId, $organization, $cohortValue, $value, $membershipId, $school): bool {
                 $type = $this->types->lock($tenantId, $typeId);
 
                 if (! $type->is_active) {
@@ -47,6 +49,7 @@ final class ManageCohortRates
                     ->where('fee_type_id', $type->id)
                     ->where('organization_id', $organization->id)
                     ->where('cohort', $cohortValue)
+                    ->when($school === null, fn ($query) => $query->whereNull('school_organization_id'), fn ($query) => $query->where('school_organization_id', $school?->id))
                     ->lockForUpdate()
                     ->first(['id', 'amount']);
 
@@ -61,6 +64,7 @@ final class ManageCohortRates
                         'fee_type_id' => $type->id,
                         'organization_id' => $organization->id,
                         'cohort' => $cohortValue,
+                        'school_organization_id' => $school?->id,
                         'amount' => $value,
                         'updated_by_membership_id' => $membershipId,
                         'created_at' => now(),
@@ -78,7 +82,7 @@ final class ManageCohortRates
                     FinanceAuditAction::FEE_COHORT_RATE_SET,
                     FinanceAuditAction::SUBJECT_FEE_TYPE,
                     $type->id,
-                    ['kode' => $type->code, 'lembaga' => $organization->code, 'angkatan' => Cohort::label($cohortValue), 'baru' => $existing === null],
+                    ['kode' => $type->code, 'lembaga' => $organization->code, 'angkatan' => Cohort::label($cohortValue), 'sekolah' => $school === null ? 'semua' : $school->code, 'baru' => $existing === null],
                     organizationId: $organization->id,
                     tenantId: $tenantId,
                 );
@@ -103,7 +107,7 @@ final class ManageCohortRates
                     ->where('r.tenant_id', $tenantId)
                     ->where('r.id', $rateId)
                     ->lockForUpdate()
-                    ->first(['r.id', 'r.fee_type_id', 'r.organization_id', 'r.cohort', 't.code', 'o.code as organization'])
+                    ->first(['r.id', 'r.fee_type_id', 'r.organization_id', 'r.cohort', 'r.school_organization_id', 't.code', 'o.code as organization'])
                 : null;
 
             if ($rate === null) {
@@ -116,11 +120,35 @@ final class ManageCohortRates
                 FinanceAuditAction::FEE_COHORT_RATE_REMOVED,
                 FinanceAuditAction::SUBJECT_FEE_TYPE,
                 (string) $rate->fee_type_id,
-                ['kode' => (string) $rate->code, 'lembaga' => (string) $rate->organization, 'angkatan' => Cohort::label((int) $rate->cohort)],
+                ['kode' => (string) $rate->code, 'lembaga' => (string) $rate->organization, 'angkatan' => Cohort::label((int) $rate->cohort), 'sekolah' => $rate->school_organization_id === null ? 'semua' : (string) DB::table('organizations')->where('id', $rate->school_organization_id)->value('code')],
                 organizationId: (string) $rate->organization_id,
                 tenantId: $tenantId,
             );
         });
+    }
+
+    /**
+     * Sekolah tarif angkatan (FN-11): lembaga berkategori FORMAL yang aktif di yayasan ini.
+     *
+     * @throws FinanceException
+     */
+    private function school(string $tenantId, string $schoolId): Organization
+    {
+        $school = Str::isUuid($schoolId)
+            ? Organization::query()->withoutGlobalScope('tenant')
+                ->where('tenant_id', $tenantId)
+                ->where('type', OrganizationType::Lembaga->value)
+                ->where('category', OrganizationCategory::Formal->value)
+                ->where('status', OrganizationStatus::Active->value)
+                ->whereKey($schoolId)
+                ->first()
+            : null;
+
+        if (! $school instanceof Organization) {
+            throw FinanceException::make('school_organization_id', 'Pilih sekolah formal yang aktif, atau Semua sekolah.');
+        }
+
+        return $school;
     }
 
     /**

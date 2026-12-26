@@ -127,7 +127,7 @@ test('tarif angkatan: angkatan dihitung dari masuk pondok & sekolah formal, angk
 
     // Daftar tagihan & Kasir menampilkan angkatan; Kasir menyebut asalnya (manual) dan alasannya bagi pengelola.
     $this->get(route('finance.invoices.index', ['lembaga' => $this->ponpes->id, 'q' => 'ahmad']))
-        ->assertInertia(fn (Assert $page) => $page->where('invoices.rows.0.cohort', '2023/2024'));
+        ->assertInertia(fn (Assert $page) => $page->where('invoices.rows.0.cohort', '2023/2024 · U3-SMP'));
     $this->get(route('finance.cashier.index', ['lembaga' => $this->ponpes->id, 'siswa' => $this->enrollments['Eka']]))
         ->assertInertia(fn (Assert $page) => $page
             ->where('cohort.label', '2023/2024')
@@ -135,7 +135,7 @@ test('tarif angkatan: angkatan dihitung dari masuk pondok & sekolah formal, angk
             ->where('cohort.reason', 'Kesepakatan saat masuk')
             ->where('cohort.canManage', true));
     $this->get(route('finance.cashier.index', ['lembaga' => $this->ponpes->id, 'siswa' => $this->enrollments['Citra']]))
-        ->assertInertia(fn (Assert $page) => $page->where('cohort.label', '2026/2027')->where('cohort.manual', false));
+        ->assertInertia(fn (Assert $page) => $page->where('cohort.label', '2026/2027 · U3-SMK')->where('cohort.manual', false));
 
     // Kembali otomatis: tagihan yang sudah terbit tidak berubah.
     $this->delete(route('finance.cohort-overrides.destroy'), ['organization_id' => $this->ponpes->id, 'enrollment_id' => $this->enrollments['Eka']])->assertSessionHasNoErrors();
@@ -202,4 +202,64 @@ test('pengaturan tarif angkatan: tampil, ubah, hapus, aturan isian; angkatan man
     $this->actingAs($kepalaSmp)->post(route('finance.cohort-overrides.store'), ['reason' => 'X'] + $override)->assertNotFound();
 
     expect(DB::table('fn_cohort_overrides')->count())->toBe(0);
+});
+
+test('FN-11 tarif angkatan per sekolah: tarif sekolah didahulukan, lalu semua sekolah; tanpa keduanya dilewati dengan nama sekolah', function () {
+    $set = fn (int $cohort, string $amount, ?string $school = null) => $this->post(
+        route('finance.fee-cohort-rates.set', ['type' => $this->syahriah]),
+        fcaRate($this, $cohort, $amount) + ['school_organization_id' => $school ?? ''],
+    );
+
+    $set(2023, '950000')->assertSessionHasNoErrors();
+    $set(2024, '900000')->assertSessionHasNoErrors();
+    $set(2026, '1100000')->assertSessionHasNoErrors();
+    $set(2026, '1300000', $this->smk->id)->assertSessionHasNoErrors();
+    // FN11-6: sekolah nonformal / bukan uuid ditolak; simpan ulang = ubah nominal (tidak dobel).
+    $set(2026, '1300000', $this->mda->id)->assertSessionHasErrors('school_organization_id');
+    $set(2026, '1300000', 'bukan-uuid')->assertSessionHasErrors('school_organization_id');
+    $set(2026, '1350000', $this->smk->id)->assertSessionHasNoErrors();
+    expect(DB::table('fn_fee_cohort_rates')->count())->toBe(4)
+        ->and(DB::table('audit_logs')->where('action', FinanceAuditAction::FEE_COHORT_RATE_SET)->orderByDesc('id')->value('changes'))->toContain('U3-SMK');
+
+    // Pengaturan: baris semua sekolah dulu, lalu per sekolah; pilihan sekolah hanya lembaga formal.
+    $this->get(route('finance.settings.index', ['lembaga' => $this->ponpes->id, 'tahun' => $this->year->id]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('rates.0.cohorts.0.school', null)
+            ->where('rates.0.cohorts.1.school_id', $this->smk->id)
+            ->where('rates.0.cohorts.1.amount', 1350000)
+            ->where('schoolOptions', fn ($options) => collect($options)->pluck('value')->contains($this->smp->id) && ! collect($options)->pluck('value')->contains($this->mda->id)));
+
+    // FN11-5: angkatan manual Citra 2023 → sekolah tetap otomatis (SMK); SMK 2023 tanpa tarif → semua sekolah.
+    $this->post(route('finance.cohort-overrides.store'), [
+        'organization_id' => $this->ponpes->id, 'enrollment_id' => $this->enrollments['Citra'], 'cohort' => 2023, 'reason' => 'Kesepakatan',
+    ])->assertSessionHasNoErrors();
+    $this->get(route('finance.cashier.index', ['lembaga' => $this->ponpes->id, 'siswa' => $this->enrollments['Citra']]))
+        ->assertInertia(fn (Assert $page) => $page->where('cohort.label', '2023/2024 · U3-SMK')->where('cohort.manual', true));
+    $this->delete(route('finance.cohort-overrides.destroy'), ['organization_id' => $this->ponpes->id, 'enrollment_id' => $this->enrollments['Citra']])->assertSessionHasNoErrors();
+
+    $this->post(route('finance.invoices.generate'), [
+        'organization_id' => $this->ponpes->id, 'academic_year_id' => $this->year->id, 'fee_type_id' => $this->syahriah, 'from' => '2026-10', 'to' => '2026-10',
+    ])->assertSessionHasNoErrors();
+
+    $rows = DB::table('fn_invoices')->where('fee_type_id', $this->syahriah)->get(['enrollment_id', 'amount', 'cohort_school_organization_id'])->keyBy('enrollment_id');
+
+    // FN11-1: SMK 2026 bertarif sekolah; SMP 2026 jatuh ke semua sekolah; FN11-3: tanpa sekolah formal → semua sekolah.
+    expect((int) $rows[$this->enrollments['Citra']]->amount)->toBe(1350000)
+        ->and($rows[$this->enrollments['Citra']]->cohort_school_organization_id)->toBe($this->smk->id)
+        ->and((int) $rows[$this->enrollments['Budi']]->amount)->toBe(1100000)
+        ->and($rows[$this->enrollments['Budi']]->cohort_school_organization_id)->toBe($this->smp->id)
+        ->and((int) $rows[$this->enrollments['Eka']]->amount)->toBe(900000)
+        ->and($rows[$this->enrollments['Eka']]->cohort_school_organization_id)->toBeNull()
+        ->and((int) $rows[$this->enrollments['Ahmad']]->amount)->toBe(950000);
+
+    $this->get(route('finance.invoices.index', ['lembaga' => $this->ponpes->id, 'q' => 'citra']))
+        ->assertInertia(fn (Assert $page) => $page->where('invoices.rows.0.cohort', '2026/2027 · U3-SMK'));
+    $this->get(route('finance.cashier.index', ['lembaga' => $this->ponpes->id, 'siswa' => $this->enrollments['Citra']]))
+        ->assertInertia(fn (Assert $page) => $page->where('student.invoices.0.cohort', '2026/2027 · U3-SMK'));
+
+    // FN11-2: tanpa tarif semua sekolah 2026, santri SMP 2026 dilewati dan sekolahnya disebut.
+    DB::table('fn_fee_cohort_rates')->where('cohort', 2026)->whereNull('school_organization_id')->delete();
+    $plan = app(GenerateMonthlyInvoices::class)->plan($this->tenant->id, $this->ponpes->id, $this->year->id, $this->syahriah, '2026-11', '2026-11');
+    expect(collect($plan['missing'])->firstWhere('name', 'Budi Santri')['class'])->toBe('angkatan 2026/2027 · U3-SMP belum bertarif')
+        ->and(collect($plan['missing'])->firstWhere('name', 'Dedi Santri')['class'])->toBe('angkatan 2025/2026 belum bertarif');
 });

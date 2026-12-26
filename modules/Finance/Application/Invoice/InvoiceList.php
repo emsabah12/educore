@@ -45,9 +45,10 @@ final class InvoiceList
 
         // Satu lembaga × tahun ajaran (paling banyak ribuan baris): diurutkan nama siswa di PHP karena nama
         // berasal dari Academic (kontrak), bukan dari tabel Finance.
-        $items = $query->get([
+        // Sekolah tarif angkatan (FN-11, §26.4) ditampilkan bersama angkatannya.
+        $items = $query->leftJoin('organizations as cs', 'cs.id', '=', 'i.cohort_school_organization_id')->get([
             'i.id', 'i.enrollment_id', 'i.description', 'i.period', 'i.base_amount', 'i.discount_amount', 'i.discount_label',
-            'i.amount', 'i.paid_amount', 'i.due_date', 'i.status', 'i.void_reason', 'i.created_at', 'i.is_opening', 'i.billed_on', 'i.cohort', 't.name as fee_type',
+            'i.amount', 'i.paid_amount', 'i.due_date', 'i.status', 'i.void_reason', 'i.created_at', 'i.is_opening', 'i.billed_on', 'i.cohort', 'cs.code as cohort_school', 't.name as fee_type',
         ]);
 
         $enrollmentIds = [];
@@ -85,7 +86,7 @@ final class InvoiceList
                 // Tunggakan awal (FN-9a) beserta tanggal tagihannya.
                 'opening' => (bool) $item->is_opening,
                 // Angkatan tarif yang dipakai saat tagihan dibuat (FN-10a, §25.3).
-                'cohort' => $item->cohort === null ? null : Cohort::label((int) $item->cohort),
+                'cohort' => $item->cohort === null ? null : Cohort::label((int) $item->cohort).($item->cohort_school === null ? '' : ' · '.$item->cohort_school),
                 'billed_on' => $item->billed_on === null ? null : substr((string) $item->billed_on, 0, 10),
                 'period' => $item->period === null ? null : substr((string) $item->period, 0, 7),
                 'base_amount' => (int) $item->base_amount,

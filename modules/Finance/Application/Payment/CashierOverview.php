@@ -38,16 +38,17 @@ final class CashierOverview
         $invoices = [];
         $outstanding = 0;
 
-        foreach (DB::table('fn_invoices')
-            ->where('tenant_id', $tenantId)
-            ->where('organization_id', $organizationId)
-            ->where('enrollment_id', $enrollmentId)
-            ->where('status', InvoiceStatus::Open->value)
-            ->orderBy('due_date')
-            ->orderByRaw('period NULLS LAST')
-            ->orderBy('created_at')
-            ->orderBy('id')
-            ->get(['id', 'description', 'due_date', 'amount', 'paid_amount', 'is_opening', 'cohort']) as $invoice) {
+        foreach (DB::table('fn_invoices as i')
+            ->leftJoin('organizations as cs', 'cs.id', '=', 'i.cohort_school_organization_id')
+            ->where('i.tenant_id', $tenantId)
+            ->where('i.organization_id', $organizationId)
+            ->where('i.enrollment_id', $enrollmentId)
+            ->where('i.status', InvoiceStatus::Open->value)
+            ->orderBy('i.due_date')
+            ->orderByRaw('i.period NULLS LAST')
+            ->orderBy('i.created_at')
+            ->orderBy('i.id')
+            ->get(['i.id', 'i.description', 'i.due_date', 'i.amount', 'i.paid_amount', 'i.is_opening', 'i.cohort', 'cs.code as cohort_school']) as $invoice) {
             $due = (int) $invoice->amount - (int) $invoice->paid_amount;
             $dueDate = substr((string) $invoice->due_date, 0, 10);
             $outstanding += $due;
@@ -56,7 +57,7 @@ final class CashierOverview
                 'id' => (string) $invoice->id,
                 'description' => (string) $invoice->description,
                 'opening' => (bool) $invoice->is_opening,
-                'cohort' => $invoice->cohort === null ? null : Cohort::label((int) $invoice->cohort),
+                'cohort' => $invoice->cohort === null ? null : Cohort::label((int) $invoice->cohort).($invoice->cohort_school === null ? '' : ' · '.$invoice->cohort_school),
                 'due_date' => $dueDate,
                 'amount' => (int) $invoice->amount,
                 'paid_amount' => (int) $invoice->paid_amount,

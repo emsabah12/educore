@@ -5,6 +5,7 @@ namespace Modules\Finance\Application\Fee;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Contracts\AcademicYears;
 use Modules\Core\Domain\Organization\Organization;
+use Modules\Core\Domain\Organization\OrganizationCategory;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Core\Support\BusinessClock;
@@ -15,7 +16,7 @@ use Modules\Finance\Domain\Fee\FeeType;
  * ajaran. Hak akses dicek pemanggil.
  *
  * @phpstan-type TypeRow array{id: string, code: string, name: string, kind: string, kind_label: string, dormitory_only: bool, is_active: bool, rates: int}
- * @phpstan-type RateRow array{type_id: string, code: string, name: string, kind_label: string, dormitory_only: bool, is_active: bool, all: array{id: string, amount: int}|null, grades: list<array{id: string, grade: int, amount: int}>, cohorts: list<array{id: string, cohort: int, label: string, amount: int}>}
+ * @phpstan-type RateRow array{type_id: string, code: string, name: string, kind_label: string, dormitory_only: bool, is_active: bool, all: array{id: string, amount: int}|null, grades: list<array{id: string, grade: int, amount: int}>, cohorts: list<array{id: string, cohort: int, label: string, school_id: string|null, school: string|null, amount: int}>}
  * @phpstan-type OptionRow array{value: string, label: string}
  */
 final class FeeSettingsOverview
@@ -95,6 +96,23 @@ final class FeeSettingsOverview
     }
 
     /**
+     * Pilihan sekolah untuk tarif angkatan per sekolah (FN-11, §26.2): lembaga berkategori FORMAL yang aktif.
+     *
+     * @return list<OptionRow>
+     */
+    public function schoolOptions(string $tenantId): array
+    {
+        return array_values(array_map(fn (object $row): array => ['value' => (string) $row->id, 'label' => $row->code.' — '.$row->name], DB::table('organizations')
+            ->where('tenant_id', $tenantId)
+            ->where('type', OrganizationType::Lembaga->value)
+            ->where('category', OrganizationCategory::Formal->value)
+            ->where('status', OrganizationStatus::Active->value)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name'])
+            ->all()));
+    }
+
+    /**
      * Pilihan angkatan untuk tarif angkatan lembaga ini (tahun ajaran berjalan mundur, FN-10a).
      *
      * @return list<OptionRow>
@@ -125,12 +143,22 @@ final class FeeSettingsOverview
         // Tarif per angkatan (FN-10a, §25.3) tidak terikat tahun ajaran: tampil untuk lembaga ini di tahun mana pun.
         $cohortsByType = [];
 
-        foreach (DB::table('fn_fee_cohort_rates')
-            ->where('tenant_id', $tenantId)
-            ->where('organization_id', $organizationId)
-            ->orderByDesc('cohort')
-            ->get(['id', 'fee_type_id', 'cohort', 'amount']) as $rate) {
-            $cohortsByType[(string) $rate->fee_type_id][] = ['id' => (string) $rate->id, 'cohort' => (int) $rate->cohort, 'label' => Cohort::label((int) $rate->cohort), 'amount' => (int) $rate->amount];
+        // FN-11 (§26.4): per angkatan, baris "Semua sekolah" dulu lalu per sekolah.
+        foreach (DB::table('fn_fee_cohort_rates as r')
+            ->leftJoin('organizations as s', 's.id', '=', 'r.school_organization_id')
+            ->where('r.tenant_id', $tenantId)
+            ->where('r.organization_id', $organizationId)
+            ->orderByDesc('r.cohort')
+            ->orderByRaw('s.code NULLS FIRST')
+            ->get(['r.id', 'r.fee_type_id', 'r.cohort', 'r.amount', 'r.school_organization_id', 's.code as school_code', 's.name as school_name']) as $rate) {
+            $cohortsByType[(string) $rate->fee_type_id][] = [
+                'id' => (string) $rate->id,
+                'cohort' => (int) $rate->cohort,
+                'label' => Cohort::label((int) $rate->cohort),
+                'school_id' => $rate->school_organization_id === null ? null : (string) $rate->school_organization_id,
+                'school' => $rate->school_organization_id === null ? null : $rate->school_code.' — '.$rate->school_name,
+                'amount' => (int) $rate->amount,
+            ];
         }
 
         $rows = [];

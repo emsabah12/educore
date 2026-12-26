@@ -1,7 +1,7 @@
 # PRD-003 — Modul Finance (Keuangan): Tagihan & Pembayaran Siswa
 
-- **Versi:** 0.37 (2026-12-22: FN-10c SELESAI `77d86e1` — FN-10 SELESAI)
-- **Versi sebelumnya:** 0.36 (FN-10c dibangun, §25.10), 0.35 (FN-10b SELESAI `7f5ce39`, `3d0aee5`), 0.34 (FN-10b-2 dibangun, §25.9), 0.33 (FN-10b-1 dibangun, §25.8; tanggal acuan diputuskan owner), 0.32 (FN-10a SELESAI `656162a`), 0.31 (rincian FN-10 disetujui; FN-10a dibangun), 0.30 (FN-10 dirinci, §25; OD-FN-24 s.d. 27), 0.29 (FN-7 SELESAI `bfe6e76`), 0.28 (FN-7b dibangun, §24.6), 0.27 (FN-7a SELESAI `a065db4`), 0.26 (FN-7 dirinci & disetujui, §24; OD-FN-20 s.d. 23; FN-7a dibangun), 0.25 (FN-9 SELESAI `b91409a`), 0.24 (FN-9b dibangun), 0.23 (FN-9a SELESAI `1965a53`), 0.22 (FN-9 dirinci & disetujui; OD-FN-16 s.d. 19), 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
+- **Versi:** 0.39 (2026-12-26: rincian FN-11 & FN-12 disetujui; FN-11 dibangun, §26.6)
+- **Versi sebelumnya:** 0.38 (FN-11 & FN-12 dirinci, §26–§28; OD-FN-28 s.d. 31), 0.37 (FN-10c SELESAI `77d86e1` — FN-10 SELESAI), 0.36 (FN-10c dibangun, §25.10), 0.35 (FN-10b SELESAI `7f5ce39`, `3d0aee5`), 0.34 (FN-10b-2 dibangun, §25.9), 0.33 (FN-10b-1 dibangun, §25.8; tanggal acuan diputuskan owner), 0.32 (FN-10a SELESAI `656162a`), 0.31 (rincian FN-10 disetujui; FN-10a dibangun), 0.30 (FN-10 dirinci, §25; OD-FN-24 s.d. 27), 0.29 (FN-7 SELESAI `bfe6e76`), 0.28 (FN-7b dibangun, §24.6), 0.27 (FN-7a SELESAI `a065db4`), 0.26 (FN-7 dirinci & disetujui, §24; OD-FN-20 s.d. 23; FN-7a dibangun), 0.25 (FN-9 SELESAI `b91409a`), 0.24 (FN-9b dibangun), 0.23 (FN-9a SELESAI `1965a53`), 0.22 (FN-9 dirinci & disetujui; OD-FN-16 s.d. 19), 0.21 (FN-8 SELESAI `c2cd284`), 0.20 (FN-8b-2 dibangun), 0.19 (FN-8b-1 SELESAI `619d94d`), 0.18 (FN-8b-1 dibangun), 0.17 (FN-8a SELESAI `6775ea9`), 0.16 (FN-8a dibangun), 0.15 (FN-8b dirinci dari contoh file Bank BJB & Sitrendi, §22.2; OD-FN-13 s.d. 15), 0.14 (FN-8 impor pembayaran, §22), 0.13 (UX-4b SELESAI `3d21e58`; UX-4c pintasan keyboard Kasir, §21.3), 0.12 (UX-4b, §21.2), 0.11 (UX-4 kuitansi & Kasir, §21), 0.10 (FN-6, §20), 0.9 (FN-5, §19), 0.8 (FN-4b, §18), 0.7 (FN-4a, §17), 0.6 (FN-3, §16), 0.5 (FN-2b, §15), 0.4 (FN-2a, §14), 0.3 (FN-1b potongan/beasiswa, §13), 0.2 (disetujui owner; FN-1a, §12), 0.1 (draf pertama)
 - **Status:** **DISETUJUI (2026-10-28)**; FN-1a SELESAI (`a51468a`); FN-1b SELESAI (`518d374`); FN-2a SELESAI (`e2b07b6`); FN-2b SELESAI (`d4a46cb`); FN-3 SELESAI (`d610d32`); FN-4a SELESAI (`2fdf51f`); FN-4b SELESAI (`fc62e5b`); FN-5 SELESAI (`a167383`) — **tahap awal selesai**; FN-6 SELESAI (`3707717`); lanjutan kas umum & pengeluaran di PRD-004; UX-4a QR cek keaslian (§21) SELESAI (`79c9d47`); UX-4b struk termal SELESAI (`3d21e58`); UX-4c pintasan keyboard Kasir SELESAI (`b6d8d45`) — **UX-4 SELESAI**; **FN-8a impor pembayaran dari template (§22.1) SELESAI (`6775ea9`)**; **FN-8b-1 impor mutasi Bank BJB & Sitrendi (§22.2) SELESAI (`619d94d`)**; **FN-8b-2 saran BJB dari nama orang tua/wali SELESAI (`c2cd284`)** — **FN-8 SELESAI**; FN-9 tunggakan awal (§23) **disetujui 2026-12-19**; **FN-9a SELESAI (`1965a53`)**; **FN-9b impor massal SELESAI (`b91409a`)** — **FN-9 SELESAI**; FN-7 perbaikan potongan & batal massal (§24) **disetujui 2026-12-20**; **FN-7a SELESAI (`a065db4`)**; **FN-7b SELESAI (`bfe6e76`)** — **FN-7 SELESAI**; FN-10 tagihan pesantren terpusat (§25) **disetujui 2026-12-21**; **FN-10a SELESAI (`656162a`)**; **FN-10b SELESAI (`7f5ce39`, `3d0aee5`)**; **FN-10c SELESAI (`77d86e1`)** — **FN-10 SELESAI**
 - **Bergantung pada:** PRD-000 (pondasi), PRD-002 (siswa, pendaftaran, kelas, orang tua/wali, portal Anak saya), PRD-008 (penghuni asrama untuk biaya asrama, §20), ADR-001
 - **Referensi domain lama:** tidak ada. Dokumen lama `prd/billing/BILL-000` membahas **langganan platform** (yayasan membayar EduCore), bukan keuangan sekolah; istilah itu tetap dipisah (lihat §7).
@@ -611,3 +611,122 @@ Yayasan
 - Kartu Beranda "Tunggakan siswa" belum ikut izin baru [ASUMSI, bisa menyusul].
 - **Kode**: `Application/Invoice/StudentBillingAccess` (lembaga & batas lihat), `ScopeFilter::within`, `FinanceAccess::STUDENT_BILLING_VIEW` + `grantDormitoryRoles()`. Tanpa migrasi.
 - **Uji**: `InvoiceScopesTest` test ke-4 (Koordinator MDA, Kepala SMK tanpa santri di tagihan, Pengurus Asrama, anggota tanpa izin; Kasir/rekap/membuat tagihan ditolak; unduhan dibatasi). `AccessCatalogTest` & `TreeAuthorizationTest` disesuaikan (+1 permission).
+
+## 26. FN-11 Tarif angkatan per sekolah [OWNER 2026-12-26: OD-FN-28 & OD-FN-29 diputuskan; rincian disetujui owner 2026-12-26] — dibangun
+
+Asal: backlog keuangan Asshiddiqiyah (2026-12-26). Biaya santri berbeda per **angkatan** dan per **sekolah**; sebagian nominal sama, sebagian berbeda. Tarif angkatan FN-10a (§25.3) hanya jenis biaya × lembaga penagih × angkatan, sehingga santri MTs dan MA angkatan yang sama di `KPS-3` pasti bertarif sama.
+
+### 26.1 Keputusan owner
+
+| ID       | Topik                                | Keputusan                                                                                                                                                                                                                         |
+| -------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-FN-28 | Sekolah santri untuk mencari tarif   | **DIPUTUSKAN** — sekolah formal yang **dipakai menghitung angkatan** (OD-FN-27): yang sedang dijalani; bila beberapa, yang tanggal masuknya paling akhir; bila tidak ada yang berjalan, yang terakhir ditutup [OWNER, 2026-12-26] |
+| OD-FN-29 | Sekolah itu belum punya tarif khusus | **DIPUTUSKAN** — jatuh ke tarif angkatan **semua sekolah**; bila itu juga kosong → santri dilewati dan disebut di pratinjau [OWNER, 2026-12-26]                                                                                   |
+
+### 26.2 Data [ASUMSI]
+
+- `fn_fee_cohort_rates` mendapat kolom **`school_organization_id`** (opsional; kosong = **semua sekolah**). Unik per jenis biaya × lembaga penagih × angkatan × sekolah (kosong dihitung satu nilai). Sekolah = lembaga **berkategori FORMAL** yang aktif di yayasan yang sama.
+- `fn_invoices` mendapat kolom **`cohort_school_organization_id`**: sekolah santri yang dipakai saat tagihan terbit (kosong bila santri tanpa sekolah formal). Seperti angkatan (§25.3), perubahan sesudahnya tidak mengubah tagihan yang sudah terbit.
+- Tarif angkatan yang sudah ada otomatis menjadi tarif **semua sekolah**; tagihan lama tidak diisi ulang.
+
+### 26.3 Urutan tarif saat membuat tagihan
+
+Hanya untuk jenis biaya yang punya tarif angkatan di lembaga penagih (aturan lain §25.3 tetap):
+
+1. Tarif **sekolah santri + angkatan santri**;
+2. bila tidak ada → tarif **angkatan semua sekolah** (OD-FN-29);
+3. bila tidak ada → santri **dilewati**, disebut di pratinjau, mis. "angkatan 2025/2026 · MTS-KRW belum bertarif".
+
+- Santri **tanpa sekolah formal** (mis. hanya mondok / hanya MDA) langsung ke langkah 2.
+- **Angkatan manual** (§25.3) hanya mengganti angkatannya; **sekolah tetap dihitung otomatis** [ASUMSI]. Pengecualian sekolah per santri belum disediakan (bisa menyusul bila dibutuhkan).
+- Potongan (§13, FN-7) tetap berlaku di atas tarif terpilih.
+- Kontrak Academic `EnrolledStudents::formalEntryDates` diperluas (atau ditambah method baru) agar mengembalikan **sekolahnya** juga, bukan hanya tanggal masuk; Finance tetap tidak membaca tabel Akademik.
+
+### 26.4 Tampilan [ASUMSI]
+
+- **Pengaturan keuangan → Tarif → Tarif per angkatan**: pop-up tambah/ubah mendapat pilihan **Sekolah** (bawaan "Semua sekolah"; daftar lembaga formal aktif, "KODE — Nama"). Daftar dikelompokkan per angkatan: baris "Semua sekolah" lalu baris per sekolah.
+- **Pratinjau buat tagihan**: alasan lewat menyebut angkatan dan sekolah.
+- **Kasir**: kepala panel santri menampilkan **Angkatan tarif 2025/2026 · MTS-KRW** (+ tanda Otomatis/Manual seperti sekarang).
+- **Daftar Tagihan & Kasir**: tanda angkatan menjadi "Angkatan 2025/2026 · MTS-KRW" bila tagihannya bersekolah.
+- Hak akses sama dengan tarif angkatan sekarang. Audit `finance.fee_cohort_rate_set|removed` ikut mencatat sekolah.
+
+### 26.5 Skenario uji wajib FN-11
+
+| No.    | Skenario                                                                                                     | Hasil                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| FN11-1 | Syahriah KPS-3 angkatan 2025: semua sekolah Rp500.000, MA Rp600.000; santri MTs & MA angkatan 2025           | MTs Rp500.000, MA Rp600.000; tagihan mencatat sekolahnya |
+| FN11-2 | Santri MA angkatan 2026, hanya ada tarif MTs 2026                                                            | Dilewati, pratinjau "angkatan 2026/2027 · MA-KRW"        |
+| FN11-3 | Santri hanya mondok (tanpa sekolah formal) angkatan 2025                                                     | Tarif semua sekolah                                      |
+| FN11-4 | Santri lulus MTs, belum terdaftar di MA                                                                      | Tetap sekolah MTs (sekolah terakhir)                     |
+| FN11-5 | Angkatan manual 2024 untuk santri MA; ada tarif MA 2024                                                      | Tarif MA 2024, tanda Manual                              |
+| FN11-6 | Tarif sekolah dua kali untuk jenis × angkatan × sekolah yang sama; sekolah nonformal/lembaga di luar yayasan | Ditolak                                                  |
+| FN11-7 | Tarif angkatan lama (sebelum FN-11)                                                                          | Menjadi tarif semua sekolah, tagihan lama tidak berubah  |
+
+### 26.6 Yang dibangun di FN-11 (2026-12-26)
+
+- **Data** (migrasi `2026_12_26_300031_add_school_to_fn_cohort_rates`): `fn_fee_cohort_rates.school_organization_id` (FK lembaga per yayasan; unik jenis × lembaga × angkatan × sekolah dengan `NULLS NOT DISTINCT`, sehingga "semua sekolah" hanya satu), `fn_invoices.cohort_school_organization_id` (CHECK: hanya bila tagihan berangkatan). Tarif lama otomatis menjadi semua sekolah; tagihan lama tidak diisi ulang.
+- **Kontrak Academic** `EnrolledStudents::formalEntryDates` diganti `formalSchools` (sekolah + tanggal masuk, aturan pemilihan sama).
+- `CohortResolver` menambah sekolah (id & kode) ke `CohortOfStudent`, juga untuk angkatan manual; `InvoicePricing::price(..., $school)` mencari tarif sekolah lalu semua sekolah; tagihan bulanan & sekali bayar menyimpan sekolahnya; pesan lewat "angkatan 2026/2027 · U3-SMP belum bertarif".
+- **Tampilan**: pop-up Tarif angkatan mendapat pilihan **Sekolah** (bawaan Semua sekolah; lembaga formal aktif); baris tarif "Angkatan 2026/2027 · Semua sekolah / KODE — Nama". Tanda angkatan di Tagihan, Kasir (daftar tagihan & kepala santri) menjadi "2026/2027 · U3-SMK". Di HP, label baris tarif angkatan pindah ke atas isian nominal.
+- Audit `finance.fee_cohort_rate_set|removed` mencatat `sekolah` (kode atau "semua"). Tanpa izin baru.
+- **Uji**: `CohortRatesTest` test ke-3 (FN11-1, 2, 3, 5, 6; FN11-4 & 7 tercakup test lama & migrasi).
+
+## 27. FN-12 Impor potongan [OWNER 2026-12-26: OD-FN-30 & OD-FN-31 diputuskan; rincian disetujui owner 2026-12-26]
+
+Asal: backlog keuangan Asshiddiqiyah — sekitar **100 santri** penerima keringanan/beasiswa; potongan (§13, §24) hari ini diisi satu per satu.
+
+### 27.1 Keputusan owner
+
+| ID       | Topik                                          | Keputusan                                                                                                                                                                        |
+| -------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-FN-30 | Terapkan ke tagihan yang sudah terbit          | **DIPUTUSKAN** — **satu centang untuk seluruh impor**, dengan pratinjau jumlah tagihan berubah, selisih, dan yang dilewati; aturan sama dengan FN-7a (§24.2) [OWNER, 2026-12-26] |
+| OD-FN-31 | Santri × jenis biaya yang sudah punya potongan | **DIPUTUSKAN** — **Peringatan** (nilai lama → baru, wajib centang konfirmasi), lalu potongannya **diganti** [OWNER, 2026-12-26]                                                  |
+
+### 27.2 Alur [ASUMSI]
+
+- **Halaman** `Keuangan → Potongan siswa` → tombol **Impor potongan** (bagi `finance.invoices.manage` di lembaga itu) → `/keuangan/potongan/impor`. Lembaga di luar cakupan lihat → 404; terlihat tetapi tanpa izin kelola → 403. Tanpa izin baru.
+- Sama dengan impor tunggakan awal (§23.6): pilih **lembaga** dan **tahun ajaran** → unduh template (`template-impor-potongan-<kode>-<tahun>.xlsx`, lembar **Potongan** + **Petunjuk** berisi kode jenis biaya aktif beserta bulanan/sekali bayar dan bulan-bulan tahun ajaran) → unggah .xlsx/.csv (maks. 2 MB, 1.000 baris) → **pratinjau Siap / Peringatan / Salah** → simpan semua atau tidak / batal. File sementara disapu `finance:prune-imports`.
+
+### 27.3 Kolom [ASUMSI]
+
+| Kolom                | Aturan                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nis_atau_nisn`\*    | Siswa dengan pendaftaran **aktif** di lembaga itu (aturan cari sama dengan §23.6)                                                           |
+| `kode_jenis_biaya`\* | Jenis biaya aktif lembaga itu                                                                                                               |
+| `jenis`\*            | `PERSEN` atau `NOMINAL`                                                                                                                     |
+| `besar`\*            | PERSEN: bulat 1–100; NOMINAL: Rp 1 s.d. Rp 100.000.000 per tagihan, rupiah bulat (§13)                                                      |
+| `mulai_berlaku`      | Hanya jenis **bulanan**: bulan dalam tahun ajaran itu (`2026-09`, `09/2026`, atau tanggal Excel → bulannya); kosong = seluruh tahun (§24.2) |
+| `alasan`\*           | 1–100 karakter (§13)                                                                                                                        |
+
+### 27.4 Pemeriksaan per baris [ASUMSI kecuali disebut]
+
+- **Salah**: siswa tidak dikenal / NIS ganda / pendaftaran tidak aktif; kode jenis biaya kosong / tidak dikenal / nonaktif; jenis bukan PERSEN/NOMINAL; besar di luar batas / bukan angka bulat; `mulai_berlaku` diisi untuk jenis sekali bayar, tidak dikenali, atau di luar tahun ajaran; alasan kosong / > 100 karakter; **dua baris di file untuk siswa × jenis biaya yang sama**.
+- **Peringatan** (OD-FN-31): siswa × jenis biaya sudah punya potongan di tahun ajaran itu → pratinjau menampilkan nilai lama → baru; potongan lama diganti saat disimpan.
+- Hapus potongan **tidak** lewat impor (tetap satuan di halaman Potongan siswa).
+
+### 27.5 Terapkan ke tagihan yang sudah terbit (OD-FN-30) [ASUMSI rincian]
+
+- Satu centang **Terapkan juga ke tagihan yang sudah dibuat** di pratinjau. Bila dicentang, pratinjau menambah ringkasan: jumlah tagihan berubah, selisih total, dan yang dilewati beserta alasannya (nominal baru < sudah dibayar, bulan tutup buku, pembayaran online menunggu) — memakai `DiscountApplier` FN-7a apa adanya.
+- Untuk potongan yang **diganti**, tagihan dihitung ulang dari tarif tersimpan dengan potongan baru sejak bulan mulai berlaku baru; bulan sebelum itu **tidak** dikembalikan ke tarif penuh [ASUMSI — sama dengan mengubah potongan satuan hari ini].
+- Semua tersimpan dalam satu transaksi; gagal di tengah (mis. periode baru dikunci) → tidak ada yang berubah.
+
+### 27.6 Riwayat & audit [ASUMSI]
+
+- **Riwayat impor** (20 terbaru per lembaga): file, waktu, tahun ajaran, potongan baru / diganti, tagihan disesuaikan, pengimpor.
+- Audit satu `finance.discounts_imported` per impor (tahun ajaran, baris, baru, diganti, tagihan disesuaikan & dilewati, selisih). **Alasan tidak dicatat** (§13).
+
+### 27.7 Skenario uji wajib FN-12
+
+| No.    | Skenario                                                                                                   | Hasil                                                                                |
+| ------ | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| FN12-1 | Impor 3 baris: 50% Syahriah, Rp100.000 Syahriah mulai 2027-01, 100% Seragam (sekali bayar)                 | 3 potongan tersimpan; mulai berlaku hanya pada yang bulanan                          |
+| FN12-2 | Baris NIS tidak dikenal; `mulai_berlaku` pada jenis sekali bayar; persen 120; dua baris siswa × jenis sama | Salah; Simpan tidak aktif                                                            |
+| FN12-3 | Siswa sudah punya potongan 25%; file 50%                                                                   | Peringatan 25% → 50%; sesudah konfirmasi jadi 50%                                    |
+| FN12-4 | Centang Terapkan; tagihan Jan–Jun sudah terbit, satu sudah dibayar penuh, Jan tutup buku                   | Tagihan sejak bulan mulai disesuaikan; yang dibayar penuh & Jan dilewati dan disebut |
+| FN12-5 | Tanpa centang Terapkan                                                                                     | Potongan tersimpan, tagihan terbit tidak berubah                                     |
+| FN12-6 | Pengguna lembaga lain; kepala (izin lihat) mengimpor                                                       | 404; 403                                                                             |
+
+## 28. Urutan sprint keuangan Asshiddiqiyah [ASUMSI]
+
+1. **FN-11** (perlu migrasi; tarif harus benar sebelum tagihan Juli diterbitkan) → **FN-12** (tanpa migrasi kecuali riwayat impor).
+2. Sesudah keduanya: isi tarif & impor potongan oleh owner, terbitkan tagihan Juli, periksa, lanjut s.d. Juni, lalu impor pembayaran (backlog §7).

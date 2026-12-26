@@ -207,7 +207,7 @@ final class AcademicEnrolledStudents implements EnrolledStudents
         return $result;
     }
 
-    public function formalEntryDates(string $tenantId, array $membershipIds): array
+    public function formalSchools(string $tenantId, array $membershipIds): array
     {
         $membershipIds = array_values(array_filter($membershipIds, fn (string $id): bool => Str::isUuid($id)));
 
@@ -226,12 +226,12 @@ final class AcademicEnrolledStudents implements EnrolledStudents
             ->orderByRaw('e.end_date IS NOT NULL')
             ->orderByDesc('e.end_date')
             ->orderByDesc('e.start_date')
-            ->get(['s.membership_id', 'e.start_date']);
+            ->get(['s.membership_id', 'e.start_date', 'e.organization_id']);
 
         $result = [];
 
         foreach ($rows as $row) {
-            $result[(string) $row->membership_id] ??= substr((string) $row->start_date, 0, 10);
+            $result[(string) $row->membership_id] ??= ['organization_id' => (string) $row->organization_id, 'start_date' => substr((string) $row->start_date, 0, 10)];
         }
 
         return $result;

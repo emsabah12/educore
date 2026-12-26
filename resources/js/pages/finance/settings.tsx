@@ -44,7 +44,14 @@ type RateRow = {
     all: { id: string; amount: number } | null;
     grades: { id: string; grade: number; amount: number }[];
     /** Tarif per angkatan (FN-10a); tidak terikat tahun ajaran. Ada isinya = tagihan memakai tarif angkatan. */
-    cohorts: { id: string; cohort: number; label: string; amount: number }[];
+    cohorts: {
+        id: string;
+        cohort: number;
+        label: string;
+        school_id: string | null;
+        school: string | null;
+        amount: number;
+    }[];
 };
 
 type Props = {
@@ -56,6 +63,7 @@ type Props = {
     yearId: string | null;
     rates: RateRow[];
     cohortOptions: Option[];
+    schoolOptions: Option[];
     dueDay: RulesData;
     approvalLimit: RulesData;
     targets: TargetOptions;
@@ -99,6 +107,7 @@ export default function FinanceSettings({
     yearId,
     rates,
     cohortOptions,
+    schoolOptions,
     dueDay,
     approvalLimit,
     targets,
@@ -185,6 +194,7 @@ export default function FinanceSettings({
                         yearId={yearId}
                         rates={rates}
                         cohortOptions={cohortOptions}
+                        schoolOptions={schoolOptions}
                     />
                 )}
 
@@ -580,6 +590,7 @@ function RatesSection({
     yearId,
     rates,
     cohortOptions,
+    schoolOptions,
 }: {
     organizations: Option[];
     organizationId: string | null;
@@ -587,6 +598,7 @@ function RatesSection({
     yearId: string | null;
     rates: RateRow[];
     cohortOptions: Option[];
+    schoolOptions: Option[];
 }) {
     const visit = (params: Record<string, string>) =>
         router.get(
@@ -685,6 +697,7 @@ function RatesSection({
                                 organizationId={organizationId}
                                 yearId={yearId}
                                 cohortOptions={cohortOptions}
+                                schoolOptions={schoolOptions}
                             />
                         ))}
                     </ul>
@@ -698,11 +711,13 @@ function RateRowEditor({
     organizationId,
     yearId,
     cohortOptions,
+    schoolOptions,
 }: {
     row: RateRow;
     organizationId: string;
     yearId: string;
     cohortOptions: Option[];
+    schoolOptions: Option[];
 }) {
     const [addingGrade, setAddingGrade] = useState(false);
     const action = `${TYPES_URL}/${row.type_id}/tarif`;
@@ -783,6 +798,7 @@ function RateRowEditor({
                 row={row}
                 organizationId={organizationId}
                 options={cohortOptions}
+                schools={schoolOptions}
             />
         </li>
     );
@@ -983,10 +999,12 @@ function CohortRates({
     row,
     organizationId,
     options,
+    schools,
 }: {
     row: RateRow;
     organizationId: string;
     options: Option[];
+    schools: Option[];
 }) {
     const [adding, setAdding] = useState(false);
     const action = `${TYPES_URL}/${row.type_id}/tarif-angkatan`;
@@ -1002,7 +1020,7 @@ function CohortRates({
                 <p className="text-xs text-muted-foreground">
                     {row.cohorts.length === 0
                         ? 'Belum dipakai: tagihan memakai tarif di atas.'
-                        : 'Dipakai untuk semua tahun ajaran. Santri yang angkatannya belum bertarif dilewati saat membuat tagihan.'}
+                        : 'Dipakai untuk semua tahun ajaran. Tarif sekolah santri didahulukan, lalu tarif semua sekolah; santri yang angkatannya belum bertarif dilewati saat membuat tagihan.'}
                 </p>
             </div>
 
@@ -1012,7 +1030,8 @@ function CohortRates({
                     action={action}
                     organizationId={organizationId}
                     cohort={rate.cohort}
-                    label={`Angkatan ${rate.label}`}
+                    schoolId={rate.school_id}
+                    label={`Angkatan ${rate.label} · ${rate.school ?? 'Semua sekolah'}`}
                     current={rate.amount}
                     removeId={rate.id}
                     readOnly={!row.is_active}
@@ -1034,13 +1053,14 @@ function CohortRates({
                         open={adding}
                         onOpenChange={setAdding}
                         title={`Tarif angkatan · ${row.name}`}
-                        description="Angkatan = tahun ajaran masuk pesantren atau masuk sekolah formal yang sedang dijalani (mana yang lebih akhir). Menyimpan angkatan yang sudah ada = mengubah nominalnya."
+                        description="Angkatan = tahun ajaran masuk pesantren atau masuk sekolah formal yang sedang dijalani (mana yang lebih akhir). Pilih sekolah bila nominalnya berbeda untuk sekolah itu. Menyimpan angkatan & sekolah yang sudah ada = mengubah nominalnya."
                     >
                         <AddCohortForm
                             action={action}
                             errorBag={`cohort-${row.type_id}-new`}
                             organizationId={organizationId}
                             options={options}
+                            schools={schools}
                             onDone={() => setAdding(false)}
                         />
                     </FormDialog>
@@ -1054,6 +1074,7 @@ function CohortAmountForm({
     action,
     organizationId,
     cohort,
+    schoolId,
     label,
     current,
     removeId,
@@ -1062,6 +1083,7 @@ function CohortAmountForm({
     action: string;
     organizationId: string;
     cohort: number;
+    schoolId: string | null;
     label: string;
     current: number;
     removeId: string;
@@ -1087,13 +1109,13 @@ function CohortAmountForm({
                 method="post"
                 errorBag={errorBag}
                 options={{ preserveScroll: true }}
-                className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)_auto] items-center gap-2"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(6rem,auto)_minmax(0,1fr)_auto]"
             >
                 {({ processing, errors }) => (
                     <>
                         <Label
                             htmlFor={`${errorBag}-amount`}
-                            className="text-sm font-normal text-muted-foreground"
+                            className="col-span-2 text-sm font-normal text-muted-foreground sm:col-span-1"
                         >
                             {label}
                         </Label>
@@ -1103,6 +1125,11 @@ function CohortAmountForm({
                             value={organizationId}
                         />
                         <input type="hidden" name="cohort" value={cohort} />
+                        <input
+                            type="hidden"
+                            name="school_organization_id"
+                            value={schoolId ?? ''}
+                        />
                         <Input
                             id={`${errorBag}-amount`}
                             name="amount"
@@ -1120,11 +1147,12 @@ function CohortAmountForm({
                         >
                             Simpan
                         </Button>
-                        <div className="col-span-3">
+                        <div className="col-span-2 sm:col-span-3">
                             <InputError
                                 message={
                                     errors.amount ??
                                     errors.cohort ??
+                                    errors.school_organization_id ??
                                     errors.form
                                 }
                             />
@@ -1142,7 +1170,7 @@ function CohortAmountForm({
                         className="text-destructive"
                     >
                         <Trash2 />
-                        Hapus tarif {label.toLowerCase()}
+                        Hapus tarif
                     </Button>
                 }
                 title={`Hapus tarif ${label.toLowerCase()}?`}
@@ -1161,12 +1189,14 @@ function AddCohortForm({
     errorBag,
     organizationId,
     options,
+    schools,
     onDone,
 }: {
     action: string;
     errorBag: string;
     organizationId: string;
     options: Option[];
+    schools: Option[];
     onDone: () => void;
 }) {
     return (
@@ -1207,6 +1237,30 @@ function AddCohortForm({
                                 ))}
                             </select>
                             <InputError message={errors.cohort} />
+                        </div>
+                        <div className="grid gap-1.5 sm:col-span-2">
+                            <Label htmlFor={`${errorBag}-school`}>
+                                Sekolah
+                            </Label>
+                            <select
+                                id={`${errorBag}-school`}
+                                name="school_organization_id"
+                                className={selectClass}
+                                defaultValue=""
+                            >
+                                <option value="">Semua sekolah</option>
+                                {schools.map((option) => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError
+                                message={errors.school_organization_id}
+                            />
                         </div>
                         <div className="grid gap-1.5">
                             <Label htmlFor={`${errorBag}-amount`}>

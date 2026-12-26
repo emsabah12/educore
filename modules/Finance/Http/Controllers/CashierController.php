@@ -110,7 +110,8 @@ final class CashierController
         $canManage = $this->authorization->allows(FinanceAccess::INVOICES_MANAGE, $organizationId);
 
         return [
-            'label' => $cohort->label(),
+            // FN-11 (§26.4): "2025/2026 · MTS-KRW" — sekolah selalu otomatis.
+            'label' => $cohort->label() === null ? null : $cohort->label().($cohort->schoolCode === null || $cohort->schoolCode === '' ? '' : ' · '.$cohort->schoolCode),
             'manual' => $cohort->manual,
             // Alasan hanya untuk petugas yang boleh mengubahnya.
             'reason' => $canManage ? $cohort->reason : null,
