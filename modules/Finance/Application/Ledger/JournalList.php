@@ -185,6 +185,11 @@ final class JournalList
             return '/keuangan/pembukuan/pengaturan?'.http_build_query(['tab' => 'saldo-awal', 'lingkup' => $sourceId === $tenantId ? 'yayasan' : $sourceId]);
         }
 
+        if ($source === JournalSource::Asset) {
+            // PRD-013 IV-14b: jurnal penyusutan/penghapusan dari Sarpras.
+            return '/sarpras/penyusutan';
+        }
+
         if ($source === JournalSource::AccountOpening) {
             $account = DB::table('fn_cash_accounts')->where('tenant_id', $tenantId)->where('id', $sourceId)->first(['organization_id', 'opening_date']);
 

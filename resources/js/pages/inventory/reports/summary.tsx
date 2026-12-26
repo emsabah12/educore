@@ -84,7 +84,7 @@ export default function AssetSummaryReport({
                         <p className="text-sm text-muted-foreground">
                             Aset dimiliki per{' '}
                             {today.split('-').reverse().join('/')} · nilai
-                            perolehan tanpa penyusutan
+                            perolehan dan nilai buku
                         </p>
                     </div>
                     <Button asChild>
@@ -134,11 +134,14 @@ export default function AssetSummaryReport({
                         wide
                         label="Nilai perolehan"
                         value={formatRupiah(summary.totals.value)}
-                        detail={
+                        detail={[
+                            `Nilai buku ${formatRupiah(summary.totals.book)}`,
                             summary.totals.no_value > 0
                                 ? `${formatNumber(summary.totals.no_value)} kode tanpa nilai`
-                                : undefined
-                        }
+                                : null,
+                        ]
+                            .filter(Boolean)
+                            .join(' · ')}
                     />
                     <Figure
                         label="Rusak ringan"
@@ -193,6 +196,7 @@ export default function AssetSummaryReport({
                                         <Th>Rusak ringan</Th>
                                         <Th>Rusak berat</Th>
                                         <Th>Nilai perolehan</Th>
+                                        <Th>Nilai buku</Th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y">
@@ -315,6 +319,9 @@ function SummaryRow({ label, row }: { label: string; row: Totals }) {
             </td>
             <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
                 {formatRupiah(row.value)}
+            </td>
+            <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                {formatRupiah(row.book)}
             </td>
         </tr>
     );

@@ -215,6 +215,7 @@ final class AssetDirectory
     {
         $categories = Category::query()->whereIn('id', array_unique(array_map(fn (Asset $asset): string => $asset->category_id, $assets)))->get()->keyBy('id');
         $values = app(AssetBookValues::class);
+        $values->prime(array_map(fn (Asset $asset): string => $asset->id, $assets));
 
         $result = [];
 

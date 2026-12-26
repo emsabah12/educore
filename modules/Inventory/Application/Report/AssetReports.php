@@ -7,15 +7,19 @@ use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Depreciation\AssetBookValues;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
+use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetStatus;
 
 /**
  * Angka dashboard & ringkasan aset (PRD-013 §13.1–§13.3, IV-9a). Hanya lembaga dalam cakupan `inventory.items.view`
- * (OD-IV-44); saringan lembaga di luar cakupan diabaikan. Nilai = nilai perolehan tanpa penyusutan (OD-IV-03).
+ * (OD-IV-44); saringan lembaga di luar cakupan diabaikan. Nilai = nilai perolehan; `book` = nilai buku sesudah
+ * penyusutan (IV-14b §18.7).
  *
- * @phpstan-type Totals array{codes: int, items: int, good: int, minor: int, major: int, value: int, no_value: int}
- * @phpstan-type GroupRow array{key: string, label: string, codes: int, items: int, good: int, minor: int, major: int, value: int, no_value: int}
+ * @phpstan-type Totals array{codes: int, items: int, good: int, minor: int, major: int, value: int, no_value: int, book: int}
+ * @phpstan-type GroupRow array{key: string, label: string, codes: int, items: int, good: int, minor: int, major: int, value: int, no_value: int, book: int}
+ * @phpstan-type BookRow array{lembaga: string, kategori: string, lokasi: string, sumber: string, tahun: string, book: int}
  * @phpstan-type SummaryFilters array{lembaga: string|null, kategori: string|null, gedung: string|null}
  */
 final class AssetReports
@@ -34,6 +38,7 @@ final class AssetReports
 
     public function __construct(
         private readonly AuthorizationService $authorization,
+        private readonly AssetBookValues $bookValues,
     ) {}
 
     /** @return list<string> */
@@ -101,8 +106,10 @@ final class AssetReports
         $receipts = DB::table('inv_receipts')->where('tenant_id', $tenantId)->whereIn('organization_id', $organizations)
             ->where('kind', 'ASET')->whereNull('voided_at')->where('received_on', '>=', $since)->pluck('id')->all();
 
+        $books = $this->bookRows($this->owned($tenantId, $organizations));
+
         return [
-            'totals' => $this->totals($this->owned($tenantId, $organizations)),
+            'totals' => $this->totals($this->owned($tenantId, $organizations), $books),
             'loaned' => (int) $locks->loaned,
             'late_loans' => $loans()->where('status', 'DIPINJAM')->where('due_on', '<', $today->toDateString())->count(),
             'in_repair' => (int) $locks->in_repair,
@@ -110,8 +117,8 @@ final class AssetReports
             'low_stock' => DB::table('inv_stock_balances')->where('tenant_id', $tenantId)->whereIn('organization_id', $organizations)
                 ->whereNotNull('minimum')->whereColumn('quantity', '<=', 'minimum')->count(),
             'stocktakes' => DB::table('inv_stocktakes')->where('tenant_id', $tenantId)->whereIn('organization_id', $organizations)->where('status', 'BERJALAN')->count(),
-            'categories' => array_slice($this->group($tenantId, $organizations, 'kategori', ['lembaga' => null, 'kategori' => null, 'gedung' => null], 'value'), 0, 10),
-            'organizations' => $this->group($tenantId, $organizations, 'lembaga', ['lembaga' => null, 'kategori' => null, 'gedung' => null]),
+            'categories' => array_slice($this->group($tenantId, $organizations, 'kategori', ['lembaga' => null, 'kategori' => null, 'gedung' => null], 'value', $books), 0, 10),
+            'organizations' => $this->group($tenantId, $organizations, 'lembaga', ['lembaga' => null, 'kategori' => null, 'gedung' => null], 'label', $books),
             'activity' => [
                 'receipts' => count($receipts),
                 'received_items' => $receipts === [] ? 0 : (int) DB::table('inv_assets')->whereIn('receipt_id', $receipts)
@@ -140,12 +147,13 @@ final class AssetReports
     public function summary(string $tenantId, array $organizations, array $filters): array
     {
         $groups = [];
+        $books = $this->bookRows($this->filtered($tenantId, $organizations, $filters));
 
         foreach (array_keys(self::GROUPS) as $group) {
-            $groups[$group] = $this->group($tenantId, $organizations, $group, $filters);
+            $groups[$group] = $this->group($tenantId, $organizations, $group, $filters, 'label', $books);
         }
 
-        return ['totals' => $this->totals($this->filtered($tenantId, $organizations, $filters)), 'groups' => $groups];
+        return ['totals' => $this->totals($this->filtered($tenantId, $organizations, $filters), $books), 'groups' => $groups];
     }
 
     /**
@@ -213,13 +221,45 @@ final class AssetReports
         return $query;
     }
 
-    /** @return Totals */
-    private function totals(Builder $query): array
+    /**
+     * @param  list<BookRow>  $books
+     * @return Totals
+     */
+    private function totals(Builder $query, array $books): array
     {
         /** @var object{codes: int|string, items: int|string|null, good: int|string|null, minor: int|string|null, major: int|string|null, value: int|string|null, no_value: int|string} $row */
         $row = $query->selectRaw(self::aggregates())->first();
 
-        return self::numbers($row);
+        return ['book' => array_sum(array_column($books, 'book'))] + self::numbers($row);
+    }
+
+    /**
+     * Nilai buku tiap aset dalam cakupan beserta kunci pengelompokannya (IV-14b §18.7).
+     *
+     * @return list<BookRow>
+     */
+    private function bookRows(Builder $query): array
+    {
+        $assets = Asset::hydrate(array_map(fn (object $row): array => (array) $row, $query->get()->all()));
+        $books = $this->bookValues->bookMap(array_values($assets->all()));
+        $rows = [];
+
+        foreach ($assets as $asset) {
+            if (! isset($books[$asset->id])) {
+                continue;
+            }
+
+            $rows[] = [
+                'lembaga' => $asset->organization_id,
+                'kategori' => $asset->category_id,
+                'lokasi' => $asset->location_id,
+                'sumber' => $asset->acquisition_source->value,
+                'tahun' => $asset->acquired_on->format('Y'),
+                'book' => $books[$asset->id],
+            ];
+        }
+
+        return $rows;
     }
 
     /**
@@ -227,10 +267,17 @@ final class AssetReports
      *
      * @param  list<string>  $organizations
      * @param  SummaryFilters  $filters
+     * @param  list<BookRow>  $books
      * @return list<GroupRow>
      */
-    private function group(string $tenantId, array $organizations, string $group, array $filters, string $order = 'label'): array
+    private function group(string $tenantId, array $organizations, string $group, array $filters, string $order = 'label', array $books = []): array
     {
+        $bookByKey = [];
+
+        foreach ($books as $book) {
+            $bookByKey[$book[$group] ?? ''] = ($bookByKey[$book[$group] ?? ''] ?? 0) + $book['book'];
+        }
+
         $column = match ($group) {
             'lembaga' => 'organization_id',
             'kategori' => 'category_id',
@@ -257,7 +304,7 @@ final class AssetReports
 
         foreach ($rows as $row) {
             $key = (string) $row->key;
-            $result[] = ['key' => $key, 'label' => (string) ($labels[$key] ?? '—')] + self::numbers($row);
+            $result[] = ['key' => $key, 'label' => (string) ($labels[$key] ?? '—'), 'book' => $bookByKey[$key] ?? 0] + self::numbers($row);
         }
 
         usort($result, fn (array $a, array $b): int => $order === 'value'
@@ -275,7 +322,7 @@ final class AssetReports
             .'coalesce(sum(coalesce(unit_value, 0) * (qty_good + qty_minor + qty_major)), 0) as value, count(*) filter (where unit_value is null) as no_value';
     }
 
-    /** @return Totals */
+    /** @return array{codes: int, items: int, good: int, minor: int, major: int, value: int, no_value: int} */
     private static function numbers(object $row): array
     {
         return [

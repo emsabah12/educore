@@ -190,7 +190,7 @@ Menu samping kelompok baru **Pembukuan** (pedoman tampilan STATUS: satu fungsi p
 
 Anggaran (RAPBS) & realisasi anggaran, modul aset tetap & penyusutan otomatis, integrasi gaji HR (PRD-001 HR-5) langsung ke jurnal, rekonsiliasi mutasi bank otomatis, pajak (PPh 21/23), pendapatan diterima di muka otomatis, multi mata uang, laporan konsolidasi antar-yayasan. Sampai itu ada, penyusutan, aset tetap, dan beban gaji dicatat lewat jurnal manual atau pengeluaran biasa.
 
-**Penyusutan aset (PRD-013 §18, IV-14, disetujui 2026-12-26; IV-14a dibangun)**: Sarpras menghitung penyusutan (garis lurus / saldo menurun per kategori) dan mengirim jurnal penyusutan bulanan & jurnal penghapusan lewat kontrak publik `Finance\Contracts\LedgerPostings` dengan sumber jurnal baru `ASET`; Finance memeriksa keseimbangan, akun, dan kunci periode. COA bawaan mendapat akun 5-1800 Rugi penghapusan aset. Perolehan non-kas dan pindah kepemilikan antar lembaga tetap jurnal manual.
+**Penyusutan aset (PRD-013 §18, IV-14, disetujui 2026-12-26; IV-14a selesai `c010e0e`, IV-14b dibangun)**: Sarpras menghitung penyusutan (garis lurus / saldo menurun per kategori) dan mengirim jurnal penyusutan bulanan & jurnal penghapusan lewat kontrak publik `Finance\Contracts\LedgerPostings` dengan sumber jurnal baru `ASET`; Finance memeriksa keseimbangan, akun, dan kunci periode. COA bawaan mendapat akun 5-1800 Rugi penghapusan aset. Perolehan non-kas dan pindah kepemilikan antar lembaga tetap jurnal manual. Jurnal `ASET` tidak bisa dibatalkan dari halaman jurnal Keuangan; pembatalan lewat Sarpras → Penyusutan (proses terakhir, periode belum dikunci).
 
 ## 12. Audit
 

@@ -156,6 +156,13 @@ final class InventoryAuditAction
     /** IV-14 §18.8: pengaturan penyusutan kategori/aset. */
     public const DEPRECIATION_SETTINGS_SET = 'inventory.depreciation_settings_set';
 
+    /** IV-14b §18.4: proses penyusutan bulanan. */
+    public const DEPRECIATION_PROCESSED = 'inventory.depreciation_processed';
+
+    public const DEPRECIATION_VOIDED = 'inventory.depreciation_voided';
+
+    public const SUBJECT_DEPRECIATION_RUN = 'inventory_depreciation_run';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -266,6 +273,8 @@ final class InventoryAuditAction
             self::RECEIPT_EXPENSE_LINKED => 'Penerimaan ditautkan ke pengeluaran',
             self::RECEIPT_EXPENSE_UNLINKED => 'Tautan penerimaan ke pengeluaran dilepas',
             self::DEPRECIATION_SETTINGS_SET => 'Pengaturan penyusutan diubah',
+            self::DEPRECIATION_PROCESSED => 'Penyusutan bulanan diproses',
+            self::DEPRECIATION_VOIDED => 'Proses penyusutan dibatalkan',
         ];
     }
 }

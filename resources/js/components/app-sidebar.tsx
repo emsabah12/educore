@@ -59,6 +59,7 @@ import {
     Smartphone,
     Tags,
     Trash2,
+    TrendingDown,
     TriangleAlert,
     Wrench,
     UserCheck,
@@ -620,6 +621,13 @@ const inventoryWriteoffsNavItem: NavItem = {
     icon: Trash2,
 };
 
+/** Sarpras → Penyusutan (PRD-013 §18.4, IV-14b): pemegang buku memproses; petugas Sarpras melihat. */
+const inventoryDepreciationNavItem: NavItem = {
+    title: 'Penyusutan',
+    href: '/sarpras/penyusutan',
+    icon: TrendingDown,
+};
+
 /** Pengaturan → Sarpras (PRD-013 §11.2 butir 7, IV-7b): batas persetujuan penghapusan. */
 const inventorySettingsNavItem: NavItem = {
     title: 'Pengaturan Sarpras',
@@ -935,6 +943,13 @@ export function useNavGroups(): NavGroup[] {
                     permissions.includes('inventory.items.view') ||
                         permissions.includes('inventory.writeoff.approve'),
                     [inventoryWriteoffsNavItem],
+                ),
+                // IV-14b: pemegang buku tingkat Yayasan memproses penyusutan dari sini.
+                ...when(
+                    permissions.includes('inventory.items.view') ||
+                        (atTenantLevel &&
+                            permissions.includes('finance.ledger.manage')),
+                    [inventoryDepreciationNavItem],
                 ),
             ],
         },

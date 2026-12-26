@@ -18,6 +18,8 @@ export type GroupRow = {
     major: number;
     value: number;
     no_value: number;
+    /** Nilai buku sesudah penyusutan (IV-14b §18.7). */
+    book: number;
 };
 
 export type Totals = Omit<GroupRow, 'key' | 'label'>;

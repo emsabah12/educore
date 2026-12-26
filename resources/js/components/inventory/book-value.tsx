@@ -21,7 +21,8 @@ export type BookValue = {
     months_left: number;
     through: string | null;
     starts: string;
-    history: { month: string; amount: number }[];
+    history: { month: string; amount: number; processed: boolean }[];
+    processed_through: string | null;
 };
 
 export type DepreciationSettingsProps = {
@@ -127,6 +128,11 @@ export function BookValueSection({
                         {bookValue.monthly > 0 &&
                             ` · ${formatRupiah(bookValue.monthly)}/bulan, sisa ${bookValue.months_left} bulan`}
                     </p>
+                    <p className="text-xs text-muted-foreground">
+                        {bookValue.processed_through
+                            ? `Sudah dijurnal s.d. ${monthText(bookValue.processed_through)}; bulan sesudahnya masih perkiraan.`
+                            : 'Belum ada penyusutan yang dijurnal; angka di atas perkiraan.'}
+                    </p>
                     {bookValue.history.length > 0 && (
                         <details className="text-sm">
                             <summary className="cursor-pointer text-primary">
@@ -142,6 +148,11 @@ export function BookValueSection({
                                         <span>{monthText(item.month)}</span>
                                         <span className="tabular-nums">
                                             {formatRupiah(item.amount)}
+                                            {!item.processed && (
+                                                <span className="ml-1 text-xs text-muted-foreground">
+                                                    (perkiraan)
+                                                </span>
+                                            )}
                                         </span>
                                     </li>
                                 ))}

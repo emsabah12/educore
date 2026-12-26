@@ -64,6 +64,39 @@ final class DepreciationSchedule
         return $year * 12 + $month - 1;
     }
 
+    private const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+    /** "Desember 2026" dari indeks. */
+    public static function monthName(int $index): string
+    {
+        return self::MONTHS[$index % 12].' '.intdiv($index, 12);
+    }
+
+    /** Indeks dari "2026-12" atau "2026-12-01"; null bila tidak sah. */
+    public static function parse(string $value): ?int
+    {
+        if (preg_match('/^(\d{4})-(0[1-9]|1[0-2])(-01)?$/', $value, $match) !== 1) {
+            return null;
+        }
+
+        return self::index((int) $match[1], (int) $match[2]);
+    }
+
+    /** "2026-12-01" (hari pertama) dari indeks. */
+    public static function firstDay(int $index): string
+    {
+        return self::label($index).'-01';
+    }
+
+    /** "2026-12-31" (hari terakhir) dari indeks. */
+    public static function lastDay(int $index): string
+    {
+        $month = $index % 12 + 1;
+        $year = intdiv($index, 12);
+
+        return sprintf('%04d-%02d-%02d', $year, $month, (int) gmdate('t', (int) gmmktime(0, 0, 0, $month, 1, $year)));
+    }
+
     /** "2026-12" dari indeks. */
     public static function label(int $index): string
     {

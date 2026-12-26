@@ -15,10 +15,13 @@ use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Finance\Contracts\LedgerPostings;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
+use Modules\Inventory\Application\Depreciation\DepreciationRuns;
+use Modules\Inventory\Application\Depreciation\DepreciationSchedule;
 use Modules\Inventory\Application\Dormitory\RoomCheckDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
@@ -75,7 +78,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.supply_counts_running', fn (): ?array => $this->supplyCountsRunningCard())
             ->register('inventory.supply_counts_pic', fn (): ?array => $this->supplyCountPicCard())
             ->register('inventory.ownership_transfers_pending', fn (): ?array => $this->ownershipPendingCard())
-            ->register('inventory.receipts_unlinked', fn (): ?array => $this->unlinkedReceiptsCard());
+            ->register('inventory.receipts_unlinked', fn (): ?array => $this->unlinkedReceiptsCard())
+            ->register('inventory.depreciation_due', fn (): ?array => $this->depreciationDueCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -255,6 +259,37 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'description' => 'Penerimaan barang hasil pembelian 90 hari terakhir yang belum ditautkan ke pengeluaran Keuangan.',
             'href' => '/sarpras/penerimaan?tautan=belum',
             'tone' => 'default',
+        ];
+    }
+
+    /**
+     * Penyusutan bulan lalu belum diproses (IV-14b §18.4), untuk pemegang buku tingkat Yayasan.
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function depreciationDueCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+
+        if ($context === null || ! $this->app->make(AuthorizationService::class)->inspectTarget(LedgerPostings::PERMISSION_MANAGE, null, null)->allowed()) {
+            return null;
+        }
+
+        $schedule = $this->app->make(DepreciationRuns::class)->schedule($context->tenantId);
+
+        if ($schedule['due'] === 0 || $schedule['next'] === null) {
+            return null;
+        }
+
+        $index = (int) DepreciationSchedule::parse($schedule['next']);
+
+        return [
+            'key' => 'inventory.depreciation_due',
+            'title' => 'Penyusutan belum diproses',
+            'value' => $schedule['due'],
+            'description' => 'Bulan yang belum diproses mulai '.DepreciationSchedule::monthName($index).'. Proses berurutan dari halaman Penyusutan.',
+            'href' => '/sarpras/penyusutan',
+            'tone' => 'warning',
         ];
     }
 

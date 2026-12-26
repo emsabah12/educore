@@ -7,6 +7,7 @@ use Modules\Inventory\Http\Controllers\AssetImportController;
 use Modules\Inventory\Http\Controllers\AssetLabelController;
 use Modules\Inventory\Http\Controllers\CategoryController;
 use Modules\Inventory\Http\Controllers\DamageReportController;
+use Modules\Inventory\Http\Controllers\DepreciationController;
 use Modules\Inventory\Http\Controllers\DormitoryInventoryController;
 use Modules\Inventory\Http\Controllers\InventoryReportController;
 use Modules\Inventory\Http\Controllers\InventorySettingsController;
@@ -38,6 +39,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::patch('sarpras/kategori/{category}', [CategoryController::class, 'update'])->whereUuid('category')->name('inventory.categories.update');
     Route::post('sarpras/kategori/{category}/nonaktifkan', [CategoryController::class, 'deactivate'])->whereUuid('category')->name('inventory.categories.deactivate');
     Route::post('sarpras/kategori/{category}/penyusutan', [CategoryController::class, 'depreciation'])->whereUuid('category')->name('inventory.categories.depreciation');
+
+    // Penyusutan bulanan (IV-14b, §18.4–18.6): proses & batalkan oleh pemegang buku tingkat Yayasan.
+    Route::get('sarpras/penyusutan', [DepreciationController::class, 'index'])->name('inventory.depreciation.index');
+    Route::post('sarpras/penyusutan', [DepreciationController::class, 'process'])->name('inventory.depreciation.process');
+    Route::post('sarpras/penyusutan/{run}/batalkan', [DepreciationController::class, 'void'])->whereUuid('run')->name('inventory.depreciation.void');
     Route::post('sarpras/kategori/{category}/aktifkan', [CategoryController::class, 'activate'])->whereUuid('category')->name('inventory.categories.activate');
 
     // Pohon lokasi & PIC ruangan (IV-1, §5.2–§5.3). Lihat: inventory.items.view; ubah: inventory.items.manage di node pemilik.

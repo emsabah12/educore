@@ -70,7 +70,7 @@ test('IV14-1: laptop Rp7.200.000 Komputer garis lurus 4 th → Januari Rp150.000
         ->where('bookValue.method', 'GARIS_LURUS')->where('bookValue.life_months', 48)->where('bookValue.inherited', true)
         ->where('bookValue.accumulated', 150000)->where('bookValue.book', 7050000)->where('bookValue.monthly', 150000)
         ->where('bookValue.months_left', 47)->where('bookValue.through', '2027-01')
-        ->where('bookValue.history', [['month' => '2027-01', 'amount' => 150000]])
+        ->where('bookValue.history', [['month' => '2027-01', 'amount' => 150000, 'processed' => false]])
         ->where('canSetDepreciation', true));
 
     // Daftar aset & ekspor memuat nilai buku.

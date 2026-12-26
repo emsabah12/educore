@@ -38,7 +38,7 @@ type Option = { value: string; label: string };
 
 /**
  * Dashboard Sarpras (PRD-013 §13.2, OD-IV-42): keadaan aset saat dibuka untuk lembaga dalam cakupan. Kartu menuju
- * daftar yang sudah ada; nilai = nilai perolehan tanpa penyusutan.
+ * daftar yang sudah ada; nilai = nilai perolehan, nilai buku = sesudah penyusutan (IV-14b).
  */
 export default function InventoryDashboard({
     filters,
@@ -72,7 +72,7 @@ export default function InventoryDashboard({
                             Dashboard Sarpras
                         </h1>
                         <p className="text-sm text-muted-foreground">
-                            Keadaan saat ini · nilai perolehan tanpa penyusutan
+                            Keadaan saat ini · nilai perolehan dan nilai buku
                         </p>
                     </div>
                     <div className="flex flex-wrap items-end gap-2">
@@ -125,11 +125,11 @@ export default function InventoryDashboard({
                     <StatCard
                         title="Nilai perolehan"
                         value={formatRupiah(totals.value)}
-                        detail={
+                        detail={`Nilai buku ${formatRupiah(totals.book)} · ${
                             totals.no_value > 0
                                 ? `${formatNumber(totals.no_value)} kode tanpa nilai`
-                                : 'Semua kode bernilai'
-                        }
+                                : 'semua kode bernilai'
+                        }`}
                         href={withOrg('/sarpras/laporan/ringkasan')}
                         wide
                     />
@@ -297,6 +297,10 @@ export default function InventoryDashboard({
                                                 </td>
                                                 <td className="px-2 py-2 text-right whitespace-nowrap tabular-nums">
                                                     {formatRupiah(row.value)}
+                                                    <div className="text-xs text-muted-foreground">
+                                                        buku{' '}
+                                                        {formatRupiah(row.book)}
+                                                    </div>
                                                 </td>
                                                 <td className="px-5 py-2 text-right tabular-nums">
                                                     {percent(
