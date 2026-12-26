@@ -162,7 +162,7 @@ Anggaran (RAPBS) & realisasi anggaran, pembukuan (COA, jurnal, neraca), rekonsil
 - **Beranda**: "Pengajuan menunggu persetujuan" (pemilik `expenses.approve`; tidak menghitung pengajuan sendiri) dan "Pengeluaran siap direalisasi" (pemilik `cash.manage`), sesuai cakupan kas.
 - **Data**: `fn_expense_requests` (status DIAJUKAN/DISETUJUI/DITOLAK/DIBATALKAN/DIREALISASI, jumlah diajukan & disetujui, pengaju, pemutus, catatan, lampiran, bukti, transaksi realisasi); paling banyak satu realisasi sah per pengajuan.
 - **Audit**: `finance.expense_requested|cancelled|approved|rejected|realized|realization_voided`.
-- **Tautan barang Sarpras** (PRD-013 §17, IV-13, disetujui & dibangun 2026-12-26): kontrak publik `Finance\Contracts\ExpenseLinks` membiarkan Sarpras menautkan penerimaan barang Pembelian ke pengeluaran **Direalisasi** (tabel `fn_expense_links`; jumlah nilai bertaut ≤ realisasi). Kartu pengeluaran di daftar menampilkan **Barang tercatat di Sarpras** (label, nilai, sisa); **batal realisasi ditolak** selama masih ada penerimaan bertaut. Finance tetap tidak bergantung pada Inventory.
+- **Tautan barang Sarpras** (PRD-013 §17, IV-13, selesai `9e2556c`): kontrak publik `Finance\Contracts\ExpenseLinks` membiarkan Sarpras menautkan penerimaan barang Pembelian ke pengeluaran **Direalisasi** (tabel `fn_expense_links`; jumlah nilai bertaut ≤ realisasi). Kartu pengeluaran di daftar menampilkan **Barang tercatat di Sarpras** (label, nilai, sisa); **batal realisasi ditolak** selama masih ada penerimaan bertaut. Finance tetap tidak bergantung pada Inventory.
 
 ## 15. KS-4 Mutasi & laporan arus kas [ASUMSI — rincian teknis 2026-10-30]
 
