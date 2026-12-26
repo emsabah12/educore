@@ -1,5 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
@@ -15,6 +15,7 @@ import { conditionText } from '@/components/inventory/maintenance';
 import type { ConditionCount } from '@/components/inventory/maintenance';
 import { OwnershipStatusBadge } from '@/components/inventory/ownership-transfers';
 import type { OwnershipTransferRow } from '@/components/inventory/ownership-transfers';
+import { PrintLabelsForm } from '@/components/inventory/print-labels-form';
 import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 
@@ -51,12 +52,19 @@ export default function OwnershipTransferShow({
     canAccept,
     canCancel,
     acceptRooms,
+    labelAssetIds,
+    canPrintReport,
+    csrfToken,
 }: {
     transfer: Detail;
     items: Item[];
     canAccept: boolean;
     canCancel: boolean;
     acceptRooms: Option[];
+    /** IV-12b: aset hasil yang labelnya bisa dicetak pengguna ini. */
+    labelAssetIds: string[];
+    canPrintReport: boolean;
+    csrfToken: string;
 }) {
     const [accepting, setAccepting] = useState(false);
 
@@ -93,6 +101,26 @@ export default function OwnershipTransferShow({
                                 </span>
                             </div>
                         </div>
+                        {canPrintReport && (
+                            <div className="flex flex-wrap gap-2">
+                                <Button variant="outline" asChild>
+                                    <a
+                                        href={`${BASE}/${transfer.id}/berita-acara`}
+                                    >
+                                        <Printer />
+                                        Cetak berita acara
+                                    </a>
+                                </Button>
+                                {labelAssetIds.length > 0 && (
+                                    <PrintLabelsForm
+                                        assetIds={labelAssetIds}
+                                        csrfToken={csrfToken}
+                                        back={`${BASE}/${transfer.id}`}
+                                        label={`Cetak label (${labelAssetIds.length})`}
+                                    />
+                                )}
+                            </div>
+                        )}
                         {(canAccept || canCancel) && (
                             <div className="flex flex-wrap gap-2">
                                 {canAccept && (
@@ -177,8 +205,8 @@ export default function OwnershipTransferShow({
 
                     {transfer.status === 'DITERIMA' && (
                         <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950/40">
-                            Barang sudah berkode lembaga tujuan. Cetak ulang
-                            labelnya dari halaman aset masing-masing; QR lama
+                            Barang sudah berkode lembaga tujuan. Ganti label
+                            lamanya dengan label baru (Cetak label); QR lama
                             tetap mengarah ke aset yang sama.
                         </p>
                     )}

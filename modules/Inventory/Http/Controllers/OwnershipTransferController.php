@@ -4,6 +4,7 @@ namespace Modules\Inventory\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +16,7 @@ use Modules\Inventory\Application\OwnershipTransfer\ManageOwnershipTransfers;
 use Modules\Inventory\Application\OwnershipTransfer\OwnershipTransferDirectory;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\OwnershipTransfer\OwnershipTransfer;
+use Modules\Inventory\Domain\OwnershipTransfer\OwnershipTransferStatus;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 
 /**
@@ -69,7 +71,24 @@ final class OwnershipTransferController
     {
         $target = $this->visible($transfer);
 
-        return Inertia::render('inventory/ownership-transfers/show', $this->directory->show($target, $this->actorId()));
+        return Inertia::render('inventory/ownership-transfers/show', $this->directory->show($target, $this->actorId()) + [
+            'csrfToken' => csrf_token(),
+        ]);
+    }
+
+    /** Berita acara serah terima (IV-12b, §16.3): hanya pengajuan Diterima; selain itu 404. */
+    public function report(string $transfer): Response
+    {
+        $target = $this->visible($transfer);
+
+        if ($target->status !== OwnershipTransferStatus::Accepted) {
+            abort(404);
+        }
+
+        return Inertia::render('print/ownership-transfer-report', $this->directory->show($target, $this->actorId()) + [
+            'tenant' => (string) DB::table('tenants')->where('id', $target->tenant_id)->value('name'),
+            'backUrl' => "/sarpras/mutasi/kepemilikan/{$target->id}",
+        ]);
     }
 
     public function accept(Request $request, string $transfer, ManageOwnershipTransfers $manage): RedirectResponse

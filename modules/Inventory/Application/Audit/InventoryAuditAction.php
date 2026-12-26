@@ -251,6 +251,10 @@ final class InventoryAuditAction
             self::SUPPLY_COUNT_STARTED => 'Sesi hitung stok dibuat',
             self::SUPPLY_COUNT_CLOSED => 'Sesi hitung stok ditutup & diterapkan',
             self::SUPPLY_COUNT_CANCELLED => 'Sesi hitung stok dibatalkan',
+            self::OWNERSHIP_TRANSFER_SUBMITTED => 'Pindah kepemilikan aset diajukan',
+            self::OWNERSHIP_TRANSFER_ACCEPTED => 'Pindah kepemilikan aset diterima',
+            self::OWNERSHIP_TRANSFER_REJECTED => 'Pindah kepemilikan aset ditolak',
+            self::OWNERSHIP_TRANSFER_CANCELLED => 'Pindah kepemilikan aset dibatalkan',
         ];
     }
 }

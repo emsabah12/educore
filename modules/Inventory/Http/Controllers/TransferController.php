@@ -4,11 +4,13 @@ namespace Modules\Inventory\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\OwnershipTransfer\OwnershipTransferDirectory;
 use Modules\Inventory\Application\Transfer\MoveAssets;
@@ -72,6 +74,22 @@ final class TransferController
         }
 
         return Inertia::render('inventory/transfers/show', $data);
+    }
+
+    /** Berita acara mutasi ruangan (IV-12b, §16.3): halaman cetak A4, izin lihat mutasi yang sama dengan detail. */
+    public function report(string $transfer, AssetDirectory $assets): Response
+    {
+        $target = Str::isUuid($transfer) ? Transfer::query()->find($transfer) : null;
+        $data = $target instanceof Transfer ? $this->directory->report($target, $assets) : null;
+
+        if ($data === null) {
+            abort(404);
+        }
+
+        return Inertia::render('print/transfer-report', $data + [
+            'tenant' => (string) DB::table('tenants')->where('id', $target->tenant_id)->value('name'),
+            'backUrl' => "/sarpras/mutasi/{$target->id}",
+        ]);
     }
 
     /** Dari daftar aset: barang terpilih pindah utuh ke satu ruangan. */

@@ -21,6 +21,7 @@ use Modules\Inventory\Application\Dormitory\RoomCheckDirectory;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
 use Modules\Inventory\Application\Notification\InventoryEmails;
+use Modules\Inventory\Application\OwnershipTransfer\OwnershipTransferDirectory;
 use Modules\Inventory\Application\Stock\RequestDirectory;
 use Modules\Inventory\Application\Stock\StockDirectory;
 use Modules\Inventory\Application\Stocktake\StocktakeDirectory;
@@ -69,7 +70,8 @@ class InventoryServiceProvider extends ModuleServiceProvider
             ->register('inventory.stocktake_rooms_pic', fn (): ?array => $this->stocktakePicCard())
             ->register('inventory.room_checks_due', fn (): ?array => $this->roomChecksDueCard())
             ->register('inventory.supply_counts_running', fn (): ?array => $this->supplyCountsRunningCard())
-            ->register('inventory.supply_counts_pic', fn (): ?array => $this->supplyCountPicCard());
+            ->register('inventory.supply_counts_pic', fn (): ?array => $this->supplyCountPicCard())
+            ->register('inventory.ownership_transfers_pending', fn (): ?array => $this->ownershipPendingCard());
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneAssetImportsCommand::class, NotifyLateLoansCommand::class]);
@@ -224,6 +226,26 @@ class InventoryServiceProvider extends ModuleServiceProvider
             'value' => $count,
             'description' => 'Pengajuan penghapusan aset yang menunggu keputusan Anda.',
             'href' => '/sarpras/penghapusan',
+            'tone' => 'warning',
+        ];
+    }
+
+    /**
+     * Pindah kepemilikan yang menunggu diterima lembaga yang dikelola pengguna (IV-12b, PRD-013 §16.6).
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function ownershipPendingCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $count = $context === null ? 0 : $this->app->make(OwnershipTransferDirectory::class)->pendingIncoming($context->tenantId);
+
+        return $count === 0 ? null : [
+            'key' => 'inventory.ownership_transfers_pending',
+            'title' => 'Pindah kepemilikan menunggu diterima',
+            'value' => $count,
+            'description' => 'Aset dari lembaga lain yang diajukan pindah ke lembaga Anda.',
+            'href' => '/sarpras/mutasi?tab=kepemilikan&pk_status=DIAJUKAN',
             'tone' => 'warning',
         ];
     }

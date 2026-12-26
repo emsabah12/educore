@@ -13,6 +13,7 @@ use Modules\Inventory\Application\Asset\AssetCodes;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Asset\AssetPlacement;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\Notification\InventoryEmails;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetEventType;
 use Modules\Inventory\Domain\Asset\AssetStatus;
@@ -44,6 +45,7 @@ final class ManageOwnershipTransfers
         private readonly AssetCodes $codes,
         private readonly AssetPlacement $placement,
         private readonly AuditLogger $audit,
+        private readonly InventoryEmails $emails,
     ) {}
 
     /**
@@ -168,6 +170,7 @@ final class ManageOwnershipTransfers
             $this->audit->record(InventoryAuditAction::OWNERSHIP_TRANSFER_SUBMITTED, InventoryAuditAction::SUBJECT_OWNERSHIP_TRANSFER, $transfer->id, [
                 'nomor' => $transfer->number, 'dari' => $fromId, 'ke' => $target->id, 'barang' => count($rows), 'total_nilai' => $total,
             ], organizationId: $transfer->from_organization_id, tenantId: $tenantId);
+            $this->emails->ownershipSubmitted($transfer->id);
 
             return $transfer;
         });
@@ -265,6 +268,7 @@ final class ManageOwnershipTransfers
             $this->audit->record(InventoryAuditAction::OWNERSHIP_TRANSFER_ACCEPTED, InventoryAuditAction::SUBJECT_OWNERSHIP_TRANSFER, $target->id, [
                 'nomor' => $target->number, 'dari' => $from->id, 'ke' => $to->id, 'barang' => count($items), 'total_nilai' => $total,
             ], organizationId: $target->to_organization_id, tenantId: $target->tenant_id);
+            $this->emails->ownershipDecided($target->id, $actorId);
 
             return $target;
         });
@@ -288,6 +292,7 @@ final class ManageOwnershipTransfers
             $this->audit->record(InventoryAuditAction::OWNERSHIP_TRANSFER_REJECTED, InventoryAuditAction::SUBJECT_OWNERSHIP_TRANSFER, $target->id, [
                 'nomor' => $target->number, 'dari' => $target->from_organization_id, 'ke' => $target->to_organization_id, 'barang' => $count,
             ], organizationId: $target->to_organization_id, tenantId: $target->tenant_id);
+            $this->emails->ownershipDecided($target->id, $actorId);
 
             return $target;
         });

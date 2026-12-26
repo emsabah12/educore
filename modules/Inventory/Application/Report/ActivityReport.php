@@ -10,6 +10,7 @@ use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Damage\DamageStatus;
 use Modules\Inventory\Domain\Loan\LoanStatus;
 use Modules\Inventory\Domain\Maintenance\MaintenanceKind;
+use Modules\Inventory\Domain\OwnershipTransfer\OwnershipTransferStatus;
 use Modules\Inventory\Domain\Writeoff\WriteoffMethod;
 use Modules\Inventory\Domain\Writeoff\WriteoffReason;
 
@@ -63,12 +64,24 @@ final class ActivityReport
             ->where('t.tenant_id', $tenantId)->whereIn('a.organization_id', $scope)->whereBetween('t.moved_on', [$from, $to])
             ->groupBy('t.id', 't.moved_on', 'l.name')->orderBy('t.moved_on')
             ->selectRaw('t.moved_on, l.name as room, count(*) as codes, sum(i.qty_good + i.qty_minor + i.qty_major) as items')->get();
+        // IV-12b (§16.6): pindah kepemilikan yang diterima dalam periode, bila lembaga asal atau tujuan dalam cakupan.
+        $ownership = DB::table('inv_ownership_transfers as t')->leftJoin('inv_locations as l', 'l.id', '=', 't.to_location_id')
+            ->join('organizations as f', 'f.id', '=', 't.from_organization_id')->join('organizations as d', 'd.id', '=', 't.to_organization_id')
+            ->where('t.tenant_id', $tenantId)->where('t.status', OwnershipTransferStatus::Accepted->value)->whereBetween('t.received_on', [$from, $to])
+            ->where(fn ($inner) => $inner->whereIn('t.from_organization_id', $scope)->orWhereIn('t.to_organization_id', $scope))
+            ->leftJoinSub(DB::table('inv_ownership_transfer_items')->groupBy('transfer_id')->selectRaw('transfer_id, count(*) as codes, sum(qty_good + qty_minor + qty_major) as items'), 'i', 'i.transfer_id', '=', 't.id')
+            ->orderBy('t.received_on')->get(['t.received_on', 't.number', 'l.name as room', 'f.name as from_name', 'd.name as to_name', 'i.codes', 'i.items']);
+        $moves = $transfers->map(fn (object $row): array => [
+            'date' => (string) $row->moved_on, 'row' => [self::date($row->moved_on), 'Pindah ruangan', (string) ($row->room ?? '—'), (int) $row->codes, (int) $row->items],
+        ])->merge($ownership->map(fn (object $row): array => [
+            'date' => (string) $row->received_on, 'row' => [self::date($row->received_on), "Pindah kepemilikan {$row->number}: {$row->from_name} → {$row->to_name}", (string) ($row->room ?? '—'), (int) $row->codes, (int) $row->items],
+        ]))->sortBy('date')->pluck('row')->all();
         $sections[] = $this->section('mutasi', 'Mutasi', [
             ['Mutasi', count($transfers)],
             ['Barang dipindah', (int) $transfers->sum('items')],
-        ], ['Tanggal', 'Ruangan tujuan', 'Kode', 'Barang'], $transfers->map(fn (object $row): array => [
-            self::date($row->moved_on), (string) ($row->room ?? '—'), (int) $row->codes, (int) $row->items,
-        ])->all(), $rowLimit);
+            ['Pindah kepemilikan', count($ownership)],
+            ['Barang pindah pemilik', (int) $ownership->sum('items')],
+        ], ['Tanggal', 'Jenis', 'Ruangan tujuan', 'Kode', 'Barang'], $moves, $rowLimit);
 
         // Peminjaman yang diserahkan dalam periode.
         $today = BusinessClock::todayString();

@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Domain\Transfer\Transfer;
 
@@ -141,6 +142,31 @@ final class TransferDirectory
             ],
             'items' => $items,
         ];
+    }
+
+    /**
+     * Berita acara mutasi ruangan (IV-12b, PRD-013 §16.3): isi detail + jalur ruangan tujuan & PIC-nya pada tanggal
+     * pindah. Tanpa nilai rupiah. Null bila tidak boleh dilihat.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function report(Transfer $transfer, AssetDirectory $assets): ?array
+    {
+        $data = $this->show($transfer);
+
+        if ($data === null) {
+            return null;
+        }
+
+        $movedOn = $transfer->moved_on->toDateString();
+        $pic = DB::table('inv_room_pics as r')->join('memberships as m', 'm.id', '=', 'r.membership_id')->join('persons as p', 'p.id', '=', 'm.person_id')
+            ->where('r.location_id', $transfer->to_location_id)->where('r.start_on', '<=', $movedOn)
+            ->where(fn ($inner) => $inner->whereNull('r.end_on')->orWhere('r.end_on', '>=', $movedOn))
+            ->orderByDesc('r.start_on')->value('p.name');
+        $data['transfer']['to_path'] = $assets->path($transfer->to_location_id);
+        $data['transfer']['to_pic'] = $pic === null ? null : (string) $pic;
+
+        return $data;
     }
 
     /**

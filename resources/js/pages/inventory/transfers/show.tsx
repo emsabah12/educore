@@ -1,7 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Printer } from 'lucide-react';
 import { AssetCode } from '@/components/inventory/asset';
 import { formatDate, formatNumber } from '@/components/inventory/format';
+import { Button } from '@/components/ui/button';
 
 type Item = {
     asset_id: string;
@@ -60,13 +61,23 @@ export default function InventoryTransferShow({ transfer, items }: Props) {
                 </Link>
 
                 <section className="space-y-4 rounded-xl border p-5">
-                    <div>
-                        <p className="text-sm text-muted-foreground">
-                            Mutasi aset
-                        </p>
-                        <h1 className="text-2xl font-semibold break-words">
-                            Ke {transfer.to_location}
-                        </h1>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                            <p className="text-sm text-muted-foreground">
+                                Mutasi aset
+                            </p>
+                            <h1 className="text-2xl font-semibold break-words">
+                                Ke {transfer.to_location}
+                            </h1>
+                        </div>
+                        <Button variant="outline" asChild>
+                            <a
+                                href={`/sarpras/mutasi/${transfer.id}/berita-acara`}
+                            >
+                                <Printer />
+                                Cetak berita acara
+                            </a>
+                        </Button>
                     </div>
                     <dl className="grid gap-3 sm:grid-cols-3">
                         {(

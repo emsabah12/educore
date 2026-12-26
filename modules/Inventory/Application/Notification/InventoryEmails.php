@@ -13,6 +13,7 @@ use Modules\Inventory\Application\Stock\SupplyRequests;
 use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Damage\DamageStatus;
 use Modules\Inventory\Domain\Loan\LoanStatus;
+use Modules\Inventory\Domain\OwnershipTransfer\OwnershipTransferStatus;
 use Modules\Inventory\Domain\Stock\RequestStatus;
 use Modules\Inventory\Domain\Writeoff\WriteoffStatus;
 
@@ -28,6 +29,7 @@ use Modules\Inventory\Domain\Writeoff\WriteoffStatus;
  * - IV-6a: laporan kerusakan baru → petugas lembaga pemilik; diterima/ditolak → pelapor. Tanpa uraian, foto, alasan.
  * - IV-7b: pengajuan penghapusan baru → penyetuju lembaga; naik ke Yayasan → penyetuju tingkat Yayasan; disetujui/ditolak
  *   → pengaju. Tanpa uraian & alasan.
+ * - IV-12b: pengajuan pindah kepemilikan baru → petugas lembaga tujuan; diterima/ditolak → pengaju. Tanpa alasan.
  *
  * Isi email tanpa catatan pengaju & alasan penolakan; rinciannya dibuka di aplikasi. Email dikirim sesudah transaksi
  * pemicunya selesai (EmailNotice::afterCommit), jadi aksi yang batal tidak mengirim apa pun.
@@ -53,6 +55,10 @@ final class InventoryEmails
     public const WRITEOFF_PENDING = 'inventory.writeoff_pending';
 
     public const WRITEOFF_DECIDED = 'inventory.writeoff_decided';
+
+    public const OWNERSHIP_PENDING = 'inventory.ownership_transfer_pending';
+
+    public const OWNERSHIP_DECIDED = 'inventory.ownership_transfer_decided';
 
     public function __construct(
         private readonly SendEmailNotification $sender,
@@ -93,6 +99,82 @@ final class InventoryEmails
         $kinds->register(self::WRITEOFF_PENDING, 'Penghapusan aset menunggu persetujuan', 'Saat ada pengajuan penghapusan aset yang perlu Anda setujui (tahap lembaga atau Yayasan).', EmailNotificationKinds::GROUP_STAFF,
             fn (string $tenantId, string $membershipId): bool => app(EmailRecipients::class)->holdsAnywhere($tenantId, $membershipId, InventoryAccess::WRITEOFF_APPROVE));
         $kinds->register(self::WRITEOFF_DECIDED, 'Pengajuan penghapusan saya diputuskan', 'Saat pengajuan penghapusan aset yang Anda kirim disetujui atau ditolak.', EmailNotificationKinds::GROUP_STAFF, $petugas);
+
+        // IV-12b (PRD-013 §16.6): pindah kepemilikan antar lembaga.
+        $kinds->register(self::OWNERSHIP_PENDING, 'Pindah kepemilikan aset masuk', 'Saat lembaga lain mengajukan pindah kepemilikan aset ke lembaga yang Anda kelola.', EmailNotificationKinds::GROUP_STAFF, $petugas);
+        $kinds->register(self::OWNERSHIP_DECIDED, 'Pengajuan pindah kepemilikan saya diputuskan', 'Saat pengajuan pindah kepemilikan aset yang Anda kirim diterima atau ditolak lembaga tujuan.', EmailNotificationKinds::GROUP_STAFF, $petugas);
+    }
+
+    /** Pengajuan pindah kepemilikan baru → petugas lembaga tujuan (tanpa pengaju). */
+    public function ownershipSubmitted(string $transferId): void
+    {
+        $transfer = $this->ownership($transferId);
+
+        if ($transfer === null) {
+            return;
+        }
+
+        $this->sender->send($transfer->tenant_id, self::OWNERSHIP_PENDING, $this->recipients->holders($transfer->tenant_id, InventoryAccess::MANAGE, $transfer->to_organization_id), new EmailMessage(
+            "Pindah kepemilikan {$transfer->number}",
+            ["{$transfer->submitter} ({$transfer->from}) mengajukan pindah kepemilikan {$transfer->items} barang senilai {$transfer->total} ke {$transfer->to}. Pengajuan menunggu diterima atau ditolak."],
+            'Buka pengajuan',
+            "/sarpras/mutasi/kepemilikan/{$transfer->id}",
+        ), $transfer->submitted_by);
+    }
+
+    /** Diterima / ditolak → pengaju. */
+    public function ownershipDecided(string $transferId, string $actorId): void
+    {
+        $transfer = $this->ownership($transferId);
+
+        if ($transfer === null || ! in_array($transfer->status, [OwnershipTransferStatus::Accepted->value, OwnershipTransferStatus::Rejected->value], true)) {
+            return;
+        }
+
+        $accepted = $transfer->status === OwnershipTransferStatus::Accepted->value;
+        $this->sender->send($transfer->tenant_id, self::OWNERSHIP_DECIDED, [$transfer->submitted_by], new EmailMessage(
+            $accepted ? "Pindah kepemilikan {$transfer->number} diterima" : "Pindah kepemilikan {$transfer->number} ditolak",
+            [$accepted
+                ? "{$transfer->to} sudah menerima {$transfer->items} barang dari {$transfer->from}. Barang kini berkode baru; berita acara serah terima bisa dicetak dari aplikasi."
+                : "{$transfer->to} menolak pindah kepemilikan {$transfer->items} barang dari {$transfer->from}; barangnya tidak terkunci lagi. Alasannya bisa dilihat di aplikasi."],
+            'Buka pengajuan',
+            "/sarpras/mutasi/kepemilikan/{$transfer->id}",
+        ), $actorId);
+    }
+
+    /**
+     * @return object{id: string, tenant_id: string, to_organization_id: string, number: string, status: string, submitted_by: string, items: int, total: string, from: string, to: string, submitter: string}|null
+     */
+    private function ownership(string $id): ?object
+    {
+        $row = DB::table('inv_ownership_transfers as t')
+            ->join('organizations as f', 'f.id', '=', 't.from_organization_id')
+            ->join('organizations as d', 'd.id', '=', 't.to_organization_id')
+            ->leftJoin('memberships as m', 'm.id', '=', 't.submitted_by')
+            ->leftJoin('persons as p', 'p.id', '=', 'm.person_id')
+            ->where('t.id', $id)
+            ->first(['t.id', 't.tenant_id', 't.to_organization_id', 't.number', 't.status', 't.submitted_by', 'f.name as from_name', 'd.name as to_name', 'p.name as submitter']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        $items = DB::table('inv_ownership_transfer_items')->where('transfer_id', $id)
+            ->selectRaw('count(*) as codes, coalesce(sum(coalesce(unit_value, 0) * (qty_good + qty_minor + qty_major)), 0) as total')->first();
+
+        return (object) [
+            'id' => (string) $row->id,
+            'tenant_id' => (string) $row->tenant_id,
+            'to_organization_id' => (string) $row->to_organization_id,
+            'number' => (string) $row->number,
+            'status' => (string) $row->status,
+            'submitted_by' => (string) $row->submitted_by,
+            'items' => (int) ($items->codes ?? 0),
+            'total' => 'Rp'.number_format((int) ($items->total ?? 0), 0, ',', '.'),
+            'from' => (string) $row->from_name,
+            'to' => (string) $row->to_name,
+            'submitter' => $row->submitter === null ? 'Petugas sarpras' : (string) $row->submitter,
+        ];
     }
 
     /** Pengajuan baru → penyetuju tahap 1 di lembaga pemilik (tanpa pengaju). */

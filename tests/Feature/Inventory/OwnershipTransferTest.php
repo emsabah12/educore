@@ -1,8 +1,11 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
+use Modules\Core\Application\Notification\EmailNotice;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
@@ -275,3 +278,95 @@ test('IV12-8: tolak tanpa alasan ditolak; tolak dengan alasan → barang bebas; 
     expect(ivtLatest()->status->value)->toBe('DITERIMA')
         ->and(DB::table('audit_logs')->whereIn('action', [InventoryAuditAction::OWNERSHIP_TRANSFER_REJECTED, InventoryAuditAction::OWNERSHIP_TRANSFER_CANCELLED])->count())->toBe(2);
 });
+
+test('IV12-9: berita acara serah terima 404 selama Diajukan; sesudah Diterima berisi kode lama → baru; label kode baru bagi petugas MA', function () {
+    $transfer = ivtSubmit($this);
+    $this->get(route('inventory.ownership-transfers.report', ['transfer' => $transfer->id]))->assertNotFound();
+
+    ivtAs($this, $this->maya);
+    $this->post(route('inventory.ownership-transfers.accept', ['transfer' => $transfer->id]), ['location_id' => $this->lab->id])->assertSessionHasNoErrors();
+    $part = Asset::query()->withoutGlobalScope('tenant')->where('name', 'Kursi siswa')->where('id', '!=', $this->chairs->id)->sole();
+
+    $this->get(route('inventory.ownership-transfers.show', ['transfer' => $transfer->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('canPrintReport', true)
+        ->where('labelAssetIds', fn ($ids) => collect($ids)->sort()->values()->all() === collect([$this->laptops[0]->id, $part->id])->sort()->values()->all()));
+    $this->get(route('inventory.ownership-transfers.report', ['transfer' => $transfer->id]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('print/ownership-transfer-report')
+        ->where('transfer.received_on', '2026-12-25')
+        ->where('transfer.to_location', 'Lab MA')
+        ->where('transfer.total_value', 10500000)
+        ->where('items', fn ($items) => collect($items)->pluck('new_code')->sort()->values()->all() === ['U1-MA-FUR-2026-0001', 'U1-MA-KOM-2026-0001']));
+
+    // Label: halaman cetak memuat kedua kode baru.
+    $this->post(route('inventory.labels.print'), ['aset' => [$this->laptops[0]->id, $part->id]])->assertOk();
+
+    // Petugas MTs (lembaga asal) boleh melihat berita acara, tetapi tidak mendapat tombol label.
+    ivtAs($this, $this->sari);
+    $this->get(route('inventory.ownership-transfers.report', ['transfer' => $transfer->id]))->assertOk();
+    $this->get(route('inventory.ownership-transfers.show', ['transfer' => $transfer->id]))->assertInertia(fn (Assert $page) => $page->where('labelAssetIds', []));
+    ivtAs($this, $this->dodi);
+    $this->get(route('inventory.ownership-transfers.report', ['transfer' => $transfer->id]))->assertNotFound();
+});
+
+test('IV12-10: berita acara mutasi ruangan berisi barang, ruangan asal & PIC tujuan, tanpa nilai rupiah', function () {
+    ivtAs($this, $this->sari);
+    $other = app(ManageLocations::class)->create($this->tenant->id, $this->classroom->organization_id, $this->classroom->parent_id, LocationLevel::Room, '8B', 'Kelas 8B', RoomType::Classroom);
+    $this->post(route('inventory.assets.move', ['asset' => $this->laptops[1]->id]), ['location_id' => $other->id, 'moved_on' => '2026-12-20', 'reason' => 'Dipakai praktik'])->assertSessionHasNoErrors();
+    $transferId = (string) DB::table('inv_transfers')->value('id');
+
+    $this->get(route('inventory.transfers.report', ['transfer' => $transferId]))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('print/transfer-report')
+        ->where('transfer.to_path', 'Gedung A › Kelas 8B')
+        ->where('transfer.to_pic', null)
+        ->where('transfer.moved_on', '2026-12-20')
+        ->has('items', 1)->where('items.0.from_location', 'Kelas 8A')->missing('items.0.value')->missing('items.0.unit_value'));
+
+    ivtAs($this, $this->dodi);
+    $this->get(route('inventory.transfers.report', ['transfer' => $transferId]))->assertNotFound();
+});
+
+test('IV-12b Beranda, email, rekap kegiatan: pengajuan → petugas MA; diterima → pengaju; tanpa alasan', function () {
+    Notification::fake();
+    $transfer = ivtSubmit($this);
+
+    $first = collect(ivtMails());
+    expect($first->where(1, 'Pindah kepemilikan PK-2026-0001')->pluck(0)->all())->toContain($this->maya->email)->not->toContain($this->sari->email)
+        ->and($first->pluck(0))->not->toContain($this->dodi->email)
+        ->and($first->pluck(2)->implode(' '))->not->toContain('semester genap');
+
+    ivtAs($this, $this->maya);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => (collect($cards)->firstWhere('key', 'inventory.ownership_transfers_pending')['value'] ?? 0) === 1));
+    $this->post(route('inventory.ownership-transfers.accept', ['transfer' => $transfer->id]), ['location_id' => $this->lab->id])->assertSessionHasNoErrors();
+    expect(collect(ivtMails())->firstWhere(1, 'Pindah kepemilikan PK-2026-0001 diterima')[0] ?? null)->toBe($this->sari->email);
+    $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('cards', fn ($cards) => collect($cards)->firstWhere('key', 'inventory.ownership_transfers_pending') === null));
+
+    // Rekap kegiatan MA: bagian Mutasi menghitung pindah kepemilikan yang diterima.
+    $this->get(route('inventory.reports.activity', ['bulan' => '2026-12']))->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('sections', function ($sections) {
+            $mutasi = collect($sections)->map(fn ($item) => (array) $item)->firstWhere('key', 'mutasi');
+            $summary = collect($mutasi['summary'])->pluck('value', 'label');
+
+            return $summary['Pindah kepemilikan'] === '1' && $summary['Barang pindah pemilik'] === '11'
+                && str_contains((string) $mutasi['rows'][0][1], 'PK-2026-0001');
+        }));
+});
+
+/**
+ * @return list<array{0: string, 1: string, 2: string}> [alamat, subjek, isi]
+ */
+function ivtMails(): array
+{
+    $mails = [];
+
+    try {
+        Notification::assertSentOnDemand(EmailNotice::class, function (EmailNotice $notice, array $channels, AnonymousNotifiable $notifiable) use (&$mails): bool {
+            $mails[] = [(string) array_key_first($notifiable->routes['mail']), $notice->message->subject, implode(' ', $notice->message->lines)];
+
+            return true;
+        });
+    } catch (Throwable) {
+        // Belum ada email.
+    }
+
+    return $mails;
+}

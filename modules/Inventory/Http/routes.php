@@ -199,6 +199,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/mutasi', [TransferController::class, 'index'])->name('inventory.transfers.index');
     Route::post('sarpras/mutasi', [TransferController::class, 'store'])->name('inventory.transfers.store');
     Route::get('sarpras/mutasi/{transfer}', [TransferController::class, 'show'])->whereUuid('transfer')->name('inventory.transfers.show');
+    Route::get('sarpras/mutasi/{transfer}/berita-acara', [TransferController::class, 'report'])->whereUuid('transfer')->name('inventory.transfers.report');
     Route::post('sarpras/aset/{asset}/pindahkan', [TransferController::class, 'storeOne'])->whereUuid('asset')->name('inventory.assets.move');
 
     // Pindah kepemilikan antar lembaga (IV-12a, §16): ajukan/batalkan di lembaga asal, terima/tolak di lembaga tujuan.
@@ -207,6 +208,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/mutasi/kepemilikan/{transfer}/terima', [OwnershipTransferController::class, 'accept'])->whereUuid('transfer')->name('inventory.ownership-transfers.accept');
     Route::post('sarpras/mutasi/kepemilikan/{transfer}/tolak', [OwnershipTransferController::class, 'reject'])->whereUuid('transfer')->name('inventory.ownership-transfers.reject');
     Route::post('sarpras/mutasi/kepemilikan/{transfer}/batalkan', [OwnershipTransferController::class, 'cancel'])->whereUuid('transfer')->name('inventory.ownership-transfers.cancel');
+    // IV-12b (§16.3): berita acara serah terima & mutasi ruangan.
+    Route::get('sarpras/mutasi/kepemilikan/{transfer}/berita-acara', [OwnershipTransferController::class, 'report'])->whereUuid('transfer')->name('inventory.ownership-transfers.report');
 
     // Label QR (IV-2b, §6.5): cetak = inventory.items.manage di lembaga pemilik (disaring per aset).
     Route::post('sarpras/label/cetak', [AssetLabelController::class, 'print'])->name('inventory.labels.print');

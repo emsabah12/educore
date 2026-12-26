@@ -112,6 +112,11 @@ final class OwnershipTransferDirectory
                 'to_location' => $row->to_location === null ? null : (string) $row->to_location,
             ],
             'items' => $items,
+            // IV-12b: Cetak label kode baru (aset hasil yang masih Aktif & dikelola pengguna) & berita acara.
+            'labelAssetIds' => $transfer->status === OwnershipTransferStatus::Accepted && $manageTo
+                ? array_values(array_unique(array_filter(array_column($items, 'new_asset_id'))))
+                : [],
+            'canPrintReport' => $transfer->status === OwnershipTransferStatus::Accepted,
             'canAccept' => $open && $manageTo,
             'canCancel' => $open && $manageFrom && $row->submitted_by === $membershipId,
             'acceptRooms' => $open && $manageTo ? $this->hostRooms($transfer->tenant_id, $transfer->to_organization_id) : [],
