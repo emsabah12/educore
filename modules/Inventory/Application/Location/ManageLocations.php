@@ -31,18 +31,19 @@ final class ManageLocations
     public function __construct(private readonly AuditLogger $audit) {}
 
     /**
-     * Gedung (tanpa induk) atau lantai/ruangan di bawah `$parentId`.
+     * Gedung (tanpa induk) atau lantai/ruangan di bawah `$parentId`. `$audit = false` dipakai impor lokasi (PRD-013
+     * §19.5), yang mencatat satu audit ringkas untuk seluruh file.
      *
      * @throws InventoryException
      */
-    public function create(string $tenantId, string $organizationId, ?string $parentId, LocationLevel $level, mixed $code, mixed $name, ?RoomType $roomType): Location
+    public function create(string $tenantId, string $organizationId, ?string $parentId, LocationLevel $level, mixed $code, mixed $name, ?RoomType $roomType, bool $audit = true): Location
     {
         $code = self::cleanCode($code);
         $name = self::cleanName($name);
         $roomType = self::roomTypeFor($level, $roomType);
 
         try {
-            return DB::transaction(function () use ($tenantId, $organizationId, $parentId, $level, $code, $name, $roomType): Location {
+            return DB::transaction(function () use ($tenantId, $organizationId, $parentId, $level, $code, $name, $roomType, $audit): Location {
                 $parent = $parentId === null ? null : $this->lock($tenantId, $parentId, 'parent_id');
 
                 if ($parent === null) {
@@ -70,7 +71,9 @@ final class ManageLocations
                 ]);
                 $location->save();
 
-                $this->record(InventoryAuditAction::LOCATION_CREATED, $location, ['induk' => $parent?->code]);
+                if ($audit) {
+                    $this->record(InventoryAuditAction::LOCATION_CREATED, $location, ['induk' => $parent?->code]);
+                }
 
                 return $location;
             });

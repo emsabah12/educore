@@ -1,0 +1,193 @@
+<?php
+
+namespace Modules\Inventory\Http\Controllers;
+
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Domain\Organization\Organization;
+use Modules\Core\Domain\Organization\OrganizationStatus;
+use Modules\Core\Support\ExecutionTime;
+use Modules\Core\Support\Import\ImportFileException;
+use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Import\LocationImportColumns;
+use Modules\Inventory\Application\Import\LocationImporter;
+use Modules\Inventory\Application\Import\LocationImportReader;
+use Modules\Inventory\Application\Import\LocationImportTemplate;
+use Modules\Inventory\Application\Import\PendingLocationImport;
+use Modules\Inventory\Application\Location\LocationDirectory;
+use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+/**
+ * Impor lokasi & PIC ruangan dari Excel/CSV (PRD-013 §19, OD-IV-65 s.d. OD-IV-68): pilih lembaga pemilik → template →
+ * unggah → pratinjau → simpan (semua atau tidak) / batal. Pola impor aset lama (§6.6). Butuh `inventory.items.manage`
+ * di lembaga pemilik: lembaga di luar cakupan → 404, tanpa izin kelola di mana pun → 403.
+ */
+final class LocationImportController
+{
+    use HandlesInventoryActions;
+
+    public const MAX_KILOBYTES = 2048;
+
+    /** Seribu baris (gedung, lantai, ruangan, PIC) diperiksa & disimpan; lebih lama dari batas bawaan PHP. */
+    private const TIME_LIMIT_SECONDS = 300;
+
+    public function __construct(
+        private readonly PendingLocationImport $store,
+        private readonly AuthorizationService $authorization,
+    ) {}
+
+    public function index(Request $request, LocationDirectory $directory, LocationImportReader $reader, LocationImporter $importer): Response
+    {
+        $owners = $directory->ownerOptions($this->tenantId(), $this->authorization->visibleNodeIds(InventoryAccess::MANAGE));
+
+        if ($owners === []) {
+            abort(403);
+        }
+
+        $pending = $this->store->current($request->session(), $this->tenantId());
+        $requested = $request->query('lembaga');
+
+        // Lembaga di luar cakupan kelola → 404 (§19.7 IV15-9), bukan diam-diam diganti lembaga lain.
+        if (is_string($requested) && $requested !== '' && ! in_array($requested, array_column($owners, 'value'), true)) {
+            abort(404);
+        }
+        $ownerId = is_string($requested) && in_array($requested, array_column($owners, 'value'), true)
+            ? $requested
+            : ($pending['organization_id'] ?? $directory->firstOwnerWithLocations($this->tenantId(), array_column($owners, 'value')) ?? $owners[0]['value']);
+        $owner = $this->owner($ownerId);
+        $pendingProps = null;
+        $preview = null;
+
+        // File milik lembaga lain di session tidak ditampilkan di sini (tetap tersimpan sampai diganti/kedaluwarsa).
+        if ($pending !== null && $pending['organization_id'] === $owner->id) {
+            try {
+                ExecutionTime::atLeast(self::TIME_LIMIT_SECONDS);
+                // Selalu diperiksa ulang: lokasi, PIC, dan pegawai bisa berubah sejak diunggah.
+                $preview = $importer->preview($this->tenantId(), $owner, $reader->read($pending['path'], $pending['extension']));
+                $pendingProps = ['name' => $pending['name']];
+            } catch (ImportFileException) {
+                $this->store->forget($request->session());
+            }
+        }
+
+        return Inertia::render('inventory/location-import', [
+            'owners' => $owners,
+            'owner' => ['id' => $owner->id, 'name' => $owner->name, 'code' => $owner->code],
+            'pending' => $pendingProps,
+            'preview' => $preview,
+            'columns' => LocationImportColumns::all(),
+            'limits' => ['rows' => LocationImportReader::MAX_ROWS, 'kilobytes' => self::MAX_KILOBYTES],
+        ]);
+    }
+
+    public function template(Request $request, LocationImportTemplate $template): BinaryFileResponse
+    {
+        $owner = $this->owner($request->query('lembaga'));
+        $path = tempnam(sys_get_temp_dir(), 'educore-template-');
+
+        if ($path === false) {
+            abort(500, 'Template tidak bisa dibuat.');
+        }
+
+        $template->write($this->tenantId(), $owner, $path);
+
+        return response()
+            ->download($path, LocationImportTemplate::fileName($owner), [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend();
+    }
+
+    public function upload(Request $request, LocationImportReader $reader): RedirectResponse
+    {
+        $owner = $this->owner($request->input('organization_id'));
+
+        $request->validate([
+            'file' => ['required', 'file', 'max:'.self::MAX_KILOBYTES, 'extensions:xlsx,csv'],
+        ], [
+            'file.required' => 'Pilih file .xlsx atau .csv.',
+            'file.max' => 'Ukuran file maksimal 2 MB.',
+            'file.extensions' => 'File harus berformat .xlsx atau .csv.',
+            'file.uploaded' => 'File gagal diunggah. Coba lagi; ukuran maksimal 2 MB.',
+        ]);
+
+        $file = $request->file('file');
+
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['file' => 'Pilih satu file .xlsx atau .csv.']);
+        }
+
+        $extension = strtolower($file->getClientOriginalExtension()) === 'xlsx' ? 'xlsx' : 'csv';
+
+        // File yang tidak bisa dibaca sama sekali langsung ditolak dan tidak disimpan.
+        try {
+            $reader->read($file->getRealPath() ?: $file->getPathname(), $extension);
+        } catch (ImportFileException $exception) {
+            throw ValidationException::withMessages(['file' => $exception->getMessage()]);
+        }
+
+        $this->store->put($request->session(), $file, $this->tenantId(), $owner->id);
+
+        return redirect()->route('inventory.location-import.index', ['lembaga' => $owner->id]);
+    }
+
+    public function save(Request $request, LocationImportReader $reader, LocationImporter $importer): RedirectResponse
+    {
+        $pending = $this->store->current($request->session(), $this->tenantId());
+
+        if ($pending === null) {
+            throw ValidationException::withMessages(['save' => 'Belum ada file impor. Unggah file terlebih dahulu.']);
+        }
+
+        $owner = $this->owner($pending['organization_id']);
+        ExecutionTime::atLeast(self::TIME_LIMIT_SECONDS);
+
+        try {
+            $result = $importer->save($this->tenantId(), $owner, $reader->read($pending['path'], $pending['extension']), $this->actorId());
+        } catch (ImportFileException $exception) {
+            throw ValidationException::withMessages(['save' => $exception->getMessage()]);
+        }
+
+        if ($result['errors'] > 0 || $result['rows'] === []) {
+            throw ValidationException::withMessages(['save' => "Tidak ada yang disimpan: {$result['errors']} baris salah. Perbaiki file lalu unggah ulang."]);
+        }
+
+        $this->store->forget($request->session());
+        $summary = $result['summary'];
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Impor lokasi {$owner->name} tersimpan: {$summary['buildings']} gedung, {$summary['floors']} lantai, {$summary['rooms']} ruangan baru; ".($summary['pics_assigned'] + $summary['pics_replaced']).' PIC.']);
+
+        return redirect()->route('inventory.locations.index', ['lembaga' => $owner->id]);
+    }
+
+    public function cancel(Request $request): RedirectResponse
+    {
+        $pending = $this->store->current($request->session(), $this->tenantId());
+        $this->store->forget($request->session());
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Impor dibatalkan. File sudah dihapus.']);
+
+        return redirect()->route('inventory.location-import.index', $pending === null ? [] : ['lembaga' => $pending['organization_id']]);
+    }
+
+    /** Lembaga pemilik aktif tempat pengguna berizin kelola; selain itu 404 (pola cakupan PRD-000 §7.1). */
+    private function owner(mixed $id): Organization
+    {
+        $owner = is_string($id) && Str::isUuid($id) ? Organization::query()->withoutGlobalScope('tenant')
+            ->where('tenant_id', $this->tenantId())
+            ->whereKey($id)
+            ->where('status', OrganizationStatus::Active->value)
+            ->first() : null;
+
+        if (! $owner instanceof Organization || ! $this->authorization->allows(InventoryAccess::MANAGE, $owner->id)) {
+            abort(404);
+        }
+
+        return $owner;
+    }
+}

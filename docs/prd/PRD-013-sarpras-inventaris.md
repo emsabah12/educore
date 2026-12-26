@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 4.4 (2026-12-26)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (selesai, `c010e0e`) → **IV-14b** proses bulanan & jurnal (selesai, `b086b91`). **IV-14 selesai; seluruh tahap IV-1 s.d. IV-14 selesai.**
+- **Versi:** 4.6 (2026-12-27)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (selesai, `c010e0e`) → **IV-14b** proses bulanan & jurnal (selesai, `b086b91`). **IV-14 selesai; seluruh tahap IV-1 s.d. IV-14 selesai.** IV-15 impor lokasi & PIC ruangan dirinci di §19 (OD-IV-65 s.d. OD-IV-68 diputuskan owner 2026-12-27; rincian §19 disetujui owner 2026-12-27), dibangun satu paket tanpa migrasi, menunggu uji owner.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -82,6 +82,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-62 | Masa manfaat, metode & akun **per kategori**, boleh diubah **per aset**; tanah tidak disusutkan (§18)                                                                                                                            | [OWNER]  |
 | OD-IV-63 | Dijurnal otomatis ke Pembukuan: **penyusutan bulanan** dan **penghapusan** aset (§18)                                                                                                                                            | [OWNER]  |
 | OD-IV-64 | Jurnal penyusutan **diproses akuntan per bulan** dengan pratinjau; bisa dibatalkan selama periode belum dikunci (§18)                                                                                                            | [OWNER]  |
+| OD-IV-65 | Impor lokasi: **satu baris = satu ruangan**; gedung & lantai dibuat otomatis dari kolomnya (§19)                                                                                                                                 | [OWNER]  |
+| OD-IV-66 | Gedung/lantai/ruangan yang **kodenya sudah ada dipakai, tidak diubah**; nama/jenis di file yang berbeda hanya Peringatan (§19)                                                                                                   | [OWNER]  |
+| OD-IV-67 | Ruangan yang sudah punya **PIC aktif lain**: Peringatan, lalu PIC **diganti** saat disimpan (pola Ganti PIC §5.3) (§19)                                                                                                          | [OWNER]  |
+| OD-IV-68 | Kolom PIC diisi **nomor induk pegawai atau nama** (pola PRD-002 AC-13); nama yang cocok ke lebih dari satu pegawai → Salah (§19)                                                                                                 | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -101,6 +105,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-12 | Pindah kepemilikan aset antar lembaga & berita acara (§16)                                                                                           | **Selesai** (IV-12a, IV-12b)      |
 | IV-13 | Tautan penerimaan barang ke pengeluaran Keuangan (PRD-004) (§17)                                                                                     | **Selesai** (`9e2556c`)           |
 | IV-14 | Penyusutan, nilai buku & jurnal aset ke Pembukuan (PRD-007) (§18)                                                                                    | **Selesai** (IV-14a, IV-14b)      |
+| IV-15 | Impor lokasi & PIC ruangan dari Excel (§19)                                                                                                          | **Dibangun**, menunggu uji        |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1431,14 +1436,100 @@ Rincian pembangunan IV-14b (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
 - Jurnal `ASET` tampil di Pembukuan dengan tautan ke halaman Penyusutan; tidak bisa dibatalkan dari Keuangan (hanya lewat Batalkan proses).
 - **Nilai buku** di detail aset melanjutkan dari bulan terakhir yang diproses; riwayat menandai bulan yang sudah dijurnal vs perkiraan. Ringkasan aset & dashboard: kolom/angka **Nilai buku** di samping nilai perolehan.
 
-## 19. Di luar ruang lingkup PRD ini
+## 19. IV-15 — Impor lokasi & PIC ruangan
+
+Pohon lokasi (§5.2) dan PIC ruangan (§5.3) saat ini diisi satu per satu, sehingga lembaga dengan puluhan gedung dan ratusan ruangan memakai skrip manual. IV-15 menambah **impor dari Excel** dengan alur impor EduCore yang sama (template → pratinjau → simpan semua atau tidak). Tidak ada aturan lokasi/PIC baru: setiap baris diperiksa dengan aturan §5.2 & §5.3.
+
+### 19.1 Keputusan
+
+| ID       | Keputusan                                                                                                                                      | Status  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-65 | **Satu baris = satu ruangan**; gedung & lantai dibuat otomatis dari kolomnya. Lantai boleh kosong (ruangan langsung di bawah gedung, OD-IV-07) | [OWNER] |
+| OD-IV-66 | Lokasi yang **kodenya sudah ada** di induk yang sama **dipakai, tidak diubah**. Nama/jenis ruang di file berbeda → Peringatan, data lama tetap | [OWNER] |
+| OD-IV-67 | Ruangan dengan **PIC aktif lain** → Peringatan; saat disimpan PIC lama diakhiri dan PIC baru mulai (Ganti PIC §5.3)                            | [OWNER] |
+| OD-IV-68 | Kolom PIC = **nomor induk pegawai atau nama**; nama yang cocok ke lebih dari satu pegawai → Salah (isi nomor induk)                            | [OWNER] |
+
+### 19.2 Alur [ASUMSI kecuali disebut]
+
+1. **Pengaturan → Lokasi & PIC ruangan**, lembaga pemilik terpilih → tombol **Impor lokasi** (pemegang `inventory.items.manage` di lembaga itu) → halaman `/sarpras/lokasi/impor?organization=…`.
+2. **Unduh template** (.xlsx): lembar **Lokasi** + **Petunjuk** (arti kolom, daftar jenis ruang, daftar lokasi yang sudah ada berupa jalur kode mis. `GA/L2/8A`).
+3. **Unggah** .xlsx/.csv, maks. 2 MB dan **1.000 baris**. File sementara dibuang otomatis (pola §6.6).
+4. **Pratinjau** per baris: **Siap** / **Peringatan** / **Salah**, ditambah ringkasan: gedung baru, lantai baru, ruangan baru, lokasi dipakai, PIC ditugaskan, PIC diganti. Pratinjau tidak menulis apa pun.
+5. **Simpan** aktif bila tidak ada baris Salah; semua tersimpan atau tidak sama sekali. **Batalkan** membuang file.
+
+### 19.3 Kolom
+
+| Kolom           | Isi                                                                                                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `kode_gedung`*  | Kode gedung (dirapikan seperti §5.2 butir 5)                                                                                      |
+| `nama_gedung`   | Wajib bila gedung belum ada                                                                                                       |
+| `kode_lantai`   | Kosong = ruangan langsung di bawah gedung                                                                                         |
+| `nama_lantai`   | Wajib bila lantai belum ada                                                                                                       |
+| `kode_ruangan`* | Kode ruangan                                                                                                                      |
+| `nama_ruangan`  | Wajib bila ruangan belum ada                                                                                                      |
+| `jenis_ruang`   | Wajib bila ruangan belum ada; kode atau sebutan (Kelas, Kantor, Lab, Bengkel, Perpustakaan, Gudang, Kamar, Aula, Ibadah, Lainnya) |
+| `pic`           | Nomor induk pegawai atau nama; kosong = PIC tidak diubah                                                                          |
+| `pic_mulai`     | Tanggal mulai PIC; kosong = hari ini. Aturan §5.3 (≤ hari ini, paling jauh 1 tahun lalu)                                          |
+
+### 19.4 Pemeriksaan per baris [ASUMSI kecuali disebut]
+
+**Salah** (impor tertahan):
+
+1. Kolom wajib kosong; kode lebih dari 30 karakter atau berisi karakter selain huruf, angka, `-` sesudah dirapikan; nama lebih dari 100; jenis ruang tidak dikenal.
+2. Jalur ruangan (gedung/lantai/ruangan) muncul **dua kali** di file.
+3. Gedung/lantai yang sama ditulis dengan **nama berbeda di dua baris file** untuk lokasi yang belum ada.
+4. Kode sudah dipakai lokasi **tingkat lain** di induk yang sama (mis. `L1` sudah berupa ruangan di bawah gedung, padahal file memakainya sebagai lantai).
+5. Lokasi yang ada di jalur itu **nonaktif** (aktifkan dulu, §5.2 butir 2).
+6. Ruangan **baru** di bawah gedung yang **tertaut asrama** (§14.2): kamar asrama dibuat lewat **Dari asrama**. Ruangan tertaut yang sudah ada boleh dipakai untuk menugaskan PIC.
+7. PIC tidak cocok ke pegawai aktif yayasan, atau nama cocok ke lebih dari satu pegawai (OD-IV-68); tanggal `pic_mulai` di luar batas.
+8. `pic_mulai` **sebelum tanggal mulai PIC aktif** yang akan diganti (Ganti PIC mengakhiri PIC lama pada tanggal mulai PIC baru).
+
+**Peringatan** (tetap bisa disimpan):
+
+- Lokasi sudah ada, tetapi nama atau jenis ruang di file berbeda; data lama tetap (OD-IV-66).
+- Ruangan punya PIC aktif lain; PIC lama diakhiri, yang baru mulai (OD-IV-67).
+- PIC yang dipilih bukan pegawai yang ditempatkan di lembaga pemilik (tetap boleh, §5.3 hanya mensyaratkan pegawai aktif yayasan).
+
+**Siap**: termasuk baris yang tidak mengubah apa pun (lokasi sudah ada dan PIC sudah sama) — dihitung sebagai "tanpa perubahan".
+
+### 19.5 Saat disimpan [ASUMSI]
+
+- Lokasi dibuat berurutan gedung → lantai → ruangan di pohon lembaga pemilik terpilih, dengan aturan dan pemeriksaan database yang sama dengan form (§5.2).
+- PIC ditugaskan/diganti satu per satu dengan aturan §5.3, dalam transaksi yang sama. Bila ada perubahan data sejak pratinjau (mis. kode dipakai orang lain), seluruh simpan dibatalkan dengan pesan baris yang bermasalah.
+- Audit: satu catatan ringkas **`inventory.locations_imported`** (lembaga, jumlah gedung/lantai/ruangan baru, PIC ditugaskan, PIC diganti), ditambah `inventory.pic_assigned|ended` per penugasan seperti biasa. Lokasi baru tidak dicatat satu per satu.
+- Tanpa tabel riwayat impor dan tanpa migrasi.
+
+### 19.6 Batas modul [ASUMSI]
+
+Kontrak HR `ActiveEmployees` mendapat satu metode baca baru `lookupInTenant` (pegawai aktif seluruh yayasan: membership, nama, nomor induk, lembaga penempatan) untuk mencocokkan kolom PIC. HR tetap tidak memakai Inventory.
+
+### 19.7 Skenario uji wajib IV-15
+
+| No.     | Skenario                                                                            | Hasil                                         |
+| ------- | ----------------------------------------------------------------------------------- | --------------------------------------------- |
+| IV15-1  | 3 baris: gedung baru dengan 1 lantai baru & 2 ruangan, 1 ruangan langsung di gedung | Siap; tersimpan 1 gedung, 1 lantai, 3 ruangan |
+| IV15-2  | Gedung sudah ada dengan nama lain di file                                           | Peringatan; nama gedung tidak berubah         |
+| IV15-3  | Jalur ruangan sama dua kali                                                         | Salah; Simpan tidak aktif                     |
+| IV15-4  | Ruangan sudah ber-PIC A, file berisi PIC B                                          | Peringatan; A berakhir, B aktif               |
+| IV15-5  | Nama PIC cocok ke dua pegawai                                                       | Salah                                         |
+| IV15-6  | PIC diisi nomor induk pegawai yang sudah berhenti                                   | Salah                                         |
+| IV15-7  | Ruangan baru di gedung tertaut asrama                                               | Salah                                         |
+| IV15-8  | Satu baris Salah di antara 50 baris Siap                                            | Tidak ada yang tersimpan                      |
+| IV15-9  | Admin Sarpras lembaga lain membuka impor untuk lembaga di luar cakupannya           | 404; tanpa izin kelola 403                    |
+| IV15-10 | Impor yang sama dijalankan dua kali                                                 | Kedua kalinya semua baris "tanpa perubahan"   |
+
+### 19.8 Paket pembangunan [ASUMSI]
+
+Satu paket **IV-15** tanpa migrasi: metode kontrak HR, pembaca & pemeriksa file, template, halaman impor, tombol di Lokasi & PIC ruangan, uji.
+
+## 20. Di luar ruang lingkup PRD ini
 
 - ~~Penyusutan, nilai buku, jurnal otomatis aset~~ — kini dicakup §18 (IV-14).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 20. Riwayat versi
+## 21. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1455,6 +1546,8 @@ Rincian pembangunan IV-14b (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 4.6   | 2026-12-27 | Rincian IV-15 disetujui owner; IV-15 dibangun (satu paket, tanpa migrasi)                                                                                                                                                      |
+| 4.5   | 2026-12-27 | IV-15 impor lokasi & PIC ruangan dirinci (§19): OD-IV-65–68 [OWNER], rincian lain [ASUMSI]; bab lama 19–20 menjadi 20–21                                                                                                       |
 | 4.4   | 2026-12-26 | IV-14b selesai (`b086b91`); IV-14 selesai                                                                                                                                                                                      |
 | 4.3   | 2026-12-26 | IV-14a selesai (`c010e0e`); IV-14b dibangun; rincian pembangunan IV-14b §18.10 [ASUMSI]                                                                                                                                        |
 | 4.2   | 2026-12-26 | Rincian IV-14 disetujui owner; IV-14a dibangun; rincian pembangunan IV-14a §18.10 [ASUMSI]                                                                                                                                     |

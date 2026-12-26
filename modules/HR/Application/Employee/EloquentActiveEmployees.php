@@ -132,6 +132,40 @@ final class EloquentActiveEmployees implements ActiveEmployees
         return $employees;
     }
 
+    public function lookupInTenant(string $tenantId): array
+    {
+        $rows = DB::table('hr_employees as e')
+            ->join('memberships as m', 'm.id', '=', 'e.membership_id')
+            ->join('persons as p', 'p.id', '=', 'm.person_id')
+            ->leftJoin('hr_placements as pl', function ($join): void {
+                $join->on('pl.employee_id', '=', 'e.id')->whereNull('pl.end_date');
+            })
+            ->where('e.tenant_id', $tenantId)
+            ->where('e.status', EmployeeStatus::Active->value)
+            ->orderBy('p.name')
+            ->orderBy('e.id')
+            ->get(['e.id', 'e.membership_id', 'p.name', 'e.employee_number', 'pl.organization_id']);
+
+        /** @var array<string, array{membership_id: string, name: string, number: string|null, organization_ids: list<string>}> $employees */
+        $employees = [];
+
+        foreach ($rows as $row) {
+            $id = (string) $row->id;
+            $employees[$id] ??= [
+                'membership_id' => (string) $row->membership_id,
+                'name' => (string) $row->name,
+                'number' => $row->employee_number === null ? null : (string) $row->employee_number,
+                'organization_ids' => [],
+            ];
+
+            if ($row->organization_id !== null && ! in_array((string) $row->organization_id, $employees[$id]['organization_ids'], true)) {
+                $employees[$id]['organization_ids'][] = (string) $row->organization_id;
+            }
+        }
+
+        return array_values($employees);
+    }
+
     public function activeMembershipIds(string $tenantId, array $membershipIds): array
     {
         $ids = array_values(array_filter($membershipIds, fn (string $id): bool => Str::isUuid($id)));

@@ -14,6 +14,7 @@ use Modules\Inventory\Http\Controllers\InventorySettingsController;
 use Modules\Inventory\Http\Controllers\IssueController;
 use Modules\Inventory\Http\Controllers\LoanController;
 use Modules\Inventory\Http\Controllers\LocationController;
+use Modules\Inventory\Http\Controllers\LocationImportController;
 use Modules\Inventory\Http\Controllers\MaintenanceController;
 use Modules\Inventory\Http\Controllers\MyDamageReportController;
 use Modules\Inventory\Http\Controllers\MySupplyRequestController;
@@ -54,6 +55,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/lokasi/{location}/pindahkan', [LocationController::class, 'move'])->whereUuid('location')->name('inventory.locations.move');
     Route::post('sarpras/lokasi/{location}/nonaktifkan', [LocationController::class, 'deactivate'])->whereUuid('location')->name('inventory.locations.deactivate');
     Route::post('sarpras/lokasi/{location}/aktifkan', [LocationController::class, 'activate'])->whereUuid('location')->name('inventory.locations.activate');
+    // Impor lokasi & PIC ruangan (IV-15, §19): inventory.items.manage di lembaga pemilik.
+    Route::get('sarpras/lokasi/impor', [LocationImportController::class, 'index'])->name('inventory.location-import.index');
+    Route::get('sarpras/lokasi/impor/template', [LocationImportController::class, 'template'])->name('inventory.location-import.template');
+    Route::post('sarpras/lokasi/impor', [LocationImportController::class, 'upload'])->name('inventory.location-import.upload');
+    Route::post('sarpras/lokasi/impor/simpan', [LocationImportController::class, 'save'])->name('inventory.location-import.save');
+    Route::post('sarpras/lokasi/impor/batal', [LocationImportController::class, 'cancel'])->name('inventory.location-import.cancel');
     Route::get('sarpras/lokasi/{location}/calon-pic', [LocationController::class, 'candidates'])->whereUuid('location')->middleware('throttle:60,1')->name('inventory.locations.pic-candidates');
     Route::post('sarpras/lokasi/{location}/pic', [LocationController::class, 'assignPic'])->whereUuid('location')->name('inventory.locations.pic.store');
     Route::post('sarpras/pic/{pic}/akhiri', [LocationController::class, 'endPic'])->whereUuid('pic')->name('inventory.pics.end');

@@ -44,6 +44,14 @@ interface ActiveEmployees
     public function searchInTenant(string $tenantId, string $query, int $limit): array;
 
     /**
+     * Semua pegawai berstatus aktif di yayasan beserta nomor induk dan lembaga penempatan berjalan, urut nama. Dipakai
+     * Inventory untuk mencocokkan kolom PIC impor lokasi (PRD-013 §19, OD-IV-68: nomor induk atau nama).
+     *
+     * @return list<array{membership_id: string, name: string, number: string|null, organization_ids: list<string>}>
+     */
+    public function lookupInTenant(string $tenantId): array;
+
+    /**
      * Membership di antara $membershipIds yang punya profil pegawai berstatus aktif.
      *
      * @param  list<string>  $membershipIds

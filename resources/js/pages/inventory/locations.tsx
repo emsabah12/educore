@@ -7,6 +7,7 @@ import {
     ChevronDown,
     ChevronRight,
     DoorOpen,
+    FileUp,
     Layers,
     LoaderCircle,
     MoveRight,
@@ -219,6 +220,15 @@ export default function InventoryLocations(props: Props) {
                                     </Link>
                                 </Button>
                             )}
+                            {/* IV-15 (§19): impor lokasi & PIC dari Excel. */}
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={`/sarpras/lokasi/impor?lembaga=${filters.lembaga}`}
+                                >
+                                    <FileUp />
+                                    Impor lokasi
+                                </Link>
+                            </Button>
                             <Button
                                 type="button"
                                 onClick={() => setAddingBuilding(true)}
