@@ -37,6 +37,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('sarpras/kategori/isi-contoh', [CategoryController::class, 'fillDefaults'])->name('inventory.categories.defaults');
     Route::patch('sarpras/kategori/{category}', [CategoryController::class, 'update'])->whereUuid('category')->name('inventory.categories.update');
     Route::post('sarpras/kategori/{category}/nonaktifkan', [CategoryController::class, 'deactivate'])->whereUuid('category')->name('inventory.categories.deactivate');
+    Route::post('sarpras/kategori/{category}/penyusutan', [CategoryController::class, 'depreciation'])->whereUuid('category')->name('inventory.categories.depreciation');
     Route::post('sarpras/kategori/{category}/aktifkan', [CategoryController::class, 'activate'])->whereUuid('category')->name('inventory.categories.activate');
 
     // Pohon lokasi & PIC ruangan (IV-1, §5.2–§5.3). Lihat: inventory.items.view; ubah: inventory.items.manage di node pemilik.
@@ -205,6 +206,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/mutasi/{transfer}', [TransferController::class, 'show'])->whereUuid('transfer')->name('inventory.transfers.show');
     Route::get('sarpras/mutasi/{transfer}/berita-acara', [TransferController::class, 'report'])->whereUuid('transfer')->name('inventory.transfers.report');
     Route::post('sarpras/aset/{asset}/pindahkan', [TransferController::class, 'storeOne'])->whereUuid('asset')->name('inventory.assets.move');
+    Route::post('sarpras/aset/{asset}/penyusutan', [AssetController::class, 'depreciation'])->whereUuid('asset')->name('inventory.assets.depreciation');
 
     // Pindah kepemilikan antar lembaga (IV-12a, §16): ajukan/batalkan di lembaga asal, terima/tolak di lembaga tujuan.
     Route::post('sarpras/mutasi/kepemilikan', [OwnershipTransferController::class, 'store'])->name('inventory.ownership-transfers.store');

@@ -10,10 +10,12 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Finance\Contracts\ExpenseLinks;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\Depreciation\AssetBookValues;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
 use Modules\Inventory\Domain\Asset\AssetStatus;
 use Modules\Inventory\Domain\Asset\AssetTracking;
+use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Location\RoomPic;
 
 /**
@@ -21,7 +23,7 @@ use Modules\Inventory\Domain\Location\RoomPic;
  * lembaga pemilik barang, **atau** PIC aktif untuk barang di ruangannya (OD-IV-09). Saringan dijalankan di SQL
  * sebelum paginasi.
  *
- * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, loaned: int, available: int, status: string, status_label: string, source_label: string, location: string, organization_id: string, organization: string, pic: string|null, unit_value: int|null}
+ * @phpstan-type AssetRow array{id: string, code: string, name: string, brand_model: string|null, serial_number: string|null, category: string, tracking: string, quantity: int, qty: array{good: int, minor: int, major: int}, loaned: int, available: int, status: string, status_label: string, source_label: string, location: string, organization_id: string, organization: string, pic: string|null, unit_value: int|null, accumulated?: int|null, book_value?: int|null}
  *
  * @phpstan-import-type ExportAsset from \Modules\Inventory\Application\Report\AssetListExport
  */
@@ -79,7 +81,7 @@ final class AssetDirectory
         $paginator = $query->orderByDesc('acquired_on')->orderByDesc('code')->paginate(self::PER_PAGE, ['*'], 'page', max(1, $page));
 
         return [
-            'rows' => $this->rows(array_values($paginator->items())),
+            'rows' => $this->withBookValues($this->rows($items = array_values($paginator->items())), $items),
             'page' => [
                 'current' => $paginator->currentPage(),
                 'last' => $paginator->lastPage(),
@@ -114,6 +116,9 @@ final class AssetDirectory
         $pics = [];
         $expenses = [];
         $links = app(ExpenseLinks::class);
+        $bookValues = app(AssetBookValues::class);
+        /** @var array<string, Category|null> $categoryModels */
+        $categoryModels = [];
 
         foreach ($this->filtered($filters)->orderBy('code')->lazy(500) as $asset) {
             /** @var Asset $asset */
@@ -136,6 +141,8 @@ final class AssetDirectory
 
                 $expenseText = $expenses[$asset->receipt_id];
             }
+
+            $book = $bookValues->forAsset($asset, $categoryModels[$asset->category_id] ??= Category::query()->find($asset->category_id));
 
             yield [
                 'code' => $asset->code,
@@ -160,6 +167,8 @@ final class AssetDirectory
                 'unit_value' => $asset->unit_value,
                 'document_number' => $asset->document_number,
                 'expense' => $expenseText,
+                'accumulated' => $book['accumulated'] ?? null,
+                'book_value' => $book['book'] ?? null,
             ];
         }
     }
@@ -193,6 +202,30 @@ final class AssetDirectory
         usort($options, fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
 
         return $options;
+    }
+
+    /**
+     * IV-14a §18.7: akumulasi penyusutan & nilai buku per baris daftar (null = tanpa nilai / tidak disusutkan).
+     *
+     * @param  list<AssetRow>  $rows
+     * @param  list<Asset>  $assets
+     * @return list<AssetRow>
+     */
+    public function withBookValues(array $rows, array $assets): array
+    {
+        $categories = Category::query()->whereIn('id', array_unique(array_map(fn (Asset $asset): string => $asset->category_id, $assets)))->get()->keyBy('id');
+        $values = app(AssetBookValues::class);
+
+        $result = [];
+
+        foreach ($rows as $index => $row) {
+            $book = isset($assets[$index]) ? $values->forAsset($assets[$index], $categories->get($assets[$index]->category_id)) : null;
+            $row['accumulated'] = $book['accumulated'] ?? null;
+            $row['book_value'] = $book['book'] ?? null;
+            $result[] = $row;
+        }
+
+        return $result;
     }
 
     /**

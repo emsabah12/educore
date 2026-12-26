@@ -15,6 +15,11 @@ import {
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
+import { BookValueSection } from '@/components/inventory/book-value';
+import type {
+    BookValue,
+    DepreciationSettingsProps,
+} from '@/components/inventory/book-value';
 import { LateBadge } from '@/components/inventory/loan';
 import { conditionText } from '@/components/inventory/maintenance';
 import type { MaintenanceRow } from '@/components/inventory/maintenance';
@@ -86,6 +91,10 @@ type Props = {
         quantity: number;
     }[];
     canSubmitWriteoff: boolean;
+    /** IV-14a: nilai buku & pengaturan penyusutan (null bagi PIC tanpa izin lihat). */
+    bookValue: BookValue | null;
+    depreciationSettings: DepreciationSettingsProps | null;
+    canSetDepreciation: boolean;
     /** IV-12a: pengajuan pindah kepemilikan terbuka & boleh mengajukan. */
     ownershipTransfers: {
         id: string;
@@ -311,6 +320,9 @@ export default function InventoryAssetShow({
     canSubmitWriteoff,
     ownershipTransfers,
     canTransferOwnership,
+    bookValue,
+    depreciationSettings,
+    canSetDepreciation,
     transferFree,
     transferOrganizations,
     csrfToken,
@@ -446,6 +458,15 @@ export default function InventoryAssetShow({
                                 ))}
                             </ul>
                         </div>
+                    )}
+
+                    {depreciationSettings && (
+                        <BookValueSection
+                            assetId={asset.id}
+                            bookValue={bookValue}
+                            settings={depreciationSettings}
+                            canSet={canSetDepreciation}
+                        />
                     )}
 
                     {ownershipTransfers.length > 0 && (

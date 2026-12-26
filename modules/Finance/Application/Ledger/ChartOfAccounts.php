@@ -108,6 +108,8 @@ final class ChartOfAccounts
         ['5-1500', 'Beban honor non-gaji', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
         ['5-1600', 'Beban gaji pegawai', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
         ['5-1700', 'Beban penyusutan', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
+        // PRD-013 IV-14 §18.5: jurnal penghapusan aset.
+        ['5-1800', 'Rugi penghapusan aset', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
         ['5-9100', 'Beban lain-lain', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, self::KEY_OTHER_EXPENSE],
     ];
 

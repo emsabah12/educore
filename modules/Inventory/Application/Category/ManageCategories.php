@@ -8,6 +8,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
+use Modules\Inventory\Domain\Depreciation\DepreciationMethod;
 use Modules\Inventory\Domain\InventoryException;
 
 /**
@@ -63,6 +64,7 @@ final class ManageCategories
             return DB::transaction(function () use ($tenantId, $code, $name, $kind): Category {
                 $category = new Category;
                 $category->fill(['tenant_id' => $tenantId, 'code' => $code, 'name' => $name, 'kind' => $kind]);
+                $category->forceFill(self::depreciationDefaults($code, $kind));
                 $category->save();
 
                 $this->record(InventoryAuditAction::CATEGORY_CREATED, $category, ['jenis' => $kind->value]);
@@ -107,6 +109,14 @@ final class ManageCategories
         try {
             return DB::transaction(function () use ($category, $name, $kind, $changed): Category {
                 $category->fill(['name' => $name, 'kind' => $kind]);
+
+                // IV-14: kategori habis pakai tidak punya pengaturan penyusutan (CHECK database); jadi aset → bawaan.
+                if ($kind !== CategoryKind::Asset) {
+                    $category->forceFill(['depreciation_method' => null, 'useful_life_months' => null, 'asset_account_id' => null, 'accumulated_account_id' => null, 'expense_account_id' => null]);
+                } elseif ($category->depreciation_method === null) {
+                    $category->forceFill(self::depreciationDefaults($category->code, $kind));
+                }
+
                 $category->save();
 
                 $this->record(InventoryAuditAction::CATEGORY_UPDATED, $category, ['isian' => $changed]);
@@ -152,6 +162,7 @@ final class ManageCategories
 
                 $category = new Category;
                 $category->fill(['tenant_id' => $tenantId, 'code' => $code, 'name' => $name, 'kind' => $kind]);
+                $category->forceFill(self::depreciationDefaults($code, $kind));
                 $category->save();
                 $this->record(InventoryAuditAction::CATEGORY_CREATED, $category, ['jenis' => $kind->value, 'contoh' => true]);
                 $added++;
@@ -159,6 +170,21 @@ final class ManageCategories
 
             return $added;
         });
+    }
+
+    /**
+     * Bawaan penyusutan kategori aset tetap (IV-14 §18.2): garis lurus; 8 tahun untuk furnitur, alat lab/bengkel,
+     * kendaraan; 4 tahun lainnya. Habis pakai tanpa penyusutan.
+     *
+     * @return array{depreciation_method: string|null, useful_life_months: int|null}
+     */
+    public static function depreciationDefaults(string $code, CategoryKind $kind): array
+    {
+        if ($kind !== CategoryKind::Asset) {
+            return ['depreciation_method' => null, 'useful_life_months' => null];
+        }
+
+        return ['depreciation_method' => DepreciationMethod::StraightLine->value, 'useful_life_months' => in_array($code, ['FUR', 'LAB', 'PRK', 'KND'], true) ? 96 : 48];
     }
 
     /**

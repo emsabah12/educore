@@ -153,6 +153,9 @@ final class InventoryAuditAction
 
     public const RECEIPT_EXPENSE_UNLINKED = 'inventory.receipt_expense_unlinked';
 
+    /** IV-14 §18.8: pengaturan penyusutan kategori/aset. */
+    public const DEPRECIATION_SETTINGS_SET = 'inventory.depreciation_settings_set';
+
     public const SUBJECT_CATEGORY = 'inventory_category';
 
     public const SUBJECT_LOCATION = 'inventory_location';
@@ -262,6 +265,7 @@ final class InventoryAuditAction
             self::OWNERSHIP_TRANSFER_CANCELLED => 'Pindah kepemilikan aset dibatalkan',
             self::RECEIPT_EXPENSE_LINKED => 'Penerimaan ditautkan ke pengeluaran',
             self::RECEIPT_EXPENSE_UNLINKED => 'Tautan penerimaan ke pengeluaran dilepas',
+            self::DEPRECIATION_SETTINGS_SET => 'Pengaturan penyusutan diubah',
         ];
     }
 }

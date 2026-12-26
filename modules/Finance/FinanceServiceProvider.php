@@ -33,6 +33,7 @@ use Modules\Finance\Application\Invoice\DueDaySetting;
 use Modules\Finance\Application\Invoice\VoidDormitoryInvoicesAfterLeaving;
 use Modules\Finance\Application\Invoice\VoidInvoicesAfterExit;
 use Modules\Finance\Application\Ledger\LedgerLock;
+use Modules\Finance\Application\Ledger\LedgerPostingRegistry;
 use Modules\Finance\Application\Ledger\LedgerReports;
 use Modules\Finance\Application\Ledger\LedgerSetup;
 use Modules\Finance\Application\Online\HttpMidtransGateway;
@@ -44,6 +45,7 @@ use Modules\Finance\Console\ProcessLedgerCommand;
 use Modules\Finance\Console\PrunePaymentImportsCommand;
 use Modules\Finance\Console\RecordInvoiceScopesCommand;
 use Modules\Finance\Contracts\ExpenseLinks;
+use Modules\Finance\Contracts\LedgerPostings;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
 /**
@@ -66,6 +68,8 @@ class FinanceServiceProvider extends ModuleServiceProvider
         $this->app->singleton(MidtransGateway::class, HttpMidtransGateway::class);
         // PRD-013 IV-13: kontrak publik tautan pengeluaran untuk Sarpras.
         $this->app->singleton(ExpenseLinks::class, ExpenseLinkRegistry::class);
+        // PRD-013 IV-14: kontrak publik Pembukuan untuk penyusutan aset.
+        $this->app->singleton(LedgerPostings::class, LedgerPostingRegistry::class);
     }
 
     public function boot(): void

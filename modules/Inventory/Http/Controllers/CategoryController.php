@@ -9,10 +9,14 @@ use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Finance\Contracts\LedgerPostings;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Category\ManageCategories;
+use Modules\Inventory\Application\Depreciation\AssetBookValues;
+use Modules\Inventory\Application\Depreciation\DepreciationSettings;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
+use Modules\Inventory\Domain\Depreciation\DepreciationMethod;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 
 /**
@@ -25,9 +29,10 @@ final class CategoryController
 
     public function __construct(private readonly AuthorizationService $authorization) {}
 
-    public function index(): Response
+    public function index(LedgerPostings $ledger): Response
     {
         $this->authorize();
+        $tenantId = $this->tenantId();
 
         $categories = Category::query()
             ->orderByDesc('is_active')
@@ -39,6 +44,14 @@ final class CategoryController
                 'name' => $category->name,
                 'kind' => $category->kind->value,
                 'is_active' => $category->is_active,
+                // IV-14 §18.2: pengaturan penyusutan (kosong = bawaan).
+                'depreciation' => $category->kind === CategoryKind::Asset ? [
+                    'method' => $category->depreciation_method ?? DepreciationMethod::StraightLine->value,
+                    'life_years' => intdiv($category->useful_life_months ?? AssetBookValues::DEFAULT_LIFE_MONTHS, 12),
+                    'asset_account_id' => $category->asset_account_id,
+                    'accumulated_account_id' => $category->accumulated_account_id,
+                    'expense_account_id' => $category->expense_account_id,
+                ] : null,
             ])
             ->values()
             ->all();
@@ -46,7 +59,24 @@ final class CategoryController
         return Inertia::render('inventory/categories', [
             'kinds' => CategoryKind::options(),
             'categories' => $categories,
+            'depreciation' => [
+                'methods' => DepreciationMethod::options(),
+                'assetAccounts' => $assets = $ledger->accountOptions($tenantId, 'ASET'),
+                'expenseAccounts' => $ledger->accountOptions($tenantId, 'BEBAN'),
+                'defaults' => ['asset' => LedgerPostings::DEFAULT_EQUIPMENT, 'accumulated' => LedgerPostings::DEFAULT_ACCUMULATED, 'expense' => LedgerPostings::DEFAULT_DEPRECIATION_EXPENSE],
+                'ledgerReady' => $assets !== [],
+            ],
         ]);
+    }
+
+    /** Pengaturan penyusutan kategori aset tetap (IV-14a §18.2). */
+    public function depreciation(Request $request, string $category, DepreciationSettings $settings): RedirectResponse
+    {
+        $this->authorize();
+        $target = $this->find($category);
+        $this->attempt(fn () => $settings->setCategory($target, $request->only(['method', 'life_years', 'asset_account_id', 'accumulated_account_id', 'expense_account_id'])), "depreciation-{$target->id}");
+
+        return $this->done('Pengaturan penyusutan disimpan; nilai buku dihitung ulang.');
     }
 
     public function store(Request $request, ManageCategories $categories): RedirectResponse

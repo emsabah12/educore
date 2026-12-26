@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 4.0 (2026-12-26)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.**
+- **Versi:** 4.2 (2026-12-26)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (dibangun) → **IV-14b** proses bulanan & jurnal.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -78,6 +78,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-58 | Tautan **opsional dengan pengingat**: penerimaan Pembelian yang belum bertaut ditandai di daftar & Beranda (§17)                                                                                                                 | [OWNER]  |
 | OD-IV-59 | **Satu pengeluaran untuk banyak penerimaan** (barang datang bertahap); satu penerimaan hanya ke satu pengeluaran (§17)                                                                                                           | [OWNER]  |
 | OD-IV-60 | Total nilai penerimaan bertaut **tidak boleh melebihi** jumlah realisasi pengeluaran; selisih kurang tampil sebagai sisa (§17)                                                                                                   | [OWNER]  |
+| OD-IV-61 | Penyusutan **garis lurus** dan **saldo menurun**, dipilih per kategori (§18)                                                                                                                                                     | [OWNER]  |
+| OD-IV-62 | Masa manfaat, metode & akun **per kategori**, boleh diubah **per aset**; tanah tidak disusutkan (§18)                                                                                                                            | [OWNER]  |
+| OD-IV-63 | Dijurnal otomatis ke Pembukuan: **penyusutan bulanan** dan **penghapusan** aset (§18)                                                                                                                                            | [OWNER]  |
+| OD-IV-64 | Jurnal penyusutan **diproses akuntan per bulan** dengan pratinjau; bisa dibatalkan selama periode belum dikunci (§18)                                                                                                            | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -96,6 +100,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-11 | Hitung stok barang habis pakai (opname gudang) (§15)                                                                                                 | **Selesai** (`fd9d79d`)           |
 | IV-12 | Pindah kepemilikan aset antar lembaga & berita acara (§16)                                                                                           | **Selesai** (IV-12a, IV-12b)      |
 | IV-13 | Tautan penerimaan barang ke pengeluaran Keuangan (PRD-004) (§17)                                                                                     | **Selesai** (`9e2556c`)           |
+| IV-14 | Penyusutan, nilai buku & jurnal aset ke Pembukuan (PRD-007) (§18)                                                                                    | IV-14a dibangun                   |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1307,14 +1312,120 @@ Rincian pembangunan IV-13 (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
 - Kartu Beranda **Pembelian belum bertaut ke pengeluaran** untuk pemegang `inventory.items.manage` (penerimaan 90 hari terakhir, belum dibatalkan).
 - Saringan daftar penerimaan: centang **Hanya pembelian yang belum bertaut ke pengeluaran** (`?tautan=belum`).
 
-## 18. Di luar ruang lingkup PRD ini
+## 18. IV-14 — Penyusutan, nilai buku & jurnal aset
+
+Aset tetap kehilangan nilai seiring waktu. IV-14 menghitung **penyusutan** per aset, menampilkan **nilai buku**, dan mengirim **jurnal penyusutan bulanan** serta **jurnal penghapusan** ke Pembukuan (PRD-007), menggantikan jurnal manual yang selama ini disebut PRD-007 §3.2/§11 (melanjutkan OD-IV-03). **Pembelian aset tidak dijurnal ulang**: realisasi pengeluaran berkategori aset tetap sudah menjadi Dr aset tetap / Cr kas (PRD-007 §4), dan IV-13 menautkan penerimaannya.
+
+| ID       | Keputusan                                                                                                                                                     | Sumber  |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-61 | Metode **garis lurus** dan **saldo menurun**, dipilih per kategori                                                                                            | [OWNER] |
+| OD-IV-62 | Masa manfaat, metode, dan akun ditetapkan **per kategori aset tetap**, boleh **diubah per aset**; kategori/aset **tanah** tidak disusutkan                    | [OWNER] |
+| OD-IV-63 | Dijurnal otomatis: **penyusutan bulanan** dan **penghapusan** (Dihapuskan/Hilang). Perolehan non-kas (hibah/wakaf) dan pindah kepemilikan tetap jurnal manual | [OWNER] |
+| OD-IV-64 | Jurnal penyusutan **diproses akuntan per bulan** lewat pratinjau; proses bulan itu bisa **dibatalkan** selama periode Pembukuan belum dikunci (PB-4)          | [OWNER] |
+
+### 18.1 Batas modul [ASUMSI]
+
+- Perhitungan di **Sarpras** (data aset ada di sana); jurnal dikirim lewat kontrak publik baru Finance **`LedgerPostings`** (pola `ExpenseLinks` IV-13): **daftar akun** aktif per golongan (untuk pengaturan kategori), **kirim jurnal** (sumber baru `ASET`, id rujukan, tanggal, uraian, baris akun–lembaga–debit–kredit) dan **batalkan jurnal**. Finance memeriksa keseimbangan, akun posting aktif, pembukuan aktif, dan **kunci periode** (PB-4); Finance tetap tidak memakai Inventory.
+- Jurnal sumber `ASET` tampil di daftar jurnal Pembukuan dengan tautan ke proses penyusutan di Sarpras. Akun yang dipakai jurnal `ASET` menjadi akun **Otomatis** (tidak bisa dinonaktifkan selama dipetakan).
+- COA bawaan mendapat akun baru **5-1800 Rugi penghapusan aset** (Beban) untuk yayasan yang sudah punya COA.
+
+### 18.2 Pengaturan per kategori & per aset [ASUMSI kecuali disebut]
+
+**Kategori aset tetap** (Pengaturan → Kategori barang, tab Aset tetap; `inventory.categories.manage`) mendapat isian:
+
+| Isian                 | Aturan                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| Metode                | `GARIS_LURUS` \| `SALDO_MENURUN` \| `TIDAK_DISUSUTKAN` (mis. tanah) (OD-IV-61, OD-IV-62)   |
+| Masa manfaat          | 1–50 tahun (disimpan dalam bulan); wajib kecuali Tidak disusutkan                          |
+| Akun aset tetap       | Akun posting golongan Aset (bawaan 1-2200 Peralatan & inventaris; tanah/bangunan → 1-2100) |
+| Akun akumulasi        | Akun kontra aset (bawaan 1-2900 Akumulasi penyusutan)                                      |
+| Akun beban penyusutan | Akun posting golongan Beban (bawaan 5-1700 Beban penyusutan)                               |
+
+Bawaan saat IV-14 terpasang (bisa diubah): Komputer 4 th, Elektronik 4 th, Audio 4 th, Alat lab 8 th, Alat bengkel/praktik 8 th, Olahraga 4 th, Furnitur 8 th, Kendaraan 8 th, Buku & perpustakaan 4 th — semua garis lurus (golongan aset tetap bukan bangunan pada umumnya: 4 / 8 tahun). Kategori baru bawaannya garis lurus 4 tahun.
+
+**Per aset** (Detail aset → Ubah; `inventory.items.manage`): metode, masa manfaat, dan **nilai residu** (rupiah per satuan, bawaan 0) boleh berbeda dari kategorinya (OD-IV-62). Kosong = ikut kategori.
+
+### 18.3 Cara menghitung [ASUMSI]
+
+1. **Dasar**: nilai perolehan per satuan (`unit_value`) − residu; aset **tanpa nilai** tidak disusutkan (tampil "tanpa nilai").
+2. **Mulai**: bulan **berikutnya** sesudah tanggal masuk (barang masuk 10 Des → penyusutan pertama Januari). Aset impor/lama juga dihitung sejak tanggal masuknya, sehingga punya akumulasi saat IV-14 mulai dipakai.
+3. **Garis lurus**: per bulan = dasar ÷ masa manfaat (bulan); bulan terakhir mengambil sisa pembulatan supaya nilai buku tepat = residu.
+4. **Saldo menurun** (saldo menurun ganda): tarif tahunan = 2 ÷ masa manfaat (tahun); per bulan = nilai buku awal **tahun buku** (PRD-007 OD-PB-04) × tarif ÷ 12; pada tahun terakhir masa manfaat sisa nilai buku di atas residu dihabiskan rata per bulan.
+5. Rupiah bulat (dibulatkan ke bawah, sisanya di bulan terakhir).
+6. **Kolektif**: dihitung per satuan × jumlah yang dimiliki pada bulan itu. Penghapusan sebagian (OD-IV-34) mengeluarkan akumulasi sebanding jumlahnya.
+7. Barang **dipinjam, dirawat, diajukan dihapus, diajukan pindah** tetap disusutkan (masih dimiliki). Dihapuskan/Hilang/Dibatalkan berhenti; Rusak berat tetap disusutkan sampai dihapuskan.
+8. **Mengubah** metode/masa manfaat/residu berlaku **ke depan** (prospektif): sisa nilai buku dibagi sisa masa manfaat; bulan yang sudah diproses tidak berubah.
+9. **Pindah kepemilikan** (IV-12): penyusutan bulan berikutnya dibebankan ke lembaga baru; akumulasi lama tetap tercatat di lembaga asal (pemindahannya jurnal manual akuntan, OD-IV-63). Sarpras menampilkan daftar aset pindah lembaga yang perlu disesuaikan.
+
+### 18.4 Proses penyusutan bulanan (OD-IV-64) [ASUMSI]
+
+- Halaman **Sarpras → Penyusutan** (`finance.ledger.manage` tingkat Yayasan untuk memproses; `inventory.items.view` untuk melihat nilai buku). Satu proses = **satu bulan untuk seluruh yayasan**.
+- **Pratinjau** bulan berikutnya yang belum diproses: per lembaga × kategori — jumlah aset, penyusutan bulan itu; plus **penghapusan** yang disetujui di bulan itu (§18.5). Peringatan bila ada aset tanpa nilai, pembukuan belum aktif, atau periode terkunci.
+- **Proses**: menyimpan baris penyusutan per aset (`inv_depreciation_lines`) dan mengirim **satu jurnal per lembaga** bertanggal **akhir bulan** (uraian "Penyusutan aset Desember 2026"): Dr beban penyusutan / Cr akumulasi, per akun kategori. Semua atau tidak sama sekali.
+- Bulan harus berurutan (tidak bisa memproses Februari sebelum Januari); bulan sebelum **tanggal mulai pembukuan** tidak dijurnal tetapi tetap dihitung untuk akumulasi (lihat §18.6).
+- **Batalkan proses** (alasan 5–300): hanya proses **terakhir**, dan hanya bila periode belum dikunci; jurnalnya BATAL, baris penyusutannya dihapus.
+- Lupa memproses → kartu Beranda akuntan **Penyusutan belum diproses** (bulan lalu belum diproses).
+
+### 18.5 Jurnal penghapusan (OD-IV-63) [ASUMSI]
+
+- Penghapusan yang **Disetujui** (IV-7) ikut dalam proses bulan **tanggal disetujuinya**, sesudah penyusutan bulan itu: per barang Dr akumulasi (akumulasi s.d. bulan itu) + Dr **5-1800 Rugi penghapusan aset** (nilai buku) / Cr akun aset tetap (nilai perolehan × jumlah). Hasil penjualan tetap catatan (OD-IV-36); uang hasil penjualan dicatat di Kas sebagai pemasukan biasa.
+- Aset tanpa nilai tidak dijurnal. Barang yang tidak pernah dibukukan sebagai aset (mis. hibah sebelum pembukuan) tetap dijurnal; selisihnya disesuaikan akuntan (§18.6).
+
+### 18.6 Aset sebelum pembukuan & selisih [ASUMSI]
+
+- Halaman Penyusutan menampilkan **ringkasan saldo aset tetap** per lembaga × akun pada tanggal mulai pembukuan (nilai perolehan, akumulasi, nilai buku) sebagai **bantuan jurnal saldo awal** (PRD-007 §5). Akuntan menyalinnya ke jurnal saldo awal; tidak diisi otomatis.
+- **Cek kecocokan**: nilai perolehan aset dimiliki per akun vs saldo akun aset tetap di buku besar, per lembaga; selisih ditampilkan (mis. hibah yang belum dibukukan), tanpa koreksi otomatis.
+
+### 18.7 Tampilan [ASUMSI]
+
+- **Detail aset**: kotak **Nilai buku** (nilai perolehan, akumulasi penyusutan, nilai buku, metode & masa manfaat, sisa bulan, penyusutan per bulan) dan riwayat penyusutan per bulan (12 terakhir). Tidak tampil bagi PIC tanpa izin lihat (pola biaya §10.2).
+- **Daftar aset & ekspor** (§13.4): kolom **Akumulasi penyusutan** dan **Nilai buku**.
+- **Ringkasan aset & dashboard** (§13.2–13.3): nilai buku di samping nilai perolehan.
+- **Penyusutan**: daftar proses (bulan, jumlah, jurnal per lembaga, oleh/kapan, status), pratinjau & proses, ringkasan saldo awal, cek kecocokan.
+
+### 18.8 Hak akses & audit
+
+- Proses & batalkan: `finance.ledger.manage` tingkat Yayasan (pemegang buku; Bendahara/Admin Sarpras tidak). Pengaturan kategori: `inventory.categories.manage`; pengaturan per aset: `inventory.items.manage`. Nilai buku: `inventory.items.view`.
+- Audit `inventory.depreciation_processed|voided` (bulan, jumlah aset, total), `inventory.depreciation_settings_set` (kategori/aset, isian lama & baru). Jurnal `ASET` tidak diaudit tersendiri di Finance (pola jurnal otomatis PRD-007 §12).
+
+### 18.9 Skenario uji wajib IV-14
+
+| No.     | Skenario                                                                             | Hasil                                                                        |
+| ------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| IV14-1  | Laptop Rp7.200.000 masuk 10 Des 2026, Komputer garis lurus 4 th; proses Januari 2027 | Penyusutan Rp150.000; nilai buku Rp7.050.000                                 |
+| IV14-2  | Proyektor saldo menurun 4 th Rp8.000.000, tahun buku Jan–Des                         | Per bulan Rp333.333 (8.000.000 × 50% ÷ 12) di tahun pertama                  |
+| IV14-3  | 40 kursi kolektif @Rp350.000 Furnitur 8 th; 3 kursi dihapuskan Maret                 | Penyusutan dari 40 lalu 37; jurnal penghapusan 3 kursi sebanding             |
+| IV14-4  | Proses Januari: jurnal per lembaga Dr 5-1700 / Cr 1-2900, bertanggal 31 Jan          | Seimbang; tampil di Pembukuan sumber ASET                                    |
+| IV14-5  | Proses Maret sebelum Februari; proses bulan yang sudah diproses                      | Ditolak; ditolak                                                             |
+| IV14-6  | Batalkan proses Januari setelah periode Januari dikunci; sebelum dikunci             | Ditolak; jurnal BATAL, nilai buku kembali                                    |
+| IV14-7  | Laptop dihapuskan (disetujui 15 Mar) dengan akumulasi Rp450.000                      | Jurnal Maret: Dr 1-2900 450.000 + Dr 5-1800 6.750.000 / Cr 1-2200 7.200.000  |
+| IV14-8  | Masa manfaat laptop diubah 4 → 3 th sesudah 6 bulan diproses                         | Sisa nilai buku dibagi sisa 30 bulan; bulan lama tidak berubah               |
+| IV14-9  | Kategori Tanah tidak disusutkan; aset tanpa nilai                                    | Tidak dihitung; aset tanpa nilai disebut di pratinjau                        |
+| IV14-10 | Admin Sarpras / Bendahara memproses; Kepala melihat nilai buku                       | 403; boleh lihat                                                             |
+| IV14-11 | Arch test                                                                            | Inventory hanya memakai `Finance\Contracts`; Finance tidak memakai Inventory |
+
+### 18.10 Paket pembangunan [ASUMSI]
+
+- **IV-14a**: kontrak `LedgerPostings` + sumber jurnal `ASET` + akun 5-1800, pengaturan penyusutan per kategori & per aset, mesin hitung (garis lurus, saldo menurun, kolektif, prospektif), nilai buku di detail/daftar/ekspor aset.
+- **IV-14b**: proses penyusutan bulanan (pratinjau, proses, batalkan, kunci periode), jurnal penghapusan, kartu Beranda, ringkasan saldo awal & cek kecocokan, nilai buku di ringkasan & dashboard.
+
+Rincian pembangunan IV-14a (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
+
+- Kontrak `LedgerPostings` di IV-14a baru berisi bagian **baca** (pilihan akun, id akun per kode, bulan awal tahun buku); **kirim/batalkan jurnal** ditambahkan di IV-14b bersama proses bulanan. Sumber jurnal `ASET` dan akun 5-1800 sudah tersedia (COA bawaan kini 34 akun).
+- Selama belum ada proses bulanan, **nilai buku = akumulasi s.d. akhir bulan lalu** dihitung dari pengaturan yang berlaku sekarang untuk seluruh bulan. Begitu IV-14b memproses bulan tertentu, bulan itu dibekukan dan perubahan berlaku ke depan (§18.3 butir 8). Rumus "sisa dasar ÷ sisa bulan" membuat hasil melanjutkan dari bulan terproses sama dengan menghitung sekaligus.
+- Pengaturan penyusutan kategori lewat tombol **Penyusutan** di baris kategori aset tetap (pop-up terpisah dari Ubah). Akun hanya bisa dipilih bila COA Pembukuan sudah dibuat; sebelumnya tampil keterangan akun bawaan. Akun aset hanya akun aset bukan kontra; akun akumulasi hanya akun kontra aset.
+- Kategori baru/contoh mendapat bawaan otomatis (garis lurus; 8 tahun untuk FUR/LAB/PRK/KND, 4 tahun lainnya); kategori yang diubah menjadi habis pakai kehilangan pengaturan penyusutannya.
+- **Atur penyusutan** per aset (detail aset, `inventory.items.manage`): metode/masa manfaat/residu, kosong = ikut kategori. Kotak **Nilai buku** dan kolom nilai buku hanya untuk pemegang izin lihat (bukan PIC saja). Riwayat 12 bulan di detail aset adalah perhitungan, bukan jurnal (jurnal mulai IV-14b).
+- Daftar aset: kolom **Nilai buku**; ekspor .xlsx: kolom **Akumulasi penyusutan** & **Nilai buku**.
+
+## 19. Di luar ruang lingkup PRD ini
 
 - Penyusutan, nilai buku, jurnal otomatis aset (OD-IV-03, PRD-007 §20).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 19. Riwayat versi
+## 20. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1331,6 +1442,8 @@ Rincian pembangunan IV-13 (2026-12-26) [ASUMSI, mohon dikonfirmasi]:
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 4.2   | 2026-12-26 | Rincian IV-14 disetujui owner; IV-14a dibangun; rincian pembangunan IV-14a §18.10 [ASUMSI]                                                                                                                                     |
+| 4.1   | 2026-12-26 | IV-14 penyusutan, nilai buku & jurnal aset dirinci (§18): OD-IV-61–64 [OWNER], rincian lain [ASUMSI]; bab lama 18–19 menjadi 19–20                                                                                             |
 | 4.0   | 2026-12-26 | IV-13 selesai                                                                                                                                                                                                                  |
 | 3.9   | 2026-12-26 | Rincian IV-13 disetujui owner; IV-13 dibangun; rincian pembangunan IV-13 §17.7 [ASUMSI]                                                                                                                                        |
 | 3.8   | 2026-12-26 | IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci (§17): OD-IV-57–60 [OWNER], rincian lain [ASUMSI]; bab lama 17–18 menjadi 18–19                                                                                 |

@@ -38,6 +38,9 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property int $qty_transfer_good jumlah Baik yang sedang diajukan pindah kepemilikan (IV-12a)
  * @property int $qty_transfer_minor jumlah Rusak ringan yang sedang diajukan pindah kepemilikan (IV-12a)
  * @property int $qty_transfer_major jumlah Rusak berat yang sedang diajukan pindah kepemilikan (IV-12a)
+ * @property string|null $depreciation_method IV-14 (kosong = ikut kategori)
+ * @property int|null $useful_life_months IV-14 (kosong = ikut kategori)
+ * @property int|null $residual_value IV-14 nilai residu per satuan (kosong = 0)
  * @property AssetStatus $status
  * @property AcquisitionSource $acquisition_source
  * @property CarbonImmutable $acquired_on
@@ -83,6 +86,8 @@ class Asset extends Model implements OwnedByOrganization
             'qty_transfer_good' => 'integer',
             'qty_transfer_minor' => 'integer',
             'qty_transfer_major' => 'integer',
+            'useful_life_months' => 'integer',
+            'residual_value' => 'integer',
             'unit_value' => 'integer',
         ];
     }

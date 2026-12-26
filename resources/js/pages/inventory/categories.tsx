@@ -1,5 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import { Pencil, Plus, Sparkles } from 'lucide-react';
+import { Calculator, Pencil, Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
@@ -20,11 +20,35 @@ type Category = {
     name: string;
     kind: Kind;
     is_active: boolean;
+    /** IV-14: pengaturan penyusutan (hanya aset tetap). Akun kosong = bawaan. */
+    depreciation: {
+        method: string;
+        life_years: number;
+        asset_account_id: string | null;
+        accumulated_account_id: string | null;
+        expense_account_id: string | null;
+    } | null;
+};
+
+type AccountOption = {
+    id: string;
+    code: string;
+    name: string;
+    contra: boolean;
+};
+
+type DepreciationOptions = {
+    methods: { value: string; label: string }[];
+    assetAccounts: AccountOption[];
+    expenseAccounts: AccountOption[];
+    defaults: { asset: string; accumulated: string; expense: string };
+    ledgerReady: boolean;
 };
 
 type Props = {
     kinds: { value: Kind; label: string }[];
     categories: Category[];
+    depreciation: DepreciationOptions;
 };
 
 const BASE_URL = '/sarpras/kategori';
@@ -34,7 +58,11 @@ const KINDS = ['ASET', 'HABIS_PAKAI'] as const;
  * Pengaturan → Kategori barang (PRD-013 §5.1). Berlaku untuk seluruh yayasan; kode tetap karena dipakai di kode
  * barang. Tidak ada hapus, hanya nonaktifkan. Hak akses sudah dicek server.
  */
-export default function InventoryCategories({ kinds, categories }: Props) {
+export default function InventoryCategories({
+    kinds,
+    categories,
+    depreciation,
+}: Props) {
     const [tab, setTab] = usePageTab(KINDS, 'ASET', 'jenis');
     const [creating, setCreating] = useState(false);
     const shown = categories.filter((category) => category.kind === tab);
@@ -100,6 +128,7 @@ export default function InventoryCategories({ kinds, categories }: Props) {
                         <ul className="divide-y">
                             {shown.map((category) => (
                                 <CategoryRow
+                                    depreciation={depreciation}
                                     key={category.id}
                                     category={category}
                                     kinds={kinds}
@@ -174,11 +203,18 @@ export default function InventoryCategories({ kinds, categories }: Props) {
 function CategoryRow({
     category,
     kinds,
+    depreciation,
 }: {
     category: Category;
     kinds: Props['kinds'];
+    depreciation: DepreciationOptions;
 }) {
     const [editing, setEditing] = useState(false);
+    const [settingDepreciation, setSettingDepreciation] = useState(false);
+    const methodLabel =
+        depreciation.methods.find(
+            (method) => method.value === category.depreciation?.method,
+        )?.label ?? '';
     const url = `${BASE_URL}/${category.id}`;
 
     return (
@@ -199,6 +235,14 @@ function CategoryRow({
                     {!category.is_active && (
                         <Badge variant="outline">Nonaktif</Badge>
                     )}
+                    {category.depreciation && (
+                        <span className="text-xs text-muted-foreground">
+                            ·{' '}
+                            {category.depreciation.method === 'TIDAK_DISUSUTKAN'
+                                ? methodLabel
+                                : `${methodLabel} ${category.depreciation.life_years} th`}
+                        </span>
+                    )}
                 </div>
             </div>
 
@@ -212,6 +256,17 @@ function CategoryRow({
                     <Pencil />
                     Ubah
                 </Button>
+                {category.depreciation && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setSettingDepreciation(true)}
+                    >
+                        <Calculator />
+                        Penyusutan
+                    </Button>
+                )}
                 {category.is_active ? (
                     <ConfirmAction
                         trigger={
@@ -241,6 +296,17 @@ function CategoryRow({
                     />
                 )}
             </div>
+
+            {category.depreciation && (
+                <DepreciationDialog
+                    key={String(settingDepreciation)}
+                    open={settingDepreciation}
+                    onOpenChange={setSettingDepreciation}
+                    category={category}
+                    settings={category.depreciation}
+                    options={depreciation}
+                />
+            )}
 
             <FormDialog
                 open={editing}
@@ -328,6 +394,176 @@ function KindSelect({
                 Aset tetap dicatat per unit atau kolektif; habis pakai dicatat
                 sebagai stok.
             </p>
+            <InputError message={error} />
+        </div>
+    );
+}
+
+/**
+ * Pengaturan penyusutan kategori aset tetap (PRD-013 IV-14a §18.2, OD-IV-61, OD-IV-62). Akun kosong = akun bawaan
+ * Pembukuan; mengubahnya berlaku ke depan (bulan yang sudah diproses tidak berubah).
+ */
+function DepreciationDialog({
+    open,
+    onOpenChange,
+    category,
+    settings,
+    options,
+}: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+    category: Category;
+    settings: NonNullable<Category['depreciation']>;
+    options: DepreciationOptions;
+}) {
+    const [method, setMethod] = useState(settings.method);
+    const assetAccounts = options.assetAccounts.filter((item) => !item.contra);
+    const accumulatedAccounts = options.assetAccounts.filter(
+        (item) => item.contra,
+    );
+
+    return (
+        <FormDialog
+            open={open}
+            onOpenChange={onOpenChange}
+            title={`Penyusutan ${category.name}`}
+            description="Berlaku untuk aset kategori ini yang tidak punya pengaturan sendiri. Perubahan berlaku ke depan."
+        >
+            <Form
+                action={`${BASE_URL}/${category.id}/penyusutan`}
+                method="post"
+                errorBag={`depreciation-${category.id}`}
+                options={{ preserveScroll: true }}
+                onSuccess={() => onOpenChange(false)}
+                className="space-y-3"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-1.5">
+                            <Label htmlFor={`method-${category.id}`}>
+                                Metode
+                            </Label>
+                            <select
+                                id={`method-${category.id}`}
+                                name="method"
+                                className={selectClass}
+                                value={method}
+                                onChange={(event) =>
+                                    setMethod(event.target.value)
+                                }
+                            >
+                                {options.methods.map((item) => (
+                                    <option key={item.value} value={item.value}>
+                                        {item.label}
+                                    </option>
+                                ))}
+                            </select>
+                            <InputError message={errors.method} />
+                        </div>
+                        {method !== 'TIDAK_DISUSUTKAN' && (
+                            <div className="grid gap-1.5">
+                                <Label htmlFor={`life-${category.id}`}>
+                                    Masa manfaat (tahun)
+                                </Label>
+                                <Input
+                                    id={`life-${category.id}`}
+                                    name="life_years"
+                                    type="number"
+                                    min={1}
+                                    max={50}
+                                    inputMode="numeric"
+                                    defaultValue={settings.life_years}
+                                    required
+                                />
+                                <InputError message={errors.life_years} />
+                            </div>
+                        )}
+                        {options.ledgerReady ? (
+                            <>
+                                <AccountSelect
+                                    name="asset_account_id"
+                                    label="Akun aset tetap"
+                                    accounts={assetAccounts}
+                                    fallback={options.defaults.asset}
+                                    value={settings.asset_account_id}
+                                    error={errors.asset_account_id}
+                                />
+                                <AccountSelect
+                                    name="accumulated_account_id"
+                                    label="Akun akumulasi penyusutan"
+                                    accounts={accumulatedAccounts}
+                                    fallback={options.defaults.accumulated}
+                                    value={settings.accumulated_account_id}
+                                    error={errors.accumulated_account_id}
+                                />
+                                <AccountSelect
+                                    name="expense_account_id"
+                                    label="Akun beban penyusutan"
+                                    accounts={options.expenseAccounts}
+                                    fallback={options.defaults.expense}
+                                    value={settings.expense_account_id}
+                                    error={errors.expense_account_id}
+                                />
+                            </>
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Akun Pembukuan bisa dipilih setelah Pembukuan
+                                diaktifkan. Sementara itu dipakai akun bawaan (
+                                {options.defaults.asset},{' '}
+                                {options.defaults.accumulated},{' '}
+                                {options.defaults.expense}).
+                            </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button type="submit" disabled={processing}>
+                                Simpan
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => onOpenChange(false)}
+                            >
+                                Batal
+                            </Button>
+                        </div>
+                    </>
+                )}
+            </Form>
+        </FormDialog>
+    );
+}
+
+function AccountSelect({
+    name,
+    label,
+    accounts,
+    fallback,
+    value,
+    error,
+}: {
+    name: string;
+    label: string;
+    accounts: AccountOption[];
+    fallback: string;
+    value: string | null;
+    error?: string;
+}) {
+    return (
+        <div className="grid gap-1.5">
+            <Label htmlFor={`${name}-select`}>{label}</Label>
+            <select
+                id={`${name}-select`}
+                name={name}
+                className={selectClass}
+                defaultValue={value ?? ''}
+            >
+                <option value="">Bawaan ({fallback})</option>
+                {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                        {account.code} {account.name}
+                    </option>
+                ))}
+            </select>
             <InputError message={error} />
         </div>
     );

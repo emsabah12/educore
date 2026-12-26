@@ -17,6 +17,11 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $name
  * @property CategoryKind $kind
  * @property bool $is_active
+ * @property string|null $depreciation_method IV-14 (kosong = garis lurus)
+ * @property int|null $useful_life_months IV-14 (kosong = 48 bulan)
+ * @property string|null $asset_account_id IV-14 akun Pembukuan (kosong = bawaan)
+ * @property string|null $accumulated_account_id
+ * @property string|null $expense_account_id
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -39,7 +44,7 @@ class Category extends Model
      */
     protected function casts(): array
     {
-        return ['kind' => CategoryKind::class, 'is_active' => 'boolean'];
+        return ['kind' => CategoryKind::class, 'is_active' => 'boolean', 'useful_life_months' => 'integer'];
     }
 
     public function newUniqueId(): string

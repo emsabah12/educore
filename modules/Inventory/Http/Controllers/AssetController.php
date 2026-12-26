@@ -19,6 +19,8 @@ use Modules\Inventory\Application\Asset\ManageAssets;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
+use Modules\Inventory\Application\Depreciation\AssetBookValues;
+use Modules\Inventory\Application\Depreciation\DepreciationSettings;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
@@ -34,6 +36,7 @@ use Modules\Inventory\Domain\Asset\AssetStatus;
 use Modules\Inventory\Domain\Asset\AssetTracking;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
+use Modules\Inventory\Domain\Depreciation\DepreciationMethod;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -92,7 +95,7 @@ final class AssetController
         ]);
     }
 
-    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance, WriteoffDirectory $writeoffs, OwnershipTransferDirectory $ownership): Response
+    public function show(string $asset, AssetHistory $history, LoanDirectory $loans, DamageDirectory $damage, MaintenanceDirectory $maintenance, WriteoffDirectory $writeoffs, OwnershipTransferDirectory $ownership, AssetBookValues $bookValues): Response
     {
         $target = $this->visibleAsset($asset);
         $row = $this->directory->rows([$target])[0];
@@ -113,6 +116,17 @@ final class AssetController
                     'supplier' => $receipt->supplier === null ? null : (string) $receipt->supplier,
                 ],
             ],
+            // IV-14a §18.7: nilai buku & pengaturan penyusutan (tidak untuk PIC tanpa izin lihat).
+            'bookValue' => ($canViewValue = $this->authorization->allows(InventoryAccess::VIEW, $target->organization_id))
+                ? $bookValues->forAsset($target, Category::query()->find($target->category_id), withHistory: true)
+                : null,
+            'depreciationSettings' => $canViewValue ? [
+                'method' => $target->depreciation_method,
+                'life_years' => $target->useful_life_months === null ? null : intdiv($target->useful_life_months, 12),
+                'residual_value' => $target->residual_value,
+                'methods' => DepreciationMethod::options(),
+            ] : null,
+            'canSetDepreciation' => in_array($target->status, AssetBookValues::OWNED, true) && $this->authorization->allows(InventoryAccess::MANAGE, $target->organization_id),
             // IV-6b: biaya perawatan di riwayat hanya untuk pemegang izin lihat (bukan PIC saja, §10.4).
             'history' => $this->authorization->allows(InventoryAccess::VIEW, $target->organization_id)
                 ? $history->forAsset($target->tenant_id, $target->id)
@@ -195,6 +209,16 @@ final class AssetController
         ), 'condition');
 
         return $this->done('Kondisi dikoreksi.');
+    }
+
+    /** Pengaturan penyusutan per aset (IV-14a §18.2): kosong = ikut kategori. */
+    public function depreciation(Request $request, string $asset, DepreciationSettings $settings): RedirectResponse
+    {
+        $target = $this->visibleAsset($asset);
+        Gate::authorize(InventoryAccess::MANAGE, $target);
+        $this->attempt(fn () => $settings->setAsset($target, $request->only(['method', 'life_years', 'residual_value'])), 'depreciation');
+
+        return $this->done('Pengaturan penyusutan aset disimpan.');
     }
 
     /** Daftar aset terbuka bagi pemegang izin lihat di lembaga mana pun atau PIC ruangan. */

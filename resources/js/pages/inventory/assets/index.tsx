@@ -534,6 +534,12 @@ export default function InventoryAssets({
                                             >
                                                 Status
                                             </th>
+                                            <th
+                                                scope="col"
+                                                className="px-4 py-3 text-right font-semibold"
+                                            >
+                                                Nilai buku
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y">
@@ -618,6 +624,20 @@ export default function InventoryAssets({
                                                         }
                                                     />
                                                 </td>
+                                                <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                                                    {asset.book_value ===
+                                                        null ||
+                                                    asset.book_value ===
+                                                        undefined ? (
+                                                        <span className="text-muted-foreground">
+                                                            —
+                                                        </span>
+                                                    ) : (
+                                                        formatRupiah(
+                                                            asset.book_value,
+                                                        )
+                                                    )}
+                                                </td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -667,6 +687,11 @@ export default function InventoryAssets({
                                                     {asset.pic
                                                         ? `PIC: ${asset.pic}`
                                                         : 'Belum ada PIC'}
+                                                    {asset.book_value !==
+                                                        null &&
+                                                        asset.book_value !==
+                                                            undefined &&
+                                                        ` · nilai buku ${formatRupiah(asset.book_value)}`}
                                                 </span>
                                                 <StatusBadge
                                                     status={asset.status}

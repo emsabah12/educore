@@ -26,6 +26,9 @@ export type AssetRow = {
     in_writeoff: number;
     /** IV-12a: jumlah yang sedang diajukan pindah kepemilikan (kolektif). */
     in_transfer: number;
+    /** IV-14a: akumulasi penyusutan & nilai buku (daftar aset; null = tanpa nilai). */
+    accumulated?: number | null;
+    book_value?: number | null;
     status:
         | 'AKTIF'
         | 'DIPINJAM'
