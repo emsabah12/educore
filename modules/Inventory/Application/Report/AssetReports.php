@@ -190,6 +190,65 @@ final class AssetReports
             ->map(fn (object $row): array => ['value' => (string) $row->id, 'label' => (string) $row->name])->all());
     }
 
+    /** Kolom tahun paling banyak di rekap per tahun perolehan (§21.5). */
+    public const YEAR_RECAP_MAX_YEARS = 30;
+
+    /**
+     * Jumlah barang inventaris per tahun perolehan (PRD-013 §21.5, OD-IV-76): baris = nama barang per kategori (nama
+     * dicocokkan tanpa membedakan huruf besar/kecil & spasi), kolom = tahun masuk. Aset dimiliki saja (§13.1).
+     *
+     * @return array{years: list<int>, groups: list<array{category: string, rows: list<array{name: string, counts: array<int, int>, total: int}>, totals: array<int, int>, total: int}>, totals: array<int, int>, total: int, first_year: int|null}
+     */
+    public function yearRecap(string $tenantId, string $organizationId, ?string $categoryId, ?int $from, ?int $to): array
+    {
+        $base = $this->owned($tenantId, [$organizationId])->when($categoryId !== null, fn (Builder $query) => $query->where('category_id', $categoryId));
+        $firstYear = (clone $base)->min(DB::raw('extract(year from acquired_on)::int'));
+        $firstYear = $firstYear === null ? null : (int) $firstYear;
+        $thisYear = (int) BusinessClock::today()->format('Y');
+        $to = $to === null ? $thisYear : min($to, $thisYear);
+        $from = $from ?? ($firstYear ?? $to);
+        $from = max($from, $to - self::YEAR_RECAP_MAX_YEARS + 1);
+        $years = $from <= $to ? range($from, $to) : [];
+
+        $categoryNames = DB::table('inv_categories')->where('tenant_id', $tenantId)->pluck('name', 'id')->all();
+        $rows = (clone $base)
+            ->whereRaw('extract(year from acquired_on)::int between ? and ?', [$from, $to])
+            ->selectRaw("category_id, lower(regexp_replace(btrim(name), '\\s+', ' ', 'g')) as name_key, min(name) as name, extract(year from acquired_on)::int as year, sum(qty_good + qty_minor + qty_major) as items")
+            ->groupBy('category_id', 'name_key', 'year')
+            ->get();
+
+        /** @var array<string, array<string, array{name: string, counts: array<int, int>, total: int}>> $tree */
+        $tree = [];
+
+        foreach ($rows as $row) {
+            $category = (string) ($categoryNames[(string) $row->category_id] ?? '—');
+            $key = (string) $row->name_key;
+            $tree[$category][$key] ??= ['name' => (string) $row->name, 'counts' => array_fill_keys($years, 0), 'total' => 0];
+            $tree[$category][$key]['counts'][(int) $row->year] += (int) $row->items;
+            $tree[$category][$key]['total'] += (int) $row->items;
+        }
+
+        uksort($tree, 'strnatcasecmp');
+        $groups = [];
+        $totals = array_fill_keys($years, 0);
+
+        foreach ($tree as $category => $items) {
+            uasort($items, fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+            $groupTotals = array_fill_keys($years, 0);
+
+            foreach ($items as $item) {
+                foreach ($item['counts'] as $year => $count) {
+                    $groupTotals[$year] += $count;
+                    $totals[$year] += $count;
+                }
+            }
+
+            $groups[] = ['category' => $category, 'rows' => array_values($items), 'totals' => $groupTotals, 'total' => array_sum($groupTotals)];
+        }
+
+        return ['years' => $years, 'groups' => $groups, 'totals' => $totals, 'total' => array_sum($totals), 'first_year' => $firstYear];
+    }
+
     /**
      * Aset dimiliki dalam lembaga terpilih.
      *

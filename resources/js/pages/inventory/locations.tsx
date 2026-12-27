@@ -608,17 +608,29 @@ function Detail({
             )}
 
             {node.level === 'RUANGAN' && (
-                // IV-9b: Kartu Inventaris Ruangan dibuka di tab baru (PRD-013 §13.5).
-                <Button asChild variant="outline" className="w-fit">
-                    <a
-                        href={`/sarpras/laporan/kir/cetak?ruang[]=${node.id}&dari=lokasi`}
-                        target="_blank"
-                        rel="noopener"
-                    >
-                        <Printer />
-                        Cetak kartu inventaris ruangan
-                    </a>
-                </Button>
+                // IV-9b: Kartu Inventaris Ruangan dibuka di tab baru (PRD-013 §13.5); IV-17b: format pemerintah (§21.4).
+                <div className="flex flex-wrap gap-2">
+                    <Button asChild variant="outline" className="w-fit">
+                        <a
+                            href={`/sarpras/laporan/kir/cetak?ruang[]=${node.id}&dari=lokasi`}
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <Printer />
+                            Cetak kartu inventaris ruangan
+                        </a>
+                    </Button>
+                    <Button asChild variant="outline" className="w-fit">
+                        <a
+                            href={`/sarpras/laporan/kir/cetak?ruang[]=${node.id}&dari=lokasi&format=pemerintah`}
+                            target="_blank"
+                            rel="noopener"
+                        >
+                            <Printer />
+                            KIR format pemerintah
+                        </a>
+                    </Button>
+                </div>
             )}
 
             {node.level === 'RUANGAN' &&

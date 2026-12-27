@@ -17,7 +17,8 @@ use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 
 /**
  * Kartu Inventaris Ruangan (PRD-013 §13.5, IV-9b): pilih ruangan lalu cetak A4 (simpan PDF lewat dialog cetak
- * browser). Pemegang izin lihat sesuai cakupan; PIC ruangan untuk ruangannya (§13.8).
+ * browser). Pemegang izin lihat sesuai cakupan; PIC ruangan untuk ruangannya (§13.8). Format pemerintah (§21.4, IV-17b)
+ * dengan hak akses yang sama.
  */
 final class RoomCardController
 {
@@ -58,13 +59,24 @@ final class RoomCardController
             abort(404);
         }
 
-        $audit->record(InventoryAuditAction::ROOM_CARDS_PRINTED, InventoryAuditAction::SUBJECT_REPORT, null, ['ruangan' => count($ids)], tenantId: $this->tenantId());
+        // IV-17b §21.4: ?format=pemerintah = KIR format pemerintah (A4 mendatar, dengan nilai & identitas cetak).
+        $government = $request->query('format') === 'pemerintah';
+        $audit->record(InventoryAuditAction::ROOM_CARDS_PRINTED, InventoryAuditAction::SUBJECT_REPORT, null, ['ruangan' => count($ids), 'format' => $government ? 'pemerintah' : 'sederhana'], tenantId: $this->tenantId());
+        $backUrl = count($ids) === 1 && $request->query('dari') === 'lokasi' ? '/sarpras/lokasi' : '/sarpras/laporan/kir';
+
+        if ($government) {
+            return Inertia::render('print/room-cards-government', [
+                'cards' => $this->cards->governmentCards($this->tenantId(), $ids),
+                'printedOn' => BusinessClock::todayString(),
+                'backUrl' => $backUrl,
+            ]);
+        }
 
         return Inertia::render('print/room-cards', [
             'tenant' => (string) DB::table('tenants')->where('id', $this->tenantId())->value('name'),
             'cards' => $this->cards->cards($ids),
             'printedOn' => BusinessClock::todayString(),
-            'backUrl' => count($ids) === 1 && $request->query('dari') === 'lokasi' ? '/sarpras/lokasi' : '/sarpras/laporan/kir',
+            'backUrl' => $backUrl,
         ]);
     }
 }

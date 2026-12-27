@@ -91,6 +91,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/laporan/habis-pakai/unduh', [InventoryReportController::class, 'suppliesExport'])->name('inventory.reports.supplies.export');
     Route::get('sarpras/laporan/kegiatan', [InventoryReportController::class, 'activity'])->name('inventory.reports.activity');
     Route::get('sarpras/laporan/kegiatan/unduh', [InventoryReportController::class, 'activityExport'])->name('inventory.reports.activity.export');
+    // IV-17b — jumlah barang per tahun perolehan (§21.5).
+    Route::get('sarpras/laporan/per-tahun', [InventoryReportController::class, 'yearRecap'])->name('inventory.reports.year-recap');
+    Route::get('sarpras/laporan/per-tahun/unduh', [InventoryReportController::class, 'yearRecapExport'])->name('inventory.reports.year-recap.export');
     Route::get('sarpras/laporan/kir', [RoomCardController::class, 'index'])->name('inventory.reports.room-cards');
     Route::get('sarpras/laporan/kir/cetak', [RoomCardController::class, 'print'])->name('inventory.reports.room-cards.print');
     // Impor aset lama (IV-2c, §6.6): inventory.items.manage di lembaga pemilik.

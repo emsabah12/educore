@@ -4,6 +4,7 @@ namespace Modules\Inventory\Http\Controllers;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -217,6 +218,72 @@ final class InventoryReportController
         $filters = ['lembaga' => $this->selectedOrganization($request), 'gudang' => $uuid('gudang'), 'kategori' => $uuid('kategori')];
 
         return [$filters, $this->reports->organizations($filters['lembaga']), ReportPeriod::fromQuery($request->query('bulan'), $request->query('dari'), $request->query('sampai'))];
+    }
+
+    /**
+     * Jumlah barang inventaris per tahun perolehan (PRD-013 §21.5, IV-17b): satu lembaga (wajib), kategori, rentang tahun.
+     */
+    public function yearRecap(Request $request): Response
+    {
+        $this->assertCanView();
+        [$filters, $recap] = $this->yearRecapData($request);
+
+        return Inertia::render('inventory/reports/year-recap', [
+            'filters' => $filters,
+            'recap' => $recap,
+            'options' => [
+                'organizations' => $this->reports->organizationOptions($this->tenantId()),
+                'categories' => $filters['lembaga'] === null ? [] : $this->reports->categoryOptions($this->tenantId(), [$filters['lembaga']]),
+            ],
+            'maxYears' => AssetReports::YEAR_RECAP_MAX_YEARS,
+        ]);
+    }
+
+    public function yearRecapExport(Request $request, AuditLogger $audit): BinaryFileResponse
+    {
+        $this->assertCanView();
+        [$filters, $recap] = $this->yearRecapData($request);
+
+        if ($filters['lembaga'] === null || $recap === null) {
+            abort(404);
+        }
+
+        $organization = (string) DB::table('organizations')->where('id', $filters['lembaga'])->value('name');
+        $rows = [];
+
+        foreach ($recap['groups'] as $group) {
+            $rows[] = [$group['category'], null, ...array_fill(0, count($recap['years']) + 1, null)];
+
+            foreach ($group['rows'] as $index => $row) {
+                $rows[] = [$index + 1, $row['name'], ...array_values($row['counts']), $row['total']];
+            }
+
+            $rows[] = [null, 'Jumlah '.$group['category'], ...array_values($group['totals']), $group['total']];
+        }
+
+        $rows[] = [null, 'JUMLAH SELURUHNYA', ...array_values($recap['totals']), $recap['total']];
+        $years = array_values(array_map(fn (int $year): string => (string) $year, $recap['years']));
+
+        return $this->download(app(ReportWorkbook::class), $audit, 'jumlah-barang-per-tahun', 'per_tahun_perolehan', count($rows), [
+            ['name' => 'Rekap', 'headings' => ['No.', "Jumlah Barang Inventaris {$organization} — nama barang", ...$years, 'Jumlah'], 'rows' => $rows],
+            ['name' => 'Keterangan', 'headings' => ['Keterangan'], 'rows' => [
+                ["Lembaga pemilik: {$organization}"],
+                ['Isi: aset dimiliki (tidak termasuk yang sudah dihapus atau dipindah), dihitung per tahun masuk.'],
+                ['Dicetak: '.BusinessClock::todayString()],
+            ]],
+        ]);
+    }
+
+    /**
+     * @return array{0: array{lembaga: string|null, kategori: string|null, dari: int|null, sampai: int|null}, 1: array<string, mixed>|null}
+     */
+    private function yearRecapData(Request $request): array
+    {
+        $uuid = fn (string $key): ?string => is_string($request->query($key)) && Str::isUuid((string) $request->query($key)) ? (string) $request->query($key) : null;
+        $year = fn (string $key): ?int => is_string($request->query($key)) && preg_match('/^\d{4}$/', (string) $request->query($key)) === 1 ? (int) $request->query($key) : null;
+        $filters = ['lembaga' => $this->selectedOrganization($request), 'kategori' => $uuid('kategori'), 'dari' => $year('dari'), 'sampai' => $year('sampai')];
+
+        return [$filters, $filters['lembaga'] === null ? null : $this->reports->yearRecap($this->tenantId(), $filters['lembaga'], $filters['kategori'], $filters['dari'], $filters['sampai'])];
     }
 
     private function assertCanView(): void

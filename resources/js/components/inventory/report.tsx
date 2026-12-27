@@ -173,7 +173,7 @@ export function ReportNav({
     current,
     canViewReports = true,
 }: {
-    current: 'summary' | 'supplies' | 'activity' | 'room-cards';
+    current: 'summary' | 'supplies' | 'activity' | 'room-cards' | 'year-recap';
     canViewReports?: boolean;
 }) {
     const items = [
@@ -193,6 +193,11 @@ export function ReportNav({
                       key: 'supplies',
                       label: 'Habis pakai',
                       href: '/sarpras/laporan/habis-pakai',
+                  },
+                  {
+                      key: 'year-recap',
+                      label: 'Per tahun perolehan',
+                      href: '/sarpras/laporan/per-tahun',
                   },
               ]
             : []),

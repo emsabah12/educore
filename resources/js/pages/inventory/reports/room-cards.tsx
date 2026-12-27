@@ -20,8 +20,17 @@ type Room = {
 
 const PRINT_URL = '/sarpras/laporan/kir/cetak';
 
-function printUrl(ids: string[]): string {
-    return `${PRINT_URL}?${ids.map((id) => `ruang[]=${encodeURIComponent(id)}`).join('&')}`;
+type Format = 'sederhana' | 'pemerintah';
+
+function printUrl(ids: string[], format: Format): string {
+    const query = ids.map((id) => `ruang[]=${encodeURIComponent(id)}`);
+
+    // IV-17b §21.4: format pemerintah = A4 mendatar dengan nilai & identitas cetak.
+    if (format === 'pemerintah') {
+        query.push('format=pemerintah');
+    }
+
+    return `${PRINT_URL}?${query.join('&')}`;
 }
 
 /**
@@ -38,6 +47,7 @@ export default function RoomCardsReport({
     canViewReports: boolean;
 }) {
     const [building, setBuilding] = useState('');
+    const [format, setFormat] = useState<Format>('sederhana');
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     const buildings = useMemo(() => {
         const seen = new Map<string, string>();
@@ -91,11 +101,36 @@ export default function RoomCardsReport({
                         Kartu inventaris ruangan
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        Daftar barang per ruangan untuk dicetak dan ditempel,
-                        tanpa nilai rupiah. Pilih ruangan lalu cetak atau simpan
-                        PDF.
+                        Daftar barang per ruangan. Format sederhana untuk
+                        ditempel (tanpa nilai rupiah); format pemerintah untuk
+                        laporan dinas/BOS (A4 mendatar, dengan nilai & penanda
+                        tangan).
                     </p>
                 </div>
+
+                <fieldset className="flex flex-wrap gap-2">
+                    <legend className="sr-only">Format cetak</legend>
+                    {(
+                        [
+                            ['sederhana', 'Sederhana (ditempel)'],
+                            ['pemerintah', 'Format pemerintah'],
+                        ] as const
+                    ).map(([value, label]) => (
+                        <label
+                            key={value}
+                            className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${format === value ? 'border-primary bg-primary/5 font-medium' : ''}`}
+                        >
+                            <input
+                                type="radio"
+                                name="format"
+                                value={value}
+                                checked={format === value}
+                                onChange={() => setFormat(value)}
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </fieldset>
 
                 {rooms.length === 0 ? (
                     <p className="rounded-xl border p-5 text-sm text-muted-foreground">
@@ -197,9 +232,10 @@ export default function RoomCardsReport({
                                                     variant="ghost"
                                                 >
                                                     <a
-                                                        href={printUrl([
-                                                            room.id,
-                                                        ])}
+                                                        href={printUrl(
+                                                            [room.id],
+                                                            format,
+                                                        )}
                                                         target="_blank"
                                                         rel="noopener"
                                                         aria-label={`Cetak KIR ${room.path}`}
@@ -243,6 +279,7 @@ export default function RoomCardsReport({
                                         window.open(
                                             printUrl(
                                                 chosen.map((room) => room.id),
+                                                format,
                                             ),
                                             '_blank',
                                             'noopener',

@@ -19,6 +19,8 @@ use Modules\Inventory\Domain\Asset\AssetTracking;
  * @phpstan-type RoomOption array{id: string, name: string, path: string, building_id: string, building: string, items: int, codes: int, pic: string|null}
  * @phpstan-type CardItem array{code: string, name: string, brand_model: string|null, year: int, quantity: int, good: int, minor: int, major: int, note: string}
  * @phpstan-type Card array{id: string, name: string, path: string, owner: string, pic: string|null, codes: int, items: int, rows: list<CardItem>}
+ * @phpstan-type GovRow array{name: string, brand_model: string|null, serial: string|null, size: string|null, material: string|null, year: int, quantity: int, unit_value: int|null, total: int|null, good: int, minor: int, major: int, note: string}
+ * @phpstan-type GovCard array{id: string, path: string, owner: string, profile: array<string, mixed>, rows: list<GovRow>, items: int, total: int, unvalued: int}
  */
 final class RoomCards
 {
@@ -31,6 +33,7 @@ final class RoomCards
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly AssetDirectory $assets,
+        private readonly PrintProfiles $profiles,
     ) {}
 
     /**
@@ -135,6 +138,121 @@ final class RoomCards
                 'codes' => count($rows),
                 'items' => array_sum(array_column($rows, 'quantity')),
                 'rows' => $rows,
+            ];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * KIR format pemerintah (PRD-013 §21.4, OD-IV-73): per ruangan, dengan nilai perolehan, ukuran/bahan, B/KB/RB, dan
+     * identitas cetak lembaga pemilik pohon lokasi (§21.3). Aset per unit yang identik (kategori, nama, merek/model,
+     * ukuran, bahan, tahun masuk, nilai satuan, sumber dana) digabung satu baris; kolektif satu baris per kode.
+     *
+     * @param  list<string>  $roomIds
+     * @return list<GovCard>
+     */
+    public function governmentCards(string $tenantId, array $roomIds): array
+    {
+        $rooms = DB::table('inv_locations as l')->leftJoin('organizations as o', 'o.id', '=', 'l.organization_id')
+            ->whereIn('l.id', $roomIds)->get(['l.id', 'l.organization_id', 'o.name as owner'])->keyBy('id');
+        $categories = DB::table('inv_categories')->pluck('name', 'id')->all();
+        $funds = DB::table('inv_fund_sources')->where('tenant_id', $tenantId)->pluck('name', 'id')->all();
+        $assets = $this->ownedVisible()->whereIn('location_id', $roomIds)->get()->groupBy('location_id');
+        /** @var array<string, array<string, mixed>> $profiles */
+        $profiles = [];
+        $cards = [];
+
+        foreach ($roomIds as $roomId) {
+            $room = $rooms->get($roomId);
+
+            if ($room === null) {
+                continue;
+            }
+
+            /** @var list<Asset> $items */
+            $items = array_values(($assets->get($roomId) ?? collect())->all());
+            usort($items, fn (Asset $a, Asset $b): int => strnatcasecmp((string) ($categories[$a->category_id] ?? ''), (string) ($categories[$b->category_id] ?? ''))
+                ?: strnatcasecmp($a->name, $b->name) ?: strcmp($a->code, $b->code));
+
+            /** @var array<string, array{row: GovRow, statuses: list<string>, serials: list<string|null>}> $groups */
+            $groups = [];
+
+            foreach ($items as $asset) {
+                $fund = $asset->fund_source_id === null ? '' : (string) ($funds[$asset->fund_source_id] ?? '');
+                $year = (int) $asset->acquired_on->format('Y');
+                $key = $asset->tracking === AssetTracking::Unit
+                    ? implode("\x1f", ['U', $asset->category_id, mb_strtolower(trim($asset->name)), mb_strtolower((string) $asset->brand_model), mb_strtolower((string) $asset->size), mb_strtolower((string) $asset->material), $year, (string) $asset->unit_value, $fund])
+                    : 'K'.$asset->id;
+                $groups[$key] ??= ['row' => [
+                    'name' => $asset->name,
+                    'brand_model' => $asset->brand_model,
+                    'serial' => null,
+                    'size' => $asset->size,
+                    'material' => $asset->material,
+                    'year' => $year,
+                    'quantity' => 0,
+                    'unit_value' => $asset->unit_value,
+                    'total' => null,
+                    'good' => 0,
+                    'minor' => 0,
+                    'major' => 0,
+                    'note' => $fund,
+                ], 'statuses' => [], 'serials' => []];
+                $groups[$key]['row']['quantity'] += $asset->quantity();
+                $groups[$key]['row']['good'] += $asset->qty_good;
+                $groups[$key]['row']['minor'] += $asset->qty_minor;
+                $groups[$key]['row']['major'] += $asset->qty_major;
+                $groups[$key]['serials'][] = $asset->serial_number;
+                $status = self::note($asset);
+
+                if ($status !== '') {
+                    $groups[$key]['statuses'][] = $status;
+                }
+            }
+
+            $rows = [];
+            $total = 0;
+            $unvalued = 0;
+
+            foreach ($groups as $group) {
+                $row = $group['row'];
+
+                if ($row['quantity'] === 1 && count($group['serials']) === 1) {
+                    $row['serial'] = $group['serials'][0];
+                }
+
+                // Kolektif: keterangan apa adanya ("2 dipinjam"). Gabungan unit: dihitung ("2 dipinjam"), satu unit: "Dipinjam".
+                if (count($group['serials']) === 1) {
+                    $status = implode(', ', $group['statuses']);
+                } else {
+                    $counted = array_count_values($group['statuses']);
+                    $status = implode(', ', array_map(fn (string $label, int $count): string => $count.' '.mb_strtolower($label), array_keys($counted), $counted));
+                }
+                $row['note'] = implode(' · ', array_filter([$row['note'], $status]));
+
+                if ($row['unit_value'] === null) {
+                    $unvalued += $row['quantity'];
+                } else {
+                    $row['total'] = $row['unit_value'] * $row['quantity'];
+                    $total += $row['total'];
+                }
+
+                $rows[] = $row;
+            }
+
+            $ownerId = (string) $room->organization_id;
+            $profiles[$ownerId] ??= $this->profiles->effective($tenantId, $ownerId)['profile'];
+
+            $cards[] = [
+                'id' => $roomId,
+                'path' => $this->assets->path($roomId),
+                'owner' => (string) ($room->owner ?? '—'),
+                'profile' => $profiles[$ownerId],
+                'rows' => $rows,
+                'items' => array_sum(array_column($rows, 'quantity')),
+                'total' => $total,
+                'unvalued' => $unvalued,
             ];
         }
 
