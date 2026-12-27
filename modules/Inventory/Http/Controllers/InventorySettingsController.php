@@ -14,12 +14,17 @@ use Modules\Core\Application\Settings\SetScopedSetting;
 use Modules\Core\Domain\Organization\Jenjang;
 use Modules\Core\Domain\Settings\Exceptions\SettingException;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\FundSource\ManageFundSources;
+use Modules\Inventory\Application\Report\PrintProfiles;
 use Modules\Inventory\Application\Writeoff\WriteoffApprovalLimitSetting;
+use Modules\Inventory\Domain\Asset\FundSource;
+use Modules\Inventory\Domain\InventoryException;
 use Modules\Inventory\Http\Controllers\Concerns\HandlesInventoryActions;
 
 /**
  * Pengaturan → Sarpras (PRD-013 §11.2 butir 7, IV-7b): batas persetujuan penghapusan berjenjang (se-Yayasan / per
- * jenjang / per lembaga, bisa dikunci; pola KS-5). Pemegang `inventory.categories.manage` tingkat Yayasan.
+ * jenjang / per lembaga, bisa dikunci; pola KS-5), sumber dana aset (§21.2) dan identitas cetak KIR format pemerintah per
+ * lembaga (§21.3). Pemegang `inventory.categories.manage` tingkat Yayasan.
  */
 final class InventorySettingsController
 {
@@ -29,9 +34,14 @@ final class InventorySettingsController
         private readonly AuthorizationService $authorization,
     ) {}
 
-    public function index(ScopedSettingOverview $settings): Response
+    public function index(Request $request, ScopedSettingOverview $settings, ManageFundSources $fundSources, PrintProfiles $profiles): Response
     {
         $this->authorizeSettings();
+        $targets = $settings->targetOptions($this->tenantId());
+        $requested = $request->query('lembaga');
+        $profileOrganization = is_string($requested) && in_array($requested, array_column($targets['organizations'], 'value'), true)
+            ? $requested
+            : ($targets['organizations'][0]['value'] ?? null);
         $label = fn (mixed $value): string => WriteoffApprovalLimitSetting::label(WriteoffApprovalLimitSetting::normalize($value));
 
         return Inertia::render('inventory/settings', [
@@ -39,9 +49,96 @@ final class InventorySettingsController
                 'rules' => $settings->rules($this->tenantId(), WriteoffApprovalLimitSetting::KEY, $label),
                 'usage' => $settings->usage($this->tenantId(), WriteoffApprovalLimitSetting::KEY, $label),
             ],
-            'targets' => $settings->targetOptions($this->tenantId()),
+            'targets' => $targets,
             'defaultLimit' => WriteoffApprovalLimitSetting::DEFAULT,
+            'fundSources' => $fundSources->list($this->tenantId()),
+            'printProfile' => $profileOrganization === null ? null : [
+                'organization_id' => $profileOrganization,
+                'own' => $profiles->own($this->tenantId(), $profileOrganization),
+                'effective' => $profiles->effective($this->tenantId(), $profileOrganization),
+                'max_lines' => PrintProfiles::MAX_HEADER_LINES,
+            ],
         ]);
+    }
+
+    public function storeFundSource(Request $request, ManageFundSources $fundSources): RedirectResponse
+    {
+        $this->authorizeSettings();
+
+        try {
+            $source = $fundSources->create($this->tenantId(), $request->input('code'), $request->input('name'));
+        } catch (InventoryException $exception) {
+            throw ValidationException::withMessages([$exception->field => $exception->getMessage()])->errorBag('fundSource');
+        }
+
+        return $this->done("Sumber dana {$source->name} ditambahkan.");
+    }
+
+    public function updateFundSource(Request $request, string $fundSource, ManageFundSources $fundSources): RedirectResponse
+    {
+        $this->authorizeSettings();
+        $source = $this->fundSource($fundSource);
+
+        try {
+            $fundSources->update($source, $request->input('code'), $request->input('name'));
+        } catch (InventoryException $exception) {
+            throw ValidationException::withMessages([$exception->field => $exception->getMessage()])->errorBag('fundSource');
+        }
+
+        return $this->done("Sumber dana {$source->name} disimpan.");
+    }
+
+    public function toggleFundSource(string $fundSource, ManageFundSources $fundSources): RedirectResponse
+    {
+        $this->authorizeSettings();
+        $source = $fundSources->setActive($this->fundSource($fundSource), ! $this->fundSource($fundSource)->is_active);
+
+        return $this->done($source->is_active ? "Sumber dana {$source->name} diaktifkan." : "Sumber dana {$source->name} dinonaktifkan.");
+    }
+
+    public function destroyFundSource(string $fundSource, ManageFundSources $fundSources): RedirectResponse
+    {
+        $this->authorizeSettings();
+        $source = $this->fundSource($fundSource);
+
+        try {
+            $fundSources->delete($source);
+        } catch (InventoryException $exception) {
+            throw ValidationException::withMessages(['fund_source' => $exception->getMessage()]);
+        }
+
+        return $this->done("Sumber dana {$source->name} dihapus.");
+    }
+
+    public function fillFundSources(ManageFundSources $fundSources): RedirectResponse
+    {
+        $this->authorizeSettings();
+        $added = $fundSources->fillDefaults($this->tenantId());
+
+        return $this->done($added === 0 ? 'Semua sumber dana contoh sudah ada.' : "{$added} sumber dana contoh ditambahkan.");
+    }
+
+    public function savePrintProfile(Request $request, ScopedSettingOverview $settings, PrintProfiles $profiles): RedirectResponse
+    {
+        $this->authorizeSettings();
+        $organizationId = $request->input('organization_id');
+
+        if (! is_string($organizationId) || ! in_array($organizationId, array_column($settings->targetOptions($this->tenantId())['organizations'], 'value'), true)) {
+            abort(404);
+        }
+
+        try {
+            $profiles->save($this->tenantId(), $organizationId, $request->all());
+        } catch (InventoryException $exception) {
+            throw ValidationException::withMessages([$exception->field => $exception->getMessage()])->errorBag('printProfile');
+        }
+
+        return $this->done('Identitas cetak disimpan.');
+    }
+
+    private function fundSource(string $id): FundSource
+    {
+        return FundSource::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenantId())->whereKey($id)->firstOrFail();
     }
 
     public function setWriteoffLimit(Request $request, SetScopedSetting $settings): RedirectResponse

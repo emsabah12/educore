@@ -30,6 +30,7 @@ type Props = {
         source: string;
         document_number: string | null;
         supplier: string | null;
+        fund_source: string | null;
         note: string | null;
         organization: string;
         organization_id: string;
@@ -92,6 +93,9 @@ export default function InventoryReceiptShow({
     const fields: [string, string][] = [
         ['Tanggal masuk', formatDate(receipt.received_on)],
         ['Sumber', receipt.source_label],
+        ...(receipt.fund_source
+            ? ([['Sumber dana', receipt.fund_source]] as [string, string][])
+            : []),
         ['Lembaga pemilik', receipt.organization],
         ['Jenis', receipt.kind_label],
         [isSupply ? 'Gudang' : 'Ruangan', receipt.location],

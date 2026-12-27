@@ -194,7 +194,7 @@ test('file & akses: format & kolom wajib, template berisi kategori & jalur ruang
 
     expect(array_keys($sheets))->toBe(['Aset', 'Petunjuk'])
         ->and($sheets['Aset'][0][0])->toBe('kategori *')
-        ->and($sheets['Aset'][0][10])->toBe('lokasi *')
+        ->and($sheets['Aset'][0][12])->toBe('lokasi *')
         ->and($guide->first(fn ($row) => ($row[0] ?? null) === 'KOM'))->toBe(['KOM', 'Komputer'])
         ->and($guide->first(fn ($row) => ($row[0] ?? null) === 'ATK'))->toBeNull()
         ->and($guide->first(fn ($row) => ($row[0] ?? null) === 'GA/L2/8A')[1])->toBe('Kelas 8A')

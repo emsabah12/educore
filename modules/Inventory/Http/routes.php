@@ -195,6 +195,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('sarpras/penghapusan/{writeoff}/berita-acara', [WriteoffController::class, 'report'])->whereUuid('writeoff')->name('inventory.writeoffs.report');
     Route::get('sarpras/pengaturan', [InventorySettingsController::class, 'index'])->name('inventory.settings.index');
     Route::post('sarpras/pengaturan/batas-penghapusan', [InventorySettingsController::class, 'setWriteoffLimit'])->name('inventory.settings.writeoff-limit');
+    // IV-17a — sumber dana aset (§21.2) & identitas cetak per lembaga (§21.3).
+    Route::post('sarpras/pengaturan/sumber-dana', [InventorySettingsController::class, 'storeFundSource'])->name('inventory.fund-sources.store');
+    Route::post('sarpras/pengaturan/sumber-dana/isi-contoh', [InventorySettingsController::class, 'fillFundSources'])->name('inventory.fund-sources.fill');
+    Route::put('sarpras/pengaturan/sumber-dana/{fundSource}', [InventorySettingsController::class, 'updateFundSource'])->whereUuid('fundSource')->name('inventory.fund-sources.update');
+    Route::post('sarpras/pengaturan/sumber-dana/{fundSource}/status', [InventorySettingsController::class, 'toggleFundSource'])->whereUuid('fundSource')->name('inventory.fund-sources.toggle');
+    Route::delete('sarpras/pengaturan/sumber-dana/{fundSource}', [InventorySettingsController::class, 'destroyFundSource'])->whereUuid('fundSource')->name('inventory.fund-sources.destroy');
+    Route::post('sarpras/pengaturan/identitas-cetak', [InventorySettingsController::class, 'savePrintProfile'])->name('inventory.print-profile.save');
 
     // IV-8a — stok opname aset tetap (§12).
     Route::get('sarpras/opname', [StocktakeController::class, 'index'])->name('inventory.stocktakes.index');

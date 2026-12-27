@@ -23,6 +23,9 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $name
  * @property string|null $brand_model
  * @property string|null $serial_number
+ * @property string|null $size IV-17a ukuran
+ * @property string|null $material IV-17a bahan
+ * @property string|null $fund_source_id IV-17a sumber dana
  * @property string|null $specification
  * @property AssetTracking $tracking
  * @property int $qty_good
@@ -59,7 +62,7 @@ class Asset extends Model implements OwnedByOrganization
 
     protected $fillable = [
         'tenant_id', 'organization_id', 'category_id', 'location_id', 'receipt_id', 'code', 'name', 'brand_model',
-        'serial_number', 'specification', 'tracking', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'qty_repair_good', 'qty_repair_minor', 'qty_repair_major', 'qty_writeoff_good', 'qty_writeoff_minor', 'qty_writeoff_major', 'qty_transfer_good', 'qty_transfer_minor', 'qty_transfer_major', 'status',
+        'serial_number', 'specification', 'size', 'material', 'fund_source_id', 'tracking', 'qty_good', 'qty_minor', 'qty_major', 'qty_loaned', 'qty_repair_good', 'qty_repair_minor', 'qty_repair_major', 'qty_writeoff_good', 'qty_writeoff_minor', 'qty_writeoff_major', 'qty_transfer_good', 'qty_transfer_minor', 'qty_transfer_major', 'status',
         'acquisition_source', 'acquired_on', 'unit_value', 'document_number',
     ];
 

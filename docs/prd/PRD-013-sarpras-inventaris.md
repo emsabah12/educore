@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 4.10 (2026-12-27)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (selesai, `c010e0e`) → **IV-14b** proses bulanan & jurnal (selesai, `b086b91`). **IV-14 selesai; seluruh tahap IV-1 s.d. IV-14 selesai.** IV-15 impor lokasi & PIC ruangan dirinci di §19 (OD-IV-65 s.d. OD-IV-68 diputuskan owner 2026-12-27; rincian §19 disetujui owner 2026-12-27), **IV-15 selesai (`8f28a10`)**. IV-16 impor stok awal habis pakai dirinci di §20 (OD-IV-69 s.d. OD-IV-72 diputuskan owner 2026-12-27; rincian §20 disetujui owner 2026-12-27), **IV-16 selesai (`dfed416`)**.
+- **Versi:** 4.12 (2026-12-28)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (selesai, `c010e0e`) → **IV-14b** proses bulanan & jurnal (selesai, `b086b91`). **IV-14 selesai; seluruh tahap IV-1 s.d. IV-14 selesai.** IV-15 impor lokasi & PIC ruangan dirinci di §19 (OD-IV-65 s.d. OD-IV-68 diputuskan owner 2026-12-27; rincian §19 disetujui owner 2026-12-27), **IV-15 selesai (`8f28a10`)**. IV-16 impor stok awal habis pakai dirinci di §20 (OD-IV-69 s.d. OD-IV-72 diputuskan owner 2026-12-27; rincian §20 disetujui owner 2026-12-27), **IV-16 selesai (`dfed416`)**. IV-17 KIR format pemerintah dirinci di §21 (OD-IV-73 s.d. OD-IV-76 diputuskan owner 2026-12-27; rincian §21 disetujui owner 2026-12-27); IV-17a dibangun, menunggu uji owner.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -90,6 +90,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-70 | Nama barang yang **belum ada di katalog dibuat otomatis** dari kolom kategori & satuan, dengan Peringatan di pratinjau (§20)                                                                                                     | [OWNER]  |
 | OD-IV-71 | Barang yang **sudah punya stok** di gudang yang sama → **Salah**; impor stok awal hanya untuk barang/gudang yang masih kosong (§20)                                                                                              | [OWNER]  |
 | OD-IV-72 | **Satu tanggal stok awal** untuk seluruh impor, dipilih di halaman impor (boleh lebih dari 1 tahun lalu, tidak di masa depan) (§20)                                                                                              | [OWNER]  |
+| OD-IV-73 | **KIR format pemerintah** sebagai **pilihan cetak kedua**; KIR sederhana §13.5 tetap untuk ditempel di ruangan (§21)                                                                                                             | [OWNER]  |
+| OD-IV-74 | Isian baru aset: **ukuran**, **bahan**, dan **sumber dana** (daftar pilihan per yayasan). Kode barang pemerintah **tidak** ditambahkan; kolomnya dicetak kosong (§21)                                                            | [OWNER]  |
+| OD-IV-75 | Kepala kartu & penanda tangan dari **pengaturan per lembaga** di Pengaturan Sarpras (§21)                                                                                                                                        | [OWNER]  |
+| OD-IV-76 | Laporan **Jumlah barang inventaris per tahun perolehan** (nama barang × tahun) di Sarpras → Laporan, bisa diunduh .xlsx (§21)                                                                                                    | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -111,6 +115,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-14 | Penyusutan, nilai buku & jurnal aset ke Pembukuan (PRD-007) (§18)                                                                                    | **Selesai** (IV-14a, IV-14b)      |
 | IV-15 | Impor lokasi & PIC ruangan dari Excel (§19)                                                                                                          | **Selesai** (`8f28a10`)           |
 | IV-16 | Impor stok awal barang habis pakai (§20)                                                                                                             | **Selesai** (`dfed416`)           |
+| IV-17 | KIR format pemerintah, ukuran/bahan/sumber dana aset, rekap per tahun perolehan (§21)                                                                | **IV-17a dibangun**, menunggu uji |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1603,14 +1608,95 @@ Saat lembaga mulai memakai EduCore, isi gudang yang sudah ada harus masuk sebaga
 
 Satu paket **IV-16** dengan satu migrasi kecil (§20.5): pembaca & pemeriksa file, template, halaman impor, tombol di Stok habis pakai, uji.
 
-## 21. Di luar ruang lingkup PRD ini
+## 21. IV-17 — KIR format pemerintah & rekap per tahun perolehan
+
+Owner mengirim contoh **Kartu Inventaris Ruangan** dinas pendidikan (A4 mendatar, 14 kolom, dengan nilai perolehan dan tanda tangan Kepala Unit Kerja & Pengurus Barang) serta **Jumlah Barang Inventaris per tahun perolehan**. KIR §13.5 sengaja tanpa nilai dan tanpa identitas instansi, sehingga belum bisa dipakai untuk laporan dinas, BOS, atau akreditasi. IV-17 menambah format itu tanpa mengubah KIR sederhana.
+
+### 21.1 Keputusan
+
+| ID       | Keputusan                                                                                                                                                        | Status  |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-73 | KIR format pemerintah = **pilihan cetak kedua**; KIR sederhana (§13.5) tetap                                                                                     | [OWNER] |
+| OD-IV-74 | Isian aset baru: **ukuran**, **bahan**, **sumber dana** (daftar per yayasan). **Kode barang pemerintah tidak ditambahkan**: kolom No. Kode Barang dicetak kosong | [OWNER] |
+| OD-IV-75 | Kepala kartu & penanda tangan dari **pengaturan per lembaga** (Pengaturan Sarpras)                                                                               | [OWNER] |
+| OD-IV-76 | Laporan **Jumlah barang inventaris per tahun perolehan** (nama barang × tahun), unduh .xlsx                                                                      | [OWNER] |
+
+### 21.2 Isian aset baru [ASUMSI kecuali disebut]
+
+- **`inv_assets.size`** (Ukuran) dan **`inv_assets.material`** (Bahan): teks opsional, maks. 50, mis. `13"`, `120×60 cm`; `Kayu`, `Besi`, `Kayu + kaca`.
+- **Sumber dana** (OD-IV-74): tabel **`inv_fund_sources`** per yayasan (kode maks. 20, nama maks. 60, aktif/nonaktif, unik per yayasan), dikelola di **Pengaturan Sarpras → Sumber dana** dengan tombol **Isi contoh** (BOS, BOSDA, Komite, Yayasan, Hibah). Nonaktif = tidak bisa dipilih lagi, aset lama tetap menampilkannya. Tidak bisa dihapus bila sudah dipakai.
+- **`inv_assets.fund_source_id`** dan **`inv_receipts.fund_source_id`** (opsional). Sumber dana berbeda dari **sumber perolehan** (Pembelian/Hibah/Wakaf/Sewa, §6.2): yang satu _dari mana uangnya_, yang lain _bagaimana barang didapat_.
+- Diisi di: **penerimaan aset** (sumber dana di dokumen, berlaku untuk semua barangnya; ukuran & bahan per baris barang), **Ubah aset** (ketiganya; tercatat sebagai kejadian Diubah), **impor aset lama** (kolom baru `ukuran`, `bahan`, `sumber_dana` berisi kode atau nama; tidak dikenal → Salah). Tampil di detail aset dan **ekspor daftar aset** (§13.4). Barang hasil pecahan mutasi/penyatuan mewarisi ketiganya.
+- Penerimaan barang **habis pakai** tidak memakai isian ini.
+
+### 21.3 Pengaturan identitas per lembaga [ASUMSI kecuali disebut]
+
+**Pengaturan Sarpras → Identitas cetak** (OD-IV-75), per lembaga (node yang dipilih), izin pengaturan Sarpras (`inventory.categories.manage` se-Yayasan, sama dengan halaman Pengaturan Sarpras §11):
+
+| Isian                  | Keterangan                                                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Judul atas             | Mis. "PROVINSI SUMATERA BARAT" / "YAYASAN ...", maks. 100; kosong = nama yayasan                                                                                                              |
+| Baris kepala (maks. 7) | Pasangan label & isi, mis. Provinsi, Kab./Kota, Bidang, Unit Organisasi, Sub Unit Organisasi, UPB. Bawaan diisi dari **Data resmi lembaga** (provinsi, kab/kota; PRD-000 §4) dan nama lembaga |
+| No. kode lokasi        | Teks opsional, maks. 40 (dicetak kanan atas tabel)                                                                                                                                            |
+| Kota tanda tangan      | Mis. "Muaro Sijunjung"; kosong = kab/kota Data resmi                                                                                                                                          |
+| Penanda tangan kiri    | Judul (bawaan "Kepala Unit Kerja"), nama, NIP/NIY (opsional)                                                                                                                                  |
+| Penanda tangan kanan   | Judul (bawaan "Pengurus Barang"), nama, NIP/NIY (opsional)                                                                                                                                    |
+| Kalimat kaki           | Bawaan "Dilarang memindahkan barang dalam ruangan ini tanpa sepengetahuan Pengurus Barang dan Kepala Unit Kerja {nama lembaga}."                                                              |
+
+- Disimpan di tabel **`inv_print_profiles`** (satu baris per lembaga). Lembaga tanpa pengaturan memakai profil **induk terdekat**, lalu bawaan.
+- Profil yang dipakai KIR = profil **lembaga pemilik pohon lokasi** ruangan itu (sama dengan baris "Lembaga" KIR §13.5). Tanpa logo (lembaga belum punya data logo).
+- Perubahan tercatat di audit tanpa isi nama/NIP.
+
+### 21.4 KIR format pemerintah [ASUMSI kecuali disebut]
+
+- Di halaman **Sarpras → Laporan → Kartu inventaris ruangan** dan panel ruangan, tombol cetak mendapat pilihan **Sederhana** (bawaan, §13.5) / **Format pemerintah**. Hak akses sama dengan §13.8 (PIC ruangan tanpa izin lihat juga boleh, karena isinya sama dengan yang ia lihat di ruangannya).
+- Halaman cetak **A4 mendatar**, satu ruangan per bagian (ruangan panjang berlanjut ke halaman berikut dengan judul kolom diulang):
+    - Kepala: judul atas, **KARTU INVENTARIS RUANGAN**, **PER {tanggal cetak}**, baris kepala, **Ruangan** (gedung › lantai › ruangan), **No. Kode Lokasi**.
+    - Tabel 15 kolom bernomor: No, Jenis barang/Nama barang, Merk/Model, No. Seri Pabrik, Ukuran, Bahan, Tahun pembuatan/pembelian (tahun masuk), **No. Kode Barang (kosong, OD-IV-74)**, Jumlah barang/register, Harga beli/perolehan (nilai satuan), Jumlah (harga × jumlah), **B / KB / RB**, Keterangan.
+    - Keadaan: Baik → **B**, Rusak ringan → **KB** (Kurang baik), Rusak berat → **RB**. Diisi **angka jumlah** per keadaan, bukan centang, karena satu baris bisa berisi beberapa keadaan.
+    - Keterangan: sumber dana, ditambah status bila ada (mis. "BOS · 2 dipinjam").
+    - Baris **Jumlah harga** di akhir tiap ruangan. Barang tanpa nilai dicetak "-" dan jumlahnya disebut di bawah tabel.
+    - Kaki: kalimat kaki, kota & tanggal cetak, **MENGETAHUI** penanda tangan kiri, penanda tangan kanan, nama & NIP.
+- **Penggabungan baris**: aset **per unit** dengan nama, kategori, merek/model, ukuran, bahan, tahun masuk, nilai satuan, dan sumber dana yang sama digabung menjadi **satu baris** berjumlah N (seperti contoh: 20 komputer satu baris). Kolektif tetap satu baris per kode. No. seri hanya dicetak bila baris berisi satu unit.
+- Isi = aset dimiliki (§13.1) di ruangan itu yang boleh dilihat pencetak (aturan IV-9b), urut kategori lalu nama. Keadaan = **saat dicetak** (tidak bisa mundur ke tanggal lampau).
+- Audit `inventory.room_cards_printed` mendapat keterangan format.
+
+### 21.5 Jumlah barang inventaris per tahun perolehan [ASUMSI kecuali disebut]
+
+- **Sarpras → Laporan → Per tahun perolehan** (OD-IV-76), `inventory.items.view`: saringan **satu lembaga** pemilik (wajib), kategori (opsional), rentang tahun (bawaan tahun masuk terlama s.d. tahun ini, maks. 30 kolom).
+- Baris = **nama barang** (dikelompokkan per kategori, nama dicocokkan tanpa membedakan huruf besar/kecil & spasi), kolom = jumlah barang per **tahun masuk**, lalu **Jumlah**. Baris jumlah per tahun di bawah. Aset dimiliki saja (§13.1).
+- Tampil di layar (tabel bergeser mendatar di HP) dan **Unduh .xlsx** (lembar Rekap + Keterangan, dengan judul "Jumlah Barang Inventaris {nama lembaga}"). Kolom "Belum tercatat" pada contoh tidak dibuat (tidak ada datanya). Audit `inventory.report_exported`.
+
+### 21.6 Skenario uji wajib IV-17
+
+| No.    | Skenario                                                                                          | Hasil                                                               |
+| ------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| IV17-1 | Penerimaan 3 laptop per unit, sumber dana BOS, ukuran 14"; Ubah satu laptop bahan "Aluminium"     | Tersimpan; kejadian Diubah; ekspor memuat ukuran/bahan/sumber dana  |
+| IV17-2 | Impor aset dengan `sumber_dana` tidak dikenal                                                     | Salah                                                               |
+| IV17-3 | KIR format pemerintah Lab: 20 komputer per unit identik + 1 beda harga + 40 kursi kolektif (2 RB) | 3 baris; komputer jumlah 20; kursi B 38 / RB 2; jumlah harga benar  |
+| IV17-4 | Lembaga tanpa profil cetak, induk punya profil                                                    | Memakai profil induk                                                |
+| IV17-5 | PIC ruangan tanpa izin lihat mencetak format pemerintah ruangannya / ruangan lain                 | Boleh / 404                                                         |
+| IV17-6 | Rekap per tahun MTs: kursi 2005 (440) + 2012 (32), meja 2008 (1)                                  | Baris kursi 440 & 32, jumlah 472; total per tahun benar; .xlsx sama |
+| IV17-7 | Sumber dana yang sudah dipakai dihapus                                                            | Ditolak; nonaktifkan saja                                           |
+| IV17-8 | Tanpa izin pengaturan Sarpras mengubah identitas cetak                                            | 403                                                                 |
+
+### 21.7 Paket pembangunan [ASUMSI]
+
+- **IV-17a** (dibangun 2026-12-28, menunggu uji): migrasi Inventory `500021` (kolom ukuran/bahan/sumber dana, `inv_fund_sources`, `inv_print_profiles`), pengaturan Sumber dana & Identitas cetak, isian baru di penerimaan/Ubah/impor/ekspor/detail. Rincian pembangunan [ASUMSI]:
+    - Kode sumber dana dirapikan: huruf besar, spasi → "-" (mis. "apbd prov" → `APBD-PROV`).
+    - Identitas cetak per lembaga: isian kosong tidak menimpa; pengaturan induk dipakai utuh (bukan digabung antar-induk), isian kosongnya diisi bawaan.
+    - Kolom impor aset baru: `ukuran`, `bahan` (sesudah `spesifikasi`), `sumber_dana` (sesudah `sumber`); template lama tanpa kolom ini tetap terbaca.
+    - Ekspor daftar aset: kolom Ukuran & Bahan sesudah Spesifikasi, Sumber dana sesudah Sumber perolehan.
+- **IV-17b**: cetak KIR format pemerintah dan laporan per tahun perolehan.
+
+## 22. Di luar ruang lingkup PRD ini
 
 - ~~Penyusutan, nilai buku, jurnal otomatis aset~~ — kini dicakup §18 (IV-14).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 22. Riwayat versi
+## 23. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1627,6 +1713,8 @@ Satu paket **IV-16** dengan satu migrasi kecil (§20.5): pembaca & pemeriksa fil
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 4.12  | 2026-12-28 | Rincian IV-17 disetujui owner; IV-17a dibangun                                                                                                                                                                                 |
+| 4.11  | 2026-12-27 | IV-17 KIR format pemerintah dirinci (§21): OD-IV-73–76 [OWNER], rincian lain [ASUMSI]; bab lama 21–22 menjadi 22–23                                                                                                            |
 | 4.10  | 2026-12-27 | IV-16 selesai (`dfed416`)                                                                                                                                                                                                      |
 | 4.9   | 2026-12-27 | Rincian IV-16 disetujui owner; IV-16 dibangun; koreksi: perlu migrasi `500020` (CHECK sumber penerimaan)                                                                                                                       |
 | 4.8   | 2026-12-27 | IV-16 impor stok awal habis pakai dirinci (§20): OD-IV-69–72 [OWNER], rincian lain [ASUMSI]; bab lama 20–21 menjadi 21–22                                                                                                      |

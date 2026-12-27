@@ -19,6 +19,7 @@ type Props = {
     rooms: Room[];
     categories: Option[];
     sources: Option[];
+    fundSources: Option[];
     conditions: Option[];
     today: string;
     limits: { lines: number; assets: number; fileMb: number };
@@ -68,6 +69,7 @@ export default function InventoryReceiptCreate({
     rooms,
     categories,
     sources,
+    fundSources,
     conditions,
     today,
     limits,
@@ -217,6 +219,29 @@ export default function InventoryReceiptCreate({
                                             className={selectClass}
                                         >
                                             {sources.map((item) => (
+                                                <option
+                                                    key={item.value}
+                                                    value={item.value}
+                                                >
+                                                    {item.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </Field>
+                                    {/* IV-17a §21.2: dari mana uangnya (berbeda dari sumber perolehan). */}
+                                    <Field
+                                        label="Sumber dana (opsional)"
+                                        error={errors.fund_source_id}
+                                    >
+                                        <select
+                                            name="fund_source_id"
+                                            defaultValue=""
+                                            className={selectClass}
+                                        >
+                                            <option value="">
+                                                — Tidak diisi —
+                                            </option>
+                                            {fundSources.map((item) => (
                                                 <option
                                                     key={item.value}
                                                     value={item.value}
@@ -643,6 +668,26 @@ export default function InventoryReceiptCreate({
                                                         </div>
                                                     )}
 
+                                                    <Field
+                                                        label="Ukuran (opsional)"
+                                                        error={err('size')}
+                                                    >
+                                                        <Input
+                                                            name={`lines[${index}][size]`}
+                                                            maxLength={50}
+                                                            placeholder='mis. 14" / 120×60 cm'
+                                                        />
+                                                    </Field>
+                                                    <Field
+                                                        label="Bahan (opsional)"
+                                                        error={err('material')}
+                                                    >
+                                                        <Input
+                                                            name={`lines[${index}][material]`}
+                                                            maxLength={50}
+                                                            placeholder="mis. Kayu, Besi"
+                                                        />
+                                                    </Field>
                                                     <div className="sm:col-span-2">
                                                         <Field
                                                             label="Spesifikasi (opsional)"

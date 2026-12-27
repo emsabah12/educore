@@ -50,6 +50,20 @@ final class InventoryAuditAction
     /** Impor stok awal habis pakai (PRD-013 §20.5): satu catatan ringkas per file. */
     public const STOCK_IMPORTED = 'inventory.stock_imported';
 
+    /** Sumber dana aset (PRD-013 §21.2). */
+    public const FUND_SOURCE_CREATED = 'inventory.fund_source_created';
+
+    public const FUND_SOURCE_UPDATED = 'inventory.fund_source_updated';
+
+    public const FUND_SOURCE_DEACTIVATED = 'inventory.fund_source_deactivated';
+
+    public const FUND_SOURCE_REACTIVATED = 'inventory.fund_source_reactivated';
+
+    public const FUND_SOURCE_DELETED = 'inventory.fund_source_deleted';
+
+    /** Identitas cetak per lembaga (PRD-013 §21.3); tanpa isi nama/NIP. */
+    public const PRINT_PROFILE_SAVED = 'inventory.print_profile_saved';
+
     public const ASSETS_MOVED = 'inventory.assets_moved';
 
     public const SUPPLY_CREATED = 'inventory.supply_created';
@@ -171,6 +185,10 @@ final class InventoryAuditAction
 
     public const SUBJECT_CATEGORY = 'inventory_category';
 
+    public const SUBJECT_FUND_SOURCE = 'inventory_fund_source';
+
+    public const SUBJECT_PRINT_PROFILE = 'inventory_print_profile';
+
     public const SUBJECT_LOCATION = 'inventory_location';
 
     public const SUBJECT_PIC = 'inventory_room_pic';
@@ -230,6 +248,12 @@ final class InventoryAuditAction
             self::ASSETS_IMPORTED => 'Aset lama diimpor',
             self::LOCATIONS_IMPORTED => 'Lokasi & PIC ruangan diimpor',
             self::STOCK_IMPORTED => 'Stok awal habis pakai diimpor',
+            self::FUND_SOURCE_CREATED => 'Sumber dana ditambahkan',
+            self::FUND_SOURCE_UPDATED => 'Sumber dana diubah',
+            self::FUND_SOURCE_DEACTIVATED => 'Sumber dana dinonaktifkan',
+            self::FUND_SOURCE_REACTIVATED => 'Sumber dana diaktifkan',
+            self::FUND_SOURCE_DELETED => 'Sumber dana dihapus',
+            self::PRINT_PROFILE_SAVED => 'Identitas cetak disimpan',
             self::ASSETS_MOVED => 'Aset dipindah (mutasi)',
             self::SUPPLY_CREATED => 'Barang habis pakai ditambahkan',
             self::SUPPLY_UPDATED => 'Barang habis pakai diubah',

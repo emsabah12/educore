@@ -9,6 +9,10 @@ import {
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { formatRupiah } from '@/components/inventory/format';
+import type { FundSourceRow } from '@/components/inventory/fund-sources-panel';
+import { FundSourcesPanel } from '@/components/inventory/fund-sources-panel';
+import type { PrintProfileData } from '@/components/inventory/print-profile-panel';
+import { PrintProfilePanel } from '@/components/inventory/print-profile-panel';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,15 +21,20 @@ type Props = {
     writeoffLimit: RulesData;
     targets: TargetOptions;
     defaultLimit: number;
+    fundSources: FundSourceRow[];
+    printProfile: PrintProfileData | null;
 };
 
 /**
- * Pengaturan → Sarpras (PRD-013 §11.2 butir 7, IV-7b): batas persetujuan penghapusan berjenjang (pola KS-5).
+ * Pengaturan → Sarpras (PRD-013 §11.2 butir 7, IV-7b): batas persetujuan penghapusan berjenjang (pola KS-5), sumber
+ * dana aset (§21.2), dan identitas cetak KIR format pemerintah (§21.3).
  */
 export default function InventorySettings({
     writeoffLimit,
     targets,
     defaultLimit,
+    fundSources,
+    printProfile,
 }: Props) {
     return (
         <>
@@ -99,6 +108,15 @@ export default function InventorySettings({
                         usageTitle="Batas yang berlaku di tiap lembaga"
                     />
                 </section>
+
+                <FundSourcesPanel sources={fundSources} />
+
+                {printProfile && (
+                    <PrintProfilePanel
+                        data={printProfile}
+                        organizations={targets.organizations}
+                    />
+                )}
             </div>
         </>
     );

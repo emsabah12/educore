@@ -16,6 +16,7 @@ use Modules\Core\Application\Organization\OrganizationTree;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Asset\AssetDirectory;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Inventory\Application\FundSource\ManageFundSources;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Receipt\ReceiptExpenses;
 use Modules\Inventory\Application\Receipt\ReceiptFileStore;
@@ -123,6 +124,7 @@ final class ReceiptController
                 ->map(fn (Category $category): array => ['value' => $category->id, 'label' => "{$category->name} ({$category->code})"])
                 ->all()),
             'sources' => AcquisitionSource::receiptOptions(),
+            'fundSources' => app(ManageFundSources::class)->options($this->tenantId()),
             'conditions' => AssetCondition::options(),
             'today' => BusinessClock::todayString(),
             'limits' => ['lines' => ReceiveAssets::MAX_LINES, 'assets' => ReceiveAssets::MAX_ASSETS, 'fileMb' => ReceiptFileStore::MAX_KILOBYTES / 1024],
@@ -139,6 +141,7 @@ final class ReceiptController
             'document_number' => ['nullable', 'string', 'max:60'],
             'supplier' => ['nullable', 'string', 'max:150'],
             'note' => ['nullable', 'string', 'max:300'],
+            'fund_source_id' => ['nullable', 'uuid'],
             'lines' => ['required', 'array', 'min:1', 'max:'.ReceiveAssets::MAX_LINES],
             'file' => ['nullable', 'file', 'max:'.ReceiptFileStore::MAX_KILOBYTES],
         ], [
@@ -162,7 +165,7 @@ final class ReceiptController
 
         $receipt = $this->attempt(fn (): Receipt => $receive->handle(
             $this->tenantId(),
-            $request->only(['organization_id', 'location_id', 'received_on', 'source', 'document_number', 'supplier', 'note']),
+            $request->only(['organization_id', 'location_id', 'received_on', 'source', 'document_number', 'supplier', 'note', 'fund_source_id']),
             is_array($lines) ? array_values($lines) : [],
             $file instanceof UploadedFile ? $file : null,
             $this->actorId(),
@@ -259,6 +262,7 @@ final class ReceiptController
                 'document_number' => $target->document_number,
                 'supplier' => $target->supplier,
                 'note' => $target->note,
+                'fund_source' => $target->fund_source_id === null ? null : (string) DB::table('inv_fund_sources')->where('id', $target->fund_source_id)->value('name'),
                 'organization_id' => $target->organization_id,
                 'organization' => (string) DB::table('organizations')->where('id', $target->organization_id)->value('name'),
                 'location' => $directory->path($target->location_id),

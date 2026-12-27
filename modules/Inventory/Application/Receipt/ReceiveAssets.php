@@ -9,6 +9,7 @@ use Modules\Inventory\Application\Asset\AssetCodes;
 use Modules\Inventory\Application\Asset\AssetHistory;
 use Modules\Inventory\Application\Asset\AssetPlacement;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\FundSource\ManageFundSources;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
@@ -47,10 +48,11 @@ final class ReceiveAssets
         private readonly AssetPlacement $placement,
         private readonly ReceiptFileStore $files,
         private readonly ReceiptExpenses $expenses,
+        private readonly ManageFundSources $fundSources,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  isian dokumen (received_on, source, document_number, supplier, note, organization_id, location_id)
+     * @param  array<string, mixed>  $data  isian dokumen (received_on, source, document_number, supplier, note, organization_id, location_id, fund_source_id)
      * @param  list<mixed>  $lines
      *
      * @throws InventoryException
@@ -72,13 +74,15 @@ final class ReceiveAssets
 
         $supplier = self::limited($data['supplier'] ?? null, 150, 'supplier', 'Pemasok/pemberi');
         $note = self::limited($data['note'] ?? null, 300, 'note', 'Catatan');
+        // IV-17a §21.2: sumber dana di dokumen, berlaku untuk semua barangnya.
+        $fundSource = $this->fundSources->resolve($tenantId, $data['fund_source_id'] ?? null);
         $owner = $this->owner($tenantId, self::text($data['organization_id'] ?? null));
         $parsed = $this->lines($tenantId, $lines);
 
         $stored = $file === null ? null : $this->files->store($tenantId, $file, 'file');
 
         try {
-            return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $owner, $parsed, $stored, $actorId, $expenseId): Receipt {
+            return DB::transaction(function () use ($tenantId, $data, $receivedOn, $source, $documentNumber, $supplier, $note, $fundSource, $owner, $parsed, $stored, $actorId, $expenseId): Receipt {
                 $room = Location::query()->withoutGlobalScope('tenant')
                     ->where('tenant_id', $tenantId)
                     ->whereKey(self::text($data['location_id'] ?? null) ?? '')
@@ -101,6 +105,7 @@ final class ReceiveAssets
                     'document_number' => $documentNumber,
                     'supplier' => $supplier,
                     'note' => $note,
+                    'fund_source_id' => $fundSource?->id,
                     'file_path' => $stored['path'] ?? null,
                     'file_name' => $stored['name'] ?? null,
                     'created_by' => $actorId,
@@ -126,6 +131,9 @@ final class ReceiveAssets
                             'brand_model' => $line['brand_model'],
                             'serial_number' => $line['tracking'] === AssetTracking::Unit ? ($line['serials'][$index] ?? null) : null,
                             'specification' => $line['specification'],
+                            'size' => $line['size'],
+                            'material' => $line['material'],
+                            'fund_source_id' => $fundSource?->id,
                             'tracking' => $line['tracking'],
                             'qty_good' => $line['qty']['good'],
                             'qty_minor' => $line['qty']['minor'],
@@ -173,7 +181,7 @@ final class ReceiveAssets
 
     /**
      * @param  array<mixed>  $lines  baris mentah dari form
-     * @return list<array{category: Category, name: string, brand_model: string|null, specification: string|null, tracking: AssetTracking, quantity: int, unit_value: int|null, serials: list<string|null>, qty: array{good: int, minor: int, major: int}}>
+     * @return list<array{category: Category, name: string, brand_model: string|null, specification: string|null, size: string|null, material: string|null, tracking: AssetTracking, quantity: int, unit_value: int|null, serials: list<string|null>, qty: array{good: int, minor: int, major: int}}>
      *
      * @throws InventoryException
      */
@@ -252,6 +260,8 @@ final class ReceiveAssets
                 'name' => $name,
                 'brand_model' => self::limited($line['brand_model'] ?? null, 100, "{$field}.brand_model", 'Merek/tipe'),
                 'specification' => self::limited($line['specification'] ?? null, 1000, "{$field}.specification", 'Spesifikasi'),
+                'size' => self::limited($line['size'] ?? null, 50, "{$field}.size", 'Ukuran'),
+                'material' => self::limited($line['material'] ?? null, 50, "{$field}.material", 'Bahan'),
                 'tracking' => $tracking,
                 'quantity' => $quantity,
                 'unit_value' => $unitValue,

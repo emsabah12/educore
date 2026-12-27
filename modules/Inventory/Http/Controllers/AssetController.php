@@ -21,6 +21,7 @@ use Modules\Inventory\Application\Authorization\InventoryAccess;
 use Modules\Inventory\Application\Damage\DamageDirectory;
 use Modules\Inventory\Application\Depreciation\AssetBookValues;
 use Modules\Inventory\Application\Depreciation\DepreciationSettings;
+use Modules\Inventory\Application\FundSource\ManageFundSources;
 use Modules\Inventory\Application\Loan\LoanDirectory;
 use Modules\Inventory\Application\Location\LocationDirectory;
 use Modules\Inventory\Application\Maintenance\MaintenanceDirectory;
@@ -105,6 +106,11 @@ final class AssetController
             'asset' => $row + [
                 'category_id' => $target->category_id,
                 'specification' => $target->specification,
+                // IV-17a §21.2.
+                'size' => $target->size,
+                'material' => $target->material,
+                'fund_source_id' => $target->fund_source_id,
+                'fund_source' => $target->fund_source_id === null ? null : (string) DB::table('inv_fund_sources')->where('id', $target->fund_source_id)->value('name'),
                 'acquisition_source' => $target->acquisition_source->value,
                 'acquired_on' => $target->acquired_on->toDateString(),
                 'document_number' => $target->document_number,
@@ -170,6 +176,7 @@ final class AssetController
                 'categories' => $this->categoryOptions(),
                 'conditions' => AssetCondition::options(),
                 'sources' => array_map(fn (AcquisitionSource $case): array => ['value' => $case->value, 'label' => $case->label()], AcquisitionSource::cases()),
+                'fundSources' => app(ManageFundSources::class)->options($target->tenant_id, $target->fund_source_id),
             ],
         ]);
     }
@@ -182,13 +189,16 @@ final class AssetController
             'brand_model' => ['nullable', 'string', 'max:100'],
             'serial_number' => ['nullable', 'string', 'max:100'],
             'specification' => ['nullable', 'string', 'max:1000'],
+            'size' => ['nullable', 'string', 'max:50'],
+            'material' => ['nullable', 'string', 'max:50'],
+            'fund_source_id' => ['nullable', 'uuid'],
             'category_id' => ['required', 'uuid'],
             'acquisition_source' => ['required', 'string'],
             'unit_value' => ['nullable', 'string', 'max:20'],
         ], ['name.required' => 'Nama barang wajib diisi.', 'category_id.required' => 'Pilih kategori.']);
 
         $this->attempt(fn (): Asset => $assets->update($target, $request->only([
-            'name', 'brand_model', 'serial_number', 'specification', 'category_id', 'acquisition_source', 'unit_value',
+            'name', 'brand_model', 'serial_number', 'specification', 'size', 'material', 'fund_source_id', 'category_id', 'acquisition_source', 'unit_value',
         ]), $this->actorId()), 'edit');
 
         return $this->done('Data aset disimpan.');

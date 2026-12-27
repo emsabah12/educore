@@ -209,6 +209,10 @@ final class MoveAssets
             'name' => $asset->name,
             'brand_model' => $asset->brand_model,
             'serial_number' => null,
+            // IV-17a §21.2: bagian pecahan mewarisi ukuran, bahan, sumber dana.
+            'size' => $asset->size,
+            'material' => $asset->material,
+            'fund_source_id' => $asset->fund_source_id,
             'specification' => $asset->specification,
             'tracking' => $total >= 2 ? AssetTracking::Collective : AssetTracking::Unit,
             'qty_good' => $moving['good'],

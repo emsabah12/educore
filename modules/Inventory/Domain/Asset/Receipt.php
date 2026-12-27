@@ -22,6 +22,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string|null $document_number
  * @property string|null $supplier
  * @property string|null $note
+ * @property string|null $fund_source_id IV-17a sumber dana (aset tetap)
  * @property string|null $file_path
  * @property string|null $file_name
  * @property string|null $created_by
@@ -41,7 +42,7 @@ class Receipt extends Model implements OwnedByOrganization
 
     protected $fillable = [
         'tenant_id', 'organization_id', 'location_id', 'received_on', 'source', 'document_number', 'supplier', 'note',
-        'file_path', 'file_name', 'created_by', 'kind',
+        'file_path', 'file_name', 'created_by', 'kind', 'fund_source_id',
     ];
 
     /**

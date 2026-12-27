@@ -2,6 +2,7 @@
 
 namespace Modules\Inventory\Application\Import;
 
+use Illuminate\Support\Facades\DB;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Inventory\Domain\Category\Category;
 use Modules\Inventory\Domain\Category\CategoryKind;
@@ -105,6 +106,19 @@ final class AssetImportTemplate
             'Maksimal '.AssetImportReader::MAX_ROWS.' baris dan '.AssetImporter::MAX_ASSETS.' barang per file. Simpan hanya bisa bila tidak ada baris yang salah (semua atau tidak).',
         ] as $note) {
             $writer->addRow(Row::fromValues([$note]));
+        }
+
+        // IV-17a §21.2: sumber dana aktif (kode atau nama boleh dipakai di kolom sumber_dana).
+        $writer->addRow(Row::fromValues([]));
+        $writer->addRow(Row::fromValuesWithStyle(['Kode sumber dana', 'Nama sumber dana'], $bold));
+        $funds = DB::table('inv_fund_sources')->where('tenant_id', $tenantId)->where('is_active', true)->orderBy('code')->get(['code', 'name']);
+
+        if ($funds->isEmpty()) {
+            $writer->addRow(Row::fromValues(['(belum ada sumber dana; atur di Pengaturan Sarpras)']));
+        }
+
+        foreach ($funds as $fund) {
+            $writer->addRow(Row::fromValues([(string) $fund->code, (string) $fund->name]));
         }
 
         $writer->addRow(Row::fromValues([]));

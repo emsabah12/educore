@@ -32,7 +32,7 @@ use Modules\Inventory\Domain\Location\LocationLevel;
  * @phpstan-type RawRow array{line: int, values: array<string, bool|DateTimeImmutable|float|int|string|null>}
  * @phpstan-type ResultRow array{line: int, name: string, category: string, tracking: string, quantity: int|null, assets: int, location: string, date: string|null, error: string|null}
  * @phpstan-type ImportResult array{rows: list<ResultRow>, ready: int, errors: int, assets: int}
- * @phpstan-type ParsedRow array{category: Category, name: string, brand: string|null, serial: string|null, specification: string|null, tracking: AssetTracking, quantity: int, conditions: array{good: int, minor: int, major: int}, location_id: string, location_name: string, date: CarbonImmutable, source: AcquisitionSource, value: int|null, document: string|null, note: string|null}
+ * @phpstan-type ParsedRow array{category: Category, name: string, brand: string|null, serial: string|null, specification: string|null, size: string|null, material: string|null, fund_source_id: string|null, tracking: AssetTracking, quantity: int, conditions: array{good: int, minor: int, major: int}, location_id: string, location_name: string, date: CarbonImmutable, source: AcquisitionSource, value: int|null, document: string|null, note: string|null}
  */
 final class AssetImporter
 {
@@ -104,6 +104,14 @@ final class AssetImporter
             ->keyBy(fn (Category $category): string => mb_strtoupper($category->code));
         $paths = $this->locations->paths($tenantId, $owner->id);
         $today = CarbonImmutable::createFromFormat('!Y-m-d', BusinessClock::todayString()) ?: CarbonImmutable::today();
+        // IV-17a §21.2: sumber dana aktif dicocokkan lewat kode atau nama (huruf besar/kecil tidak dibedakan).
+        $fundSources = [];
+
+        foreach (DB::table('inv_fund_sources')->where('tenant_id', $tenantId)->where('is_active', true)->get(['id', 'code', 'name']) as $fund) {
+            $fundSources[mb_strtolower((string) $fund->code)] = (string) $fund->id;
+            $fundSources[mb_strtolower((string) $fund->name)] = (string) $fund->id;
+        }
+
         $result = ['rows' => [], 'ready' => 0, 'errors' => 0, 'assets' => 0];
         $parsed = [];
         $serials = [];
@@ -121,7 +129,7 @@ final class AssetImporter
                 'date' => null,
             ];
 
-            $line = $this->parse($row['values'], $categories, $paths, $today);
+            $line = $this->parse($row['values'], $categories, $paths, $today, $fundSources);
 
             if (is_string($line)) {
                 $result['rows'][] = $display + ['error' => $line];
@@ -175,9 +183,10 @@ final class AssetImporter
      * @param  array<string, bool|DateTimeImmutable|float|int|string|null>  $values
      * @param  Collection<string, Category>  $categories
      * @param  array<string, array{id: string, path: string, name: string, level: LocationLevel, active: bool, organization: string}>  $paths
+     * @param  array<string, string>  $fundSources  kode/nama (huruf kecil) → id sumber dana aktif
      * @return ParsedRow|string
      */
-    private function parse(array $values, $categories, array $paths, CarbonImmutable $today): array|string
+    private function parse(array $values, $categories, array $paths, CarbonImmutable $today, array $fundSources = []): array|string
     {
         $raw = fn (string $key): bool|DateTimeImmutable|float|int|string|null => $values[$key] ?? null;
         $text = fn (string $key): ?string => ImportCell::text($raw($key));
@@ -211,6 +220,8 @@ final class AssetImporter
             [$name, 150, 'Nama barang'],
             [$text(AssetImportColumns::BRAND), 100, 'Merek/tipe'],
             [$text(AssetImportColumns::SPECIFICATION), 1000, 'Spesifikasi'],
+            [$text(AssetImportColumns::SIZE), 50, 'Ukuran'],
+            [$text(AssetImportColumns::MATERIAL), 50, 'Bahan'],
             [$text(AssetImportColumns::DOCUMENT), 60, 'Nomor dokumen'],
             [$text(AssetImportColumns::NOTE), 300, 'Catatan'],
         ] as [$field, $max, $label]) {
@@ -306,6 +317,13 @@ final class AssetImporter
             return 'Sumber harus Pembelian, Hibah, Wakaf, Sewa/pinjam, atau Inventarisasi awal.';
         }
 
+        $fundText = $text(AssetImportColumns::FUND_SOURCE);
+        $fundSourceId = $fundText === null ? null : ($fundSources[mb_strtolower(trim($fundText))] ?? null);
+
+        if ($fundText !== null && $fundSourceId === null) {
+            return "Sumber dana \"{$fundText}\" tidak dikenal atau nonaktif. Pakai kode/nama di Pengaturan Sarpras → Sumber dana.";
+        }
+
         $value = self::integer($raw(AssetImportColumns::VALUE));
 
         if (is_string($value)) {
@@ -322,6 +340,9 @@ final class AssetImporter
             'brand' => $text(AssetImportColumns::BRAND),
             'serial' => $serial,
             'specification' => $text(AssetImportColumns::SPECIFICATION),
+            'size' => $text(AssetImportColumns::SIZE),
+            'material' => $text(AssetImportColumns::MATERIAL),
+            'fund_source_id' => $fundSourceId,
             'tracking' => $tracking,
             'quantity' => $quantity,
             'conditions' => $conditions,
@@ -367,6 +388,9 @@ final class AssetImporter
                 'brand_model' => $row['brand'],
                 'serial_number' => $row['serial'],
                 'specification' => $row['specification'],
+                'size' => $row['size'],
+                'material' => $row['material'],
+                'fund_source_id' => $row['fund_source_id'],
                 'tracking' => $row['tracking'],
                 'qty_good' => $qty['good'],
                 'qty_minor' => $qty['minor'],

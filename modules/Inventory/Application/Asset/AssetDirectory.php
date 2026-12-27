@@ -119,6 +119,8 @@ final class AssetDirectory
         $bookValues = app(AssetBookValues::class);
         /** @var array<string, Category|null> $categoryModels */
         $categoryModels = [];
+        /** @var array<string, string> $fundSources IV-17a */
+        $fundSources = [];
 
         foreach ($this->filtered($filters)->orderBy('code')->lazy(500) as $asset) {
             /** @var Asset $asset */
@@ -151,6 +153,9 @@ final class AssetDirectory
                 'brand_model' => $asset->brand_model,
                 'serial_number' => $asset->serial_number,
                 'specification' => $asset->specification,
+                'size' => $asset->size,
+                'material' => $asset->material,
+                'fund_source' => $asset->fund_source_id === null ? null : ($fundSources[$asset->fund_source_id] ??= (string) DB::table('inv_fund_sources')->where('id', $asset->fund_source_id)->value('name')),
                 'tracking' => self::trackingLabel($asset->tracking->value),
                 'quantity' => $asset->quantity(),
                 'good' => $asset->qty_good,

@@ -11,7 +11,7 @@ use OpenSpout\Writer\XLSX\Writer;
 /**
  * Unduhan daftar aset lengkap (.xlsx, PRD-013 §13.4, OD-IV-43) sesuai saringan halaman Aset.
  *
- * @phpstan-type ExportAsset array{code: string, name: string, category: string, brand_model: string|null, serial_number: string|null, specification: string|null, tracking: string, quantity: int, good: int, minor: int, major: int, loaned: int, in_repair: int, status: string, organization: string, location: string, pic: string|null, source: string, acquired_on: string, unit_value: int|null, document_number: string|null, expense?: string|null, accumulated?: int|null, book_value?: int|null}
+ * @phpstan-type ExportAsset array{code: string, name: string, category: string, brand_model: string|null, serial_number: string|null, specification: string|null, size?: string|null, material?: string|null, fund_source?: string|null, tracking: string, quantity: int, good: int, minor: int, major: int, loaned: int, in_repair: int, status: string, organization: string, location: string, pic: string|null, source: string, acquired_on: string, unit_value: int|null, document_number: string|null, expense?: string|null, accumulated?: int|null, book_value?: int|null}
  */
 final class AssetListExport
 {
@@ -19,12 +19,12 @@ final class AssetListExport
     public const MAX_ROWS = 20000;
 
     private const HEADINGS = [
-        'Kode', 'Nama barang', 'Kategori', 'Merek/tipe', 'Nomor seri', 'Spesifikasi', 'Dicatat', 'Jumlah', 'Baik', 'Rusak ringan',
-        'Rusak berat', 'Dipinjam', 'Diperbaiki', 'Status', 'Lembaga pemilik', 'Lokasi', 'PIC ruangan', 'Sumber perolehan',
+        'Kode', 'Nama barang', 'Kategori', 'Merek/tipe', 'Nomor seri', 'Spesifikasi', 'Ukuran', 'Bahan', 'Dicatat', 'Jumlah', 'Baik', 'Rusak ringan',
+        'Rusak berat', 'Dipinjam', 'Diperbaiki', 'Status', 'Lembaga pemilik', 'Lokasi', 'PIC ruangan', 'Sumber perolehan', 'Sumber dana',
         'Tanggal masuk', 'Nilai satuan (Rp)', 'Nilai perolehan (Rp)', 'Akumulasi penyusutan (Rp)', 'Nilai buku (Rp)', 'Nomor dokumen', 'Pengeluaran Keuangan',
     ];
 
-    private const WIDTHS = [26, 32, 18, 20, 18, 30, 10, 8, 8, 12, 12, 10, 11, 16, 26, 40, 22, 18, 13, 16, 18, 20, 16, 18, 36];
+    private const WIDTHS = [26, 32, 18, 20, 18, 30, 14, 14, 10, 8, 8, 12, 12, 10, 11, 16, 26, 40, 22, 18, 16, 13, 16, 18, 20, 16, 18, 36];
 
     public static function fileName(CarbonImmutable $today): string
     {
@@ -58,6 +58,8 @@ final class AssetListExport
                     $row['brand_model'] ?? '',
                     $row['serial_number'] ?? '',
                     $row['specification'] ?? '',
+                    $row['size'] ?? '',
+                    $row['material'] ?? '',
                     $row['tracking'],
                     $row['quantity'],
                     $row['good'],
@@ -70,6 +72,7 @@ final class AssetListExport
                     $row['location'],
                     $row['pic'] ?? '',
                     $row['source'],
+                    $row['fund_source'] ?? '',
                     CarbonImmutable::parse($row['acquired_on'])->format('d/m/Y'),
                     $row['unit_value'] ?? '',
                     $row['unit_value'] === null ? '' : $row['unit_value'] * $row['quantity'],

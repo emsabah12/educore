@@ -161,8 +161,8 @@ test('IV9-4: ekspor daftar aset mengikuti saringan (Rusak berat) dan tercatat di
     expect($rows)->toHaveCount(2)
         ->and($rows[0][0])->toBe('Kode')
         ->and($rows[1][0])->toBe($this->laptops[1]->code)
-        ->and($rows[1][15])->toBe('Gedung A › Kelas 8A')
-        ->and($rows[1][20])->toBe('7000000');
+        ->and($rows[1][17])->toBe('Gedung A › Kelas 8A')
+        ->and($rows[1][23])->toBe('7000000');
     expect(DB::table('audit_logs')->where('action', 'inventory.report_exported')->value('changes'))->toContain('daftar_aset');
 
     $all = ivySheetRows($this->get(route('inventory.assets.export')));

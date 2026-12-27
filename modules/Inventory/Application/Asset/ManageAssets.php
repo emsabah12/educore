@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Inventory\Application\Audit\InventoryAuditAction;
+use Modules\Inventory\Application\FundSource\ManageFundSources;
 use Modules\Inventory\Domain\Asset\AcquisitionSource;
 use Modules\Inventory\Domain\Asset\Asset;
 use Modules\Inventory\Domain\Asset\AssetCondition;
@@ -30,10 +31,11 @@ final class ManageAssets
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly AssetHistory $history,
+        private readonly ManageFundSources $fundSources,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  name, brand_model, serial_number, specification, category_id, acquisition_source, unit_value
+     * @param  array<string, mixed>  $data  name, brand_model, serial_number, specification, size, material, fund_source_id, category_id, acquisition_source, unit_value
      *
      * @throws InventoryException
      */
@@ -54,6 +56,10 @@ final class ManageAssets
                 ? self::limit(self::text($data['serial_number'] ?? null), 100, 'serial_number', 'Nomor seri')
                 : null,
             'specification' => self::limit(self::text($data['specification'] ?? null), 1000, 'specification', 'Spesifikasi'),
+            // IV-17a §21.2: ukuran, bahan, sumber dana (sumber dana nonaktif yang sudah terpasang boleh tetap).
+            'size' => self::limit(self::text($data['size'] ?? null), 50, 'size', 'Ukuran'),
+            'material' => self::limit(self::text($data['material'] ?? null), 50, 'material', 'Bahan'),
+            'fund_source_id' => $this->fundSources->resolve($asset->tenant_id, self::text($data['fund_source_id'] ?? null), 'fund_source_id', $asset->fund_source_id)?->id,
             'category_id' => $this->category($asset->tenant_id, self::text($data['category_id'] ?? null), $asset->category_id)->id,
             'acquisition_source' => AcquisitionSource::tryFrom(self::text($data['acquisition_source'] ?? null) ?? '')
                 ?? throw InventoryException::make('acquisition_source', 'Pilih sumber perolehan.'),
@@ -62,6 +68,7 @@ final class ManageAssets
 
         $labels = [
             'name' => 'nama', 'brand_model' => 'merek_tipe', 'serial_number' => 'nomor_seri', 'specification' => 'spesifikasi',
+            'size' => 'ukuran', 'material' => 'bahan', 'fund_source_id' => 'sumber_dana',
             'category_id' => 'kategori', 'acquisition_source' => 'sumber', 'unit_value' => 'nilai',
         ];
         $changed = [];

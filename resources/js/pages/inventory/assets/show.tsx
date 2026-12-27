@@ -54,6 +54,10 @@ type Props = {
     asset: AssetRow & {
         category_id: string;
         specification: string | null;
+        size: string | null;
+        material: string | null;
+        fund_source_id: string | null;
+        fund_source: string | null;
         acquisition_source: string;
         acquired_on: string;
         document_number: string | null;
@@ -120,6 +124,7 @@ type Props = {
         categories: (Option & { active: boolean })[];
         conditions: Option[];
         sources: Option[];
+        fundSources: Option[];
     };
 };
 
@@ -346,7 +351,16 @@ export default function InventoryAssetShow({
             : ([
                   ['Jumlah', `${formatNumber(asset.quantity)} buah (kolektif)`],
               ] as [string, string][])),
+        ...(asset.size || asset.material
+            ? ([
+                  [
+                      'Ukuran / bahan',
+                      [asset.size, asset.material].filter(Boolean).join(' · '),
+                  ],
+              ] as [string, string][])
+            : []),
         ['Sumber perolehan', asset.source_label],
+        ['Sumber dana', asset.fund_source ?? '—'],
         ['Tanggal masuk', formatDate(asset.acquired_on)],
         ['Nilai satuan', formatRupiah(asset.unit_value)],
         ...(asset.tracking === 'KOLEKTIF'
@@ -842,6 +856,56 @@ export default function InventoryAssetShow({
                                             rows={3}
                                             className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
                                         />
+                                    </Field>
+                                    <div className="grid gap-3 sm:grid-cols-2">
+                                        <Field
+                                            label="Ukuran"
+                                            error={errors.size}
+                                        >
+                                            <Input
+                                                name="size"
+                                                defaultValue={asset.size ?? ''}
+                                                maxLength={50}
+                                            />
+                                        </Field>
+                                        <Field
+                                            label="Bahan"
+                                            error={errors.material}
+                                        >
+                                            <Input
+                                                name="material"
+                                                defaultValue={
+                                                    asset.material ?? ''
+                                                }
+                                                maxLength={50}
+                                            />
+                                        </Field>
+                                    </div>
+                                    <Field
+                                        label="Sumber dana"
+                                        error={errors.fund_source_id}
+                                    >
+                                        <select
+                                            name="fund_source_id"
+                                            defaultValue={
+                                                asset.fund_source_id ?? ''
+                                            }
+                                            className={selectClass}
+                                        >
+                                            <option value="">
+                                                — Tidak diisi —
+                                            </option>
+                                            {options.fundSources.map(
+                                                (source) => (
+                                                    <option
+                                                        key={source.value}
+                                                        value={source.value}
+                                                    >
+                                                        {source.label}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </select>
                                     </Field>
                                     <Field
                                         label="Sumber perolehan"
