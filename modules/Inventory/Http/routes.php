@@ -24,6 +24,7 @@ use Modules\Inventory\Http\Controllers\RoomCardController;
 use Modules\Inventory\Http\Controllers\StockController;
 use Modules\Inventory\Http\Controllers\StocktakeController;
 use Modules\Inventory\Http\Controllers\SupplyCountController;
+use Modules\Inventory\Http\Controllers\SupplyImportController;
 use Modules\Inventory\Http\Controllers\SupplyRequestController;
 use Modules\Inventory\Http\Controllers\TransferController;
 use Modules\Inventory\Http\Controllers\WriteoffController;
@@ -116,6 +117,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Barang habis pakai (IV-4a, §8): stok & kartu stok (lihat), katalog (kelola), penerimaan ke gudang.
     Route::get('sarpras/stok', [StockController::class, 'index'])->name('inventory.stock.index');
+    // Impor stok awal habis pakai (IV-16, §20): inventory.items.manage di lembaga pemilik.
+    Route::get('sarpras/stok/impor', [SupplyImportController::class, 'index'])->name('inventory.supply-import.index');
+    Route::get('sarpras/stok/impor/template', [SupplyImportController::class, 'template'])->name('inventory.supply-import.template');
+    Route::post('sarpras/stok/impor', [SupplyImportController::class, 'upload'])->name('inventory.supply-import.upload');
+    Route::post('sarpras/stok/impor/simpan', [SupplyImportController::class, 'save'])->name('inventory.supply-import.save');
+    Route::post('sarpras/stok/impor/batal', [SupplyImportController::class, 'cancel'])->name('inventory.supply-import.cancel');
     Route::get('sarpras/stok/{balance}', [StockController::class, 'card'])->whereUuid('balance')->name('inventory.stock.card');
     Route::post('sarpras/stok/{balance}/minimum', [StockController::class, 'minimum'])->whereUuid('balance')->name('inventory.stock.minimum');
     Route::post('sarpras/katalog', [StockController::class, 'storeSupply'])->name('inventory.supplies.store');

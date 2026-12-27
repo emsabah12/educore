@@ -1,7 +1,7 @@
 # PRD-013 — Sarpras: Inventaris Aset & Barang Habis Pakai
 
-- **Versi:** 4.7 (2026-12-27)
-- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (selesai, `c010e0e`) → **IV-14b** proses bulanan & jurnal (selesai, `b086b91`). **IV-14 selesai; seluruh tahap IV-1 s.d. IV-14 selesai.** IV-15 impor lokasi & PIC ruangan dirinci di §19 (OD-IV-65 s.d. OD-IV-68 diputuskan owner 2026-12-27; rincian §19 disetujui owner 2026-12-27), **IV-15 selesai (`8f28a10`)**.
+- **Versi:** 4.9 (2026-12-27)
+- **Status:** **DISETUJUI** (owner 2026-12-12: OD-IV-01 s.d. OD-IV-15). IV-1 selesai (`cf0f4b2`), IV-2a selesai (`114554b`), IV-2b selesai (`f2631d7`), IV-2c selesai (`ab98c20`). IV-2 dirinci di §6 (OD-IV-16 s.d. OD-IV-18). IV-3 dirinci di §7 (OD-IV-19 s.d. OD-IV-21 dan rincian §7 disetujui owner 2026-12-20), selesai (`e7440b2`). IV-4 dirinci di §8 (OD-IV-22 s.d. OD-IV-24 dan rincian §8 disetujui owner 2026-12-20); IV-4a selesai (`2127057`), IV-4b selesai (`e228633`), IV-4c selesai (`dfd3d38`). IV-5 dirinci di §9 (OD-IV-25 s.d. OD-IV-28 dan rincian §9 disetujui owner 2026-12-20), dibangun dua paket: **IV-5a** catat langsung, pengembalian, kunci barang (selesai, `69e9d29`) → **IV-5b** pengajuan PIC, terlambat, Beranda, email (selesai). IV-6 dirinci di §10 (OD-IV-29 s.d. OD-IV-32 diputuskan owner 2026-12-23; rincian §10 disetujui owner 2026-12-24), dibangun dua paket: **IV-6a** laporan & verifikasi (selesai, `b95f74a`) → **IV-6b** perawatan & biaya (selesai, `82f5adb`). IV-7 dirinci di §11 (OD-IV-33 s.d. OD-IV-36 diputuskan owner 2026-12-24; rincian §11 disetujui owner 2026-12-24), dibangun dua paket: **IV-7a** pengajuan & persetujuan berjenjang (selesai, `55c75db`) → **IV-7b** lampiran, berita acara, pengaturan batas, Beranda, email (selesai, `73f768e`). IV-8 dirinci di §12 (OD-IV-37 s.d. OD-IV-40 diputuskan owner 2026-12-24; rincian §12 disetujui owner 2026-12-24), dibangun dua paket: **IV-8a** sesi, lembar manual, tutup & terapkan (selesai, `412202a`) → **IV-8b** pindai QR, Beranda (selesai, `8e6e4fd`). IV-9 dirinci di §13 (OD-IV-41 s.d. OD-IV-44 diputuskan owner 2026-12-25; rincian §13 disetujui owner 2026-12-25), dibangun tiga paket: **IV-9a** dashboard, ringkasan aset, ekspor daftar aset (selesai, `39f08b6`) → **IV-9b** KIR (selesai, `d73c7c3`) → **IV-9c** rekap habis pakai & kegiatan (selesai, `929496b`). IV-10 dirinci di §14 (OD-IV-45 s.d. OD-IV-48 diputuskan owner 2026-12-25; rincian §14 disetujui owner 2026-12-25), dibangun dua paket: **IV-10a** tautan lokasi & pindahkan barang (selesai, `8df0215`) → **IV-10b** lembar cek kamar asrama (selesai, `e2c04f9`). **Seluruh tahap IV-1 s.d. IV-10 selesai.** IV-11 hitung stok barang habis pakai dirinci di §15 (OD-IV-49 s.d. OD-IV-52 diputuskan owner 2026-12-25; rincian §15 disetujui owner 2026-12-25), selesai (`fd9d79d`). IV-12 pindah kepemilikan & berita acara dirinci di §16 (OD-IV-53 s.d. OD-IV-56 diputuskan owner 2026-12-25; rincian §16 disetujui owner 2026-12-25), dibangun dua paket: **IV-12a** alur pengajuan, kunci, terima & kode baru (selesai, `31968c1`) → **IV-12b** berita acara, label, Beranda, email, rekap (selesai, `0c80a19`). **IV-12 selesai.** IV-13 tautan penerimaan barang ke pengeluaran Keuangan dirinci di §17 (OD-IV-57 s.d. OD-IV-60 diputuskan owner 2026-12-26; rincian §17 disetujui owner 2026-12-26), selesai (`9e2556c`). **Seluruh tahap IV-1 s.d. IV-13 selesai.** IV-14 penyusutan, nilai buku & jurnal aset dirinci di §18 (OD-IV-61 s.d. OD-IV-64 diputuskan owner 2026-12-26; rincian §18 disetujui owner 2026-12-26), dibangun dua paket: **IV-14a** pengaturan, mesin hitung, nilai buku (selesai, `c010e0e`) → **IV-14b** proses bulanan & jurnal (selesai, `b086b91`). **IV-14 selesai; seluruh tahap IV-1 s.d. IV-14 selesai.** IV-15 impor lokasi & PIC ruangan dirinci di §19 (OD-IV-65 s.d. OD-IV-68 diputuskan owner 2026-12-27; rincian §19 disetujui owner 2026-12-27), **IV-15 selesai (`8f28a10`)**. IV-16 impor stok awal habis pakai dirinci di §20 (OD-IV-69 s.d. OD-IV-72 diputuskan owner 2026-12-27; rincian §20 disetujui owner 2026-12-27), dibangun satu paket dengan satu migrasi kecil, menunggu uji owner.
 - **Sumber:** catatan owner 2026-12-12 (struktur data, alur operasional, fitur pendukung, RBAC), analisis Claude 2026-12-12, prototipe Stitch "Inventaris Lembaga" (dianalisis, tata letak dipakai, gaya visual tidak), kanvas mockup "Mockup Sarpras Educore" (2026-12-12).
 - **Acuan lain:** ADR-001 §2.2 (batas modul), PRD-000 §4 & §7 (pohon lembaga, RBAC), PRD-010 §8 (DM-12 inventaris kamar asrama), PRD-004 KS-3/KS-5 (pengeluaran & persetujuan berjenjang), PRD-007 §20 (penyusutan di luar ruang lingkup), PRD-012 (QR cek keaslian, cetak kartu), STATUS § Pedoman tampilan.
 
@@ -86,6 +86,10 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | OD-IV-66 | Gedung/lantai/ruangan yang **kodenya sudah ada dipakai, tidak diubah**; nama/jenis di file yang berbeda hanya Peringatan (§19)                                                                                                   | [OWNER]  |
 | OD-IV-67 | Ruangan yang sudah punya **PIC aktif lain**: Peringatan, lalu PIC **diganti** saat disimpan (pola Ganti PIC §5.3) (§19)                                                                                                          | [OWNER]  |
 | OD-IV-68 | Kolom PIC diisi **nomor induk pegawai atau nama** (pola PRD-002 AC-13); nama yang cocok ke lebih dari satu pegawai → Salah (§19)                                                                                                 | [OWNER]  |
+| OD-IV-69 | Impor stok awal habis pakai dicatat sebagai **penerimaan habis pakai bersumber Inventarisasi awal**, otomatis satu per gudang; batal lewat Batalkan penerimaan (§20)                                                             | [OWNER]  |
+| OD-IV-70 | Nama barang yang **belum ada di katalog dibuat otomatis** dari kolom kategori & satuan, dengan Peringatan di pratinjau (§20)                                                                                                     | [OWNER]  |
+| OD-IV-71 | Barang yang **sudah punya stok** di gudang yang sama → **Salah**; impor stok awal hanya untuk barang/gudang yang masih kosong (§20)                                                                                              | [OWNER]  |
+| OD-IV-72 | **Satu tanggal stok awal** untuk seluruh impor, dipilih di halaman impor (boleh lebih dari 1 tahun lalu, tidak di masa depan) (§20)                                                                                              | [OWNER]  |
 
 ## 3. Tahapan
 
@@ -106,6 +110,7 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 | IV-13 | Tautan penerimaan barang ke pengeluaran Keuangan (PRD-004) (§17)                                                                                     | **Selesai** (`9e2556c`)           |
 | IV-14 | Penyusutan, nilai buku & jurnal aset ke Pembukuan (PRD-007) (§18)                                                                                    | **Selesai** (IV-14a, IV-14b)      |
 | IV-15 | Impor lokasi & PIC ruangan dari Excel (§19)                                                                                                          | **Selesai** (`8f28a10`)           |
+| IV-16 | Impor stok awal barang habis pakai (§20)                                                                                                             | **Dibangun**, menunggu uji        |
 
 Tampilan setiap tahap mengikuti kanvas "Mockup Sarpras Educore" (gaya Educore: biru UX-11, Inter, Lucide, kartu putih, pop-up untuk tambah/ubah/hapus).
 
@@ -1522,14 +1527,90 @@ Kontrak HR `ActiveEmployees` mendapat satu metode baca baru `lookupInTenant` (pe
 
 Satu paket **IV-15** tanpa migrasi: metode kontrak HR, pembaca & pemeriksa file, template, halaman impor, tombol di Lokasi & PIC ruangan, uji.
 
-## 20. Di luar ruang lingkup PRD ini
+## 20. IV-16 — Impor stok awal barang habis pakai
+
+Saat lembaga mulai memakai EduCore, isi gudang yang sudah ada harus masuk sebagai saldo awal. Lewat form, ini berarti puluhan penerimaan dengan maks. 50 baris dan tanggal paling jauh 1 tahun lalu (§8.3). IV-16 menambah **impor dari Excel** dengan alur impor EduCore yang sama (template → pratinjau → simpan semua atau tidak). Stok tetap hanya bertambah lewat penerimaan (OD-IV-17); tidak ada jenis gerakan stok baru.
+
+### 20.1 Keputusan
+
+| ID       | Keputusan                                                                                                                                                                     | Status  |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| OD-IV-69 | Dicatat sebagai **penerimaan habis pakai bersumber Inventarisasi awal**, otomatis **satu penerimaan per gudang**; salah impor dibatalkan lewat **Batalkan penerimaan** (§8.3) | [OWNER] |
+| OD-IV-70 | Barang yang **belum ada di katalog dibuat otomatis** dari kolom kategori & satuan; pratinjau memberi Peringatan                                                               | [OWNER] |
+| OD-IV-71 | Barang yang **sudah punya stok** di gudang itu → **Salah**; penyesuaian stok yang sudah ada lewat Hitung stok (§15)                                                           | [OWNER] |
+| OD-IV-72 | **Satu tanggal stok awal** untuk seluruh impor, dipilih di halaman impor; boleh lebih dari 1 tahun lalu, tidak di masa depan                                                  | [OWNER] |
+
+### 20.2 Alur [ASUMSI]
+
+1. **Sarpras → Stok habis pakai**, tab Stok → tombol **Impor stok awal** (pemegang `inventory.items.manage`) → halaman `/sarpras/stok/impor?lembaga=…`.
+2. Pilih **lembaga pemilik** → **Unduh template** (.xlsx): lembar **Stok** + **Petunjuk** (arti kolom, kode kategori habis pakai aktif, gudang lembaga itu berupa jalur kode mis. `GA/L1/GDG`, barang katalog aktif beserta satuannya).
+3. **Unggah** .xlsx/.csv, maks. 2 MB dan **1.000 baris**, beserta **tanggal stok awal** (bawaan hari ini; paling awal 1 Januari 2000). File sementara dibuang otomatis.
+4. **Pratinjau** per baris Siap / Peringatan / Salah + ringkasan: jumlah gudang (= penerimaan yang akan dibuat), barang baru di katalog, baris stok, total jumlah per gudang. Pratinjau tidak menulis apa pun.
+5. **Simpan** aktif bila tidak ada baris Salah; semua tersimpan atau tidak. **Batalkan** membuang file.
+
+### 20.3 Kolom
+
+| Kolom          | Isi                                                                                                 |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| `gudang`*      | Jalur kode ruangan berjenis Gudang yang boleh menampung barang lembaga itu (§8.3), mis. `GA/L1/GDG` |
+| `nama_barang`* | Nama di katalog (dicocokkan tanpa membedakan huruf besar/kecil & spasi ganda)                       |
+| `kategori`     | Kode kategori aktif berjenis Habis pakai; **wajib bila barang belum ada** di katalog                |
+| `satuan`       | Wajib bila barang belum ada (maks. 20). Bila barang sudah ada, boleh kosong; bila diisi harus sama  |
+| `jumlah`*      | Bilangan bulat 1–1.000.000                                                                          |
+| `harga_satuan` | Opsional, Rupiah bulat ≥ 0 (catatan saja, OD-IV-24)                                                 |
+
+### 20.4 Pemeriksaan per baris [ASUMSI kecuali disebut]
+
+**Salah** (impor tertahan):
+
+1. Kolom wajib kosong; gudang tidak ditemukan, bukan Gudang, nonaktif, atau tidak boleh menampung barang lembaga itu; jumlah/harga bukan bilangan bulat dalam batas.
+2. Barang yang sama muncul **dua kali untuk gudang yang sama** di file.
+3. Barang di katalog **nonaktif** (aktifkan dulu).
+4. Barang baru tanpa kategori/satuan, kategori tidak dikenal atau bukan Habis pakai, nama lebih dari 100 karakter.
+5. Barang baru yang sama ditulis dengan **kategori atau satuan berbeda** di dua baris file.
+6. Satuan di file **berbeda** dengan satuan barang di katalog (jumlahnya bisa salah arti, mis. box vs pcs).
+7. Barang **sudah punya saldo > 0** di gudang itu (OD-IV-71), **atau sudah pernah punya riwayat** di gudang itu (stok awal harus menjadi catatan pertama, supaya kartu stok dan rekap periode tetap urut).
+
+**Peringatan** (tetap bisa disimpan):
+
+- Barang belum ada di katalog; akan dibuat (OD-IV-70).
+- Kategori di file berbeda dengan kategori barang yang sudah ada; kategori katalog tetap.
+
+### 20.5 Saat disimpan [ASUMSI]
+
+- Dalam satu transaksi: barang baru dibuat di katalog (aturan §8.1), lalu untuk **setiap gudang** satu penerimaan habis pakai: sumber **Inventarisasi awal**, tanggal = tanggal stok awal, tanpa nomor nota, catatan "Impor stok awal", baris = semua barang gudang itu. Batas 50 baris per penerimaan **tidak berlaku** untuk impor. Gerakan stok **Masuk** dengan harga satuan bila diisi.
+- Penerimaan hasil impor tampil di halaman Penerimaan seperti biasa dan bisa **dibatalkan** dengan aturan §8.3 (ditolak bila stoknya sudah terpakai).
+- Audit: `inventory.supply_created` per barang baru dan `inventory.supply_receipt_created` per penerimaan (seperti form), ditambah satu catatan ringkas **`inventory.stock_imported`** (lembaga, tanggal, jumlah baris, gudang, barang baru).
+- Masuk stok tidak memicu email stok menipis.
+- **Migrasi** Inventory `500020`: CHECK `inv_receipts.source` menerima `INVENTARISASI_AWAL` (sebelumnya sumber ini hanya dipakai impor aset, yang tidak membuat penerimaan). Form penerimaan tetap menolak sumber ini.
+
+### 20.6 Skenario uji wajib IV-16
+
+| No.     | Skenario                                                           | Hasil                                                                                                          |
+| ------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| IV16-1  | 3 baris di 2 gudang, 1 barang baru, tanggal stok awal 2 tahun lalu | Siap/Peringatan; 2 penerimaan Inventarisasi awal, 1 barang baru, saldo sesuai, kartu stok Masuk bertanggal itu |
+| IV16-2  | Barang sudah bersaldo di gudang itu                                | Salah                                                                                                          |
+| IV16-3  | Barang sama dua kali di gudang sama                                | Salah                                                                                                          |
+| IV16-4  | Satuan berbeda dengan katalog                                      | Salah                                                                                                          |
+| IV16-5  | Barang baru tanpa kategori; kategori jenis Aset                    | Salah                                                                                                          |
+| IV16-6  | Gudang berupa ruangan Kelas / gudang lembaga lain                  | Salah                                                                                                          |
+| IV16-7  | Satu baris Salah di antara 100 baris Siap                          | Tidak ada yang tersimpan                                                                                       |
+| IV16-8  | Penerimaan hasil impor dibatalkan sebelum barang dipakai           | Stok kembali 0 (Batal masuk)                                                                                   |
+| IV16-9  | Tanggal stok awal di masa depan                                    | Ditolak                                                                                                        |
+| IV16-10 | Lembaga di luar cakupan / tanpa izin kelola                        | 404 / 403                                                                                                      |
+
+### 20.7 Paket pembangunan [ASUMSI]
+
+Satu paket **IV-16** dengan satu migrasi kecil (§20.5): pembaca & pemeriksa file, template, halaman impor, tombol di Stok habis pakai, uji.
+
+## 21. Di luar ruang lingkup PRD ini
 
 - ~~Penyusutan, nilai buku, jurnal otomatis aset~~ — kini dicakup §18 (IV-14).
 - Alur pengadaan/pembelian (OD-IV-03).
 - Mode opname **offline** (tanpa sinyal); IV-8 memakai simpan otomatis saat online.
 - Cetak buku inventaris format pemerintah (KIB) — dicatat sebagai usulan.
 
-## 21. Riwayat versi
+## 22. Riwayat versi
 
 | Versi | Tanggal    | Perubahan                                                                                                                                                                                                                      |
 | ----- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1546,6 +1627,8 @@ Satu paket **IV-15** tanpa migrasi: metode kontrak HR, pembaca & pemeriksa file,
 | 1.1   | 2026-12-20 | IV-4 selesai; IV-5 peminjaman dirinci (§9): OD-IV-25–28 [OWNER], rincian lain [ASUMSI]; bab lama 9–10 menjadi 10–11                                                                                                            |
 | 1.2   | 2026-12-20 | Rincian IV-5 disetujui owner; IV-5 dipecah IV-5a (catat langsung, kembali, kunci barang) & IV-5b (pengajuan PIC, terlambat, Beranda, email); IV-5a dibangun                                                                    |
 | 1.3   | 2026-12-21 | IV-5a selesai; IV-5b dibangun; rincian §9.5 [ASUMSI] (jadwal email 06.30, satu lembaga per pengajuan, menu untuk PIC)                                                                                                          |
+| 4.9   | 2026-12-27 | Rincian IV-16 disetujui owner; IV-16 dibangun; koreksi: perlu migrasi `500020` (CHECK sumber penerimaan)                                                                                                                       |
+| 4.8   | 2026-12-27 | IV-16 impor stok awal habis pakai dirinci (§20): OD-IV-69–72 [OWNER], rincian lain [ASUMSI]; bab lama 20–21 menjadi 21–22                                                                                                      |
 | 4.7   | 2026-12-27 | IV-15 selesai (`8f28a10`)                                                                                                                                                                                                      |
 | 4.6   | 2026-12-27 | Rincian IV-15 disetujui owner; IV-15 dibangun (satu paket, tanpa migrasi)                                                                                                                                                      |
 | 4.5   | 2026-12-27 | IV-15 impor lokasi & PIC ruangan dirinci (§19): OD-IV-65–68 [OWNER], rincian lain [ASUMSI]; bab lama 19–20 menjadi 20–21                                                                                                       |

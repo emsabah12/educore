@@ -390,7 +390,7 @@ final class AssetImporter
      * Angka bulat dari sel: angka Excel bulat, atau teks angka dengan pemisah ribuan "." / ",". Kosong → null;
      * salah → pesan.
      */
-    private static function integer(bool|DateTimeImmutable|float|int|string|null $raw): int|string|null
+    public static function integer(bool|DateTimeImmutable|float|int|string|null $raw): int|string|null
     {
         if (ImportCell::isEmpty($raw)) {
             return null;

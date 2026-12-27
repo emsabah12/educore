@@ -2,6 +2,7 @@ import { Form, Head, Link, router } from '@inertiajs/react';
 import {
     ChevronLeft,
     ChevronRight,
+    FileUp,
     PackageMinus,
     PackagePlus,
     Pencil,
@@ -184,12 +185,23 @@ export default function InventoryStock({
                         </Button>
                     )}
                     {canManage && (tab === 'stok' || tab === 'katalog') && (
-                        <Button asChild>
-                            <Link href="/sarpras/penerimaan/baru-habis-pakai">
-                                <PackagePlus />
-                                Terima barang
-                            </Link>
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            {/* IV-16 (§20): stok awal dari Excel. */}
+                            <Button asChild variant="outline">
+                                <Link
+                                    href={`/sarpras/stok/impor${filters.lembaga ? `?lembaga=${filters.lembaga}` : ''}`}
+                                >
+                                    <FileUp />
+                                    Impor stok awal
+                                </Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href="/sarpras/penerimaan/baru-habis-pakai">
+                                    <PackagePlus />
+                                    Terima barang
+                                </Link>
+                            </Button>
+                        </div>
                     )}
                 </div>
 

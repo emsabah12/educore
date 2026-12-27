@@ -47,6 +47,9 @@ final class InventoryAuditAction
     /** Impor lokasi & PIC ruangan (PRD-013 §19.5): satu catatan ringkas per file. */
     public const LOCATIONS_IMPORTED = 'inventory.locations_imported';
 
+    /** Impor stok awal habis pakai (PRD-013 §20.5): satu catatan ringkas per file. */
+    public const STOCK_IMPORTED = 'inventory.stock_imported';
+
     public const ASSETS_MOVED = 'inventory.assets_moved';
 
     public const SUPPLY_CREATED = 'inventory.supply_created';
@@ -226,6 +229,7 @@ final class InventoryAuditAction
             self::LABELS_PRINTED => 'Label aset dicetak',
             self::ASSETS_IMPORTED => 'Aset lama diimpor',
             self::LOCATIONS_IMPORTED => 'Lokasi & PIC ruangan diimpor',
+            self::STOCK_IMPORTED => 'Stok awal habis pakai diimpor',
             self::ASSETS_MOVED => 'Aset dipindah (mutasi)',
             self::SUPPLY_CREATED => 'Barang habis pakai ditambahkan',
             self::SUPPLY_UPDATED => 'Barang habis pakai diubah',
