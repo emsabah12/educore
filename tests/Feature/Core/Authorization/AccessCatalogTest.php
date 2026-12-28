@@ -17,6 +17,7 @@ use Modules\Dormitory\Application\Authorization\DormitoryAccess;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\HR\Application\Authorization\HrAccess;
 use Modules\Inventory\Application\Authorization\InventoryAccess;
+use Modules\Partner\Application\Authorization\PartnerAccess;
 use Tests\Support\CoreFixtures;
 
 /*
@@ -60,9 +61,10 @@ test('sinkronisasi mengisi katalog bawaan Core, HR, dan Academic dan aman diulan
     // Sarpras (PRD-013 §4, IV-1): +4 permission, +1 role (Admin Sarpras 2) — Admin Yayasan +4, Pimpinan & Kepala Lembaga +2.
     // Tagihan santri lembaga/asrama saya (PRD-003 §25.5, FN-10c): +1 permission — Admin Yayasan, Admin Keuangan, Kepala Lembaga,
     // Koordinator, Kepala Asrama, Pengurus Asrama +1.
-    expect(Permission::query()->count())->toBe(57)
+    // Mitra (PRD-015 §9, MT-1a): +2 permission — Admin Yayasan & Admin Keuangan +2, Bendahara, Pimpinan & Kepala Lembaga +1 (lihat).
+    expect(Permission::query()->count())->toBe(59)
         ->and(Role::query()->count())->toBe(13)
-        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2 + 2 + 2 + 4 + 2 + 2 + 6);
+        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2 + 2 + 2 + 4 + 2 + 2 + 6 + 7);
 
     $kepala = Role::query()->where('key', CoreAccess::ROLE_KEPALA_LEMBAGA)->with('permissions')->sole();
 
@@ -91,6 +93,7 @@ test('sinkronisasi mengisi katalog bawaan Core, HR, dan Academic dan aman diulan
             HrAccess::RECRUITMENT_VIEW,
             InventoryAccess::VIEW,
             InventoryAccess::WRITEOFF_APPROVE,
+            PartnerAccess::VIEW,
         ]);
 });
 
@@ -110,6 +113,7 @@ test('permission yang dihapus dari kode ikut hilang dari database dan dari role'
     FinanceAccess::register($catalogBaru);
     DormitoryAccess::register($catalogBaru);
     InventoryAccess::register($catalogBaru);
+    PartnerAccess::register($catalogBaru);
     $this->app->instance(AccessCatalog::class, $catalogBaru);
 
     $result = app(SyncAccessCatalog::class)->handle();

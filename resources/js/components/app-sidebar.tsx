@@ -31,6 +31,7 @@ import {
     Gauge,
     GraduationCap,
     HandCoins,
+    Handshake,
     Heart,
     IdCard,
     Landmark,
@@ -635,6 +636,13 @@ const inventorySettingsNavItem: NavItem = {
     icon: SlidersHorizontal,
 };
 
+/** Mitra (PRD-015 MT-1a): pihak luar yang mengelola usaha di pesantren, mis. laundry. */
+const partnersNavItem: NavItem = {
+    title: 'Data mitra',
+    href: '/mitra',
+    icon: Handshake,
+};
+
 const inventoryLocationsNavItem: NavItem = {
     title: 'Lokasi & PIC ruangan',
     href: '/sarpras/lokasi',
@@ -952,6 +960,14 @@ export function useNavGroups(): NavGroup[] {
                     [inventoryDepreciationNavItem],
                 ),
             ],
+        },
+        {
+            // Mitra (PRD-015 MT-1a).
+            key: 'partner',
+            title: 'Mitra',
+            items: when(permissions.includes('partner.partners.view'), [
+                partnersNavItem,
+            ]),
         },
         {
             key: 'settings',
