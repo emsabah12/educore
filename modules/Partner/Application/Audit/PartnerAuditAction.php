@@ -26,6 +26,17 @@ final class PartnerAuditAction
 
     public const MEMBER_ENDED = 'partner.member_ended';
 
+    public const SETTLEMENT_CREATED = 'partner.settlement_created';
+
+    public const SETTLEMENT_APPROVED = 'partner.settlement_approved';
+
+    public const SETTLEMENT_PAID = 'partner.settlement_paid';
+
+    /** Realisasi pengeluarannya dibatalkan: kembali Disetujui. */
+    public const SETTLEMENT_REOPENED = 'partner.settlement_reopened';
+
+    public const SETTLEMENT_CANCELLED = 'partner.settlement_cancelled';
+
     /**
      * @return array<string, string>
      */
@@ -41,6 +52,11 @@ final class PartnerAuditAction
             self::UNIT_REACTIVATED => 'Tempat usaha mitra diaktifkan kembali',
             self::MEMBER_ADDED => 'Orang mitra ditambahkan',
             self::MEMBER_ENDED => 'Orang mitra diakhiri',
+            self::SETTLEMENT_CREATED => 'Settlement mitra dibuat',
+            self::SETTLEMENT_APPROVED => 'Settlement mitra disetujui',
+            self::SETTLEMENT_PAID => 'Settlement mitra dibayar',
+            self::SETTLEMENT_REOPENED => 'Pembayaran settlement mitra dibatalkan',
+            self::SETTLEMENT_CANCELLED => 'Settlement mitra dibatalkan',
         ];
     }
 }

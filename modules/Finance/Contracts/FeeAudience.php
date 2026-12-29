@@ -5,6 +5,8 @@ namespace Modules\Finance\Contracts;
 /**
  * Kontrak yang DIISI modul usaha mitra (PRD-014 §3): siapa yang ditagih untuk sebuah jenis biaya khusus peserta, dan
  * berapa bagian mitranya. Finance memakainya saat membuat tagihan bulanan tanpa mengenal modul usahanya.
+ *
+ * @phpstan-type InvoiceState array{id: string, organization_id: string, enrollment_id: string, period: string, description: string, paid_amount: int, paid: bool, paid_on: string|null}
  */
 interface FeeAudience
 {
@@ -35,4 +37,14 @@ interface FeeAudience
      * @param  list<array{id: string, enrollment_id: string, period: string, base_amount: int, partner_amount: int}>  $invoices
      */
     public function issued(string $tenantId, string $organizationId, array $invoices): void;
+
+    /**
+     * Keadaan bayar tagihan berubah: lunas, terbuka lagi (kuitansi batal), atau dibatalkan. Berjalan di transaksi yang
+     * sama; penolakan membatalkan perubahannya. `paid_on` = tanggal kuitansi terakhir, null bila belum lunas.
+     *
+     * @param  list<InvoiceState>  $invoices
+     *
+     * @throws FeeRejected
+     */
+    public function paymentChanged(string $tenantId, array $invoices): void;
 }

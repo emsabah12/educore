@@ -12,7 +12,7 @@ use Modules\Finance\Domain\Cash\ExpenseStatus;
  * Daftar pengajuan pengeluaran (PRD-004 §6, KS-3) untuk sekumpulan kas. Hak akses dicek pemanggil.
  * Urut: menunggu persetujuan, siap direalisasi, lalu yang lain; terbaru dulu.
  *
- * @phpstan-type ExpenseRow array{id: string, organization_id: string|null, category: string, description: string, amount: int, approved_amount: int|null, needed_on: string|null, status: string, status_label: string, requested_by: string|null, requested_by_id: string|null, requested_at: string, decided_by: string|null, decided_at: string|null, decision_note: string|null, first_decision: array{by: string|null, by_id: string|null, at: string, amount: int, note: string|null}|null, attachment_name: string|null, proof_name: string|null, realized: array{account: string, date: string, amount: int}|null, links?: list<array{label: string, url: string, value: int}>}
+ * @phpstan-type ExpenseRow array{id: string, organization_id: string|null, category: string, description: string, amount: int, approved_amount: int|null, needed_on: string|null, status: string, status_label: string, requested_by: string|null, requested_by_id: string|null, requested_at: string, decided_by: string|null, decided_at: string|null, decision_note: string|null, first_decision: array{by: string|null, by_id: string|null, at: string, amount: int, note: string|null}|null, attachment_name: string|null, proof_name: string|null, linked: array{label: string, url: string}|null, realized: array{account: string, date: string, amount: int}|null, links?: list<array{label: string, url: string, value: int}>}
  */
 final class ExpenseList
 {
@@ -59,7 +59,7 @@ final class ExpenseList
             ->limit(self::PER_PAGE)
             ->get([
                 'r.id', 'r.organization_id', 'r.description', 'r.amount', 'r.approved_amount', 'r.needed_on', 'r.status', 'r.created_at',
-                'r.decided_at', 'r.decision_note', 'r.attachment_name', 'r.proof_name', 'r.requested_by_membership_id',
+                'r.decided_at', 'r.decision_note', 'r.attachment_name', 'r.proof_name', 'r.source_label', 'r.source_url', 'r.requested_by_membership_id',
                 'r.first_decided_by_membership_id', 'r.first_decided_at', 'r.first_approved_amount', 'r.first_decision_note',
                 'c.name as category', 'rp.name as requested_by', 'dp.name as decided_by', 'fp.name as first_decided_by',
                 'e.entry_date as realized_date', 'e.amount as realized_amount', 'a.name as realized_account',
@@ -91,6 +91,8 @@ final class ExpenseList
                 ],
                 'attachment_name' => $row->attachment_name === null ? null : (string) $row->attachment_name,
                 'proof_name' => $row->proof_name === null ? null : (string) $row->proof_name,
+                // Dibuat modul lain, mis. settlement mitra (§17): jumlahnya tetap.
+                'linked' => $row->source_url === null ? null : ['label' => (string) $row->source_label, 'url' => (string) $row->source_url],
                 'realized' => $row->realized_date === null ? null : [
                     'account' => (string) $row->realized_account,
                     'date' => substr((string) $row->realized_date, 0, 10),

@@ -5,12 +5,14 @@ namespace Modules\Finance\Application\Cash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
+use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
 use Modules\Finance\Domain\Cash\CashAccountKind;
 use Modules\Finance\Domain\Cash\CashDirection;
 use Modules\Finance\Domain\Cash\CashEntrySource;
@@ -47,6 +49,86 @@ final class ManageExpenses
         private readonly ExpenseApprovalLimitSetting $limits,
         private readonly LedgerLock $lock,
     ) {}
+
+    /**
+     * Pengajuan dari modul lain (kontrak LinkedExpenses, §17): kategori sistem, tanpa lampiran, jumlahnya tetap.
+     *
+     * @param  array{source: string, source_id: string, source_label: string, source_url: string}  $source
+     *
+     * @throws FinanceException
+     */
+    public function requestLinked(string $tenantId, string $organizationId, string $categoryId, string $description, int $amount, ?string $membershipId, array $source): string
+    {
+        $description = $this->text($description, 'description', 'Uraian', 3, self::DESCRIPTION_MAX_LENGTH);
+        $value = Rupiah::parse($amount, 'amount', 'jumlah', 1, ManageCashAccounts::MAX_AMOUNT);
+        $id = (string) Str::uuid7();
+
+        DB::table('fn_expense_requests')->insert([
+            'id' => $id,
+            'tenant_id' => $tenantId,
+            'organization_id' => $organizationId,
+            'category_id' => $categoryId,
+            'description' => $description,
+            'amount' => $value,
+            'status' => ExpenseStatus::Requested->value,
+            'requested_by_membership_id' => $membershipId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ] + $source);
+        $this->audit->record(
+            FinanceAuditAction::EXPENSE_REQUESTED,
+            FinanceAuditAction::SUBJECT_EXPENSE,
+            $id,
+            ['uraian' => $description, 'sumber' => $source['source_label'], 'jumlah' => $value],
+            organizationId: $organizationId,
+            tenantId: $tenantId,
+        );
+
+        return $id;
+    }
+
+    /**
+     * Tarik pengajuan milik modul lain selama uangnya belum keluar, termasuk yang sudah disetujui (§17).
+     *
+     * @throws FinanceException
+     */
+    public function withdrawLinked(string $tenantId, string $source, string $sourceId, string $reason): void
+    {
+        $id = DB::table('fn_expense_requests')->where('tenant_id', $tenantId)->where('source', $source)->where('source_id', $sourceId)->value('id');
+        $request = $this->lock($tenantId, is_string($id) ? $id : '');
+
+        if ((string) $request->status === ExpenseStatus::Realized->value) {
+            throw FinanceException::make('form', 'Uangnya sudah keluar. Batalkan realisasinya di halaman Pengeluaran dulu.');
+        }
+
+        if (in_array((string) $request->status, [ExpenseStatus::Rejected->value, ExpenseStatus::Cancelled->value], true)) {
+            throw FinanceException::make('form', 'Pengajuan ini sudah ditutup.');
+        }
+
+        DB::table('fn_expense_requests')->where('id', $request->id)->update(['status' => ExpenseStatus::Cancelled->value, 'approved_amount' => null, 'updated_at' => now()]);
+        $this->audit->record(FinanceAuditAction::EXPENSE_CANCELLED, FinanceAuditAction::SUBJECT_EXPENSE, (string) $request->id, ['uraian' => (string) $request->description], organizationId: $this->org($request), tenantId: $tenantId);
+        $this->notify($request, LinkedExpenseChanged::CLOSED, note: $reason);
+    }
+
+    /** Kabari modul pemilik pengajuan; pengajuan biasa diabaikan. */
+    private function notify(stdClass $request, string $status, ?string $date = null, ?string $note = null): void
+    {
+        if ($request->source !== null) {
+            Event::dispatch(new LinkedExpenseChanged((string) $request->tenant_id, (string) $request->source, (string) $request->source_id, $status, $date, $note));
+        }
+    }
+
+    /**
+     * Pengajuan modul lain disetujui dan dibayar penuh, supaya cocok dengan rinciannya (PRD-015 §7 butir 5).
+     *
+     * @throws FinanceException
+     */
+    private function assertFullAmount(stdClass $request, int $value, string $field): void
+    {
+        if ($request->source !== null && $value !== (int) $request->amount) {
+            throw FinanceException::make($field, "Jumlah {$request->source_label} tidak bisa diubah: harus ".Rupiah::format((int) $request->amount).'.');
+        }
+    }
 
     /**
      * @throws FinanceException
@@ -122,6 +204,7 @@ final class ManageExpenses
             DB::table('fn_expense_requests')->where('id', $requestId)->update(['status' => ExpenseStatus::Cancelled->value, 'approved_amount' => null, 'updated_at' => now()]);
 
             $this->audit->record(FinanceAuditAction::EXPENSE_CANCELLED, FinanceAuditAction::SUBJECT_EXPENSE, $requestId, ['uraian' => (string) $request->description], organizationId: $this->org($request), tenantId: $tenantId);
+            $this->notify($request, LinkedExpenseChanged::CLOSED, note: 'Pengajuan dibatalkan di halaman Pengeluaran');
         });
     }
 
@@ -143,6 +226,7 @@ final class ManageExpenses
             $second = (string) $request->status === ExpenseStatus::AwaitingFoundation->value;
             $max = $second ? (int) $request->approved_amount : (int) $request->amount;
             $value = Rupiah::parse($amount, 'approved_amount', 'jumlah disetujui', 1, $max);
+            $this->assertFullAmount($request, $value, 'approved_amount');
             $organizationId = $this->org($request);
             $limit = $organizationId === null ? 0 : $this->limits->for($tenantId, $organizationId);
             $escalate = ! $second && ! $foundationLevel && $limit > 0 && $value > $limit;
@@ -166,6 +250,7 @@ final class ManageExpenses
                     'decided_at' => now(),
                     'updated_at' => now(),
                 ]);
+                $this->notify($request, LinkedExpenseChanged::APPROVED);
             }
 
             $this->audit->record(
@@ -209,6 +294,7 @@ final class ManageExpenses
                 organizationId: $this->org($request),
                 tenantId: $tenantId,
             );
+            $this->notify($request, LinkedExpenseChanged::CLOSED, note: "Ditolak: {$note}");
         });
     }
 
@@ -231,6 +317,7 @@ final class ManageExpenses
                 }
 
                 $value = Rupiah::parse($amount, 'amount', 'jumlah realisasi', 1, (int) $request->approved_amount);
+                $this->assertFullAmount($request, $value, 'amount');
 
                 $account = Str::isUuid($accountId)
                     ? DB::table('fn_cash_accounts')
@@ -302,6 +389,7 @@ final class ManageExpenses
                     organizationId: $this->org($request),
                     tenantId: $tenantId,
                 );
+                $this->notify($request, LinkedExpenseChanged::PAID, $day);
             });
         } catch (Throwable $exception) {
             if ($file !== null) {
@@ -370,6 +458,7 @@ final class ManageExpenses
                 organizationId: $this->org($request),
                 tenantId: $tenantId,
             );
+            $this->notify($request, LinkedExpenseChanged::APPROVED);
         });
 
         if ($proof !== null) {

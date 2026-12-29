@@ -1,4 +1,4 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { Paperclip, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
@@ -50,6 +50,8 @@ type Expense = {
     realized: { account: string; date: string; amount: number } | null;
     /** PRD-013 IV-13: penerimaan barang Sarpras yang bertaut ke pengeluaran ini. */
     links?: { label: string; url: string; value: number }[];
+    /** Dibuat modul lain, mis. settlement mitra (PRD-004 §17): jumlahnya tetap. */
+    linked: { label: string; url: string } | null;
     is_own: boolean;
     can_cancel: boolean;
     can_decide: boolean;
@@ -445,6 +447,15 @@ function ExpenseCard({
                 </div>
             </div>
 
+            {expense.linked && (
+                <Link
+                    href={expense.linked.url}
+                    className="inline-block font-medium text-primary hover:underline"
+                >
+                    {expense.linked.label}
+                </Link>
+            )}
+
             {expense.first_decision && (
                 <p className="text-muted-foreground">
                     Tahap 1 disetujui{' '}
@@ -634,6 +645,7 @@ function ExpenseCard({
                                 <Input
                                     id={`appr-${expense.id}`}
                                     name="approved_amount"
+                                    readOnly={expense.linked !== null}
                                     inputMode="numeric"
                                     defaultValue={String(
                                         expense.approved_amount ??
@@ -642,6 +654,12 @@ function ExpenseCard({
                                     required
                                 />
                                 <InputError message={errors.approved_amount} />
+                                {expense.linked && (
+                                    <p className="text-xs text-muted-foreground">
+                                        Disetujui penuh atau ditolak, supaya
+                                        cocok dengan rinciannya.
+                                    </p>
+                                )}
                             </div>
                             <NoteField
                                 id={`appr-note-${expense.id}`}
@@ -745,6 +763,7 @@ function ExpenseCard({
                                 </Label>
                                 <Input
                                     id={`real-amount-${expense.id}`}
+                                    readOnly={expense.linked !== null}
                                     name="amount"
                                     inputMode="numeric"
                                     defaultValue={String(

@@ -300,5 +300,6 @@ Akun bawaan baru: **2-1200 Utang mitra** 🔒 dan **4-1800 Pendapatan fee laundr
 
 - Tagihan dibatalkan → jurnalnya ikut batal, sehingga piutang, utang mitra, dan fee kembali nol.
 - Hak mitra dibaca dari salinan di tagihan, jadi perubahan tarif atau fee tidak mengubah jurnal lama, termasuk saat susun ulang.
-- Saldo awal otomatis (§5) ikut memuat utang mitra dari tagihan yang tertanggal sebelum pembukuan dimulai. Pengurangan oleh settlement ditambahkan di MT-2.
+- Saldo awal otomatis (§5) ikut memuat utang mitra dari tagihan yang tertanggal sebelum pembukuan dimulai. Yang sudah dibayarkan lewat settlement sebelum tanggal itu dikurangkan (MT-2).
+- Settlement dibayar (realisasi pengeluaran): Dr Utang mitra / Cr kas atau bank, bukan beban.
 - Pendapatan fee bisa dipetakan ke akun lain lewat pemetaan jenis biaya; Utang mitra tidak bisa dipakai di jurnal manual.

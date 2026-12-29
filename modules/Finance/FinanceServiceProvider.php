@@ -28,6 +28,7 @@ use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ExpenseList;
 use Modules\Finance\Application\Expense\ExpenseLinkRegistry;
+use Modules\Finance\Application\Expense\LinkedExpenseStore;
 use Modules\Finance\Application\Fee\AudienceFeeStore;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Invoice\DueDaySetting;
@@ -49,6 +50,7 @@ use Modules\Finance\Contracts\AudienceFees;
 use Modules\Finance\Contracts\ExpenseLinks;
 use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Contracts\LedgerPostings;
+use Modules\Finance\Contracts\LinkedExpenses;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
 /**
@@ -76,6 +78,8 @@ class FinanceServiceProvider extends ModuleServiceProvider
         // PRD-014 LD-2: jenis biaya khusus peserta usaha mitra.
         $this->app->singleton(FeeAudiences::class);
         $this->app->bind(AudienceFees::class, AudienceFeeStore::class);
+        // PRD-004 §17 (MT-2): pengajuan pengeluaran dari modul lain.
+        $this->app->bind(LinkedExpenses::class, LinkedExpenseStore::class);
     }
 
     public function boot(): void

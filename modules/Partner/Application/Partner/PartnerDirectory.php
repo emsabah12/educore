@@ -101,7 +101,7 @@ final class PartnerDirectory
      *
      * @return list<string>|null
      */
-    private function scope(): ?array
+    public function scope(): ?array
     {
         return $this->authorization->inspectTarget(PartnerAccess::VIEW, null, null)->allowed()
             ? null

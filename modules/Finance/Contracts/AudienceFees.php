@@ -5,6 +5,8 @@ namespace Modules\Finance\Contracts;
 /**
  * Kontrak publik Finance untuk modul usaha mitra (PRD-014 §3, §6): tarif dan tagihan jenis biaya khusus pesertanya.
  * Izin diperiksa pemanggil. Semua perubahan wajib dipanggil di dalam transaksi pemanggil.
+ *
+ * @phpstan-import-type InvoiceState from FeeAudience
  */
 interface AudienceFees
 {
@@ -28,7 +30,7 @@ interface AudienceFees
     /**
      * Tagihan yang belum batal milik pendaftaran ini, dikunci sampai transaksi selesai, urut bulan.
      *
-     * @return list<array{id: string, period: string, paid_amount: int}>
+     * @return list<InvoiceState>
      */
     public function lockOpen(string $tenantId, string $audience, string $enrollmentId): array;
 

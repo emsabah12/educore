@@ -277,7 +277,7 @@ test('akun mitra ditolak di seluruh halaman Akademik, Keuangan, Asrama, HR, Sarp
     $this->withoutMiddleware(ThrottleRequests::class);
     // Halaman pribadi yang terbuka untuk setiap anggota; isinya hanya data milik sendiri (di sini kosong).
     $personal = [
-        '/', 'dashboard', 'usaha-saya', 'usaha-saya/peserta-laundry', 'anak-saya', 'kelas-saya', 'cuti-saya', 'gaji-saya', 'presensi-saya', 'dokumen-saya',
+        '/', 'dashboard', 'usaha-saya', 'usaha-saya/settlement', 'usaha-saya/peserta-laundry', 'anak-saya', 'kelas-saya', 'cuti-saya', 'gaji-saya', 'presensi-saya', 'dokumen-saya',
         'pelatihan-saya', 'kinerja-saya', 'settings/notifikasi',
         // Pencarian calon butuh kamar nyata; tanpa kamar hanya menjawab "Pilih kamar tujuan", tanpa data.
         'asrama/kelebihan-muatan/calon',

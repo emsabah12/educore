@@ -1610,7 +1610,6 @@
 - Izin baru `partner.partners.view` (Bendahara, Kepala Lembaga, Pimpinan, Admin Keuangan, Admin Yayasan) & `partner.partners.manage` (Admin Keuangan, Admin Yayasan; hanya tingkat Yayasan). Petugas lembaga hanya melihat mitra dan tempat usaha di lembaganya; selain itu 404.
 - Nomor rekening tersamar (`****7890`) kecuali bagi pengelola. Audit `partner.partner_*` & `partner.unit_*` tanpa nomor rekening dan nomor HP.
 - Halaman `partner/index` & `partner/show` (menu **Mitra → Data mitra**, `/mitra`), komponen `partner-form`. `PartnerTest` (awalan `mta`, 6 test: termasuk MT-U15 & MT-U16 untuk data mitra).
-- Belum ada: penolakan nonaktif bila masih ada peserta (LD-1) atau settlement belum selesai (MT-2).
 - Sesudah tarik: `php artisan migrate` → `php artisan educore:sync-access` → `wayfinder:generate --with-form` → lint/types → build. Tanpa dependensi baru.
 
 **MT-1b — Akun mitra, pegawai mitra, isolasi: SELESAI (`8b92c47`; MT-1a & MT-1b terpasang di server 2026-12-29)** — PRD-015 §6, PRD-000 §4.7
@@ -1622,6 +1621,18 @@
 - Audit `partner.member_added` & `partner.member_ended`; akun & sandi memakai audit akun Core. Tanpa izin baru.
 - `PartnerMemberTest` (awalan `mtb`, 9 test: MT-U1 s.d. MT-U6, MT-U10; MT-U2 membuka seluruh alamat GET tanpa parameter sebagai mitra). Alamat baru yang memang terbuka untuk semua anggota perlu ditambahkan ke daftar `$personal` di test itu.
 - Sesudah tarik: `php artisan migrate` → `wayfinder:generate --with-form` → lint/types → build. Tanpa dependensi baru.
+
+**MT-2 — Hak mitra & settlement: DIBANGUN (menunggu uji owner)** — PRD-015 §7, §8; PRD-014 §7; PRD-004 §17
+
+- Tagihan laundry lunas → hak mitra (`pt_entitlements`) tercatat di transaksi yang sama; kuitansi batal → ditarik. Semua jalur yang mengubah status tagihan (kasir, impor, online, tabungan, potongan, batal tagihan) lewat `Finance\Application\Fee\AudienceInvoices::changed`. Jalur baru wajib memanggilnya juga.
+- Dibayar di muka → hak baru bisa dibayarkan mulai tanggal 1 bulan tagihannya (OD-MT-10). Santri berhenti sesudah bayar di muka → hak bulan yang tidak diikuti ditahan.
+- Halaman **Mitra → Settlement mitra** (`/mitra/settlement`, izin baru `partner.settlements.manage`): hak per mitra × lembaga → pratinjau → ajukan. Pengajuan pengeluaran dibuat otomatis (kategori sistem **Pembayaran hak mitra**), disetujui penuh atau ditolak. Status settlement selalu mengikuti pengajuannya lewat event `LinkedExpenseChanged`.
+- Penanggung jawab mitra: **Usaha saya → Hak & pembayaran** (`/usaha-saya/settlement`), hanya lihat.
+- Jurnal realisasi: Dr Utang mitra / Cr kas. Saldo awal memperhitungkan yang sudah dibayarkan.
+- Kontrak baru: Finance `LinkedExpenses` + event `LinkedExpenseChanged`, `FeeAudience::paymentChanged`; Partner `PartnerEntitlements`.
+- Migrasi `2027_01_01_300034`, `_600003`, `_700003` (yang terakhir melengkapi hak dari tagihan laundry yang sudah lunas).
+- `tests/Feature/Partner/SettlementTest.php` (awalan `pst`, 12 test).
+- Sesudah tarik: `php artisan migrate` → `php artisan educore:sync-access` → `wayfinder:generate --with-form` → lint/types → build. Tanpa dependensi baru.
 
 ## Laundry (PRD-014)
 
@@ -1636,7 +1647,7 @@
 - `ParticipantTest` (awalan `ldp`, 9 test: termasuk LD-U7, LD-U8, LD-U9). 1.000 peserta: daftar ±0,3 detik, impor ±13 detik.
 - Sesudah tarik: `php artisan migrate` → `php artisan educore:sync-access` → `wayfinder:generate --with-form` → lint/types → build. Tanpa dependensi baru.
 
-**LD-2 — Tarif, tagihan, dan jurnal laundry: DIBANGUN (menunggu uji owner)** — PRD-014 §3, §6, §8; PRD-003 §29; PRD-007 §20
+**LD-2 — Tarif, tagihan, dan jurnal laundry: SELESAI (`f16b23b`)** — PRD-014 §3, §6, §8; PRD-003 §29; PRD-007 §20
 
 - Akuntan menyetujui aturan jurnal (2026-12-29): pendapatan pesantren hanya fee; utang mitra dicatat saat tagihan terbit; tagihan yang tidak pernah dibayar cukup dibatalkan.
 - Halaman **Laundry → Tarif laundry** (`/laundry/tarif`, izin baru `laundry.fees.manage`): tarif + fee satu transaksi, hak mitra dihitung. Jenis biaya **Laundry** dibuat otomatis saat tarif pertama disimpan; tarifnya hanya bisa dilihat di Pengaturan keuangan.
@@ -1645,7 +1656,6 @@
 - Kontrak Finance baru: `FeeAudiences` (registri), `FeeAudience` (diisi modul usaha), `AudienceFees` (tarif & batal tagihan), `FeeRejected`. Modul usaha berikutnya cukup mendaftar di sini.
 - Migrasi `2026_12_31_300033` (`fn_fee_types.audience`, `fn_invoices.partner_amount`, akun **Utang mitra** `2-1200` & **Pendapatan fee laundry** `4-1800` untuk COA yang sudah ada) dan `2026_12_31_700002` (`ld_fees`, `ld_invoice_partners`).
 - `tests/Feature/Laundry/BillingTest.php` (awalan `ldb`).
-- Belum ada: hak mitra dari tagihan lunas & settlement (MT-2).
 - Sesudah tarik: `php artisan migrate` → `php artisan educore:sync-access` → `wayfinder:generate --with-form` → lint/types → build. Tanpa dependensi baru.
 
 ## Perapian tampilan
@@ -1996,4 +2006,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 10. **UX-6 perapian Akademik (prototipe Stitch, warna BRAND-001)**: UX-6a Data siswa SELESAI (`3206c48`) → UX-6b Detail siswa SELESAI (`3eecbde`) → UX-6c Lembar nilai SELESAI (`7f9419f`) → UX-6d Mata pelajaran SELESAI (`1271690`) → UX-6e Presensi mengajar SELESAI (`bdbabfd`) → UX-6f Format rapor SELESAI (`f08b227`). **UX-6 selesai.** **AC-10 Dashboard Akademik** (PRD-002 §23): AC-10a kartu & tabel SELESAI (`8d5486e`) → AC-10b panel Perlu tindak lanjut SELESAI (`b002fef`). **AC-10 selesai.** **AC-11 Agenda akademik** (PRD-002 §24): AC-11a halaman agenda SELESAI (`8f87e2a`) → AC-11b tampil di Dashboard akademik, Kelas saya, portal orang tua SELESAI (`95d3b43`). **AC-11 selesai.** **UX-7 Menu bawah di HP** (PRD-000 §13) SELESAI (`4109e15`). **UX-8 menu samping accordion & tab modern** (PRD-000 §14) SELESAI (`856c282`). **UX-9 lebar menu samping bisa ditarik** (PRD-000 §15) SELESAI (`d9afa58`). **Menu Kalender akademik → Pengaturan akademik** (PRD-002 §6) SELESAI (`c0a6799`). **AC-12 Jadwal gabungan** (PRD-002 §25, owner 2026-12-10): AC-12a SELESAI (`13a866d`), AC-12b SELESAI (`125907c`), AC-12c SELESAI (`ef2b20b`) — **AC-12 Jadwal gabungan SELESAI**. **UX-10 Master data & menu "pilih kelas"** (PRD-000 §16) SELESAI (`307ac44`). **AC-13 impor** (PRD-002 §26): AC-13a kelas & mapel SELESAI (`55acf72`); AC-13b mapel kelas + pengampu SELESAI (`f0d2b50`); AC-13c jadwal SELESAI (`221ce63`) — **AC-13 Impor SELESAI**. **UX-11 Logo resmi & warna biru** (PRD-000 §17, BRAND-001 v0.2) SELESAI (`f4f8aac`). **Audit keamanan dependensi PHP** SELESAI (`6c565bf`, 2026-12-11): 79 temuan di 15 paket (laravel/framework 13.35→13.46, symfony 7.4.26, guzzle 8.7, carbon 3.15.2, webauthn 5.3.18, dll.) — audit bersih, CI hijau, terpasang di server. **Node server v22.23.5** (≥ 22.18) SELESAI. Perbaikan CI kunjungan asrama SELESAI (`b149f3e`). Semua usulan fitur dari prototipe Stitch sudah dirinci & dibangun. **Usulan fitur baru dari prototipe (dirinci di PRD dulu, belum dibangun):** Dashboard Akademik, agenda di kalender akademik, menu bawah di HP.
 11. **Sarpras (PRD-013)**: IV-1 kategori, pohon lokasi, PIC ruangan (menunggu uji owner) → IV-2 aset tetap & penerimaan barang + label QR → IV-3 mutasi → IV-4 habis pakai → IV-5 peminjaman → IV-6 kerusakan & perawatan → IV-7 penghapusan → IV-8 stok opname → IV-9 laporan → IV-10 penyatuan inventaris kamar asrama (DM-12).
 12. **Impor pembayaran (PRD-003 §22)**: FN-8a impor dari template **SELESAI** (`6775ea9`) → **FN-8b-1** mutasi Bank BJB & buku besar Sitrendi **SELESAI** (`619d94d`; uji dengan file asli di server menyusul) → **FN-8b-2** saran BJB dari nama orang tua/wali **SELESAI** (`c2cd284`) → impor pemetaan Sitrendi bila tim Sitrendi menyediakan ekspor rekening (OD-FN-15). **FN-9a tunggakan awal SELESAI** (`1965a53`) → **FN-9b impor massal SELESAI** (`b91409a`) → **FN-7a** bulan mulai berlaku potongan & terapkan ke tagihan yang ada **SELESAI** (`a065db4`) → **FN-7b** batal tagihan massal **SELESAI** (`bfe6e76`) — **FN-7 SELESAI**.
-13. **Mitra & Laundry (PRD-015, PRD-014)**: MT-1a data mitra & tempat usaha SELESAI (`110b5f6`; judul commit tertulis MT-1b) → MT-1b akun mitra & Usaha saya SELESAI (`8b92c47`) → LD-1 peserta laundry SELESAI (`840018a`, `751deac`) → LD-2 tarif, tagihan, jurnal (menunggu uji owner) → MT-2 hak mitra & settlement → LD-3 Kartu Laundri & laporan → MT-3 komplain.
+13. **Mitra & Laundry (PRD-015, PRD-014)**: MT-1a data mitra & tempat usaha SELESAI (`110b5f6`; judul commit tertulis MT-1b) → MT-1b akun mitra & Usaha saya SELESAI (`8b92c47`) → LD-1 peserta laundry SELESAI (`840018a`, `751deac`) → LD-2 tarif, tagihan, jurnal SELESAI (`f16b23b`) → MT-2 hak mitra & settlement (menunggu uji owner) → LD-3 Kartu Laundri & laporan → MT-3 komplain.

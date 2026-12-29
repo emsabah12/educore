@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
@@ -30,6 +31,7 @@ final class ManageInvoices
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly LedgerLock $lock,
+        private readonly AudienceInvoices $audienceInvoices,
     ) {}
 
     /**
@@ -162,6 +164,8 @@ final class ManageInvoices
             'updated_at' => now(),
         ]);
 
+        // Tagihan Rp 0 khusus peserta (potongan penuh) sudah menimbulkan hak mitra; ditarik di sini.
+        $this->audienceInvoices->changed($tenantId, [(string) $invoice->id]);
         $this->audit->record(
             FinanceAuditAction::INVOICE_VOIDED,
             FinanceAuditAction::SUBJECT_INVOICE,

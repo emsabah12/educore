@@ -58,6 +58,7 @@ educore/
 - **Pembaruan 2026-12-28**: `Partner` (Mitra, PRD-015) `→ Core, Finance` (kontrak publik saja). Core, HR, Academic, Finance, Dormitory, dan Inventory tidak bergantung pada Partner. Modul usaha (Laundry, PRD-014; nanti Kantin/Edumart) memakai Partner, bukan sebaliknya. Peran seseorang di modul lain dibaca lewat registri Core `MembershipUses`, yang diisi tiap modul saat boot.
 - **Pembaruan 2026-12-30**: `Laundry` (PRD-014) `→ Core, Academic, Finance, Partner` (kontrak publik saja); tidak ada modul yang bergantung pada Laundry. Kontrak Partner: `PartnerUnits`, `CurrentPartner`, dan registri `PartnerUsages`.
 - **Pembaruan 2026-12-31** (LD-2): jenis biaya khusus peserta. Finance menyediakan registri `FeeAudiences`; modul usaha mengisi kontrak `FeeAudience` (siapa pesertanya, berapa hak mitranya) dan memakai `AudienceFees` untuk tarif serta pembatalan. Finance tetap tidak mengenal Laundry.
+- **Pembaruan 2026-12-29** (MT-2): modul lain mengajukan pengeluaran lewat kontrak Finance `LinkedExpenses` dan mendengar perubahannya dari event `Contracts\Events\LinkedExpenseChanged` (sinkron, satu transaksi). Modul usaha melaporkan hak mitra lewat kontrak Partner `PartnerEntitlements`.
 - Antar modul hanya boleh lewat kelas publik (`Contracts/`, `DTO/`, event). Dijaga oleh arch test Pest.
 
 ### 2.3 Yang dipertahankan dari dokumen lama

@@ -748,4 +748,5 @@ Asal: backlog keuangan Asshiddiqiyah — sekitar **100 santri** penerima keringa
 3. **Buat tagihan bulanan** (§14) hanya menagih peserta minimal satu hari di bulan itu; pratinjau menyebut jumlah tagihan yang dilewati.
 4. `fn_invoices.partner_amount` = hak mitra yang disalin saat tagihan terbit, dipakai jurnal (PRD-007 §20). Tidak tampil di tagihan, kuitansi, atau portal orang tua.
 5. Tunggakan awal (§23) tidak bisa memakai jenis biaya ini, karena mitranya tidak diketahui.
-6. Pembatalan otomatis: hanya tagihan tanpa pembayaran dan di luar bulan yang sudah tutup buku; tercatat di audit `finance.invoices_voided_on_audience_exit`.
+6. Pembatalan kuitansi, perubahan potongan, atau pembatalan tagihan yang membuka kembali tagihan ditolak bila hak mitranya sudah masuk settlement (PRD-015 §7 butir 7).
+7. Pembatalan otomatis: hanya tagihan tanpa pembayaran dan di luar bulan yang sudah tutup buku; tercatat di audit `finance.invoices_voided_on_audience_exit`.

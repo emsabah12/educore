@@ -1,7 +1,7 @@
 # PRD-004 — Modul Finance (Keuangan): Kas Umum & Pengeluaran
 
-- **Versi:** 0.6 (2026-10-30: urutan fitur lanjutan; rincian & pembangunan KS-5 persetujuan berjenjang, §16)
-- **Versi sebelumnya:** 0.5 (KS-4, §15), 0.4 (KS-3, §14), 0.3 (KS-2, §13), 0.2 (disetujui owner; KS-1, §12), 0.1 (draf pertama)
+- **Versi:** 0.7 (2026-12-29: pengajuan dari modul lain, §17; PRD-015 MT-2)
+- **Versi sebelumnya:** 0.6 (2026-10-30: urutan fitur lanjutan; rincian & pembangunan KS-5 persetujuan berjenjang, §16), 0.5 (KS-4, §15), 0.4 (KS-3, §14), 0.3 (KS-2, §13), 0.2 (disetujui owner; KS-1, §12), 0.1 (draf pertama)
 - **Status:** **DISETUJUI (2026-10-30)**; KS-1 SELESAI (`fbcfef6`); KS-2 SELESAI (`68a18cb`); KS-3 SELESAI (`1428db8`); KS-4 SELESAI (`d672621`); KS-5 dibangun 2026-10-30, menunggu uji owner
 - **Bergantung pada:** PRD-000 (pondasi, pohon lembaga, aturan berjenjang), PRD-003 (tagihan & pembayaran siswa — penerimaan dari kasir), PRD-001 (HR: gaji tetap di HR), ADR-001
 - **Lanjutan dari:** PRD-003 §11 "Di luar tahap awal" — kas umum & pengeluaran
@@ -190,3 +190,12 @@ Anggaran (RAPBS) & realisasi anggaran, pembukuan (COA, jurnal, neraca), rekonsil
 - **Beranda**: kartu "Pengajuan menunggu persetujuan" penyetuju tingkat Yayasan ikut menghitung pengajuan yang menunggu Yayasan (tanpa pengajuan sendiri / yang tahap 1-nya ia setujui).
 - **Data**: `fn_expense_requests.first_decided_by_membership_id|first_decided_at|first_approved_amount|first_decision_note`, status baru `MENUNGGU_YAYASAN`.
 - **Audit**: `finance.expense_approved` mencatat tingkat (`lembaga` + batas + lanjut ke Yayasan, atau `Yayasan`).
+
+## 17. Pengajuan dari modul lain (PRD-015 §7, MT-2) [ASUMSI rincian teknis]
+
+- Settlement mitra membuat pengajuan pengeluaran otomatis di kas lembaganya. Kartunya di halaman Pengeluaran menampilkan tautan ke settlement.
+- Kategori sistem **Pembayaran hak mitra** (`HAK-MITRA`): tidak bisa dipilih manual; lawannya akun Utang mitra (PRD-007 §20).
+- Jumlahnya tetap: disetujui dan direalisasi **penuh**, atau ditolak. Persetujuan berjenjang (§16) dan larangan menyetujui pengajuan sendiri tetap berlaku.
+- Settlement bisa menarik pengajuannya selama uangnya belum keluar, termasuk yang sudah disetujui. Pengajuan yang ditolak atau dibatalkan membebaskan haknya.
+- Tidak muncul sebagai pilihan pengeluaran di penerimaan barang Sarpras.
+- Data: `fn_expense_requests.source|source_id|source_label|source_url`.

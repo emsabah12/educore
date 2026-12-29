@@ -10,6 +10,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Cash\ManageCashCategories;
 use Modules\Finance\Domain\Cash\CashAccountKind;
 use Modules\Finance\Domain\Cash\CashDirection;
 use Modules\Finance\Domain\Cash\CashEntrySource;
@@ -552,7 +553,7 @@ final class JournalProjector
 
     /**
      * Transaksi kas selain mutasi: rekening kas vs akun lawan — Piutang siswa (cerminan kuitansi), Utang titipan
-     * tabungan (tabungan), atau akun kategori (pemasukan manual, realisasi pengeluaran).
+     * tabungan (tabungan), atau akun kategori (pemasukan manual, realisasi pengeluaran; hak mitra → Utang mitra).
      *
      * @param  list<string>  $ids
      * @return array<string, Desired>
@@ -825,8 +826,16 @@ final class JournalProjector
                     $this->push($debits, $credits, $this->keyed[ChartOfAccounts::KEY_RECEIVABLE], $organizationId, null, $billed - $paid);
                 }
 
-                // Hak mitra dari tagihan sebelum tanggal mulai (PRD-014 §8). Yang sudah dibayarkan dikurangkan di MT-2.
-                $this->push($debits, $credits, $this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE], $organizationId, null, -(int) $before->sum('partner_amount'));
+                // Utang mitra: hak dari tagihan sebelum tanggal mulai dikurangi yang sudah dibayarkan (PRD-014 §8, PRD-015 §8).
+                $paidOut = (int) DB::table('fn_cash_entries as e')
+                    ->join('fn_cash_categories as c', 'c.id', '=', 'e.category_id')
+                    ->where('e.tenant_id', $tenantId)
+                    ->where('e.organization_id', $organizationId)
+                    ->where('e.status', PaymentStatus::Valid->value)
+                    ->where('e.entry_date', '<', $start)
+                    ->where('c.code', ManageCashCategories::SYSTEM_PARTNER_PAYOUT)
+                    ->sum('e.amount');
+                $this->push($debits, $credits, $this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE], $organizationId, null, $paidOut - (int) $before->sum('partner_amount'));
             }
 
             // Baris tambahan akuntan.
@@ -909,9 +918,12 @@ final class JournalProjector
 
         $this->categories = [];
 
-        foreach (DB::table('fn_cash_categories')->where('tenant_id', $tenantId)->get(['id', 'direction', 'ledger_account_id']) as $row) {
+        foreach (DB::table('fn_cash_categories')->where('tenant_id', $tenantId)->get(['id', 'code', 'direction', 'ledger_account_id']) as $row) {
             $this->categories[(string) $row->id] = [
-                'ledger_account_id' => $row->ledger_account_id === null ? null : (string) $row->ledger_account_id,
+                // Pembayaran hak mitra selalu melunasi Utang mitra (PRD-015 §8).
+                'ledger_account_id' => (string) $row->code === ManageCashCategories::SYSTEM_PARTNER_PAYOUT
+                    ? $this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE]
+                    : ($row->ledger_account_id === null ? null : (string) $row->ledger_account_id),
                 'direction' => (string) $row->direction,
             ];
         }

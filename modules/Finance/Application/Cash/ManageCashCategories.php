@@ -17,7 +17,8 @@ use stdClass;
  *
  * Aturan [ASUMSI KS-1, mengikuti jenis biaya FN-1a]: kode huruf besar/angka/"-" 2–30 karakter, unik per yayasan,
  * tidak bisa diubah; nama 1–100; jenis (Masuk/Keluar) tetap; tidak dihapus (nonaktif = tidak bisa dipilih lagi).
- * Kategori sistem ("Pembayaran siswa" KS-2, "Mutasi masuk/keluar" KS-4, "Setoran/Penarikan tabungan" PRD-005 TB-1) tidak bisa
+ * Kategori sistem ("Pembayaran siswa" KS-2, "Mutasi masuk/keluar" KS-4, "Setoran/Penarikan tabungan" PRD-005 TB-1,
+ * "Pembayaran hak mitra" PRD-015 MT-2) tidak bisa
  * diubah, dinonaktifkan, atau dipilih manual.
  *
  * @phpstan-type CategoryRow array{id: string, code: string, name: string, direction: string, is_system: bool, is_active: bool}
@@ -41,6 +42,9 @@ final class ManageCashCategories
 
     public const SYSTEM_SAVINGS_WITHDRAWAL = 'PENARIKAN-TABUNGAN';
 
+    /** Kategori sistem pembayaran hak mitra (PRD-015 §7, MT-2); lawannya akun Utang mitra. */
+    public const SYSTEM_PARTNER_PAYOUT = 'HAK-MITRA';
+
     /** Kategori bawaan saat yayasan pertama kali membuka kas: [kode, nama, arah, sistem]. */
     private const DEFAULTS = [
         [self::SYSTEM_STUDENT_PAYMENTS, 'Pembayaran siswa', CashDirection::In, true],
@@ -48,6 +52,7 @@ final class ManageCashCategories
         [self::SYSTEM_TRANSFER_OUT, 'Mutasi keluar', CashDirection::Out, true],
         [self::SYSTEM_SAVINGS_DEPOSIT, 'Setoran tabungan', CashDirection::In, true],
         [self::SYSTEM_SAVINGS_WITHDRAWAL, 'Penarikan tabungan', CashDirection::Out, true],
+        [self::SYSTEM_PARTNER_PAYOUT, 'Pembayaran hak mitra', CashDirection::Out, true],
         ['BOS', 'Dana BOS', CashDirection::In, false],
         ['DONASI', 'Donasi / infak', CashDirection::In, false],
         ['MASUK-LAIN', 'Pemasukan lain-lain', CashDirection::In, false],

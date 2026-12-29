@@ -72,4 +72,9 @@ final class LaundryFeeAudience implements FeeAudience
     {
         $this->partners->record($tenantId, $organizationId, $invoices);
     }
+
+    public function paymentChanged(string $tenantId, array $invoices): void
+    {
+        $this->partners->paymentChanged($tenantId, $invoices);
+    }
 }

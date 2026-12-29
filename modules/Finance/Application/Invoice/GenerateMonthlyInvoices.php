@@ -12,6 +12,7 @@ use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Contracts\DormitoryResidents;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Fee\Cohort;
 use Modules\Finance\Application\Ledger\LedgerDate;
 use Modules\Finance\Application\Ledger\LedgerLock;
@@ -60,6 +61,7 @@ final class GenerateMonthlyInvoices
         private readonly CohortResolver $cohorts,
         private readonly InvoiceScopes $scopes,
         private readonly FeeAudiences $audiences,
+        private readonly AudienceInvoices $audienceInvoices,
     ) {}
 
     /**
@@ -141,6 +143,8 @@ final class GenerateMonthlyInvoices
 
             if ($issued !== []) {
                 $built['audience']?->issued($tenantId, $organizationId, $issued);
+                // Rp 0 karena potongan penuh langsung lunas: hak mitranya tetap ada (OD-LD-04).
+                $this->audienceInvoices->changed($tenantId, $built['audience'] === null ? [] : array_values(array_filter($ids, fn (int $index): bool => $built['rows'][$index]['amount'] === 0, ARRAY_FILTER_USE_KEY)));
             }
 
             $summary = $built['summary'];

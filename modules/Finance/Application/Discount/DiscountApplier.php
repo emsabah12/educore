@@ -3,6 +3,7 @@
 namespace Modules\Finance\Application\Discount;
 
 use Illuminate\Support\Facades\DB;
+use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Invoice\InvoicePricing;
 use Modules\Finance\Application\Ledger\LedgerLock;
@@ -25,6 +26,7 @@ final class DiscountApplier
 {
     public function __construct(
         private readonly LedgerLock $lock,
+        private readonly AudienceInvoices $audienceInvoices,
     ) {}
 
     /**
@@ -109,7 +111,7 @@ final class DiscountApplier
      *
      * @param  Plan  $plan
      */
-    public function apply(array $plan): void
+    public function apply(string $tenantId, array $plan): void
     {
         $now = now();
 
@@ -122,6 +124,8 @@ final class DiscountApplier
                 'updated_at' => $now,
             ]);
         }
+
+        $this->audienceInvoices->changed($tenantId, array_column($plan['changes'], 'id'));
     }
 
     /**

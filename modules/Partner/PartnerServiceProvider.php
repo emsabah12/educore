@@ -3,20 +3,26 @@
 namespace Modules\Partner;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Inertia\Inertia;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
 use Modules\Partner\Application\Authorization\PartnerAccess;
 use Modules\Partner\Application\Member\CurrentPartnerLookup;
 use Modules\Partner\Application\Member\PartnerMembers;
 use Modules\Partner\Application\Partner\PartnerUnitLookup;
+use Modules\Partner\Application\Settlement\EntitlementLedger;
+use Modules\Partner\Application\Settlement\ManageSettlements;
 use Modules\Partner\Contracts\CurrentPartner;
+use Modules\Partner\Contracts\PartnerEntitlements;
 use Modules\Partner\Contracts\PartnerUnits;
 use Modules\Partner\Contracts\PartnerUsages;
+use Modules\Partner\Domain\Member\MemberRole;
 
 /**
  * Modul Partner (Mitra), spesifikasi: PRD-015.
@@ -37,11 +43,15 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->bind(PartnerUnits::class, PartnerUnitLookup::class);
         $this->app->bind(CurrentPartner::class, CurrentPartnerLookup::class);
         $this->app->singleton(PartnerUsages::class);
+        $this->app->bind(PartnerEntitlements::class, EntitlementLedger::class);
     }
 
     public function boot(): void
     {
         parent::boot();
+
+        // Status settlement mengikuti pengajuan pengeluarannya (PRD-015 §7, MT-2).
+        Event::listen(LinkedExpenseChanged::class, [ManageSettlements::class, 'onExpenseChanged']);
 
         PartnerAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(PartnerAuditAction::labels());
@@ -55,7 +65,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
     }
 
     /**
-     * @return array{mine: bool, kinds: list<string>}
+     * @return array{mine: bool, manager: bool, kinds: list<string>}
      */
     private function businessMenu(): array
     {
@@ -63,11 +73,11 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $member = $context === null ? null : $this->app->make(PartnerMembers::class)->current($context->tenantId, $context->membershipId);
 
         if ($member === null) {
-            return ['mine' => false, 'kinds' => []];
+            return ['mine' => false, 'manager' => false, 'kinds' => []];
         }
 
         $kinds = DB::table('pt_partner_units')->where('partner_id', $member->partner_id)->distinct()->pluck('kind');
 
-        return ['mine' => true, 'kinds' => array_values($kinds->map(fn (mixed $kind): string => is_string($kind) ? $kind : '')->all())];
+        return ['mine' => true, 'manager' => $member->role === MemberRole::Manager, 'kinds' => array_values($kinds->map(fn (mixed $kind): string => is_string($kind) ? $kind : '')->all())];
     }
 }

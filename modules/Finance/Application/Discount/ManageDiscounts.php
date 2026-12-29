@@ -127,7 +127,7 @@ final class ManageDiscounts
         }
 
         $plan = $this->applier->plan($tenantId, $enrollmentId, $type->id, $yearId, ['percent' => $percent, 'amount' => $amount], $startsOn, forUpdate: true);
-        $this->applier->apply($plan);
+        $this->applier->apply($tenantId, $plan);
 
         return ['created' => $created, 'applied' => count($plan['changes']), 'skipped' => count($plan['skipped']), 'difference' => $plan['difference']];
     }
@@ -269,7 +269,7 @@ final class ManageDiscounts
     private function applyNow(string $tenantId, string $organizationId, string $enrollmentId, string $typeId, string $typeCode, array $year, ?array $discount, ?string $startsOn): array
     {
         $plan = $this->applier->plan($tenantId, $enrollmentId, $typeId, $year['id'], $discount, $startsOn, forUpdate: true);
-        $this->applier->apply($plan);
+        $this->applier->apply($tenantId, $plan);
 
         if ($plan['changes'] !== [] || $plan['skipped'] !== []) {
             $this->audit->record(

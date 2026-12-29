@@ -8,6 +8,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
+use Modules\Partner\Application\Settlement\ManageSettlements;
 use Modules\Partner\Contracts\PartnerUsages;
 use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
@@ -64,7 +65,7 @@ final class ManagePartners
     }
 
     /**
-     * Dinonaktifkan hanya bila usahanya tidak lagi punya peserta (PRD-015 §5 butir 1).
+     * Dinonaktifkan hanya bila usahanya tidak lagi punya peserta dan settlementnya selesai (PRD-015 §5 butir 1).
      *
      * @throws PartnerException
      */
@@ -80,6 +81,7 @@ final class ManagePartners
 
             if (! $active) {
                 $this->assertUnused($this->usages->describe($partner->tenant_id, $partner->id));
+                $this->assertSettled(ManageSettlements::unfinished($partner->tenant_id, $partner->id));
             }
 
             $partner->is_active = $active;
@@ -147,6 +149,7 @@ final class ManagePartners
 
             if (! $active) {
                 $this->assertUnused($this->usages->describe($unit->tenant_id, $partner->id, $unit->kind->value, $unit->organization_id));
+                $this->assertSettled(ManageSettlements::unfinished($unit->tenant_id, $partner->id, $unit->organization_id));
             }
 
             $unit->is_active = $active;
@@ -164,6 +167,18 @@ final class ManagePartners
     {
         if ($usage !== null) {
             throw PartnerException::make('form', "Masih ada {$usage}. Pindahkan ke mitra lain atau hentikan dulu.");
+        }
+    }
+
+    /**
+     * @param  list<string>  $numbers
+     *
+     * @throws PartnerException
+     */
+    private function assertSettled(array $numbers): void
+    {
+        if ($numbers !== []) {
+            throw PartnerException::make('form', 'Masih ada settlement yang belum selesai: '.implode(', ', $numbers).'. Bayar atau batalkan dulu.');
         }
     }
 

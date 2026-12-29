@@ -54,7 +54,7 @@ final class ExpenseLinkRegistry implements ExpenseLinks
 
         // Kunci pengeluaran dulu: dua tautan bersamaan ke pengeluaran yang sama dijalankan bergantian.
         $request = DB::table('fn_expense_requests')->where('tenant_id', $tenantId)->where('id', $expenseId)->lockForUpdate()
-            ->first(['id', 'organization_id', 'status', 'realized_entry_id']);
+            ->whereNull('source')->first(['id', 'organization_id', 'status', 'realized_entry_id']);
 
         if ($request === null || (string) $request->status !== ExpenseStatus::Realized->value || $request->realized_entry_id === null) {
             throw new ExpenseLinkUnavailable('Pengeluaran itu belum direalisasi; hanya pengeluaran yang uangnya sudah keluar yang bisa ditautkan.');
@@ -102,6 +102,8 @@ final class ExpenseLinkRegistry implements ExpenseLinks
             ->leftJoin('organizations as o', 'o.id', '=', 'r.organization_id')
             ->where('r.tenant_id', $tenantId)
             ->where('r.status', ExpenseStatus::Realized->value)
+            // Pembayaran hak mitra bukan pembelian barang (§17).
+            ->whereNull('r.source')
             ->select(['r.id', 'r.organization_id', 'r.description', 'o.name as cash', 'c.name as category', 'e.entry_date', 'e.amount'])
             ->selectSub(fn (Builder $sub) => $sub->from('fn_expense_links')->whereColumn('expense_request_id', 'r.id')->selectRaw('coalesce(sum(value), 0)'), 'linked');
     }

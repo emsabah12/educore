@@ -33,6 +33,8 @@ final class VoidInvoicesAfterExit
         $voided = DB::table('fn_invoices')
             ->where('tenant_id', $event->tenantId)
             ->where('enrollment_id', $event->enrollmentId)
+            // Biaya khusus peserta (mis. laundry) diurus modul usahanya, bersama hak mitranya (PRD-014 §6.2).
+            ->whereNotIn('fee_type_id', DB::table('fn_fee_types')->where('tenant_id', $event->tenantId)->whereNotNull('audience')->select('id'))
             ->whereNotNull('period')
             ->where('period', '>=', $nextMonth)
             ->when($lockedThrough !== null, fn ($query) => $query->where('period', '>', $lockedThrough))

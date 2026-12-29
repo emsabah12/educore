@@ -5,12 +5,19 @@ namespace Modules\Laundry\Application\Billing;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use LogicException;
+use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Finance\Contracts\AudienceFees;
+use Modules\Finance\Contracts\FeeAudience;
 use Modules\Finance\Contracts\FeeAudiences;
+use Modules\Finance\Contracts\FeeRejected;
+use Modules\Partner\Contracts\PartnerEntitlements;
+use Modules\Partner\Contracts\PartnerUnits;
 
 /**
- * Mitra per tagihan laundry (PRD-014 §6.2): mitra bulan itu = mitra pada akhir bulan, atau mitra terakhirnya bila
+ * Mitra per tagihan laundry dan haknya (PRD-014 §6.2, §7): mitra bulan itu = mitra pada akhir bulan, atau mitra terakhirnya bila
  * santri berhenti di tengah bulan.
+ *
+ * @phpstan-import-type InvoiceState from FeeAudience
  *
  * @phpstan-type Period array{partner_id: string, start: string, end: string|null}
  */
@@ -20,6 +27,8 @@ final class InvoicePartners
 
     public function __construct(
         private readonly AudienceFees $fees,
+        private readonly PartnerEntitlements $entitlements,
+        private readonly EnrolledStudents $students,
     ) {}
 
     /**
@@ -58,38 +67,89 @@ final class InvoicePartners
 
     /**
      * Samakan tagihan yang sudah terbit dengan kepesertaan terbaru santri ini (sesudah ganti mitra, berhenti, atau
-     * batal): bulan yang masih diikuti → mitranya diperbarui, nominal tetap (§6.2 butir 4); bulan yang tidak lagi
-     * diikuti dan belum ada pembayarannya → dibatalkan (butir 5). Mengembalikan jumlah tagihan yang dibatalkan.
+     * batal):
+     *
+     * - bulan yang masih diikuti → mitra dan haknya diperbarui, nominal tetap (§6.2 butir 4);
+     * - bulan yang tidak lagi diikuti → haknya ditarik; tagihan yang belum ada pembayarannya dibatalkan (butir 5);
+     * - tagihan yang haknya sudah masuk settlement tidak disentuh.
+     *
+     * @return array{voided: int, held: int} dibatalkan, dan sudah dibayar tetapi haknya ditahan
      */
-    public function sync(string $tenantId, string $enrollmentId): int
+    public function sync(string $tenantId, string $enrollmentId): array
     {
         // Menunggu pembuatan tagihan yang sedang berjalan (LaundryFeeAudience), supaya tidak ada tagihan yang terlewat.
         DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', [self::lockKey($tenantId)]);
-        $invoices = $this->fees->lockOpen($tenantId, FeeAudiences::LAUNDRY, $enrollmentId);
+        $void = [];
+        $held = 0;
 
-        if ($invoices === []) {
-            return 0;
+        foreach ($this->apply($tenantId, $this->fees->lockOpen($tenantId, FeeAudiences::LAUNDRY, $enrollmentId)) as $result) {
+            if ($result['settlement'] === null && ! $result['participates']) {
+                $result['invoice']['paid_amount'] === 0 ? $void[] = $result['invoice']['id'] : $held++;
+            }
         }
 
-        $periods = $this->periods($tenantId, [$enrollmentId])[$enrollmentId] ?? [];
-        $void = [];
+        return ['voided' => $this->fees->voidUnpaid($tenantId, FeeAudiences::LAUNDRY, $enrollmentId, $void, self::VOID_REASON), 'held' => $held];
+    }
+
+    /**
+     * Tagihan lunas, terbuka lagi, atau batal (PRD-014 §7).
+     *
+     * @param  list<InvoiceState>  $invoices
+     *
+     * @throws FeeRejected haknya sudah masuk settlement (PRD-015 §7 butir 7)
+     */
+    public function paymentChanged(string $tenantId, array $invoices): void
+    {
+        foreach ($this->apply($tenantId, $invoices) as $result) {
+            if ($result['settlement'] !== null && ! $result['invoice']['paid']) {
+                throw new FeeRejected('form', "Hak mitra dari {$result['invoice']['description']} sudah masuk settlement {$result['settlement']}. Urutannya: batalkan realisasinya di Pengeluaran (bila sudah dibayar), batalkan settlement itu, lalu ulangi di sini.");
+            }
+        }
+    }
+
+    /**
+     * Hak mitra ada hanya bila tagihannya lunas DAN santrinya peserta di bulan itu. Baru boleh dibayarkan sejak tanggal
+     * lunas atau awal bulan tagihan, mana yang lebih akhir [OWNER 2026-12-29, OD-MT-10].
+     *
+     * @param  list<InvoiceState>  $invoices
+     * @return list<array{invoice: InvoiceState, participates: bool, settlement: string|null}> `settlement` = nomor yang menahan perubahan
+     */
+    private function apply(string $tenantId, array $invoices): array
+    {
+        if ($invoices === []) {
+            return [];
+        }
+
+        $enrollmentIds = array_values(array_unique(array_column($invoices, 'enrollment_id')));
+        $periods = $this->periods($tenantId, $enrollmentIds);
+        $copies = DB::table('ld_invoice_partners')->whereIn('invoice_id', array_column($invoices, 'id'))->get(['invoice_id', 'tariff', 'fee'])->keyBy('invoice_id');
+        $students = array_filter($invoices, fn (array $invoice): bool => $invoice['paid']) === [] ? [] : $this->students->describe($tenantId, $enrollmentIds);
+        $results = [];
 
         foreach ($invoices as $invoice) {
-            $partnerId = self::partnerIn($periods, $invoice['period']);
+            $partnerId = self::partnerIn($periods[$invoice['enrollment_id']] ?? [], $invoice['period']);
+            $copy = $copies->get($invoice['id']);
 
-            if ($partnerId === null) {
-                $void[] = $invoice['id'];
-
+            if ($copy === null) {
                 continue;
             }
 
-            DB::table('ld_invoice_partners')
-                ->where('invoice_id', $invoice['id'])
-                ->where('partner_id', '!=', $partnerId)
-                ->update(['partner_id' => $partnerId, 'updated_at' => now()]);
+            $settlement = $invoice['paid'] && $partnerId !== null
+                ? $this->entitlements->record(
+                    $tenantId, $partnerId, $invoice['organization_id'], PartnerUnits::LAUNDRY, $invoice['id'],
+                    implode(' — ', array_filter([$students[$invoice['enrollment_id']]['name'] ?? null, $invoice['description']])),
+                    (int) $copy->tariff, (int) $copy->fee, max((string) $invoice['paid_on'], $invoice['period']),
+                )
+                : $this->entitlements->withdraw($tenantId, PartnerUnits::LAUNDRY, $invoice['id']);
+
+            if ($partnerId !== null && $settlement === null) {
+                DB::table('ld_invoice_partners')->where('invoice_id', $invoice['id'])->where('partner_id', '!=', $partnerId)->update(['partner_id' => $partnerId, 'updated_at' => now()]);
+            }
+
+            $results[] = ['invoice' => $invoice, 'participates' => $partnerId !== null, 'settlement' => $settlement];
         }
 
-        return $this->fees->voidUnpaid($tenantId, FeeAudiences::LAUNDRY, $enrollmentId, $void, self::VOID_REASON);
+        return $results;
     }
 
     public static function lockKey(string $tenantId): string

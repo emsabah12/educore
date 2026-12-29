@@ -106,22 +106,26 @@ final class ParticipantController
     public function stop(Request $request, string $participant): RedirectResponse
     {
         $target = $this->find($participant);
-        $voided = $this->attempt(fn (): int => $this->participants->stop($target, $this->text($request, 'last_on'), $this->text($request, 'reason'), $this->actorId()), 'stop');
+        $invoices = $this->attempt(fn (): array => $this->participants->stop($target, $this->text($request, 'last_on'), $this->text($request, 'reason'), $this->actorId()), 'stop');
 
-        return $this->done('Tanggal berhenti disimpan.'.self::voidedNote($voided));
+        return $this->done('Tanggal berhenti disimpan.'.self::invoiceNote($invoices));
     }
 
     public function cancel(Request $request, string $participant): RedirectResponse
     {
         $target = $this->find($participant);
-        $voided = $this->attempt(fn (): int => $this->participants->cancel($target, $this->text($request, 'reason'), $this->actorId()), 'cancel');
+        $invoices = $this->attempt(fn (): array => $this->participants->cancel($target, $this->text($request, 'reason'), $this->actorId()), 'cancel');
 
-        return $this->done('Kepesertaan dibatalkan.'.self::voidedNote($voided));
+        return $this->done('Kepesertaan dibatalkan.'.self::invoiceNote($invoices));
     }
 
-    private static function voidedNote(int $voided): string
+    /**
+     * @param  array{voided: int, held: int}  $invoices
+     */
+    private static function invoiceNote(array $invoices): string
     {
-        return $voided === 0 ? '' : " {$voided} tagihan laundry yang belum dibayar ikut dibatalkan.";
+        return ($invoices['voided'] === 0 ? '' : " {$invoices['voided']} tagihan laundry yang belum dibayar ikut dibatalkan.")
+            .($invoices['held'] === 0 ? '' : " {$invoices['held']} tagihan bulan sesudahnya sudah dibayar: hak mitranya ditahan. Batalkan kuitansinya bila uangnya dikembalikan.");
     }
 
     /** Yayasan lain atau di luar cakupan → 404; tanpa izin kelola → 403. */

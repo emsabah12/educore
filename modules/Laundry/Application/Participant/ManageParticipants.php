@@ -116,16 +116,16 @@ final class ManageParticipants
     /**
      * Berhenti; $lastOn = hari terakhir menjadi peserta. Tanggal berhenti yang belum lewat masih bisa digeser.
      *
-     * @return int tagihan bulan sesudahnya yang dibatalkan otomatis (§6.2 butir 5)
+     * @return array{voided: int, held: int} tagihan bulan sesudahnya: dibatalkan otomatis (§6.2 butir 5), dan sudah dibayar tetapi hak mitranya ditahan
      *
      * @throws LaundryException
      */
-    public function stop(Participant $participant, ?string $lastOn, ?string $reason, string $actorId): int
+    public function stop(Participant $participant, ?string $lastOn, ?string $reason, string $actorId): array
     {
         $date = self::date('last_on', $lastOn, 'Tanggal terakhir');
         $reason = self::reason($reason);
 
-        return $this->guardOverlap(fn (): int => DB::transaction(function () use ($participant, $date, $reason, $actorId): int {
+        return $this->guardOverlap(fn (): array => DB::transaction(function () use ($participant, $date, $reason, $actorId): array {
             $current = $this->lock($participant);
 
             if (! $current->canStop(BusinessClock::todayString())) {
@@ -146,15 +146,15 @@ final class ManageParticipants
     /**
      * Salah input atau batal ikut sebelum mulai: periodenya menjadi kosong, sehingga tidak pernah berlaku.
      *
-     * @return int tagihan yang dibatalkan otomatis
+     * @return array{voided: int, held: int} lihat stop()
      *
      * @throws LaundryException
      */
-    public function cancel(Participant $participant, ?string $reason, string $actorId): int
+    public function cancel(Participant $participant, ?string $reason, string $actorId): array
     {
         $reason = self::reason($reason);
 
-        return DB::transaction(function () use ($participant, $reason, $actorId): int {
+        return DB::transaction(function () use ($participant, $reason, $actorId): array {
             $current = $this->lock($participant);
 
             if (! $current->canCancel(BusinessClock::todayString())) {

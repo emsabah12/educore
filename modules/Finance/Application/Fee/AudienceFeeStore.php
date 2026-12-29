@@ -24,6 +24,7 @@ final class AudienceFeeStore implements AudienceFees
         private readonly ManageFeeRates $rates,
         private readonly AuditLogger $audit,
         private readonly LedgerLock $lock,
+        private readonly AudienceInvoices $invoices,
     ) {}
 
     public function tariffs(string $tenantId, string $audience, string $organizationId): array
@@ -60,13 +61,13 @@ final class AudienceFeeStore implements AudienceFees
 
     public function lockOpen(string $tenantId, string $audience, string $enrollmentId): array
     {
-        $rows = [];
+        $ids = [];
 
-        foreach ($this->open($tenantId, $audience, $enrollmentId)->orderBy('i.period')->lock('for update of i')->get(['i.id', 'i.period', 'i.paid_amount']) as $row) {
-            $rows[] = ['id' => (string) $row->id, 'period' => substr((string) $row->period, 0, 10), 'paid_amount' => (int) $row->paid_amount];
+        foreach ($this->open($tenantId, $audience, $enrollmentId)->orderBy('i.id')->lock('for update of i')->pluck('i.id') as $id) {
+            $ids[] = (string) $id;
         }
 
-        return $rows;
+        return $this->invoices->states($tenantId, $ids)[$audience] ?? [];
     }
 
     public function voidUnpaid(string $tenantId, string $audience, string $enrollmentId, array $invoiceIds, string $reason): int

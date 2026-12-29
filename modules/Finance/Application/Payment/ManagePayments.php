@@ -10,6 +10,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Cash\PaymentCashSync;
+use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Savings\ManageSavings;
@@ -50,6 +51,7 @@ final class ManagePayments
         private readonly PaymentCashSync $cashSync,
         private readonly ManageSavings $savings,
         private readonly LedgerLock $lock,
+        private readonly AudienceInvoices $audienceInvoices,
     ) {}
 
     /**
@@ -187,6 +189,9 @@ final class ManagePayments
                 tenantId: $tenantId,
             );
 
+            // Tagihan khusus peserta yang lunas → hak mitra (PRD-014 §7).
+            $this->audienceInvoices->changed($tenantId, array_map(fn (mixed $id): string => is_string($id) ? $id : '', array_values($invoices->pluck('id')->all())));
+
             // Masuk buku kas lembaga (PRD-004 KS-2).
             $this->cashSync->syncPayment($tenantId, $organizationId, $paymentId);
 
@@ -268,7 +273,10 @@ final class ManagePayments
 
             $now = now();
 
+            $invoiceIds = [];
+
             foreach (DB::table('fn_payment_allocations')->where('payment_id', $payment->id)->get(['invoice_id', 'amount']) as $allocation) {
+                $invoiceIds[] = (string) $allocation->invoice_id;
                 $invoice = DB::table('fn_invoices')->where('id', $allocation->invoice_id)->lockForUpdate()->first(['id', 'amount', 'paid_amount']);
 
                 if ($invoice === null) {
@@ -291,6 +299,9 @@ final class ManagePayments
                 'voided_by_membership_id' => $membershipId,
                 'updated_at' => $now,
             ]);
+
+            // Hak mitranya ditarik; ditolak bila sudah masuk settlement (PRD-015 §7 butir 7).
+            $this->audienceInvoices->changed($tenantId, $invoiceIds);
 
             // Dibayar dari tabungan (TB-3): saldo tabungan dikembalikan.
             if ((string) $payment->method === PaymentMethod::Savings->value) {

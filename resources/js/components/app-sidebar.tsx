@@ -409,6 +409,12 @@ const myBusinessNavItem: NavItem = {
     icon: Store,
 };
 
+const mySettlementsNavItem: NavItem = {
+    title: 'Hak & pembayaran',
+    href: '/usaha-saya/settlement',
+    icon: HandCoins,
+};
+
 const myLaundryNavItem: NavItem = {
     title: 'Peserta laundry',
     href: '/usaha-saya/peserta-laundry',
@@ -664,6 +670,12 @@ const laundryTariffsNavItem: NavItem = {
 };
 
 /** Mitra (PRD-015 MT-1a): pihak luar yang mengelola usaha di pesantren, mis. laundry. */
+const partnerSettlementsNavItem: NavItem = {
+    title: 'Settlement mitra',
+    href: '/mitra/settlement',
+    icon: HandCoins,
+};
+
 const partnersNavItem: NavItem = {
     title: 'Data mitra',
     href: '/mitra',
@@ -730,6 +742,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(academic?.myClasses, [myClassesNavItem]),
                 ...when(dormitory?.myRooms, [myRoomsNavItem]),
                 ...when(myBusiness?.mine, [myBusinessNavItem]),
+                ...when(myBusiness?.manager, [mySettlementsNavItem]),
                 ...when(myBusiness?.kinds.includes('LAUNDRY'), [
                     myLaundryNavItem,
                 ]),
@@ -1007,6 +1020,7 @@ export function useNavGroups(): NavGroup[] {
             title: 'Mitra',
             items: when(permissions.includes('partner.partners.view'), [
                 partnersNavItem,
+                partnerSettlementsNavItem,
             ]),
         },
         {

@@ -2,8 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Partner\Http\Controllers\MyBusinessController;
+use Modules\Partner\Http\Controllers\MySettlementController;
 use Modules\Partner\Http\Controllers\PartnerController;
 use Modules\Partner\Http\Controllers\PartnerMemberController;
+use Modules\Partner\Http\Controllers\SettlementController;
 
 /*
  * Route web modul Mitra (PRD-015). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
@@ -20,6 +22,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('mitra/{partner}/usaha/{unit}/nonaktifkan', [PartnerController::class, 'deactivateUnit'])->whereUuid(['partner', 'unit'])->name('partner.units.deactivate');
     Route::post('mitra/{partner}/usaha/{unit}/aktifkan', [PartnerController::class, 'activateUnit'])->whereUuid(['partner', 'unit'])->name('partner.units.activate');
 
+    // Settlement hak mitra (MT-2). Lihat: partner.partners.view; buat/batalkan: partner.settlements.manage di lembaganya.
+    Route::get('mitra/settlement', [SettlementController::class, 'index'])->name('partner.settlements.index');
+    Route::get('mitra/settlement/buat', [SettlementController::class, 'create'])->name('partner.settlements.create');
+    Route::post('mitra/settlement', [SettlementController::class, 'store'])->middleware('throttle:30,1')->name('partner.settlements.store');
+    Route::get('mitra/settlement/{settlement}', [SettlementController::class, 'show'])->whereUuid('settlement')->name('partner.settlements.show');
+    Route::post('mitra/settlement/{settlement}/batalkan', [SettlementController::class, 'cancel'])->whereUuid('settlement')->name('partner.settlements.cancel');
+
     // Akun mitra (MT-1b): hanya Admin Yayasan.
     Route::post('mitra/{partner}/akun', [PartnerMemberController::class, 'store'])->whereUuid('partner')->name('partner.members.store');
     Route::post('mitra/{partner}/akun/tautkan', [PartnerMemberController::class, 'link'])->whereUuid('partner')->name('partner.members.link');
@@ -27,6 +36,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('mitra/{partner}/akun/{member}/atur-ulang-sandi', [PartnerMemberController::class, 'resetPassword'])->whereUuid(['partner', 'member'])->name('partner.members.reset-password');
 
     // Usaha saya (MT-1b): hak dari tautan mitra; mitranya diambil dari akun yang login, tidak pernah dari alamat.
+    Route::get('usaha-saya/settlement', [MySettlementController::class, 'index'])->name('partner.my-settlements.index');
+    Route::get('usaha-saya/settlement/{settlement}', [MySettlementController::class, 'show'])->whereUuid('settlement')->name('partner.my-settlements.show');
     Route::get('usaha-saya', [MyBusinessController::class, 'show'])->name('partner.my-business.show');
     Route::post('usaha-saya/pegawai', [MyBusinessController::class, 'storeEmployee'])->middleware('throttle:20,1')->name('partner.my-business.employees.store');
     Route::post('usaha-saya/pegawai/{member}/akhiri', [MyBusinessController::class, 'endEmployee'])->whereUuid('member')->name('partner.my-business.employees.end');
