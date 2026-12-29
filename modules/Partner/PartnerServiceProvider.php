@@ -7,12 +7,15 @@ use Illuminate\Support\Facades\Event;
 use Inertia\Inertia;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
+use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
 use Modules\Partner\Application\Authorization\PartnerAccess;
+use Modules\Partner\Application\Complaint\ComplaintDirectory;
 use Modules\Partner\Application\Complaint\GuardianComplaintDesk;
 use Modules\Partner\Application\Member\CurrentPartnerLookup;
 use Modules\Partner\Application\Member\PartnerMembers;
@@ -25,6 +28,7 @@ use Modules\Partner\Contracts\PartnerCustomerRegistry;
 use Modules\Partner\Contracts\PartnerEntitlements;
 use Modules\Partner\Contracts\PartnerUnits;
 use Modules\Partner\Contracts\PartnerUsages;
+use Modules\Partner\Domain\Complaint\ComplaintStatus;
 use Modules\Partner\Domain\Member\MemberRole;
 
 /**
@@ -63,10 +67,37 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // Orang mitra: akunnya tidak boleh diatur lewat jalur akun orang tua/wali (PRD-015 §6.2).
         $this->app->make(MembershipUses::class)->register(PartnerMembers::USE_KEY, PartnerMembers::linkedMembershipIds(...));
 
+        // Kartu Beranda komplain baru (PRD-015 §8a): bagi yang menangani komplain, di lembaga dalam cakupannya.
+        $this->app->make(DashboardCards::class)->register('partner.complaints_new', fn (): ?array => $this->complaintCard());
+
         // Menu Untuk saya → Usaha saya (MT-1b): hanya bagi orang dengan tautan aktif di mitra aktif.
         // `kinds` = jenis usahanya, untuk menu modul usaha (mis. Peserta laundry).
         // Namanya bukan `partner`: kunci itu dipakai halaman detail mitra dan akan menimpa data menu ini.
         Inertia::share('myBusiness', fn (): array => $this->businessMenu());
+    }
+
+    /**
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function complaintCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $organizationIds = $context === null ? [] : $this->app->make(AuthorizationService::class)->visibleNodeIds(PartnerAccess::COMPLAINTS_MANAGE);
+
+        if ($context === null || $organizationIds === []) {
+            return null;
+        }
+
+        $count = $this->app->make(ComplaintDirectory::class)->countNew($context->tenantId, $organizationIds);
+
+        return [
+            'key' => 'partner.complaints_new',
+            'title' => 'Komplain mitra perlu diperiksa',
+            'value' => $count,
+            'description' => $count === 0 ? 'Tidak ada komplain mitra yang menunggu.' : "{$count} komplain perlu diteruskan ke mitra atau ditolak.",
+            'href' => '/mitra/komplain?status='.ComplaintStatus::New->value,
+            'tone' => $count > 0 ? 'warning' : 'default',
+        ];
     }
 
     /**

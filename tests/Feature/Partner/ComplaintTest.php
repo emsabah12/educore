@@ -247,3 +247,24 @@ test('sesudah berhenti masih bisa komplain 30 hari; database menjaga urutan lang
         ->and($try(['status' => 'SELESAI', 'reviewed_at' => now()]))->toThrow(QueryException::class)
         ->and($try(['student_membership_id' => null]))->toThrow(QueryException::class);
 });
+
+test('kartu Beranda: jumlah komplain baru sesuai cakupan penangani; yang tidak menangani tidak melihatnya', function () {
+    $complaint = ptcFromGuardian($this);
+    $card = function (): ?array {
+        $found = null;
+        $this->get(route('dashboard'))->assertOk()->assertInertia(function (Assert $page) use (&$found): void {
+            $found = collect($page->toArray()['props']['cards'])->firstWhere('key', 'partner.complaints_new');
+        });
+
+        return $found;
+    };
+    ptcStaff($this, 'kepala-lembaga', $this->smp);
+    expect($card())->toMatchArray(['value' => 1, 'tone' => 'warning', 'href' => '/mitra/komplain?status=BARU']);
+    $this->post(route('partner.complaints.forward', ['complaint' => $complaint->id]))->assertSessionHasNoErrors();
+    expect($card())->toMatchArray(['value' => 0, 'tone' => 'default']);
+    ptcFromGuardian($this, 'Kaos kaki hilang sebelah lagi.');
+    ptcStaff($this, 'kepala-lembaga', $this->mts);
+    expect($card()['value'] ?? null)->toBe(0);
+    ptcStaff($this, 'pengurus-asrama', $this->smp);
+    expect($card())->toBeNull();
+});

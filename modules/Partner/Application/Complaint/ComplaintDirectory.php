@@ -51,6 +51,16 @@ final class ComplaintDirectory
     }
 
     /**
+     * Komplain yang belum diperiksa, untuk kartu Beranda.
+     *
+     * @param  list<string>  $organizationIds
+     */
+    public function countNew(string $tenantId, array $organizationIds): int
+    {
+        return DB::table('pt_complaints')->where('tenant_id', $tenantId)->whereIn('organization_id', $organizationIds)->where('status', ComplaintStatus::New->value)->count();
+    }
+
+    /**
      * @return list<Row>
      */
     public function ofReporter(string $tenantId, string $reporterId, string $kind, string $studentMembershipId): array
