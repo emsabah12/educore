@@ -52,7 +52,7 @@ export default function MyLaundryParticipants({
         <>
             <Head title="Peserta laundry" />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Link
                     href="/usaha-saya"
                     className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"

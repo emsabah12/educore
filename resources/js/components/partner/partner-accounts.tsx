@@ -95,7 +95,7 @@ export function PartnerAccounts({
                     errorBag="member-link"
                     options={{ preserveScroll: true }}
                     onSuccess={close}
-                    className="space-y-3"
+                    className="space-y-4"
                 >
                     {({ processing, errors }) => (
                         <>

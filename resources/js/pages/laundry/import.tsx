@@ -64,7 +64,7 @@ export default function ParticipantImport({
         <>
             <Head title={`Impor peserta laundry · ${organization.name}`} />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Link
                     href={`/laundry/peserta?lembaga=${organization.id}`}
                     className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

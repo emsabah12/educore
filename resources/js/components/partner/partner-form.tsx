@@ -94,28 +94,33 @@ export function PartnerForm({
             errorBag={errorBag}
             options={{ preserveScroll: true }}
             onSuccess={onDone}
-            className="space-y-3"
+            className="space-y-5"
         >
             {({ processing, errors }) => (
                 <>
-                    {FIELDS.map((field) => (
-                        <div key={field.name} className="grid gap-1.5">
-                            <Label htmlFor={`partner-${field.name}`}>
-                                {field.label}
-                                {!field.required && ' (opsional)'}
-                            </Label>
-                            <Input
-                                id={`partner-${field.name}`}
-                                name={field.name}
-                                defaultValue={partner?.[field.name] ?? ''}
-                                maxLength={field.maxLength}
-                                placeholder={field.placeholder}
-                                inputMode={field.inputMode}
-                                required={field.required}
-                            />
-                            <InputError message={errors[field.name]} />
-                        </div>
-                    ))}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                        {FIELDS.map((field) => (
+                            <div
+                                key={field.name}
+                                className="grid content-start gap-1.5"
+                            >
+                                <Label htmlFor={`partner-${field.name}`}>
+                                    {field.label}
+                                    {!field.required && ' (opsional)'}
+                                </Label>
+                                <Input
+                                    id={`partner-${field.name}`}
+                                    name={field.name}
+                                    defaultValue={partner?.[field.name] ?? ''}
+                                    maxLength={field.maxLength}
+                                    placeholder={field.placeholder}
+                                    inputMode={field.inputMode}
+                                    required={field.required}
+                                />
+                                <InputError message={errors[field.name]} />
+                            </div>
+                        ))}
+                    </div>
                     <div className="flex flex-wrap gap-2">
                         <Button type="submit" disabled={processing}>
                             {submitLabel}

@@ -45,13 +45,13 @@ export default function MyBusiness({
     const [adding, setAdding] = useState(false);
     const issued = useIssuedPassword();
     const hasLaundry =
-        usePage().props.partner?.kinds.includes('LAUNDRY') ?? false;
+        usePage().props.myBusiness?.kinds.includes('LAUNDRY') ?? false;
 
     return (
         <>
             <Head title="Usaha saya" />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Heading
                     title={businessName}
                     description={`Anda masuk sebagai ${roleLabel.toLowerCase()} mitra.`}

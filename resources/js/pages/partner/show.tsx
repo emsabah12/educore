@@ -69,7 +69,7 @@ export default function PartnerShow({
         <>
             <Head title={partner.name} />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Link
                     href="/mitra"
                     className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
@@ -260,6 +260,7 @@ export default function PartnerShow({
                         open={editing}
                         onOpenChange={setEditing}
                         title={`Ubah ${partner.name}`}
+                        wide
                         description="Rekening ini menjadi tujuan pembayaran hak mitra. Perubahannya tercatat di log audit."
                     >
                         <PartnerForm
@@ -283,7 +284,7 @@ export default function PartnerShow({
                             errorBag="unit"
                             options={{ preserveScroll: true }}
                             onSuccess={() => setAddingUnit(false)}
-                            className="space-y-3"
+                            className="space-y-4"
                         >
                             {({ processing, errors }) => (
                                 <>

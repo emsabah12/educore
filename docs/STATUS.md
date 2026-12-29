@@ -1604,6 +1604,7 @@
 
 **MT-1a — Data mitra & tempat usaha: SELESAI (`110b5f6`)** — PRD-015 §3–§5, §9
 
+- Data bersama menu mitra bernama `myBusiness` (bukan `partner`): nama yang sama dengan data halaman saling menimpa dan membuat layar putih di detail mitra (LD-1-fix1). Dijaga `tests/Architecture/SharedPropsTest.php`.
 - Mitra = pihak luar di tingkat yayasan, bukan pegawai dan bukan node pohon lembaga (OD-MT-01, OD-MT-09). Tempat usaha = mitra × jenis usaha (`LAUNDRY`) × lembaga.
 - Modul baru `modules/Partner` (didaftarkan sesudah Inventory). Migrasi `2026_12_28_600001` (`pt_partners`, `pt_partner_units`). `PartnerInput` (rapikan & periksa isian), `ManagePartners` (tambah, ubah, nonaktif/aktif mitra & tempat usaha), `PartnerDirectory` (saring per lembaga di query).
 - Izin baru `partner.partners.view` (Bendahara, Kepala Lembaga, Pimpinan, Admin Keuangan, Admin Yayasan) & `partner.partners.manage` (Admin Keuangan, Admin Yayasan; hanya tingkat Yayasan). Petugas lembaga hanya melihat mitra dan tempat usaha di lembaganya; selain itu 404.
@@ -1912,7 +1913,7 @@
 3. [UX-3, owner 2026-11-12] **Semua tambah/ubah/hapus lewat pop-up** agar daftar tetap bersih: tambah, catat, ajukan, ubah, dan form aturan berjenjang ("Atur …", `RuleDialog`) dibuka dengan `FormDialog`; hapus, batalkan, tarik, cabut, nonaktifkan/aktifkan, setujui/tolak, kunci/buka kunci memakai `ConfirmAction` (judul pertanyaan, penjelasan akibat, isian alasan bila wajib). Tidak ada lagi aksi yang langsung terkirim dari satu klik tanpa konfirmasi. Yang tetap halaman: lembar isian (nilai, presensi, ekskul/kepribadian, catatan rapor, akhir tahun, tarif per tingkat, metode pembayaran online), form panjang (tambah siswa/pegawai, catat cuti, gaji pegawai, format rapor), impor, dan tombol absen/“Sudah mengajar”.
 4. Saringan di atas daftar; ringkasan angka (kotak statistik) paling banyak satu baris.
 5. [UX-2] Ungu (tombol `default`) hanya untuk **satu aksi utama** per tampilan; aksi lain `outline`/`ghost`. Kotak isi cukup ditulis `rounded-xl border` — otomatis jadi kartu putih melayang (pakai `border-dashed` untuk kotak kosong yang tidak ingin jadi kartu). Pakai komponen `components/ui` dan `selectClass` dari `components/native-select.ts`, jangan menulis ulang kelas isian/tombol. Angka negatif & galat memakai `text-destructive`, bukan warna merek.
-6. [UX-6b, owner 2026-12-08] Halaman kerja memakai **lebar penuh** area isi (`flex w-full flex-1 flex-col gap-4 p-4`), tanpa `mx-auto max-w-*`. Pembatas lebar hanya untuk halaman portal/pribadi yang dibaca seperti dokumen (`max-w-2xl`/`max-w-3xl`).
+6. [UX-6b, owner 2026-12-08] Halaman kerja memakai **lebar penuh** area isi (`flex w-full flex-1 flex-col gap-5 p-4 md:p-6`; jarak 24 px di layar lebar, 2026-12-29. Halaman lama yang masih `gap-4 p-4` disesuaikan saat disentuh), tanpa `mx-auto max-w-*`. Pembatas lebar hanya untuk halaman portal/pribadi yang dibaca seperti dokumen (`max-w-2xl`/`max-w-3xl`).
 7. [UX-8, owner 2026-12-08] Tab halaman selalu memakai `PageTabs` (gaya segmented, tab aktif pil ungu); jangan membuat deret tab sendiri. Menu samping: satu kelompok terbuka dalam satu waktu.
 
 ## Struktur file utama

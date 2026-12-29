@@ -50,7 +50,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         // Menu Untuk saya → Usaha saya (MT-1b): hanya bagi orang dengan tautan aktif di mitra aktif.
         // `kinds` = jenis usahanya, untuk menu modul usaha (mis. Peserta laundry).
-        Inertia::share('partner', fn (): array => $this->businessMenu());
+        // Namanya bukan `partner`: kunci itu dipakai halaman detail mitra dan akan menimpa data menu ini.
+        Inertia::share('myBusiness', fn (): array => $this->businessMenu());
     }
 
     /**

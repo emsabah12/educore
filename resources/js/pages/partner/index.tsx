@@ -41,8 +41,8 @@ export default function PartnerIndex({
         <>
             <Head title="Data mitra" />
 
-            <div className="flex w-full flex-1 flex-col gap-4 p-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                     <Heading
                         title="Data mitra"
                         description="Pihak luar yang mengelola usaha di pesantren, mis. laundry. Mitra bukan pegawai."
@@ -124,6 +124,7 @@ export default function PartnerIndex({
                     open={creating}
                     onOpenChange={setCreating}
                     title="Tambah mitra"
+                    wide
                     description="Rekening ini menjadi tujuan pembayaran hak mitra. Pastikan sudah benar."
                 >
                     <PartnerForm

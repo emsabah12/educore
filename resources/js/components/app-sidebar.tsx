@@ -701,7 +701,7 @@ export function useNavGroups(): NavGroup[] {
         hr,
         dormitory,
         inventory,
-        partner,
+        myBusiness,
     } = usePage().props;
     // Halaman tingkat Yayasan (Katalog SDM, Pengaturan akademik, Log audit) hanya bisa dibuka dari lembaga kerja
     // "Seluruh Yayasan" (PRD-000 §6, §4.7). Di lembaga kerja lain menunya disembunyikan,
@@ -722,8 +722,10 @@ export function useNavGroups(): NavGroup[] {
                 ...when(academic?.isGuardian, [myChildrenNavItem]),
                 ...when(academic?.myClasses, [myClassesNavItem]),
                 ...when(dormitory?.myRooms, [myRoomsNavItem]),
-                ...when(partner?.mine, [myBusinessNavItem]),
-                ...when(partner?.kinds.includes('LAUNDRY'), [myLaundryNavItem]),
+                ...when(myBusiness?.mine, [myBusinessNavItem]),
+                ...when(myBusiness?.kinds.includes('LAUNDRY'), [
+                    myLaundryNavItem,
+                ]),
                 ...when(hr?.isEmployee, [
                     myAttendanceNavItem,
                     myLeaveNavItem,

@@ -142,7 +142,8 @@ test('bendahara hanya melihat mitra & tempat usaha di lembaganya, rekening tersa
     $this->get(route('partner.partners.index'))->assertInertia(fn (Assert $page) => $page
         ->component('partner/index')->has('partners', 3)->where('canManage', true));
     $this->get(route('partner.partners.show', ['partner' => $both->id]))->assertInertia(fn (Assert $page) => $page
-        ->component('partner/show')->has('units', 2)->where('partner.account_number', '001234567890'));
+        ->component('partner/show')->has('units', 2)->where('partner.account_number', '001234567890')
+        ->where('myBusiness', ['mine' => false, 'kinds' => []]));
 
     mtaOfficer($this, $this->mts);
     $this->get(route('partner.partners.index'))->assertOk()->assertInertia(fn (Assert $page) => $page

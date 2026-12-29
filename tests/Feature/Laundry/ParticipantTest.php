@@ -261,7 +261,7 @@ test('mitra hanya melihat pesertanya sendiri dan tidak bisa mengubah (LD-U7, LD-
         ->component('laundry/my-participants')->has('participants.rows', 2)
         ->where('participants.rows.0.name', 'Ahmad Fauzi')->where('participants.rows.1.name', 'Budi Santoso')
         ->missing('participants.rows.0.nisn')->missing('participants.rows.0.end_reason')->missing('participants.rows.0.partner')
-        ->where('partner.kinds', ['LAUNDRY']));
+        ->where('myBusiness.kinds', ['LAUNDRY']));
     $this->get(route('laundry.my-participants', ['cari' => 'citra']))->assertInertia(fn (Assert $page) => $page->has('participants.rows', 0));
 
     $this->get(route('laundry.participants.index'))->assertForbidden();

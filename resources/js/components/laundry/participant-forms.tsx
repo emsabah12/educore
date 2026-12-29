@@ -90,7 +90,7 @@ export function AddParticipantForm({
             errorBag="create"
             options={{ preserveScroll: true }}
             onSuccess={onDone}
-            className="space-y-3"
+            className="space-y-4"
         >
             {({ processing, errors }) => (
                 <>
@@ -195,7 +195,7 @@ export function SwitchPartnerForm({
             errorBag="switch"
             options={{ preserveScroll: true }}
             onSuccess={onDone}
-            className="space-y-3"
+            className="space-y-4"
         >
             {({ processing, errors }) => (
                 <>
@@ -257,7 +257,7 @@ export function EndParticipantForm({
             errorBag={mode}
             options={{ preserveScroll: true }}
             onSuccess={onDone}
-            className="space-y-3"
+            className="space-y-4"
         >
             {({ processing, errors }) => (
                 <>

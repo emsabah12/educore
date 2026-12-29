@@ -144,7 +144,7 @@ test('penanggung jawab hanya melihat mitranya; pegawai tidak menerima data usaha
         ->where('businessName', 'Laundry A')->where('name', config('app.name'))
         ->where('business.account_number', '****7890')
         ->has('employees', 1)->where('employees.0.login', 'pegawai.a')->where('employees.0.can_reset', true)
-        ->where('partner.mine', true)
+        ->where('myBusiness.mine', true)
         ->where('permissions', []));
 
     // Halaman petugas, mitra sendiri maupun mitra lain: ditolak, termasuk mengubah rekening.
@@ -223,7 +223,7 @@ test('tautan diakhiri atau mitra nonaktif: akses hilang di permintaan berikutnya
 
     mtbAs($this, $employee);
     $this->get(route('partner.my-business.show'))->assertNotFound();
-    $this->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('partner.mine', false));
+    $this->get(route('dashboard'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('myBusiness.mine', false));
 
     mtbAs($this, $manager);
     $this->get(route('partner.my-business.show'))->assertOk();

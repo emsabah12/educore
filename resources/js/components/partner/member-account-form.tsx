@@ -21,7 +21,7 @@ export function MemberAccountForm({
             errorBag="member-create"
             options={{ preserveScroll: true }}
             onSuccess={onDone}
-            className="space-y-3"
+            className="space-y-4"
         >
             {({ processing, errors }) => (
                 <>
