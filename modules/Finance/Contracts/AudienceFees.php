@@ -7,6 +7,8 @@ namespace Modules\Finance\Contracts;
  * Izin diperiksa pemanggil. Semua perubahan wajib dipanggil di dalam transaksi pemanggil.
  *
  * @phpstan-import-type InvoiceState from FeeAudience
+ *
+ * @phpstan-type Bill array{id: string, enrollment_id: string, period: string, due_date: string, amount: int, paid_amount: int, status: 'LUNAS'|'TERBUKA'|'BATAL'}
  */
 interface AudienceFees
 {
@@ -26,6 +28,15 @@ interface AudienceFees
      * @throws FeeRejected
      */
     public function setTariff(string $tenantId, string $audience, string $typeName, string $organizationId, string $academicYearId, mixed $amount, ?string $actorId): int;
+
+    /**
+     * Semua tagihan sasaran ini di satu lembaga (termasuk yang batal), untuk kartu dan laporan modul usaha.
+     *
+     * @param  string  $from  tanggal 1 bulan pertama
+     * @param  string  $to  tanggal 1 bulan terakhir
+     * @return list<Bill> urut bulan
+     */
+    public function bills(string $tenantId, string $audience, string $organizationId, string $from, string $to): array;
 
     /**
      * Tagihan yang belum batal milik pendaftaran ini, dikunci sampai transaksi selesai, urut bulan.

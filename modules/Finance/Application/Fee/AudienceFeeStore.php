@@ -59,6 +59,32 @@ final class AudienceFeeStore implements AudienceFees
         }
     }
 
+    public function bills(string $tenantId, string $audience, string $organizationId, string $from, string $to): array
+    {
+        $rows = [];
+
+        foreach (DB::table('fn_invoices as i')
+            ->join('fn_fee_types as t', 't.id', '=', 'i.fee_type_id')
+            ->where('i.tenant_id', $tenantId)
+            ->where('i.organization_id', $organizationId)
+            ->where('t.audience', $audience)
+            ->whereBetween('i.period', [$from, $to])
+            ->orderBy('i.period')->orderBy('i.id')
+            ->get(['i.id', 'i.enrollment_id', 'i.period', 'i.due_date', 'i.amount', 'i.paid_amount', 'i.status']) as $row) {
+            $rows[] = [
+                'id' => (string) $row->id,
+                'enrollment_id' => (string) $row->enrollment_id,
+                'period' => substr((string) $row->period, 0, 10),
+                'due_date' => substr((string) $row->due_date, 0, 10),
+                'amount' => (int) $row->amount,
+                'paid_amount' => (int) $row->paid_amount,
+                'status' => InvoiceStatus::from((string) $row->status)->value,
+            ];
+        }
+
+        return $rows;
+    }
+
     public function lockOpen(string $tenantId, string $audience, string $enrollmentId): array
     {
         $ids = [];

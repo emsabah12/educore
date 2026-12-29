@@ -31,6 +31,7 @@ import {
     Gauge,
     GraduationCap,
     HandCoins,
+    Grid3x3,
     Handshake,
     Heart,
     IdCard,
@@ -415,6 +416,12 @@ const mySettlementsNavItem: NavItem = {
     icon: HandCoins,
 };
 
+const myLaundryCardsNavItem: NavItem = {
+    title: 'Kartu Laundri',
+    href: '/usaha-saya/kartu-laundri',
+    icon: Grid3x3,
+};
+
 const myLaundryNavItem: NavItem = {
     title: 'Peserta laundry',
     href: '/usaha-saya/peserta-laundry',
@@ -663,6 +670,18 @@ const laundryParticipantsNavItem: NavItem = {
     icon: WashingMachine,
 };
 
+const laundryCardsNavItem: NavItem = {
+    title: 'Kartu Laundri',
+    href: '/laundry/kartu',
+    icon: Grid3x3,
+};
+
+const laundryReportsNavItem: NavItem = {
+    title: 'Laporan laundry',
+    href: '/laundry/laporan',
+    icon: ChartColumn,
+};
+
 const laundryTariffsNavItem: NavItem = {
     title: 'Tarif laundry',
     href: '/laundry/tarif',
@@ -745,6 +764,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(myBusiness?.manager, [mySettlementsNavItem]),
                 ...when(myBusiness?.kinds.includes('LAUNDRY'), [
                     myLaundryNavItem,
+                    myLaundryCardsNavItem,
                 ]),
                 ...when(hr?.isEmployee, [
                     myAttendanceNavItem,
@@ -1030,6 +1050,8 @@ export function useNavGroups(): NavGroup[] {
             items: [
                 ...when(permissions.includes('laundry.participants.view'), [
                     laundryParticipantsNavItem,
+                    laundryCardsNavItem,
+                    laundryReportsNavItem,
                 ]),
                 ...when(permissions.includes('laundry.fees.manage'), [
                     laundryTariffsNavItem,

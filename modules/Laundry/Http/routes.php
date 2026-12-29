@@ -1,9 +1,12 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Laundry\Http\Controllers\CardController;
+use Modules\Laundry\Http\Controllers\MyCardController;
 use Modules\Laundry\Http\Controllers\MyParticipantController;
 use Modules\Laundry\Http\Controllers\ParticipantController;
 use Modules\Laundry\Http\Controllers\ParticipantImportController;
+use Modules\Laundry\Http\Controllers\ReportController;
 use Modules\Laundry\Http\Controllers\TariffController;
 
 /*
@@ -18,6 +21,12 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('laundry/peserta/{participant}/berhenti', [ParticipantController::class, 'stop'])->whereUuid('participant')->name('laundry.participants.stop');
     Route::post('laundry/peserta/{participant}/batalkan', [ParticipantController::class, 'cancel'])->whereUuid('participant')->name('laundry.participants.cancel');
 
+    // Kartu Laundri & laporan (LD-3): laundry.participants.view.
+    Route::get('laundry/kartu', [CardController::class, 'index'])->name('laundry.cards.index');
+    Route::get('laundry/kartu/cetak', [CardController::class, 'print'])->name('laundry.cards.print');
+    Route::get('laundry/laporan', [ReportController::class, 'index'])->name('laundry.reports.index');
+    Route::get('laundry/laporan/unduh', [ReportController::class, 'export'])->middleware('throttle:20,1')->name('laundry.reports.export');
+
     // Tarif & fee (LD-2): laundry.fees.manage di lembaganya.
     Route::get('laundry/tarif', [TariffController::class, 'index'])->name('laundry.tariffs.index');
     Route::post('laundry/tarif', [TariffController::class, 'store'])->name('laundry.tariffs.store');
@@ -31,4 +40,6 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Mitra: hanya lihat pesertanya sendiri.
     Route::get('usaha-saya/peserta-laundry', MyParticipantController::class)->name('laundry.my-participants');
+    Route::get('usaha-saya/kartu-laundri', [MyCardController::class, 'index'])->name('laundry.my-cards.index');
+    Route::get('usaha-saya/kartu-laundri/cetak', [MyCardController::class, 'print'])->name('laundry.my-cards.print');
 });

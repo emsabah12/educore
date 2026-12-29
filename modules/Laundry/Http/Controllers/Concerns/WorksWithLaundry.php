@@ -52,6 +52,16 @@ trait WorksWithLaundry
         abort_unless($authorization->allows($permission, $organizationId), 403);
     }
 
+    /**
+     * Nilai dari alamat bila termasuk pilihan; selain itu bawaannya.
+     *
+     * @param  list<string>  $allowed
+     */
+    private function choose(array $allowed, mixed $value, ?string $default = null): ?string
+    {
+        return is_string($value) && in_array($value, $allowed, true) ? $value : $default;
+    }
+
     private function tenantId(): string
     {
         return app(TenantContext::class)->require()->tenantId;
