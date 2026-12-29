@@ -1,4 +1,4 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, Link, router } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
@@ -29,6 +29,8 @@ type FeeTypeRow = {
     kind_label: string;
     /** Hanya ditagihkan kepada santri penghuni asrama (PRD-003 §20). */
     dormitory_only: boolean;
+    /** Biaya khusus peserta (PRD-014 §6.1): tarifnya diatur di modul usahanya. */
+    audience: { label: string; url: string } | null;
     is_active: boolean;
     /** Jumlah tarif yang sudah diisi (semua lembaga & tahun ajaran). */
     rates: number;
@@ -40,6 +42,8 @@ type RateRow = {
     name: string;
     kind_label: string;
     dormitory_only: boolean;
+    /** Biaya khusus peserta (PRD-014 §6.1): tarifnya diatur di modul usahanya. */
+    audience: { label: string; url: string } | null;
     is_active: boolean;
     all: { id: string; amount: number } | null;
     grades: { id: string; grade: number; amount: number }[];
@@ -482,6 +486,11 @@ function TypeRow({ type }: { type: FeeTypeRow }) {
                         {type.dormitory_only && (
                             <Badge variant="outline">Penghuni asrama</Badge>
                         )}
+                        {type.audience && (
+                            <Badge variant="outline">
+                                Hanya {type.audience.label}
+                            </Badge>
+                        )}
                         {!type.is_active && (
                             <Badge variant="outline">Nonaktif</Badge>
                         )}
@@ -721,6 +730,35 @@ function RateRowEditor({
 }) {
     const [addingGrade, setAddingGrade] = useState(false);
     const action = `${TYPES_URL}/${row.type_id}/tarif`;
+
+    // Biaya khusus peserta: tarif & fee satu paket, jadi di sini hanya bisa dilihat (PRD-014 §6.1).
+    if (row.audience) {
+        return (
+            <li className="space-y-3 p-4">
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-medium break-words">{row.name}</span>
+                    <Badge variant="secondary">{row.kind_label}</Badge>
+                    <Badge variant="outline">Hanya {row.audience.label}</Badge>
+                    {!row.is_active && (
+                        <Badge variant="outline">Nonaktif</Badge>
+                    )}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span className="tabular-nums">
+                        {row.all
+                            ? `Rp ${rupiah.format(row.all.amount)}`
+                            : 'Belum diisi'}
+                    </span>
+                    <Link
+                        href={`${row.audience.url}?lembaga=${organizationId}`}
+                        className="font-medium text-primary hover:underline"
+                    >
+                        Buka halaman tarif
+                    </Link>
+                </div>
+            </li>
+        );
+    }
 
     return (
         <li className="space-y-3 p-4">

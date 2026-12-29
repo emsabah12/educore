@@ -242,6 +242,9 @@ final class GenerateOnceInvoices
                 'total' => $total,
                 'dormitory_only' => $type->dormitory_only,
                 'not_resident' => $notResident,
+                // Jenis biaya khusus peserta selalu bulanan (PRD-014 §6.2).
+                'audience' => null,
+                'not_participant' => 0,
                 'missing' => array_slice($missing, 0, GenerateMonthlyInvoices::MISSING_LISTED),
                 'missing_count' => count($missing),
             ],

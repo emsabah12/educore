@@ -650,13 +650,20 @@ const inventorySettingsNavItem: NavItem = {
     icon: SlidersHorizontal,
 };
 
-/** Mitra (PRD-015 MT-1a): pihak luar yang mengelola usaha di pesantren, mis. laundry. */
+/** Laundry (PRD-014 LD-1, LD-2). */
 const laundryParticipantsNavItem: NavItem = {
     title: 'Peserta laundry',
     href: '/laundry/peserta',
     icon: WashingMachine,
 };
 
+const laundryTariffsNavItem: NavItem = {
+    title: 'Tarif laundry',
+    href: '/laundry/tarif',
+    icon: Tags,
+};
+
+/** Mitra (PRD-015 MT-1a): pihak luar yang mengelola usaha di pesantren, mis. laundry. */
 const partnersNavItem: NavItem = {
     title: 'Data mitra',
     href: '/mitra',
@@ -1003,12 +1010,17 @@ export function useNavGroups(): NavGroup[] {
             ]),
         },
         {
-            // Laundry (PRD-014 LD-1).
+            // Laundry (PRD-014 LD-1, LD-2).
             key: 'laundry',
             title: 'Laundry',
-            items: when(permissions.includes('laundry.participants.view'), [
-                laundryParticipantsNavItem,
-            ]),
+            items: [
+                ...when(permissions.includes('laundry.participants.view'), [
+                    laundryParticipantsNavItem,
+                ]),
+                ...when(permissions.includes('laundry.fees.manage'), [
+                    laundryTariffsNavItem,
+                ]),
+            ],
         },
         {
             key: 'settings',

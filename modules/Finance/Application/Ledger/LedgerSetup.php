@@ -198,7 +198,7 @@ final class LedgerSetup
             ->where('tenant_id', $tenantId)
             ->orderByDesc('is_active')
             ->orderBy('name')
-            ->get(['id', 'name', 'is_active', 'ledger_account_id']) as $row) {
+            ->get(['id', 'name', 'audience', 'is_active', 'ledger_account_id']) as $row) {
             $feeTypes[] = [
                 'id' => (string) $row->id,
                 'name' => (string) $row->name,
@@ -206,7 +206,7 @@ final class LedgerSetup
                 'kind' => null,
                 'is_active' => (bool) $row->is_active,
                 'account_id' => $row->ledger_account_id === null ? null : (string) $row->ledger_account_id,
-                'default_account_id' => $keyed[ChartOfAccounts::KEY_FEE_REVENUE] ?? null,
+                'default_account_id' => ChartOfAccounts::defaultFeeRevenue($keyed, $row->audience === null ? null : (string) $row->audience),
                 'mappable' => true,
             ];
         }

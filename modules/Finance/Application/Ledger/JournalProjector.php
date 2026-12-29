@@ -473,7 +473,8 @@ final class JournalProjector
 
     /**
      * Tagihan terbit (akrual, OD-PB-03): Dr Piutang siswa (nominal akhir) + Dr Potongan & beasiswa (potongan) /
-     * Cr pendapatan jenis biaya (tarif, OD-PB-06). Tanggal: `LedgerLock::invoiceDate` — bulan periode (bulanan), tanggal
+     * Cr pendapatan jenis biaya (tarif, OD-PB-06). Jenis biaya khusus peserta (PRD-014 §8): hak mitra dikredit ke Utang
+     * mitra dan pendapatan hanya sisanya (fee); potongan tidak mengurangi hak mitra. Tanggal: `LedgerLock::invoiceDate` — bulan periode (bulanan), tanggal
      * tagihan (tunggakan awal, FN-9a), atau tanggal dibuat (sekali bayar). Sebelum tanggal mulai → masuk saldo awal.
      *
      * @param  list<string>  $ids
@@ -484,7 +485,7 @@ final class JournalProjector
         $rows = DB::table('fn_invoices')
             ->where('tenant_id', $tenantId)
             ->whereIn('id', $ids)
-            ->get(['id', 'organization_id', 'enrollment_id', 'fee_type_id', 'period', 'description', 'discount_amount', 'amount', 'status', 'void_reason', 'billed_on', 'created_at']);
+            ->get(['id', 'organization_id', 'enrollment_id', 'fee_type_id', 'period', 'description', 'discount_amount', 'amount', 'partner_amount', 'status', 'void_reason', 'billed_on', 'created_at']);
 
         $enrollmentIds = [];
 
@@ -523,7 +524,16 @@ final class JournalProjector
                 continue;
             }
 
-            $lines[] = $this->line($this->feeTypes[(string) $row->fee_type_id] ?? $this->keyed[ChartOfAccounts::KEY_FEE_REVENUE], $organizationId, null, 0, $amount + $discount);
+            $partner = (int) $row->partner_amount;
+
+            if ($partner > 0) {
+                $lines[] = $this->line($this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE], $organizationId, null, 0, $partner);
+            }
+
+            if ($amount + $discount > $partner) {
+                $lines[] = $this->line($this->feeTypes[(string) $row->fee_type_id] ?? $this->keyed[ChartOfAccounts::KEY_FEE_REVENUE], $organizationId, null, 0, $amount + $discount - $partner);
+            }
+
             $student = $names[(string) $row->enrollment_id] ?? null;
             $valid = (string) $row->status !== InvoiceStatus::Void->value;
 
@@ -743,7 +753,7 @@ final class JournalProjector
     /**
      * Jurnal saldo awal per lembaga pada tanggal mulai (PRD-007 §5): kas & bank = saldo buku kas tiap rekening sehari
      * sebelumnya (rekening yang dibuka sebelum tanggal mulai); kas titipan = utang titipan; piutang siswa = tagihan
-     * bertanggal sebelum tanggal mulai dikurangi kuitansi sebelum tanggal mulai; baris tambahan akuntan; selisihnya →
+     * (dan utang mitra) bertanggal sebelum tanggal mulai dikurangi kuitansi sebelum tanggal mulai; baris tambahan akuntan; selisihnya →
      * Aset neto tanpa pembatasan. `$ids` = id lembaga, atau id yayasan untuk kas Yayasan.
      *
      * @param  list<string>  $ids
@@ -795,15 +805,15 @@ final class JournalProjector
 
             // Piutang siswa (hanya lembaga).
             if ($organizationId !== null) {
-                $billed = (int) DB::table('fn_invoices')
+                $before = DB::table('fn_invoices')
                     ->where('tenant_id', $tenantId)
                     ->where('organization_id', $organizationId)
                     ->where('status', '!=', InvoiceStatus::Void->value)
                     // Bulanan menurut periode, tunggakan awal menurut tanggal tagihan, sekali bayar menurut tanggal dibuat.
                     ->where(fn ($query) => $query->where('period', '<', $start)
                         ->orWhere(fn ($opening) => $opening->whereNull('period')->whereNotNull('billed_on')->where('billed_on', '<', $start))
-                        ->orWhere(fn ($once) => $once->whereNull('period')->whereNull('billed_on')->where('created_at', '<', $startUtc)))
-                    ->sum('amount');
+                        ->orWhere(fn ($once) => $once->whereNull('period')->whereNull('billed_on')->where('created_at', '<', $startUtc)));
+                $billed = (int) (clone $before)->sum('amount');
                 $paid = (int) DB::table('fn_payments')
                     ->where('tenant_id', $tenantId)
                     ->where('organization_id', $organizationId)
@@ -814,6 +824,9 @@ final class JournalProjector
                 if ($billed - $paid !== 0) {
                     $this->push($debits, $credits, $this->keyed[ChartOfAccounts::KEY_RECEIVABLE], $organizationId, null, $billed - $paid);
                 }
+
+                // Hak mitra dari tagihan sebelum tanggal mulai (PRD-014 §8). Yang sudah dibayarkan dikurangkan di MT-2.
+                $this->push($debits, $credits, $this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE], $organizationId, null, -(int) $before->sum('partner_amount'));
             }
 
             // Baris tambahan akuntan.
@@ -905,8 +918,10 @@ final class JournalProjector
 
         $this->feeTypes = [];
 
-        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->get(['id', 'ledger_account_id']) as $row) {
-            $this->feeTypes[(string) $row->id] = $row->ledger_account_id === null ? null : (string) $row->ledger_account_id;
+        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->get(['id', 'audience', 'ledger_account_id']) as $row) {
+            $this->feeTypes[(string) $row->id] = $row->ledger_account_id === null
+                ? ChartOfAccounts::defaultFeeRevenue($this->keyed, $row->audience === null ? null : (string) $row->audience)
+                : (string) $row->ledger_account_id;
         }
     }
 

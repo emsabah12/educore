@@ -55,6 +55,8 @@ final class FinanceAuditAction
     /** Biaya asrama bulan sesudah keluar asrama dibatalkan otomatis (FN-6, PRD-003 §20). */
     public const INVOICES_VOIDED_ON_DORMITORY_EXIT = 'finance.invoices_voided_on_dormitory_exit';
 
+    public const INVOICES_VOIDED_ON_AUDIENCE_EXIT = 'finance.invoices_voided_on_audience_exit';
+
     public const PAYMENT_RECORDED = 'finance.payment_recorded';
 
     public const PAYMENT_VOIDED = 'finance.payment_voided';
@@ -212,6 +214,7 @@ final class FinanceAuditAction
             self::DISCOUNTS_IMPORTED => 'Potongan diimpor',
             self::INVOICES_VOIDED_ON_EXIT => 'Tagihan dibatalkan otomatis (siswa keluar)',
             self::INVOICES_VOIDED_ON_DORMITORY_EXIT => 'Biaya asrama dibatalkan otomatis (keluar asrama)',
+            self::INVOICES_VOIDED_ON_AUDIENCE_EXIT => 'Tagihan dibatalkan otomatis (berhenti menjadi peserta)',
             self::PAYMENT_RECORDED => 'Pembayaran dicatat',
             self::PAYMENT_VOIDED => 'Pembayaran dibatalkan',
             self::PAYMENTS_IMPORTED => 'Pembayaran diimpor',

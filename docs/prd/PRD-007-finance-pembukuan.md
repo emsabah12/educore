@@ -1,7 +1,7 @@
 # PRD-007 — Modul Finance (Keuangan): Pembukuan (COA, Jurnal, Laporan ISAK 35)
 
-- **Versi:** 0.6 (2026-11-11: rincian & pembangunan PB-4 kunci periode, §19; OD-PB-12 s.d. OD-PB-14)
-- **Versi sebelumnya:** 0.5 (PB-3, §18), 0.4 (PB-2b, §17), 0.3 (PB-2 dipecah; PB-2a, §16), 0.2 (disetujui owner; PB-1, §15), 0.1 (draf pertama, 2026-11-04)
+- **Versi:** 0.7 (2026-12-29: utang mitra & pendapatan fee laundry, §20; PRD-014 LD-2)
+- **Versi sebelumnya:** 0.6 (PB-4 kunci periode, §19), 0.5 (PB-3, §18), 0.4 (PB-2b, §17), 0.3 (PB-2 dipecah; PB-2a, §16), 0.2 (disetujui owner; PB-1, §15), 0.1 (draf pertama, 2026-11-04)
 - **Status:** **DISETUJUI (2026-11-05)**; PB-1 SELESAI (`c602d11`); PB-2a SELESAI (`03bde32`); PB-2b SELESAI (`71a92ca`); PB-3 SELESAI (`2b186ed`); PB-4 SELESAI (`c6b7439`)
 - **Bergantung pada:** PRD-003 (tagihan, potongan, kuitansi), PRD-004 (kas, rekening, kategori, pengeluaran, mutasi), PRD-005 (tabungan, rekening Titipan), PRD-006 (pembayaran online), PRD-000 (pohon lembaga, akses, audit), ADR-001
 - **Lanjutan dari:** PRD-004 §11, urutan owner 2026-10-30: (1) persetujuan berjenjang (selesai) → (2) tabungan siswa (selesai) → (3) Midtrans (selesai) → **(4) pembukuan**
@@ -288,3 +288,17 @@ Anggaran (RAPBS) & realisasi anggaran, modul aset tetap & penyusutan otomatis, i
 - **Pengaman kedua (database)**: trigger `fn_ledger_lock_guard` pada `fn_cash_entries`, `fn_cash_transfers`, `fn_invoices` (hanya perubahan yang memengaruhi jurnal), `fn_cash_accounts` (saldo awal), `fn_opening_items`, `fn_journals`, `fn_journal_lines`, serta `fn_ledger_settings` (tanggal mulai/tahun buku) menolak perubahan ke periode terkunci (`EDUCORE_PERIOD_LOCKED`); aplikasi menampilkannya sebagai pesan ramah. Trigger memegang `FOR KEY SHARE` atas baris pengaturan sehingga transaksi yang sedang berjalan selesai dulu sebelum kunci terpasang.
 - **Halaman**: Pengaturan pembukuan → tab **Periode** → kartu **Tutup buku (kunci periode)**: status ("Terkunci sampai 30 November 2026"), pilih "Kunci sampai akhir bulan" + **Kunci periode**, **Buka kunci…** (pilih "Tetap terkunci sampai" atau buka semua + alasan). Isian tanggal mulai dinonaktifkan selama ada kunci.
 - **Teknis**: migrasi `2026_11_11_300018_add_period_lock_to_fn_ledger`; `Application/Ledger/LedgerLock`; rute `POST keuangan/pembukuan/kunci-periode`, `POST keuangan/pembukuan/buka-kunci-periode`; test `PeriodLockTest` (4) + 1 test di `OnlinePaymentTest`.
+
+## 20. Utang mitra & fee laundry (PRD-014 §8, LD-2) [aturan disetujui akuntan 2026-12-29; rincian ASUMSI]
+
+Akun bawaan baru: **2-1200 Utang mitra** 🔒 dan **4-1800 Pendapatan fee laundry**. Yayasan yang sudah punya COA mendapat keduanya lewat migrasi; bila kodenya sudah dipakai, dipakai kode bebas berikutnya.
+
+| Kejadian                            | Debit                                            | Kredit                                             |
+| ----------------------------------- | ------------------------------------------------ | -------------------------------------------------- |
+| Tagihan laundry terbit              | Piutang siswa 130.000                            | Utang mitra 120.000; Pendapatan fee laundry 10.000 |
+| Tagihan laundry dengan potongan 50% | Piutang siswa 65.000; Potongan & beasiswa 65.000 | Utang mitra 120.000; Pendapatan fee laundry 10.000 |
+
+- Tagihan dibatalkan → jurnalnya ikut batal, sehingga piutang, utang mitra, dan fee kembali nol.
+- Hak mitra dibaca dari salinan di tagihan, jadi perubahan tarif atau fee tidak mengubah jurnal lama, termasuk saat susun ulang.
+- Saldo awal otomatis (§5) ikut memuat utang mitra dari tagihan yang tertanggal sebelum pembukuan dimulai. Pengurangan oleh settlement ditambahkan di MT-2.
+- Pendapatan fee bisa dipetakan ke akun lain lewat pemetaan jenis biaya; Utang mitra tidak bisa dipakai di jurnal manual.

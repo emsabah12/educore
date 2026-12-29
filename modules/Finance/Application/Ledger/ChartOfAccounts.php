@@ -11,6 +11,7 @@ use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Cash\ManageCashCategories;
+use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Ledger\AccountGroup;
 use Modules\Finance\Domain\Ledger\CashFlowActivity;
@@ -67,8 +68,17 @@ final class ChartOfAccounts
     /** Bawaan kategori kas KELUAR yang belum dipetakan. */
     public const KEY_OTHER_EXPENSE = 'OTHER_EXPENSE';
 
+    /** Hak mitra atas tagihan khusus peserta yang belum dibayarkan (PRD-015 §8). */
+    public const KEY_PARTNER_PAYABLE = 'PARTNER_PAYABLE';
+
+    /** Bagian pesantren dari tarif laundry (PRD-014 §8). */
+    public const KEY_LAUNDRY_FEE_REVENUE = 'LAUNDRY_FEE_REVENUE';
+
+    /** Akun pendapatan bawaan jenis biaya khusus peserta (`fn_fee_types.audience` → kunci akun). */
+    public const AUDIENCE_REVENUE_KEYS = [FeeAudiences::LAUNDRY => self::KEY_LAUNDRY_FEE_REVENUE];
+
     /** Akun yang hanya diisi jurnal otomatis (PRD-007 §6: tidak boleh dipakai jurnal manual). */
-    public const SYSTEM_ONLY_KEYS = [self::KEY_SAVINGS_CASH, self::KEY_RECEIVABLE, self::KEY_INTER_OFFICE, self::KEY_SAVINGS_LIABILITY];
+    public const SYSTEM_ONLY_KEYS = [self::KEY_SAVINGS_CASH, self::KEY_RECEIVABLE, self::KEY_INTER_OFFICE, self::KEY_SAVINGS_LIABILITY, self::KEY_PARTNER_PAYABLE];
 
     /**
      * COA bawaan (PRD-007 §3.2): [kode, nama, golongan, judul, kode induk, kontra, akun kas, aktivitas, kunci].
@@ -90,12 +100,15 @@ final class ChartOfAccounts
         ['1-9100', 'Rekening antar-kantor (RAK)', AccountGroup::Asset, false, '1-9000', false, false, CashFlowActivity::Financing, self::KEY_INTER_OFFICE],
         ['2-1000', 'Liabilitas jangka pendek', AccountGroup::Liability, true, null, false, false, null, null],
         ['2-1100', 'Utang titipan tabungan siswa', AccountGroup::Liability, false, '2-1000', false, false, CashFlowActivity::Operating, self::KEY_SAVINGS_LIABILITY],
+        // PRD-014 §8 (LD-2): titipan hak mitra & fee pesantren.
+        ['2-1200', 'Utang mitra', AccountGroup::Liability, false, '2-1000', false, false, CashFlowActivity::Operating, self::KEY_PARTNER_PAYABLE],
         ['2-1900', 'Utang lain-lain', AccountGroup::Liability, false, '2-1000', false, false, CashFlowActivity::Financing, null],
         ['3-0000', 'Aset neto', AccountGroup::NetAssets, true, null, false, false, null, null],
         ['3-1000', 'Aset neto tanpa pembatasan', AccountGroup::NetAssets, false, '3-0000', false, false, null, self::KEY_NET_ASSETS_FREE],
         ['3-2000', 'Aset neto dengan pembatasan', AccountGroup::NetAssets, false, '3-0000', false, false, null, self::KEY_NET_ASSETS_RESTRICTED],
         ['4-0000', 'Pendapatan', AccountGroup::Revenue, true, null, false, false, null, null],
         ['4-1100', 'Pendapatan biaya pendidikan', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, self::KEY_FEE_REVENUE],
+        ['4-1800', 'Pendapatan fee laundry', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, self::KEY_LAUNDRY_FEE_REVENUE],
         ['4-1900', 'Potongan & beasiswa', AccountGroup::Revenue, false, '4-0000', true, false, CashFlowActivity::Operating, self::KEY_DISCOUNT],
         ['4-2100', 'Pendapatan dana BOS', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, null],
         ['4-3100', 'Donasi / infak', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, null],
@@ -222,6 +235,16 @@ final class ChartOfAccounts
         }
 
         return $ids;
+    }
+
+    /**
+     * Akun pendapatan bawaan sebuah jenis biaya.
+     *
+     * @param  array<string, string>  $keyed
+     */
+    public static function defaultFeeRevenue(array $keyed, ?string $audience): ?string
+    {
+        return $keyed[self::AUDIENCE_REVENUE_KEYS[$audience ?? ''] ?? self::KEY_FEE_REVENUE] ?? null;
     }
 
     /**

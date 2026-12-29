@@ -20,6 +20,7 @@ use Modules\Finance\Domain\Fee\FeeType;
  * - nama wajib, maks. 100;
  * - sifat (Bulanan/Sekali bayar) tidak bisa diubah setelah dibuat (tagihan lama tidak boleh berubah arti);
  * - tidak dihapus: nonaktif = tidak bisa diberi tarif & tidak ditagihkan lagi; data lama tetap;
+ * - sasaran khusus peserta (`audience`, PRD-014 §6) hanya dibuat lewat kontrak AudienceFees;
  * - tanda "Hanya penghuni asrama" (FN-6, PRD-003 §20) dipilih saat membuat dan tidak bisa diubah.
  */
 final class ManageFeeTypes
@@ -35,7 +36,7 @@ final class ManageFeeTypes
     /**
      * @throws FinanceException
      */
-    public function create(string $tenantId, string $code, string $name, FeeKind $kind, bool $dormitoryOnly = false): FeeType
+    public function create(string $tenantId, string $code, string $name, FeeKind $kind, bool $dormitoryOnly = false, ?string $audience = null): FeeType
     {
         $code = Str::upper(trim($code));
 
@@ -46,20 +47,20 @@ final class ManageFeeTypes
         $name = $this->name($name);
 
         try {
-            return DB::transaction(function () use ($tenantId, $code, $name, $kind, $dormitoryOnly): FeeType {
+            return DB::transaction(function () use ($tenantId, $code, $name, $kind, $dormitoryOnly, $audience): FeeType {
                 if (FeeType::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->where('code', $code)->exists()) {
                     throw FinanceException::make('code', "Kode {$code} sudah dipakai jenis biaya lain.");
                 }
 
                 $type = new FeeType;
-                $type->fill(['tenant_id' => $tenantId, 'code' => $code, 'name' => $name, 'kind' => $kind, 'dormitory_only' => $dormitoryOnly]);
+                $type->fill(['tenant_id' => $tenantId, 'code' => $code, 'name' => $name, 'kind' => $kind, 'dormitory_only' => $dormitoryOnly, 'audience' => $audience]);
                 $type->save();
 
                 $this->audit->record(
                     FinanceAuditAction::FEE_TYPE_CREATED,
                     FinanceAuditAction::SUBJECT_FEE_TYPE,
                     $type->id,
-                    ['kode' => $code, 'nama' => $name, 'sifat' => $kind->value, 'hanya_penghuni_asrama' => $dormitoryOnly],
+                    ['kode' => $code, 'nama' => $name, 'sifat' => $kind->value, 'hanya_penghuni_asrama' => $dormitoryOnly] + ($audience === null ? [] : ['sasaran' => $audience]),
                     tenantId: $tenantId,
                 );
 
@@ -143,6 +144,19 @@ final class ManageFeeTypes
         }
 
         return $type;
+    }
+
+    /**
+     * Tarif jenis biaya khusus peserta (PRD-014 §6.1) hanya diatur dari modul usahanya, supaya tarif dan fee-nya tidak
+     * pernah berbeda.
+     *
+     * @throws FinanceException
+     */
+    public function assertTariffOwner(FeeType $type, ?string $audience = null): void
+    {
+        if ($type->audience !== $audience) {
+            throw FinanceException::make('form', "Tarif {$type->name} diatur dari halaman tarif modulnya, bukan dari Pengaturan keuangan.");
+        }
     }
 
     /**

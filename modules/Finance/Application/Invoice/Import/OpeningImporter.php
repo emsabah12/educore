@@ -134,7 +134,7 @@ final class OpeningImporter
     {
         $feeTypes = [];
 
-        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->get(['id', 'code', 'name', 'kind']) as $type) {
+        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->whereNull('audience')->get(['id', 'code', 'name', 'kind']) as $type) {
             $feeTypes[mb_strtoupper((string) $type->code)] = ['id' => (string) $type->id, 'code' => (string) $type->code, 'name' => (string) $type->name, 'kind' => (string) $type->kind];
         }
 

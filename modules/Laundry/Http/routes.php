@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\Laundry\Http\Controllers\MyParticipantController;
 use Modules\Laundry\Http\Controllers\ParticipantController;
 use Modules\Laundry\Http\Controllers\ParticipantImportController;
+use Modules\Laundry\Http\Controllers\TariffController;
 
 /*
  * Route web modul Laundry (PRD-014). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
@@ -16,6 +17,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('laundry/peserta/{participant}/ganti-mitra', [ParticipantController::class, 'switchPartner'])->whereUuid('participant')->name('laundry.participants.switch');
     Route::post('laundry/peserta/{participant}/berhenti', [ParticipantController::class, 'stop'])->whereUuid('participant')->name('laundry.participants.stop');
     Route::post('laundry/peserta/{participant}/batalkan', [ParticipantController::class, 'cancel'])->whereUuid('participant')->name('laundry.participants.cancel');
+
+    // Tarif & fee (LD-2): laundry.fees.manage di lembaganya.
+    Route::get('laundry/tarif', [TariffController::class, 'index'])->name('laundry.tariffs.index');
+    Route::post('laundry/tarif', [TariffController::class, 'store'])->name('laundry.tariffs.store');
 
     // Impor peserta per lembaga.
     Route::get('laundry/impor/{organization}', [ParticipantImportController::class, 'index'])->whereUuid('organization')->name('laundry.import.index');

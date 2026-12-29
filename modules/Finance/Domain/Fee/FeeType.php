@@ -19,6 +19,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $name
  * @property FeeKind $kind
  * @property bool $dormitory_only hanya ditagihkan kepada santri penghuni asrama (PRD-003 §20)
+ * @property string|null $audience sasaran yang ditentukan modul usaha mitra, mis. LAUNDRY (PRD-014 §6); null = biaya biasa
  * @property bool $is_active
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -36,6 +37,7 @@ class FeeType extends Model
         'name',
         'kind',
         'dormitory_only',
+        'audience',
         'is_active',
     ];
 

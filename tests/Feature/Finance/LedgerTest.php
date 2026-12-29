@@ -273,7 +273,7 @@ test('COA bawaan & pemetaan: validasi, akun sistem terkunci, pemetaan yang tidak
         ->assertInertia(fn (Assert $page) => $page
             ->component('finance/ledger-settings')
             ->where('settings.active', false)
-            ->has('accounts', 34) // + 5-1800 Rugi penghapusan aset (PRD-013 IV-14)
+            ->has('accounts', 36) // + 5-1800 (PRD-013 IV-14), 2-1200 & 4-1800 (PRD-014 LD-2)
             ->where('accounts.1.code', '1-1100')
             ->where('accounts.1.system_key', 'CASH')
             ->where('accounts.4.is_locked', true));

@@ -23,10 +23,10 @@ trait WorksWithLaundry
      *
      * @return list<array{value: string, label: string}>
      */
-    private function organizations(): array
+    private function organizations(string $permission = LaundryAccess::VIEW): array
     {
         $ids = array_intersect(
-            app(AuthorizationService::class)->visibleNodeIds(LaundryAccess::VIEW),
+            app(AuthorizationService::class)->visibleNodeIds($permission),
             app(PartnerUnits::class)->organizationIds($this->tenantId(), PartnerUnits::LAUNDRY),
         );
         $options = [];
@@ -41,10 +41,15 @@ trait WorksWithLaundry
     /** Di luar cakupan lihat → 404 (keberadaannya tidak dibocorkan); terlihat tetapi tanpa izin kelola → 403. */
     private function authorizeManageAt(string $organizationId): void
     {
+        $this->authorizeAt($organizationId, LaundryAccess::MANAGE);
+    }
+
+    private function authorizeAt(string $organizationId, string $permission): void
+    {
         $authorization = app(AuthorizationService::class);
 
         abort_unless(Str::isUuid($organizationId) && $authorization->allows(LaundryAccess::VIEW, $organizationId), 404);
-        abort_unless($authorization->allows(LaundryAccess::MANAGE, $organizationId), 403);
+        abort_unless($authorization->allows($permission, $organizationId), 403);
     }
 
     private function tenantId(): string

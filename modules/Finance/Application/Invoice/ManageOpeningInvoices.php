@@ -64,7 +64,7 @@ final class ManageOpeningInvoices
     {
         $options = [];
 
-        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->orderByDesc('is_active')->orderBy('name')->get(['id', 'code', 'name', 'is_active']) as $type) {
+        foreach (DB::table('fn_fee_types')->where('tenant_id', $tenantId)->whereNull('audience')->orderByDesc('is_active')->orderBy('name')->get(['id', 'code', 'name', 'is_active']) as $type) {
             $options[] = ['value' => (string) $type->id, 'label' => (string) $type->name.' ('.(string) $type->code.')'.($type->is_active ? '' : ' — nonaktif')];
         }
 
@@ -114,7 +114,7 @@ final class ManageOpeningInvoices
         }
 
         $feeType = Str::isUuid($feeTypeId)
-            ? DB::table('fn_fee_types')->where('tenant_id', $tenantId)->where('id', $feeTypeId)->first(['id', 'code', 'name'])
+            ? DB::table('fn_fee_types')->where('tenant_id', $tenantId)->whereNull('audience')->where('id', $feeTypeId)->first(['id', 'code', 'name'])
             : null;
 
         if ($feeType === null) {

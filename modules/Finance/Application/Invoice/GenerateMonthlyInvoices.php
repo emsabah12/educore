@@ -15,6 +15,9 @@ use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Fee\Cohort;
 use Modules\Finance\Application\Ledger\LedgerDate;
 use Modules\Finance\Application\Ledger\LedgerLock;
+use Modules\Finance\Contracts\FeeAudience;
+use Modules\Finance\Contracts\FeeAudiences;
+use Modules\Finance\Contracts\FeeRejected;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Fee\FeeKind;
 use Modules\Finance\Domain\Fee\FeeType;
@@ -34,9 +37,11 @@ use Modules\Finance\Domain\Invoice\InvoiceStatus;
  * - jatuh tempo = tanggal aturan `finance.due_day` di bulan itu;
  * - aman diulang: tagihan yang sudah ada (belum batal) untuk siswa × jenis × bulan yang sama dilewati;
  * - jenis biaya "Hanya penghuni asrama" (FN-6, PRD-003 §20): hanya santri yang tinggal minimal satu hari di asrama
- *   (milik lembaga ini atau induknya) pada bulan itu; yang tidak tinggal dilewati dan dihitung di ringkasan.
+ *   (milik lembaga ini atau induknya) pada bulan itu; yang tidak tinggal dilewati dan dihitung di ringkasan;
+ * - jenis biaya khusus peserta (PRD-014 §6.2): hanya peserta minimal satu hari di bulan itu menurut modul usahanya;
+ *   hak mitranya disalin ke tagihan (`partner_amount`) dan modul usaha merekam mitranya di transaksi yang sama.
  *
- * @phpstan-type Summary array{type: string, months: list<string>, students: int, created: int, existing: int, free: int, total: int, dormitory_only: bool, not_resident: int, missing: list<array{name: string, class: string|null}>, missing_count: int}
+ * @phpstan-type Summary array{type: string, months: list<string>, students: int, created: int, existing: int, free: int, total: int, dormitory_only: bool, not_resident: int, audience: string|null, not_participant: int, missing: list<array{name: string, class: string|null}>, missing_count: int}
  */
 final class GenerateMonthlyInvoices
 {
@@ -54,6 +59,7 @@ final class GenerateMonthlyInvoices
         private readonly DormitoryResidents $residents,
         private readonly CohortResolver $cohorts,
         private readonly InvoiceScopes $scopes,
+        private readonly FeeAudiences $audiences,
     ) {}
 
     /**
@@ -106,12 +112,14 @@ final class GenerateMonthlyInvoices
             $built = $this->build($tenantId, $organizationId, $yearId, $typeId, $from, $to);
             $now = now();
             $ids = [];
+            $issued = [];
 
             foreach (array_chunk($built['rows'], 500) as $chunk) {
                 $rows = [];
 
                 foreach ($chunk as $row) {
                     $ids[] = $id = (string) Str::uuid7();
+                    $issued[] = ['id' => $id, 'enrollment_id' => $row['enrollment_id'], 'period' => $row['period'], 'base_amount' => $row['base_amount'], 'partner_amount' => $row['partner_amount']];
                     $rows[] = $row + [
                         'id' => $id,
                         'tenant_id' => $tenantId,
@@ -130,6 +138,10 @@ final class GenerateMonthlyInvoices
 
             // Sekolah/kelas & asrama/kamar santri saat tagihan terbit (FN-10b, §25.4).
             $this->scopes->record($tenantId, $ids);
+
+            if ($issued !== []) {
+                $built['audience']?->issued($tenantId, $organizationId, $issued);
+            }
 
             $summary = $built['summary'];
 
@@ -156,7 +168,7 @@ final class GenerateMonthlyInvoices
     }
 
     /**
-     * @return array{summary: Summary, rows: list<array<string, mixed>>, type_code: string, organization_code: string, year_name: string}
+     * @return array{summary: Summary, rows: list<array{enrollment_id: string, period: string, description: string, grade: int|null, cohort: int|null, cohort_school_organization_id: string|null, base_amount: int, discount_amount: int, discount_label: string|null, amount: int, partner_amount: int, due_date: string, status: string}>, audience: FeeAudience|null, type_code: string, organization_code: string, year_name: string}
      *
      * @throws FinanceException
      */
@@ -166,6 +178,12 @@ final class GenerateMonthlyInvoices
 
         if (! $type instanceof FeeType || $type->kind !== FeeKind::Monthly || ! $type->is_active) {
             throw FinanceException::make('fee_type_id', 'Pilih jenis biaya bulanan yang aktif.');
+        }
+
+        $audience = $this->audiences->find($type->audience);
+
+        if ($type->audience !== null && $audience === null) {
+            throw FinanceException::make('fee_type_id', "{$type->name} belum bisa ditagih: modul pengelola pesertanya tidak aktif.");
         }
 
         $organization = Organization::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($organizationId)->first();
@@ -209,6 +227,7 @@ final class GenerateMonthlyInvoices
         $cohorts = [];
         $existingCount = 0;
         $notResident = 0;
+        $notParticipant = 0;
         $free = 0;
         $total = 0;
 
@@ -222,6 +241,11 @@ final class GenerateMonthlyInvoices
                 ? array_flip($this->residents->residentsDuring($tenantId, $organizationId, array_column($active, 'membership_id'), $windowStart, $windowEnd))
                 : null;
 
+            // Khusus peserta usaha mitra (mis. laundry): peserta minimal satu hari di bulan itu.
+            $participants = $audience === null
+                ? null
+                : array_flip($audience->participantsDuring($tenantId, $organizationId, array_column($active, 'enrollment_id'), $windowStart, $windowEnd));
+
             if ($pricing->byCohort()) {
                 $unknown = array_values(array_diff(array_column($active, 'enrollment_id'), array_keys($cohorts)));
                 $cohorts += $this->cohorts->resolve($tenantId, $organizationId, $unknown);
@@ -232,6 +256,12 @@ final class GenerateMonthlyInvoices
 
                 if ($residents !== null && ! isset($residents[$student['membership_id']])) {
                     $notResident++;
+
+                    continue;
+                }
+
+                if ($participants !== null && ! isset($participants[$student['enrollment_id']])) {
+                    $notParticipant++;
 
                     continue;
                 }
@@ -271,6 +301,8 @@ final class GenerateMonthlyInvoices
                     'discount_amount' => $price['discount_amount'],
                     'discount_label' => $price['discount_label'],
                     'amount' => $amount,
+                    // Potongan ditanggung pesantren: hak mitra dihitung dari tarif penuh (OD-LD-04).
+                    'partner_amount' => $audience === null ? 0 : $this->partnerAmount($audience, $tenantId, $organizationId, $yearId, $price['base_amount']),
                     'due_date' => $month->setDay($dueDay)->toDateString(),
                     'status' => $amount === 0 ? InvoiceStatus::Paid->value : InvoiceStatus::Open->value,
                 ];
@@ -288,14 +320,29 @@ final class GenerateMonthlyInvoices
                 'total' => $total,
                 'dormitory_only' => $type->dormitory_only,
                 'not_resident' => $notResident,
+                'audience' => $audience?->label(),
+                'not_participant' => $notParticipant,
                 'missing' => array_slice(array_values($missing), 0, self::MISSING_LISTED),
                 'missing_count' => count($missing),
             ],
             'rows' => $rows,
+            'audience' => $audience,
             'type_code' => $type->code,
             'organization_code' => $organization->code,
             'year_name' => $year['name'],
         ];
+    }
+
+    /**
+     * @throws FinanceException
+     */
+    private function partnerAmount(FeeAudience $audience, string $tenantId, string $organizationId, string $yearId, int $base): int
+    {
+        try {
+            return $audience->partnerAmount($tenantId, $organizationId, $yearId, $base);
+        } catch (FeeRejected $exception) {
+            throw FinanceException::make('fee_type_id', $exception->getMessage());
+        }
     }
 
     /**

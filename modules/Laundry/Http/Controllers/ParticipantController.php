@@ -106,17 +106,22 @@ final class ParticipantController
     public function stop(Request $request, string $participant): RedirectResponse
     {
         $target = $this->find($participant);
-        $this->attempt(fn () => $this->participants->stop($target, $this->text($request, 'last_on'), $this->text($request, 'reason'), $this->actorId()), 'stop');
+        $voided = $this->attempt(fn (): int => $this->participants->stop($target, $this->text($request, 'last_on'), $this->text($request, 'reason'), $this->actorId()), 'stop');
 
-        return $this->done('Tanggal berhenti disimpan.');
+        return $this->done('Tanggal berhenti disimpan.'.self::voidedNote($voided));
     }
 
     public function cancel(Request $request, string $participant): RedirectResponse
     {
         $target = $this->find($participant);
-        $this->attempt(fn () => $this->participants->cancel($target, $this->text($request, 'reason'), $this->actorId()), 'cancel');
+        $voided = $this->attempt(fn (): int => $this->participants->cancel($target, $this->text($request, 'reason'), $this->actorId()), 'cancel');
 
-        return $this->done('Kepesertaan dibatalkan.');
+        return $this->done('Kepesertaan dibatalkan.'.self::voidedNote($voided));
+    }
+
+    private static function voidedNote(int $voided): string
+    {
+        return $voided === 0 ? '' : " {$voided} tagihan laundry yang belum dibayar ikut dibatalkan.";
     }
 
     /** Yayasan lain atau di luar cakupan → 404; tanpa izin kelola → 403. */

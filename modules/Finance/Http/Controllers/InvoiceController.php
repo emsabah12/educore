@@ -21,6 +21,7 @@ use Modules\Finance\Application\Invoice\InvoiceList;
 use Modules\Finance\Application\Invoice\ManageInvoices;
 use Modules\Finance\Application\Invoice\ScopeFilter;
 use Modules\Finance\Application\Invoice\StudentBillingAccess;
+use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Domain\Fee\FeeKind;
 use Modules\Finance\Domain\Fee\FeeType;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
@@ -96,7 +97,7 @@ final class InvoiceController
                 'types' => $types->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => $type->name.($type->is_active ? '' : ' (nonaktif)')])->values()->all(),
                 // Biaya asrama (FN-6) diberi keterangan agar petugas tahu sasarannya hanya santri penghuni asrama.
                 'monthlyTypes' => $types->filter(fn (FeeType $type): bool => $type->is_active && $type->kind === FeeKind::Monthly)
-                    ->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => $type->name.($type->dormitory_only ? ' (penghuni asrama)' : '')])->values()->all(),
+                    ->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => $type->name.($type->dormitory_only ? ' (penghuni asrama)' : '').(($label = app(FeeAudiences::class)->find($type->audience)?->label()) === null ? '' : " ({$label})")])->values()->all(),
                 'onceTypes' => $types->filter(fn (FeeType $type): bool => $type->is_active && $type->kind === FeeKind::Once)
                     ->map(fn (FeeType $type): array => ['value' => $type->id, 'label' => $type->name.($type->dormitory_only ? ' (penghuni asrama)' : '')])->values()->all(),
                 // FN-2b: sasaran "satu kelas" tagihan sekali bayar.

@@ -23,6 +23,8 @@ final class LaundryAuditAction
 
     public const PARTICIPANTS_IMPORTED = 'laundry.participants_imported';
 
+    public const FEE_SET = 'laundry.fee_set';
+
     /**
      * @return array<string, string>
      */
@@ -35,6 +37,7 @@ final class LaundryAuditAction
             self::PARTICIPANT_CANCELLED => 'Peserta laundry dibatalkan',
             self::PARTICIPANT_CLOSED => 'Peserta laundry berakhir karena pendaftaran ditutup',
             self::PARTICIPANTS_IMPORTED => 'Peserta laundry diimpor',
+            self::FEE_SET => 'Tarif & fee laundry diatur',
         ];
     }
 }

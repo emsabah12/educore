@@ -40,6 +40,7 @@ final class ManageCohortRates
         try {
             return DB::transaction(function () use ($tenantId, $typeId, $organization, $cohortValue, $value, $membershipId, $school): bool {
                 $type = $this->types->lock($tenantId, $typeId);
+                $this->types->assertTariffOwner($type);
 
                 if (! $type->is_active) {
                     throw FinanceException::make('form', "{$type->name} nonaktif. Aktifkan dulu untuk memberi tarif.");

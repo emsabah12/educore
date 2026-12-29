@@ -8,8 +8,10 @@ use Modules\Academic\Contracts\Events\EnrollmentClosed;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Support\ModuleServiceProvider;
+use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Laundry\Application\Audit\LaundryAuditAction;
 use Modules\Laundry\Application\Authorization\LaundryAccess;
+use Modules\Laundry\Application\Billing\LaundryFeeAudience;
 use Modules\Laundry\Application\Participant\ManageParticipants;
 use Modules\Laundry\Console\PruneParticipantImportsCommand;
 use Modules\Partner\Contracts\PartnerUnits;
@@ -40,6 +42,9 @@ class LaundryServiceProvider extends ModuleServiceProvider
 
         // Mitra/tempat usaha yang masih punya peserta tidak bisa dinonaktifkan (PRD-015 §5 butir 1).
         $this->app->make(PartnerUsages::class)->register(PartnerUnits::LAUNDRY, 'peserta laundry', ManageParticipants::countCurrent(...));
+
+        // Jenis biaya "Hanya peserta laundry" di Keuangan (PRD-014 §3, §6; LD-2).
+        $this->app->make(FeeAudiences::class)->register(FeeAudiences::LAUNDRY, fn (): LaundryFeeAudience => $this->app->make(LaundryFeeAudience::class));
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneParticipantImportsCommand::class]);

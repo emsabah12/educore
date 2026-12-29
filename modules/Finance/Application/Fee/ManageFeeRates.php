@@ -38,11 +38,12 @@ final class ManageFeeRates
     ) {}
 
     /**
+     * @param  string|null  $audience  diisi hanya oleh modul usaha pemilik tarif ini (AudienceFeeStore)
      * @return bool true bila tarif baru ditambahkan, false bila nominal tarif yang ada diubah
      *
      * @throws FinanceException
      */
-    public function set(string $tenantId, string $typeId, string $organizationId, string $yearId, ?int $grade, mixed $amount, ?string $membershipId): bool
+    public function set(string $tenantId, string $typeId, string $organizationId, string $yearId, ?int $grade, mixed $amount, ?string $membershipId, ?string $audience = null): bool
     {
         $value = Rupiah::parse($amount, 'amount', 'nominal tarif', self::MIN_AMOUNT, self::MAX_AMOUNT);
 
@@ -54,8 +55,9 @@ final class ManageFeeRates
         $year = $this->year($tenantId, $organization, $yearId);
 
         try {
-            return DB::transaction(function () use ($tenantId, $typeId, $organization, $year, $grade, $value, $membershipId): bool {
+            return DB::transaction(function () use ($tenantId, $typeId, $organization, $year, $grade, $value, $membershipId, $audience): bool {
                 $type = $this->types->lock($tenantId, $typeId);
+                $this->types->assertTariffOwner($type, $audience);
 
                 if (! $type->is_active) {
                     throw FinanceException::make('form', "{$type->name} nonaktif. Aktifkan dulu untuk memberi tarif.");
@@ -130,6 +132,7 @@ final class ManageFeeRates
                 throw FinanceException::make('form', 'Tarif tidak ditemukan di yayasan ini.');
             }
 
+            $this->types->assertTariffOwner($this->types->lock($tenantId, (string) $rate->fee_type_id));
             DB::table('fn_fee_rates')->where('id', $rate->id)->delete();
             $yearName = null;
 

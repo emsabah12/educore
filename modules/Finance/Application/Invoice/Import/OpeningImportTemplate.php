@@ -100,6 +100,7 @@ final class OpeningImportTemplate
 
         $types = DB::table('fn_fee_types')
             ->where('tenant_id', $tenantId)
+            ->whereNull('audience')
             ->orderByDesc('is_active')
             ->orderBy('code')
             ->get(['code', 'name', 'is_active']);

@@ -28,6 +28,7 @@ use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ExpenseList;
 use Modules\Finance\Application\Expense\ExpenseLinkRegistry;
+use Modules\Finance\Application\Fee\AudienceFeeStore;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Invoice\DueDaySetting;
 use Modules\Finance\Application\Invoice\VoidDormitoryInvoicesAfterLeaving;
@@ -44,7 +45,9 @@ use Modules\Finance\Application\Savings\SavingsReport;
 use Modules\Finance\Console\ProcessLedgerCommand;
 use Modules\Finance\Console\PrunePaymentImportsCommand;
 use Modules\Finance\Console\RecordInvoiceScopesCommand;
+use Modules\Finance\Contracts\AudienceFees;
 use Modules\Finance\Contracts\ExpenseLinks;
+use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Contracts\LedgerPostings;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
@@ -70,6 +73,9 @@ class FinanceServiceProvider extends ModuleServiceProvider
         $this->app->singleton(ExpenseLinks::class, ExpenseLinkRegistry::class);
         // PRD-013 IV-14: kontrak publik Pembukuan untuk penyusutan aset.
         $this->app->singleton(LedgerPostings::class, LedgerPostingRegistry::class);
+        // PRD-014 LD-2: jenis biaya khusus peserta usaha mitra.
+        $this->app->singleton(FeeAudiences::class);
+        $this->app->bind(AudienceFees::class, AudienceFeeStore::class);
     }
 
     public function boot(): void

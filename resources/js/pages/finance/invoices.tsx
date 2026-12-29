@@ -76,6 +76,9 @@ type Summary = {
     /** Jenis biaya "Hanya penghuni asrama" (PRD-003 §20). */
     dormitory_only: boolean;
     not_resident: number;
+    /** Sasaran biaya khusus peserta, mis. "peserta laundry" (PRD-014 §6.2). */
+    audience: string | null;
+    not_participant: number;
 };
 
 type Props = {
@@ -1230,6 +1233,14 @@ function SummaryBox({
                                 ? `${summary.not_resident} siswa dilewati karena tidak tinggal di asrama pada tanggal acuan`
                                 : `${summary.not_resident} tagihan dilewati karena siswanya tidak tinggal di asrama pada bulan itu`
                             : 'semua siswa di atas tinggal di asrama'}
+                    </li>
+                )}
+                {summary.audience && (
+                    <li>
+                        Hanya {summary.audience}:{' '}
+                        {summary.not_participant > 0
+                            ? `${summary.not_participant} tagihan dilewati karena santrinya bukan ${summary.audience} pada bulan itu`
+                            : `semua santri di atas ${summary.audience}`}
                     </li>
                 )}
             </ul>

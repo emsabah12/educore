@@ -9,20 +9,22 @@ use Modules\Core\Domain\Organization\OrganizationCategory;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Core\Support\BusinessClock;
+use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Domain\Fee\FeeType;
 
 /**
  * Data halaman Pengaturan keuangan (PRD-003 §6, FN-1a): jenis biaya dan tarif satu lembaga × tahun
  * ajaran. Hak akses dicek pemanggil.
  *
- * @phpstan-type TypeRow array{id: string, code: string, name: string, kind: string, kind_label: string, dormitory_only: bool, is_active: bool, rates: int}
- * @phpstan-type RateRow array{type_id: string, code: string, name: string, kind_label: string, dormitory_only: bool, is_active: bool, all: array{id: string, amount: int}|null, grades: list<array{id: string, grade: int, amount: int}>, cohorts: list<array{id: string, cohort: int, label: string, school_id: string|null, school: string|null, amount: int}>}
+ * @phpstan-type TypeRow array{id: string, code: string, name: string, kind: string, kind_label: string, dormitory_only: bool, audience: array{label: string, url: string}|null, is_active: bool, rates: int}
+ * @phpstan-type RateRow array{type_id: string, code: string, name: string, kind_label: string, dormitory_only: bool, audience: array{label: string, url: string}|null, is_active: bool, all: array{id: string, amount: int}|null, grades: list<array{id: string, grade: int, amount: int}>, cohorts: list<array{id: string, cohort: int, label: string, school_id: string|null, school: string|null, amount: int}>}
  * @phpstan-type OptionRow array{value: string, label: string}
  */
 final class FeeSettingsOverview
 {
     public function __construct(
         private readonly AcademicYears $years,
+        private readonly FeeAudiences $audiences,
     ) {}
 
     /**
@@ -39,6 +41,7 @@ final class FeeSettingsOverview
         $rows = [];
 
         foreach (FeeType::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->orderByDesc('is_active')->orderBy('name')->get() as $type) {
+            $audience = $this->audiences->find($type->audience);
             $rows[] = [
                 'id' => $type->id,
                 'code' => $type->code,
@@ -46,6 +49,8 @@ final class FeeSettingsOverview
                 'kind' => $type->kind->value,
                 'kind_label' => $type->kind->label(),
                 'dormitory_only' => $type->dormitory_only,
+                // Biaya khusus peserta (PRD-014 §6.1): tarifnya hanya dilihat di sini, diubah di modul usahanya.
+                'audience' => $audience === null ? null : ['label' => $audience->label(), 'url' => $audience->tariffUrl()],
                 'is_active' => $type->is_active,
                 'rates' => (int) ($counts[$type->id] ?? 0),
             ];
@@ -188,6 +193,7 @@ final class FeeSettingsOverview
                 'name' => $type['name'],
                 'kind_label' => $type['kind_label'],
                 'dormitory_only' => $type['dormitory_only'],
+                'audience' => $type['audience'],
                 'is_active' => $type['is_active'],
                 'all' => $all,
                 'grades' => $grades,

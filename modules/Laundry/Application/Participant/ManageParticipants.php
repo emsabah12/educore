@@ -10,6 +10,7 @@ use Modules\Academic\Contracts\Events\EnrollmentClosed;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Laundry\Application\Audit\LaundryAuditAction;
+use Modules\Laundry\Application\Billing\InvoicePartners;
 use Modules\Laundry\Domain\LaundryException;
 use Modules\Laundry\Domain\Participant\EndKind;
 use Modules\Laundry\Domain\Participant\Participant;
@@ -35,6 +36,7 @@ final class ManageParticipants
         private readonly EnrolledStudents $students,
         private readonly PartnerUnits $partners,
         private readonly AuditLogger $audit,
+        private readonly InvoicePartners $invoices,
     ) {}
 
     /**
@@ -60,6 +62,9 @@ final class ManageParticipants
 
             // Pendaftaran bisa ditutup petugas lain di sela-sela; INSERT di atas menunggu penutupan itu selesai.
             $this->activeStudent($tenantId, $organizationId, $enrollmentId);
+
+            // Ikut lagi di bulan yang tagihannya sudah ada (mis. berhenti lalu pindah mitra di bulan yang sama).
+            $this->invoices->sync($tenantId, $enrollmentId);
 
             if ($audited) {
                 $this->record(LaundryAuditAction::PARTICIPANT_ADDED, $participant, $student['name'], ['mulai' => $date]);
@@ -99,6 +104,8 @@ final class ManageParticipants
             $previous = $current->partner_id;
             $this->close($current, CarbonImmutable::parse($date)->subDay()->toDateString(), EndKind::PartnerChanged, null, $actorId);
             $next = $this->open($current->tenant_id, $current->organization_id, $current->enrollment_id, $partnerId, $date, $actorId);
+            // Tagihan yang sudah terbit: mitranya ikut berganti untuk bulan yang terpengaruh, nominal tetap (§6.2 butir 4).
+            $this->invoices->sync($current->tenant_id, $current->enrollment_id);
             $names = $this->partners->names($current->tenant_id, [$previous]);
             $this->record(LaundryAuditAction::PARTICIPANT_SWITCHED, $next, $student['name'], ['mitra_lama' => $names[$previous] ?? null, 'mulai' => $date]);
 
@@ -109,14 +116,16 @@ final class ManageParticipants
     /**
      * Berhenti; $lastOn = hari terakhir menjadi peserta. Tanggal berhenti yang belum lewat masih bisa digeser.
      *
+     * @return int tagihan bulan sesudahnya yang dibatalkan otomatis (§6.2 butir 5)
+     *
      * @throws LaundryException
      */
-    public function stop(Participant $participant, ?string $lastOn, ?string $reason, string $actorId): void
+    public function stop(Participant $participant, ?string $lastOn, ?string $reason, string $actorId): int
     {
         $date = self::date('last_on', $lastOn, 'Tanggal terakhir');
         $reason = self::reason($reason);
 
-        $this->guardOverlap(fn () => DB::transaction(function () use ($participant, $date, $reason, $actorId): void {
+        return $this->guardOverlap(fn (): int => DB::transaction(function () use ($participant, $date, $reason, $actorId): int {
             $current = $this->lock($participant);
 
             if (! $current->canStop(BusinessClock::todayString())) {
@@ -129,19 +138,23 @@ final class ManageParticipants
 
             $this->close($current, $date, EndKind::Stopped, $reason, $actorId);
             $this->record(LaundryAuditAction::PARTICIPANT_STOPPED, $current, $this->nameOf($current), ['terakhir' => $date]);
+
+            return $this->invoices->sync($current->tenant_id, $current->enrollment_id);
         }));
     }
 
     /**
      * Salah input atau batal ikut sebelum mulai: periodenya menjadi kosong, sehingga tidak pernah berlaku.
      *
+     * @return int tagihan yang dibatalkan otomatis
+     *
      * @throws LaundryException
      */
-    public function cancel(Participant $participant, ?string $reason, string $actorId): void
+    public function cancel(Participant $participant, ?string $reason, string $actorId): int
     {
         $reason = self::reason($reason);
 
-        DB::transaction(function () use ($participant, $reason, $actorId): void {
+        return DB::transaction(function () use ($participant, $reason, $actorId): int {
             $current = $this->lock($participant);
 
             if (! $current->canCancel(BusinessClock::todayString())) {
@@ -150,6 +163,8 @@ final class ManageParticipants
 
             $this->close($current, $current->start_on->subDay()->toDateString(), EndKind::Cancelled, $reason, $actorId);
             $this->record(LaundryAuditAction::PARTICIPANT_CANCELLED, $current, $this->nameOf($current), []);
+
+            return $this->invoices->sync($current->tenant_id, $current->enrollment_id);
         });
     }
 
@@ -174,6 +189,10 @@ final class ManageParticipants
             $last = max($event->endDate, $row->start_on->subDay()->toDateString());
             $this->close($row, $last, EndKind::EnrollmentClosed, null, null);
             $this->record(LaundryAuditAction::PARTICIPANT_CLOSED, $row, $this->nameOf($row), ['terakhir' => $last]);
+        }
+
+        if ($rows->isNotEmpty()) {
+            $this->invoices->sync($event->tenantId, $event->enrollmentId);
         }
     }
 
