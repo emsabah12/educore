@@ -100,7 +100,8 @@ final class PartnerController
     public function deactivate(string $partner): RedirectResponse
     {
         $this->authorizeManage();
-        $target = $this->partners->setActive($this->find($partner), false);
+        $target = $this->find($partner);
+        $this->attempt(fn (): Partner => $this->partners->setActive($target, false), 'partner-status');
 
         return $this->done("Mitra {$target->name} dinonaktifkan.");
     }
@@ -108,7 +109,8 @@ final class PartnerController
     public function activate(string $partner): RedirectResponse
     {
         $this->authorizeManage();
-        $target = $this->partners->setActive($this->find($partner), true);
+        $target = $this->find($partner);
+        $this->attempt(fn (): Partner => $this->partners->setActive($target, true), 'partner-status');
 
         return $this->done("Mitra {$target->name} diaktifkan kembali.");
     }

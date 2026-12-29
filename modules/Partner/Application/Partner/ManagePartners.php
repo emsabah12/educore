@@ -8,6 +8,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
+use Modules\Partner\Contracts\PartnerUsages;
 use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
 use Modules\Partner\Domain\Partner\PartnerUnit;
@@ -19,7 +20,10 @@ use Modules\Partner\Domain\PartnerException;
  */
 final class ManagePartners
 {
-    public function __construct(private readonly AuditLogger $audit) {}
+    public function __construct(
+        private readonly AuditLogger $audit,
+        private readonly PartnerUsages $usages,
+    ) {}
 
     /**
      * @throws PartnerException
@@ -59,6 +63,11 @@ final class ManagePartners
         }));
     }
 
+    /**
+     * Dinonaktifkan hanya bila usahanya tidak lagi punya peserta (PRD-015 §5 butir 1).
+     *
+     * @throws PartnerException
+     */
     public function setActive(Partner $partner, bool $active): Partner
     {
         if ($partner->is_active === $active) {
@@ -66,6 +75,13 @@ final class ManagePartners
         }
 
         return DB::transaction(function () use ($partner, $active): Partner {
+            // Kunci dulu, baru hitung: penambahan peserta yang sedang berjalan ditunggu selesai (PartnerUnits::lockSelectable).
+            Partner::query()->withoutGlobalScope('tenant')->whereKey($partner->id)->lockForUpdate()->firstOrFail();
+
+            if (! $active) {
+                $this->assertUnused($this->usages->describe($partner->tenant_id, $partner->id));
+            }
+
             $partner->is_active = $active;
             $partner->save();
             $this->recordPartner($active ? PartnerAuditAction::PARTNER_REACTIVATED : PartnerAuditAction::PARTNER_DEACTIVATED, $partner);
@@ -127,12 +143,28 @@ final class ManagePartners
         }
 
         return DB::transaction(function () use ($partner, $unit, $active): PartnerUnit {
+            PartnerUnit::query()->withoutGlobalScope('tenant')->whereKey($unit->id)->lockForUpdate()->firstOrFail();
+
+            if (! $active) {
+                $this->assertUnused($this->usages->describe($unit->tenant_id, $partner->id, $unit->kind->value, $unit->organization_id));
+            }
+
             $unit->is_active = $active;
             $unit->save();
             $this->recordUnit($active ? PartnerAuditAction::UNIT_REACTIVATED : PartnerAuditAction::UNIT_DEACTIVATED, $partner, $unit);
 
             return $unit;
         });
+    }
+
+    /**
+     * @throws PartnerException
+     */
+    private function assertUnused(?string $usage): void
+    {
+        if ($usage !== null) {
+            throw PartnerException::make('form', "Masih ada {$usage}. Pindahkan ke mitra lain atau hentikan dulu.");
+        }
     }
 
     private function assertNameFree(string $tenantId, string $name, ?string $exceptId): void

@@ -12,6 +12,7 @@
  *   Inventory → Core, Academic, HR, Dormitory & Finance (hanya kontrak publik: Contracts) — PRD-013 OD-IV-04,
  *               §14.1 (IV-10), §17.1 (IV-13)
  *   Partner  → Core & Finance (hanya kontrak publik: Contracts) — PRD-015 §3
+ *   Laundry  → Core, Academic, Finance & Partner (hanya kontrak publik: Contracts) — PRD-014 §3
  *
  * Test ini gagal otomatis bila ada kode yang melanggar,
  * sehingga batas modul tidak bergantung pada ingatan developer.
@@ -19,7 +20,7 @@
 
 arch('Core tidak boleh bergantung pada modul bisnis')
     ->expect('Modules\Core')
-    ->not->toUse(['Modules\HR', 'Modules\Academic', 'Modules\Finance', 'Modules\Dormitory', 'Modules\Inventory', 'Modules\Partner']);
+    ->not->toUse(['Modules\HR', 'Modules\Academic', 'Modules\Finance', 'Modules\Dormitory', 'Modules\Inventory', 'Modules\Partner', 'Modules\Laundry']);
 
 arch('HR & Academic tidak boleh bergantung pada Dormitory')
     ->expect(['Modules\HR', 'Modules\Academic'])
@@ -99,6 +100,30 @@ arch('Partner hanya boleh memakai Core & kontrak publik Finance')
         'Modules\Finance\Http',
         'Modules\Finance\Database',
         'Modules\Finance\FinanceServiceProvider',
+    ]);
+
+arch('Modul lain tidak boleh bergantung pada Laundry')
+    ->expect(['Modules\HR', 'Modules\Academic', 'Modules\Finance', 'Modules\Dormitory', 'Modules\Inventory', 'Modules\Partner'])
+    ->not->toUse('Modules\Laundry');
+
+arch('Laundry hanya boleh memakai Core & kontrak publik Academic, Finance, Partner')
+    ->expect('Modules\Laundry')
+    ->not->toUse([
+        'Modules\HR',
+        'Modules\Dormitory',
+        'Modules\Inventory',
+        'Modules\Academic\Domain',
+        'Modules\Academic\Application',
+        'Modules\Academic\Http',
+        'Modules\Academic\Database',
+        'Modules\Finance\Domain',
+        'Modules\Finance\Application',
+        'Modules\Finance\Http',
+        'Modules\Finance\Database',
+        'Modules\Partner\Domain',
+        'Modules\Partner\Application',
+        'Modules\Partner\Http',
+        'Modules\Partner\Database',
     ]);
 
 arch('HR tidak boleh bergantung pada Academic atau Finance')

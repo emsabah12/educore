@@ -8,6 +8,7 @@ use Modules\Dormitory\DormitoryServiceProvider;
 use Modules\Finance\FinanceServiceProvider;
 use Modules\HR\HRServiceProvider;
 use Modules\Inventory\InventoryServiceProvider;
+use Modules\Laundry\LaundryServiceProvider;
 use Modules\Partner\PartnerServiceProvider;
 
 return [
@@ -15,7 +16,7 @@ return [
     FortifyServiceProvider::class,
 
     // Modul EduCore — urutan mengikuti arah dependency (ADR-001 §2.2):
-    // Core → HR → Academic → Finance → Dormitory → Inventory → Partner
+    // Core → HR → Academic → Finance → Dormitory → Inventory → Partner → Laundry
     CoreServiceProvider::class,
     HRServiceProvider::class,
     AcademicServiceProvider::class,
@@ -23,4 +24,5 @@ return [
     DormitoryServiceProvider::class,
     InventoryServiceProvider::class,
     PartnerServiceProvider::class,
+    LaundryServiceProvider::class,
 ];

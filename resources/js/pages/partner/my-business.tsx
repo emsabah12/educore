@@ -1,5 +1,5 @@
-import { Head } from '@inertiajs/react';
-import { UserPlus } from 'lucide-react';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { UserPlus, WashingMachine } from 'lucide-react';
 import { useState } from 'react';
 import {
     IssuedPasswordDialog,
@@ -44,6 +44,8 @@ export default function MyBusiness({
 }: Props) {
     const [adding, setAdding] = useState(false);
     const issued = useIssuedPassword();
+    const hasLaundry =
+        usePage().props.partner?.kinds.includes('LAUNDRY') ?? false;
 
     return (
         <>
@@ -55,7 +57,16 @@ export default function MyBusiness({
                     description={`Anda masuk sebagai ${roleLabel.toLowerCase()} mitra.`}
                 />
 
-                {!business && (
+                {hasLaundry && (
+                    <Button variant="outline" className="w-fit" asChild>
+                        <Link href="/usaha-saya/peserta-laundry">
+                            <WashingMachine />
+                            Lihat peserta laundry
+                        </Link>
+                    </Button>
+                )}
+
+                {!business && !hasLaundry && (
                     <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                         Belum ada data yang perlu ditampilkan. Data pekerjaan
                         usaha ini akan muncul di sini.

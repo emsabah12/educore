@@ -59,6 +59,7 @@ import {
     SlidersHorizontal,
     Smartphone,
     Store,
+    WashingMachine,
     Tags,
     Trash2,
     TrendingDown,
@@ -408,6 +409,12 @@ const myBusinessNavItem: NavItem = {
     icon: Store,
 };
 
+const myLaundryNavItem: NavItem = {
+    title: 'Peserta laundry',
+    href: '/usaha-saya/peserta-laundry',
+    icon: WashingMachine,
+};
+
 const myClassesNavItem: NavItem = {
     title: 'Kelas saya',
     href: '/kelas-saya',
@@ -644,6 +651,12 @@ const inventorySettingsNavItem: NavItem = {
 };
 
 /** Mitra (PRD-015 MT-1a): pihak luar yang mengelola usaha di pesantren, mis. laundry. */
+const laundryParticipantsNavItem: NavItem = {
+    title: 'Peserta laundry',
+    href: '/laundry/peserta',
+    icon: WashingMachine,
+};
+
 const partnersNavItem: NavItem = {
     title: 'Data mitra',
     href: '/mitra',
@@ -710,6 +723,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(academic?.myClasses, [myClassesNavItem]),
                 ...when(dormitory?.myRooms, [myRoomsNavItem]),
                 ...when(partner?.mine, [myBusinessNavItem]),
+                ...when(partner?.kinds.includes('LAUNDRY'), [myLaundryNavItem]),
                 ...when(hr?.isEmployee, [
                     myAttendanceNavItem,
                     myLeaveNavItem,
@@ -984,6 +998,14 @@ export function useNavGroups(): NavGroup[] {
             title: 'Mitra',
             items: when(permissions.includes('partner.partners.view'), [
                 partnersNavItem,
+            ]),
+        },
+        {
+            // Laundry (PRD-014 LD-1).
+            key: 'laundry',
+            title: 'Laundry',
+            items: when(permissions.includes('laundry.participants.view'), [
+                laundryParticipantsNavItem,
             ]),
         },
         {

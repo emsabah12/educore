@@ -2,6 +2,7 @@
 
 namespace Modules\Partner;
 
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
@@ -10,7 +11,12 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
 use Modules\Partner\Application\Authorization\PartnerAccess;
+use Modules\Partner\Application\Member\CurrentPartnerLookup;
 use Modules\Partner\Application\Member\PartnerMembers;
+use Modules\Partner\Application\Partner\PartnerUnitLookup;
+use Modules\Partner\Contracts\CurrentPartner;
+use Modules\Partner\Contracts\PartnerUnits;
+use Modules\Partner\Contracts\PartnerUsages;
 
 /**
  * Modul Partner (Mitra), spesifikasi: PRD-015.
@@ -25,6 +31,14 @@ class PartnerServiceProvider extends ModuleServiceProvider
         return __DIR__;
     }
 
+    public function register(): void
+    {
+        // Kontrak publik untuk modul usaha (Laundry, nanti Kantin).
+        $this->app->bind(PartnerUnits::class, PartnerUnitLookup::class);
+        $this->app->bind(CurrentPartner::class, CurrentPartnerLookup::class);
+        $this->app->singleton(PartnerUsages::class);
+    }
+
     public function boot(): void
     {
         parent::boot();
@@ -35,13 +49,24 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->make(MembershipUses::class)->register(PartnerMembers::USE_KEY, PartnerMembers::linkedMembershipIds(...));
 
         // Menu Untuk saya → Usaha saya (MT-1b): hanya bagi orang dengan tautan aktif di mitra aktif.
-        Inertia::share('partner', fn (): array => ['mine' => $this->hasBusiness()]);
+        // `kinds` = jenis usahanya, untuk menu modul usaha (mis. Peserta laundry).
+        Inertia::share('partner', fn (): array => $this->businessMenu());
     }
 
-    private function hasBusiness(): bool
+    /**
+     * @return array{mine: bool, kinds: list<string>}
+     */
+    private function businessMenu(): array
     {
         $context = $this->app->make(TenantContext::class)->get();
+        $member = $context === null ? null : $this->app->make(PartnerMembers::class)->current($context->tenantId, $context->membershipId);
 
-        return $context !== null && $this->app->make(PartnerMembers::class)->current($context->tenantId, $context->membershipId) !== null;
+        if ($member === null) {
+            return ['mine' => false, 'kinds' => []];
+        }
+
+        $kinds = DB::table('pt_partner_units')->where('partner_id', $member->partner_id)->distinct()->pluck('kind');
+
+        return ['mine' => true, 'kinds' => array_values($kinds->map(fn (mixed $kind): string => is_string($kind) ? $kind : '')->all())];
     }
 }

@@ -1,0 +1,29 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Modules\Laundry\Http\Controllers\MyParticipantController;
+use Modules\Laundry\Http\Controllers\ParticipantController;
+use Modules\Laundry\Http\Controllers\ParticipantImportController;
+
+/*
+ * Route web modul Laundry (PRD-014). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
+ */
+Route::middleware(['auth', 'work.context'])->group(function () {
+    // Peserta (LD-1). Lihat: laundry.participants.view; ubah: laundry.participants.manage di lembaganya.
+    Route::get('laundry/peserta', [ParticipantController::class, 'index'])->name('laundry.participants.index');
+    Route::post('laundry/peserta', [ParticipantController::class, 'store'])->name('laundry.participants.store');
+    Route::get('laundry/peserta/cari-santri', [ParticipantController::class, 'searchStudents'])->middleware('throttle:60,1')->name('laundry.participants.search');
+    Route::post('laundry/peserta/{participant}/ganti-mitra', [ParticipantController::class, 'switchPartner'])->whereUuid('participant')->name('laundry.participants.switch');
+    Route::post('laundry/peserta/{participant}/berhenti', [ParticipantController::class, 'stop'])->whereUuid('participant')->name('laundry.participants.stop');
+    Route::post('laundry/peserta/{participant}/batalkan', [ParticipantController::class, 'cancel'])->whereUuid('participant')->name('laundry.participants.cancel');
+
+    // Impor peserta per lembaga.
+    Route::get('laundry/impor/{organization}', [ParticipantImportController::class, 'index'])->whereUuid('organization')->name('laundry.import.index');
+    Route::get('laundry/impor/{organization}/template', [ParticipantImportController::class, 'template'])->whereUuid('organization')->name('laundry.import.template');
+    Route::post('laundry/impor/{organization}', [ParticipantImportController::class, 'upload'])->whereUuid('organization')->name('laundry.import.upload');
+    Route::post('laundry/impor/{organization}/simpan', [ParticipantImportController::class, 'save'])->whereUuid('organization')->name('laundry.import.save');
+    Route::post('laundry/impor/{organization}/batal', [ParticipantImportController::class, 'cancel'])->whereUuid('organization')->name('laundry.import.cancel');
+
+    // Mitra: hanya lihat pesertanya sendiri.
+    Route::get('usaha-saya/peserta-laundry', MyParticipantController::class)->name('laundry.my-participants');
+});
