@@ -7,6 +7,7 @@ import {
     BookOpenCheck,
     CalendarCheck,
     Link2,
+    MessageSquareWarning,
     PiggyBank,
     Receipt,
     ShieldAlert,
@@ -79,6 +80,7 @@ const linkIcons: Record<string, LucideIcon> = {
     'piggy-bank': PiggyBank,
     users: Users,
     'shield-alert': ShieldAlert,
+    'message-square-warning': MessageSquareWarning,
 };
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' });

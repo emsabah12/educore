@@ -59,6 +59,7 @@ educore/
 - **Pembaruan 2026-12-30**: `Laundry` (PRD-014) `→ Core, Academic, Finance, Partner` (kontrak publik saja); tidak ada modul yang bergantung pada Laundry. Kontrak Partner: `PartnerUnits`, `CurrentPartner`, dan registri `PartnerUsages`.
 - **Pembaruan 2026-12-31** (LD-2): jenis biaya khusus peserta. Finance menyediakan registri `FeeAudiences`; modul usaha mengisi kontrak `FeeAudience` (siapa pesertanya, berapa hak mitranya) dan memakai `AudienceFees` untuk tarif serta pembatalan. Finance tetap tidak mengenal Laundry.
 - **Pembaruan 2026-12-29** (MT-2): modul lain mengajukan pengeluaran lewat kontrak Finance `LinkedExpenses` dan mendengar perubahannya dari event `Contracts\Events\LinkedExpenseChanged` (sinkron, satu transaksi). Modul usaha melaporkan hak mitra lewat kontrak Partner `PartnerEntitlements`.
+- **Pembaruan 2026-12-29** (MT-3): Partner tidak mengenal santri. Modul usaha menjawab "santri mana yang dilayani mitra ini" lewat `PartnerCustomers`, dan halaman komplain wali ada di modul usaha (memakai kontrak Partner `GuardianComplaints`), karena pemeriksaan anaknya memakai kontrak Academic.
 - Antar modul hanya boleh lewat kelas publik (`Contracts/`, `DTO/`, event). Dijaga oleh arch test Pest.
 
 ### 2.3 Yang dipertahankan dari dokumen lama

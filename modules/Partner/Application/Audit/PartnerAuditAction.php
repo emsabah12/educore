@@ -37,6 +37,16 @@ final class PartnerAuditAction
 
     public const SETTLEMENT_CANCELLED = 'partner.settlement_cancelled';
 
+    public const COMPLAINT_CREATED = 'partner.complaint_created';
+
+    public const COMPLAINT_FORWARDED = 'partner.complaint_forwarded';
+
+    public const COMPLAINT_REJECTED = 'partner.complaint_rejected';
+
+    public const COMPLAINT_ANSWERED = 'partner.complaint_answered';
+
+    public const COMPLAINT_CLOSED = 'partner.complaint_closed';
+
     /**
      * @return array<string, string>
      */
@@ -57,6 +67,11 @@ final class PartnerAuditAction
             self::SETTLEMENT_PAID => 'Settlement mitra dibayar',
             self::SETTLEMENT_REOPENED => 'Pembayaran settlement mitra dibatalkan',
             self::SETTLEMENT_CANCELLED => 'Settlement mitra dibatalkan',
+            self::COMPLAINT_CREATED => 'Komplain mitra dicatat',
+            self::COMPLAINT_FORWARDED => 'Komplain diteruskan ke mitra',
+            self::COMPLAINT_REJECTED => 'Komplain mitra ditolak',
+            self::COMPLAINT_ANSWERED => 'Komplain ditanggapi mitra',
+            self::COMPLAINT_CLOSED => 'Komplain mitra ditutup',
         ];
     }
 }

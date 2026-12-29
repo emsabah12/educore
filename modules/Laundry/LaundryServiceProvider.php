@@ -7,13 +7,16 @@ use Illuminate\Support\Facades\Event;
 use Modules\Academic\Contracts\Events\EnrollmentClosed;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
+use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Laundry\Application\Audit\LaundryAuditAction;
 use Modules\Laundry\Application\Authorization\LaundryAccess;
 use Modules\Laundry\Application\Billing\LaundryFeeAudience;
+use Modules\Laundry\Application\Complaint\LaundryCustomers;
 use Modules\Laundry\Application\Participant\ManageParticipants;
 use Modules\Laundry\Console\PruneParticipantImportsCommand;
+use Modules\Partner\Contracts\PartnerCustomerRegistry;
 use Modules\Partner\Contracts\PartnerUnits;
 use Modules\Partner\Contracts\PartnerUsages;
 
@@ -45,6 +48,13 @@ class LaundryServiceProvider extends ModuleServiceProvider
 
         // Jenis biaya "Hanya peserta laundry" di Keuangan (PRD-014 §3, §6; LD-2).
         $this->app->make(FeeAudiences::class)->register(FeeAudiences::LAUNDRY, fn (): LaundryFeeAudience => $this->app->make(LaundryFeeAudience::class));
+
+        // Komplain mitra (PRD-015 §8a, MT-3): santri mana yang dilayani mitra laundry, dan tombol di portal Anak saya.
+        $this->app->make(PartnerCustomerRegistry::class)->register(PartnerUnits::LAUNDRY, fn (): LaundryCustomers => $this->app->make(LaundryCustomers::class));
+        $this->app->make(GuardianPortalLinks::class)->register(
+            'laundry.complaints', 'Komplain laundry', 'komplain-laundry', 'message-square-warning',
+            fn (string $tenantId, string $membershipId): bool => $this->app->make(LaundryCustomers::class)->partnersOf($tenantId, $membershipId) !== [],
+        );
 
         if ($this->app->runningInConsole()) {
             $this->commands([PruneParticipantImportsCommand::class]);

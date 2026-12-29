@@ -31,6 +31,7 @@ import {
     Gauge,
     GraduationCap,
     HandCoins,
+    MessageSquareWarning,
     Grid3x3,
     Handshake,
     Heart,
@@ -410,6 +411,12 @@ const myBusinessNavItem: NavItem = {
     icon: Store,
 };
 
+const myComplaintsNavItem: NavItem = {
+    title: 'Komplain',
+    href: '/usaha-saya/komplain',
+    icon: MessageSquareWarning,
+};
+
 const mySettlementsNavItem: NavItem = {
     title: 'Hak & pembayaran',
     href: '/usaha-saya/settlement',
@@ -689,6 +696,12 @@ const laundryTariffsNavItem: NavItem = {
 };
 
 /** Mitra (PRD-015 MT-1a): pihak luar yang mengelola usaha di pesantren, mis. laundry. */
+const partnerComplaintsNavItem: NavItem = {
+    title: 'Komplain mitra',
+    href: '/mitra/komplain',
+    icon: MessageSquareWarning,
+};
+
 const partnerSettlementsNavItem: NavItem = {
     title: 'Settlement mitra',
     href: '/mitra/settlement',
@@ -761,7 +774,10 @@ export function useNavGroups(): NavGroup[] {
                 ...when(academic?.myClasses, [myClassesNavItem]),
                 ...when(dormitory?.myRooms, [myRoomsNavItem]),
                 ...when(myBusiness?.mine, [myBusinessNavItem]),
-                ...when(myBusiness?.manager, [mySettlementsNavItem]),
+                ...when(myBusiness?.manager, [
+                    mySettlementsNavItem,
+                    myComplaintsNavItem,
+                ]),
                 ...when(myBusiness?.kinds.includes('LAUNDRY'), [
                     myLaundryNavItem,
                     myLaundryCardsNavItem,
@@ -1038,10 +1054,17 @@ export function useNavGroups(): NavGroup[] {
             // Mitra (PRD-015 MT-1a).
             key: 'partner',
             title: 'Mitra',
-            items: when(permissions.includes('partner.partners.view'), [
-                partnersNavItem,
-                partnerSettlementsNavItem,
-            ]),
+            items: [
+                ...when(permissions.includes('partner.partners.view'), [
+                    partnersNavItem,
+                    partnerSettlementsNavItem,
+                ]),
+                ...when(
+                    permissions.includes('partner.complaints.create') ||
+                        permissions.includes('partner.complaints.manage'),
+                    [partnerComplaintsNavItem],
+                ),
+            ],
         },
         {
             // Laundry (PRD-014 LD-1, LD-2).

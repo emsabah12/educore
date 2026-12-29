@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\Laundry\Http\Controllers\CardController;
+use Modules\Laundry\Http\Controllers\ChildComplaintController;
 use Modules\Laundry\Http\Controllers\MyCardController;
 use Modules\Laundry\Http\Controllers\MyParticipantController;
 use Modules\Laundry\Http\Controllers\ParticipantController;
@@ -40,6 +41,10 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Mitra: hanya lihat pesertanya sendiri.
     Route::get('usaha-saya/peserta-laundry', MyParticipantController::class)->name('laundry.my-participants');
+    // Portal orang tua/wali (MT-3): akses dari tautan orang tua/wali.
+    Route::get('anak-saya/{student}/komplain-laundry', [ChildComplaintController::class, 'index'])->whereUuid('student')->name('laundry.child-complaints.index');
+    Route::post('anak-saya/{student}/komplain-laundry', [ChildComplaintController::class, 'store'])->whereUuid('student')->middleware('throttle:5,1')->name('laundry.child-complaints.store');
+
     Route::get('usaha-saya/kartu-laundri', [MyCardController::class, 'index'])->name('laundry.my-cards.index');
     Route::get('usaha-saya/kartu-laundri/cetak', [MyCardController::class, 'print'])->name('laundry.my-cards.print');
 });

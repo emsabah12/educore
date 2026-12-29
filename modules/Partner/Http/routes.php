@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Partner\Http\Controllers\ComplaintController;
 use Modules\Partner\Http\Controllers\MyBusinessController;
+use Modules\Partner\Http\Controllers\MyComplaintController;
 use Modules\Partner\Http\Controllers\MySettlementController;
 use Modules\Partner\Http\Controllers\PartnerController;
 use Modules\Partner\Http\Controllers\PartnerMemberController;
@@ -29,6 +31,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('mitra/settlement/{settlement}', [SettlementController::class, 'show'])->whereUuid('settlement')->name('partner.settlements.show');
     Route::post('mitra/settlement/{settlement}/batalkan', [SettlementController::class, 'cancel'])->whereUuid('settlement')->name('partner.settlements.cancel');
 
+    // Komplain kinerja mitra (MT-3): partner.complaints.create (catat) & partner.complaints.manage (tangani).
+    Route::get('mitra/komplain', [ComplaintController::class, 'index'])->name('partner.complaints.index');
+    Route::post('mitra/komplain', [ComplaintController::class, 'store'])->middleware('throttle:20,1')->name('partner.complaints.store');
+    Route::get('mitra/komplain/cari-santri', [ComplaintController::class, 'searchStudents'])->middleware('throttle:60,1')->name('partner.complaints.search');
+    Route::post('mitra/komplain/{complaint}/teruskan', [ComplaintController::class, 'forward'])->whereUuid('complaint')->name('partner.complaints.forward');
+    Route::post('mitra/komplain/{complaint}/tolak', [ComplaintController::class, 'reject'])->whereUuid('complaint')->name('partner.complaints.reject');
+    Route::post('mitra/komplain/{complaint}/tutup', [ComplaintController::class, 'close'])->whereUuid('complaint')->name('partner.complaints.close');
+
     // Akun mitra (MT-1b): hanya Admin Yayasan.
     Route::post('mitra/{partner}/akun', [PartnerMemberController::class, 'store'])->whereUuid('partner')->name('partner.members.store');
     Route::post('mitra/{partner}/akun/tautkan', [PartnerMemberController::class, 'link'])->whereUuid('partner')->name('partner.members.link');
@@ -36,6 +46,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('mitra/{partner}/akun/{member}/atur-ulang-sandi', [PartnerMemberController::class, 'resetPassword'])->whereUuid(['partner', 'member'])->name('partner.members.reset-password');
 
     // Usaha saya (MT-1b): hak dari tautan mitra; mitranya diambil dari akun yang login, tidak pernah dari alamat.
+    Route::get('usaha-saya/komplain', [MyComplaintController::class, 'index'])->name('partner.my-complaints.index');
+    Route::post('usaha-saya/komplain/{complaint}/tanggapi', [MyComplaintController::class, 'respond'])->whereUuid('complaint')->middleware('throttle:20,1')->name('partner.my-complaints.respond');
     Route::get('usaha-saya/settlement', [MySettlementController::class, 'index'])->name('partner.my-settlements.index');
     Route::get('usaha-saya/settlement/{settlement}', [MySettlementController::class, 'show'])->whereUuid('settlement')->name('partner.my-settlements.show');
     Route::get('usaha-saya', [MyBusinessController::class, 'show'])->name('partner.my-business.show');

@@ -242,6 +242,8 @@ test('daftar permission di lembaga kerja dikirim ke browser sebagai petunjuk men
             InventoryAccess::VIEW,
             InventoryAccess::WRITEOFF_APPROVE,
             LaundryAccess::VIEW,
+            PartnerAccess::COMPLAINTS_CREATE,
+            PartnerAccess::COMPLAINTS_MANAGE,
             PartnerAccess::VIEW,
         ]));
 });
