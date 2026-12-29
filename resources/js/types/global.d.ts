@@ -24,6 +24,8 @@ declare module '@inertiajs/core' {
             hr?: { isEmployee: boolean };
             /** Petunjuk menu "Kamar saya" (DM-3); halaman tetap dicek di server. */
             dormitory?: { myRooms: boolean };
+            /** Petunjuk menu "Usaha saya" bagi orang mitra (PRD-015 MT-1b); halaman tetap dicek di server. */
+            partner?: { mine: boolean };
             /** Petunjuk menu Sarpras → Aset bagi PIC ruangan (PRD-013 §6.4). */
             inventory?: { roomPic: boolean };
             sidebarOpen: boolean;

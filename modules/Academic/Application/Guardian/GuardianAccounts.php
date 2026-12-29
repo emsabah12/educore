@@ -8,6 +8,7 @@ use Modules\Academic\Application\Student\ManageGuardians;
 use Modules\Academic\Domain\Student\Exceptions\StudentException;
 use Modules\Core\Application\Identity\IssuedPassword;
 use Modules\Core\Application\Identity\ManageLoginAccount;
+use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Domain\Identity\Exceptions\AccountException;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Identity\UserStatus;
@@ -23,16 +24,20 @@ use Modules\Core\Domain\Tenancy\MembershipStatus;
  * - orang yang sudah punya akun (mis. juga pegawai) tidak dibuatkan akun baru — akunnya otomatis
  *   mendapat menu Anak saya;
  * - akun hanya boleh dibuat/diatur dari sini bila orangnya **murni orang tua/wali** di yayasan ini:
- *   bukan pegawai, bukan siswa, tanpa penugasan & role. Selain itu akunnya diatur Admin Yayasan
+ *   bukan pegawai, bukan siswa, bukan orang mitra (PRD-015 §6.2), tanpa penugasan & role. Selain itu akunnya diatur Admin Yayasan
  *   (Kelola akses), agar operator tidak bisa mengatur ulang sandi pegawai/admin.
  *
  * @phpstan-type GuardianAccount array{status: 'NONE'|'ACTIVE'|'INACTIVE', login: string|null, must_change: bool, manageable: bool, reason: string|null}
  */
 final class GuardianAccounts
 {
+    /** Kunci peran orang tua/wali di registri Core MembershipUses. */
+    public const USE_KEY = 'academic.guardian';
+
     public function __construct(
         private readonly ManageLoginAccount $accounts,
         private readonly ManageGuardians $guardians,
+        private readonly MembershipUses $uses,
     ) {}
 
     /**
@@ -212,17 +217,10 @@ final class GuardianAccounts
     private function blockedMemberships(string $tenantId, array $membershipIds): array
     {
         $result = [];
-        $message = 'Orang ini juga pegawai, siswa, atau punya peran lain di yayasan; akun loginnya diatur Admin Yayasan lewat Kelola akses.';
+        $message = 'Orang ini juga pegawai, siswa, mitra, atau punya peran lain di yayasan; akun loginnya diatur Admin Yayasan lewat Kelola akses.';
 
-        foreach ($this->guardians->lockedMembershipIds($tenantId, $membershipIds) as $id) {
+        foreach ($this->uses->withOtherUses(self::USE_KEY, $tenantId, $membershipIds) as $id) {
             $result[$id] = $message;
-        }
-
-        $withRoles = DB::table('membership_roles')->where('tenant_id', $tenantId)->whereIn('membership_id', $membershipIds)->pluck('membership_id')
-            ->merge(DB::table('organizational_assignments')->where('tenant_id', $tenantId)->whereIn('membership_id', $membershipIds)->pluck('membership_id'));
-
-        foreach ($withRoles as $id) {
-            $result[(string) $id] = $message;
         }
 
         return $result;

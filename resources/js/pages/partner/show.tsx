@@ -5,8 +5,10 @@ import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
 import InputError from '@/components/input-error';
 import { selectClass } from '@/components/native-select';
-import { PartnerForm } from '@/components/partner-form';
-import type { PartnerFields } from '@/components/partner-form';
+import { PartnerAccounts } from '@/components/partner/partner-accounts';
+import { PartnerForm } from '@/components/partner/partner-form';
+import type { PartnerFields } from '@/components/partner/partner-form';
+import type { PartnerMemberRow } from '@/components/partner/partner-members';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -27,6 +29,10 @@ type Props = {
     partner: Partner;
     units: Unit[];
     canManage: boolean;
+    /** Akun mitra: hanya Admin Yayasan (§6.2). */
+    canManageAccounts: boolean;
+    members: PartnerMemberRow[];
+    roles: Option[];
     kinds: Option[];
     organizations: Option[];
 };
@@ -39,6 +45,9 @@ export default function PartnerShow({
     partner,
     units,
     canManage,
+    canManageAccounts,
+    members,
+    roles,
     kinds,
     organizations,
 }: Props) {
@@ -235,6 +244,14 @@ export default function PartnerShow({
                         </ul>
                     )}
                 </section>
+
+                {canManageAccounts && (
+                    <PartnerAccounts
+                        partner={partner}
+                        members={members}
+                        roles={roles}
+                    />
+                )}
             </div>
 
             {canManage && (

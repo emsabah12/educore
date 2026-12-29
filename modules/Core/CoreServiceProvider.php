@@ -19,6 +19,7 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\IdCard\IdCardHolders;
+use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
 use Modules\Core\Application\Notification\WahaWhatsAppWebGateway;
@@ -71,6 +72,7 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(SettingRegistry::class);
         $this->app->singleton(DashboardCards::class);
         $this->app->singleton(GuardianPortalLinks::class);
+        $this->app->singleton(MembershipUses::class);
         // Penangan tap kartu kios dari modul (PRD-009).
         $this->app->singleton(KioskTapHandlers::class);
         $this->app->singleton(IdCardHolders::class);

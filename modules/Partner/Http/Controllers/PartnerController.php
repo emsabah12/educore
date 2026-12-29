@@ -6,19 +6,21 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Authorization\AuthorizationService;
-use Modules\Core\Domain\Tenancy\TenantContext;
+use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Partner\Application\Authorization\PartnerAccess;
+use Modules\Partner\Application\Member\PartnerMembers;
 use Modules\Partner\Application\Partner\ManagePartners;
 use Modules\Partner\Application\Partner\PartnerDirectory;
 use Modules\Partner\Application\Partner\PartnerInput;
+use Modules\Partner\Domain\Member\MemberRole;
 use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
 use Modules\Partner\Domain\Partner\PartnerUnit;
 use Modules\Partner\Domain\PartnerException;
+use Modules\Partner\Http\Controllers\Concerns\HandlesPartnerActions;
 
 /**
  * Halaman Mitra (PRD-015 §5, §9; MT-1a). Lihat: `partner.partners.view` (disaring per lembaga). Kelola: hanya dari
@@ -26,6 +28,8 @@ use Modules\Partner\Domain\PartnerException;
  */
 final class PartnerController
 {
+    use HandlesPartnerActions;
+
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly PartnerDirectory $directory,
@@ -42,11 +46,13 @@ final class PartnerController
         ]);
     }
 
-    public function show(string $partner): Response
+    public function show(string $partner, PartnerMembers $members): Response
     {
         Gate::authorize(PartnerAccess::VIEW);
         $target = $this->find($partner);
         $canManage = $this->canManage();
+        // Akun mitra hanya urusan Admin Yayasan (§6.2, OD-21).
+        $canManageAccounts = $this->authorization->inspectTarget(CoreAccess::MEMBERSHIPS_MANAGE, null, null)->allowed();
 
         return Inertia::render('partner/show', [
             'partner' => [
@@ -65,6 +71,9 @@ final class PartnerController
             ],
             'units' => $this->directory->unitsOf($target),
             'canManage' => $canManage,
+            'canManageAccounts' => $canManageAccounts,
+            'members' => $canManageAccounts ? $members->rows($target, false) : [],
+            'roles' => MemberRole::options(),
             'kinds' => BusinessKind::options(),
             'organizations' => $canManage ? $this->directory->organizationOptions($this->tenantId()) : [],
         ]);
@@ -157,37 +166,5 @@ final class PartnerController
     private function authorizeManage(): void
     {
         $this->authorization->inspectTarget(PartnerAccess::MANAGE, null, null)->authorize();
-    }
-
-    private function tenantId(): string
-    {
-        return app(TenantContext::class)->require()->tenantId;
-    }
-
-    /**
-     * @template T
-     *
-     * @param  callable(): T  $action
-     * @return T
-     */
-    private function attempt(callable $action, string $errorBag): mixed
-    {
-        try {
-            return $action();
-        } catch (PartnerException $exception) {
-            throw ValidationException::withMessages([$exception->field => $exception->getMessage()])->errorBag($errorBag);
-        }
-    }
-
-    private function toast(string $message): void
-    {
-        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
-    }
-
-    private function done(string $message): RedirectResponse
-    {
-        $this->toast($message);
-
-        return back();
     }
 }

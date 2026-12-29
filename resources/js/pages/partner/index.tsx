@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { FormDialog } from '@/components/form-dialog';
 import Heading from '@/components/heading';
-import { PartnerForm } from '@/components/partner-form';
+import { PartnerForm } from '@/components/partner/partner-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 

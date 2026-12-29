@@ -22,6 +22,10 @@ final class PartnerAuditAction
 
     public const UNIT_REACTIVATED = 'partner.unit_reactivated';
 
+    public const MEMBER_ADDED = 'partner.member_added';
+
+    public const MEMBER_ENDED = 'partner.member_ended';
+
     /**
      * @return array<string, string>
      */
@@ -35,6 +39,8 @@ final class PartnerAuditAction
             self::UNIT_ADDED => 'Tempat usaha mitra ditambahkan',
             self::UNIT_DEACTIVATED => 'Tempat usaha mitra dinonaktifkan',
             self::UNIT_REACTIVATED => 'Tempat usaha mitra diaktifkan kembali',
+            self::MEMBER_ADDED => 'Orang mitra ditambahkan',
+            self::MEMBER_ENDED => 'Orang mitra diakhiri',
         ];
     }
 }

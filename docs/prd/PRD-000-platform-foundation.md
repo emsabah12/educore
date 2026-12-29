@@ -168,6 +168,11 @@ Akun login, penugasan, dan role diatur dari halaman **detail pegawai** (PRD-001 
 - Semua aksi tercatat di audit log (akun dibuat oleh admin, sandi diatur ulang, akun dinonaktifkan/diaktifkan, penugasan dibuat/dicabut, role dipasang/dicabut).
 - [ASUMSI] Role bawaan **Kepala Lembaga** dilepas dari `core.memberships.manage` agar sesuai OD-21.
 
+**Perluasan untuk mitra (PRD-015 §6.2, MT-1b)** [OWNER, 2026-12-27, OD-MT-06]
+
+- OD-21 dan OD-22 diperluas: Admin Yayasan juga membuat akun **penanggung jawab mitra** dari halaman Mitra, dan penanggung jawab membuat akun **pegawai mitranya sendiri** dari menu Usaha saya. Orang mitra bukan pegawai HR dan tidak diberi role atau penugasan.
+- Akun yang diatur pihak selain Admin Yayasan (orang tua/wali oleh operator akademik, pegawai mitra oleh penanggung jawabnya) tidak bisa diatur ulang sandinya bila orangnya punya peran lain di Educore. Peran itu dibaca dari registri Core `MembershipUses`.
+
 **Rincian F5a (SELESAI 2026-10-14, commit `0d26a2c`)**
 
 - Kata sandi sementara: 12 karakter acak kriptografis, selalu memuat huruf besar, huruf kecil, angka, dan simbol; tanpa karakter yang mudah tertukar (0/O, 1/l/I). Dikirim ke browser admin sekali lewat flash, tidak masuk riwayat browser [ASUMSI].

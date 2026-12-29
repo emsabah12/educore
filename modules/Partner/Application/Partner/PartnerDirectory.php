@@ -33,7 +33,7 @@ final class PartnerDirectory
     public function list(string $tenantId): array
     {
         $partners = $this->visible($tenantId)->orderByDesc('is_active')->orderByRaw('lower(name)')->get();
-        $units = $this->units($tenantId, array_values($partners->map(fn (Partner $partner): string => $partner->id)->all()));
+        $units = $this->units($tenantId, array_values($partners->map(fn (Partner $partner): string => $partner->id)->all()), $this->scope());
 
         return array_values($partners->map(fn (Partner $partner): array => [
             'id' => $partner->id,
@@ -55,7 +55,17 @@ final class PartnerDirectory
      */
     public function unitsOf(Partner $partner): array
     {
-        return $this->units($partner->tenant_id, [$partner->id])[$partner->id] ?? [];
+        return $this->units($partner->tenant_id, [$partner->id], $this->scope())[$partner->id] ?? [];
+    }
+
+    /**
+     * Semua tempat usaha tanpa saringan lembaga; hanya untuk mitra itu sendiri (Usaha saya, §6.3).
+     *
+     * @return list<UnitRow>
+     */
+    public function allUnitsOf(Partner $partner): array
+    {
+        return $this->units($partner->tenant_id, [$partner->id], null)[$partner->id] ?? [];
     }
 
     /**
@@ -100,11 +110,11 @@ final class PartnerDirectory
 
     /**
      * @param  list<string>  $partnerIds
+     * @param  list<string>|null  $nodes  null = tanpa saringan lembaga
      * @return array<string, list<UnitRow>>
      */
-    private function units(string $tenantId, array $partnerIds): array
+    private function units(string $tenantId, array $partnerIds, ?array $nodes): array
     {
-        $nodes = $this->scope();
         $rows = DB::table('pt_partner_units as u')
             ->join('organizations as o', 'o.id', '=', 'u.organization_id')
             ->where('u.tenant_id', $tenantId)

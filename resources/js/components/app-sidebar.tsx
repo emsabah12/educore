@@ -58,6 +58,7 @@ import {
     ShieldCheck,
     SlidersHorizontal,
     Smartphone,
+    Store,
     Tags,
     Trash2,
     TrendingDown,
@@ -401,6 +402,12 @@ const myRoomsNavItem: NavItem = {
     icon: BedDouble,
 };
 
+const myBusinessNavItem: NavItem = {
+    title: 'Usaha saya',
+    href: '/usaha-saya',
+    icon: Store,
+};
+
 const myClassesNavItem: NavItem = {
     title: 'Kelas saya',
     href: '/kelas-saya',
@@ -653,6 +660,7 @@ export const bottomNavShortcuts: { item: NavItem; label: string }[] = [
     { item: myChildrenNavItem, label: 'Anak saya' },
     { item: myClassesNavItem, label: 'Kelas saya' },
     { item: myRoomsNavItem, label: 'Kamar saya' },
+    { item: myBusinessNavItem, label: 'Usaha saya' },
     { item: cashierNavItem, label: 'Kasir' },
     { item: academicDashboardNavItem, label: 'Akademik' },
     { item: dormitoryAttendanceNavItem, label: 'Absen' },
@@ -672,8 +680,16 @@ export const homeNavItem: NavItem = mainNavItems[0];
  * Menu berkelompok sesuai izin & lembaga kerja; dipakai menu samping dan menu bawah HP (satu aturan).
  */
 export function useNavGroups(): NavGroup[] {
-    const { auth, permissions, context, academic, hr, dormitory, inventory } =
-        usePage().props;
+    const {
+        auth,
+        permissions,
+        context,
+        academic,
+        hr,
+        dormitory,
+        inventory,
+        partner,
+    } = usePage().props;
     // Halaman tingkat Yayasan (Katalog SDM, Pengaturan akademik, Log audit) hanya bisa dibuka dari lembaga kerja
     // "Seluruh Yayasan" (PRD-000 §6, §4.7). Di lembaga kerja lain menunya disembunyikan,
     // walaupun role tingkat Yayasan-nya terpasang.
@@ -693,6 +709,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(academic?.isGuardian, [myChildrenNavItem]),
                 ...when(academic?.myClasses, [myClassesNavItem]),
                 ...when(dormitory?.myRooms, [myRoomsNavItem]),
+                ...when(partner?.mine, [myBusinessNavItem]),
                 ...when(hr?.isEmployee, [
                     myAttendanceNavItem,
                     myLeaveNavItem,

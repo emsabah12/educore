@@ -1,7 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\Partner\Http\Controllers\MyBusinessController;
 use Modules\Partner\Http\Controllers\PartnerController;
+use Modules\Partner\Http\Controllers\PartnerMemberController;
 
 /*
  * Route web modul Mitra (PRD-015). Dimuat oleh ModuleServiceProvider dengan middleware group "web".
@@ -17,4 +19,16 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('mitra/{partner}/usaha', [PartnerController::class, 'storeUnit'])->whereUuid('partner')->name('partner.units.store');
     Route::post('mitra/{partner}/usaha/{unit}/nonaktifkan', [PartnerController::class, 'deactivateUnit'])->whereUuid(['partner', 'unit'])->name('partner.units.deactivate');
     Route::post('mitra/{partner}/usaha/{unit}/aktifkan', [PartnerController::class, 'activateUnit'])->whereUuid(['partner', 'unit'])->name('partner.units.activate');
+
+    // Akun mitra (MT-1b): hanya Admin Yayasan.
+    Route::post('mitra/{partner}/akun', [PartnerMemberController::class, 'store'])->whereUuid('partner')->name('partner.members.store');
+    Route::post('mitra/{partner}/akun/tautkan', [PartnerMemberController::class, 'link'])->whereUuid('partner')->name('partner.members.link');
+    Route::post('mitra/{partner}/akun/{member}/akhiri', [PartnerMemberController::class, 'end'])->whereUuid(['partner', 'member'])->name('partner.members.end');
+    Route::post('mitra/{partner}/akun/{member}/atur-ulang-sandi', [PartnerMemberController::class, 'resetPassword'])->whereUuid(['partner', 'member'])->name('partner.members.reset-password');
+
+    // Usaha saya (MT-1b): hak dari tautan mitra; mitranya diambil dari akun yang login, tidak pernah dari alamat.
+    Route::get('usaha-saya', [MyBusinessController::class, 'show'])->name('partner.my-business.show');
+    Route::post('usaha-saya/pegawai', [MyBusinessController::class, 'storeEmployee'])->middleware('throttle:20,1')->name('partner.my-business.employees.store');
+    Route::post('usaha-saya/pegawai/{member}/akhiri', [MyBusinessController::class, 'endEmployee'])->whereUuid('member')->name('partner.my-business.employees.end');
+    Route::post('usaha-saya/pegawai/{member}/atur-ulang-sandi', [MyBusinessController::class, 'resetEmployeePassword'])->whereUuid('member')->middleware('throttle:20,1')->name('partner.my-business.employees.reset-password');
 });

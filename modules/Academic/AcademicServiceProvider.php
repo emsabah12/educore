@@ -3,6 +3,7 @@
 namespace Modules\Academic;
 
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Application\Attendance\StudentKioskTap;
@@ -15,6 +16,7 @@ use Modules\Academic\Application\Classroom\AcademicTeachingSchedule;
 use Modules\Academic\Application\Classroom\MyClasses;
 use Modules\Academic\Application\Grading\GradingSetting;
 use Modules\Academic\Application\Guardian\AcademicGuardianChildren;
+use Modules\Academic\Application\Guardian\GuardianAccounts;
 use Modules\Academic\Application\Guardian\MyChildren;
 use Modules\Academic\Application\Student\AcademicActiveStudents;
 use Modules\Academic\Application\Student\AcademicEnrolledStudents;
@@ -33,6 +35,7 @@ use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\IdCard\IdCardHolders;
 use Modules\Core\Application\IdCard\IdCardKind;
+use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
@@ -79,6 +82,9 @@ class AcademicServiceProvider extends ModuleServiceProvider
 
         AcademicAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(AcademicAuditAction::labels());
+        $this->app->make(MembershipUses::class)
+            ->register('academic.student', fn (string $tenantId, array $ids): array => array_values(DB::table('ac_students')->where('tenant_id', $tenantId)->whereIn('membership_id', $ids)->pluck('membership_id')->map(strval(...))->all()))
+            ->register(GuardianAccounts::USE_KEY, fn (string $tenantId, array $ids): array => array_values(DB::table('ac_student_guardians')->where('tenant_id', $tenantId)->whereIn('guardian_membership_id', $ids)->distinct()->pluck('guardian_membership_id')->map(strval(...))->all()));
         // Tap kartu siswa di kios = Hadir di presensi harian (PRD-009 KR-2), sesudah penangan pegawai HR.
         $this->app->make(KioskTapHandlers::class)->register('academic.student', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(StudentKioskTap::class)($kiosk, $membershipId, $name));
         // Kartu identitas siswa/santri (PRD-012 KT-2): status pemegang untuk halaman cek keaslian publik.

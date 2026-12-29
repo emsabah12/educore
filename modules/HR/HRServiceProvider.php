@@ -11,6 +11,7 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\IdCard\IdCardHolders;
 use Modules\Core\Application\IdCard\IdCardKind;
+use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
@@ -77,6 +78,7 @@ class HRServiceProvider extends ModuleServiceProvider
 
         HrAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(HrAuditAction::labels());
+        $this->app->make(MembershipUses::class)->register('hr.employee', fn (string $tenantId, array $ids): array => $this->app->make(EmployeeLookup::class)->employeeMembershipIds($tenantId, $ids));
         // Tap kartu pegawai di kios (HR-11b; registri Core PRD-009).
         $this->app->make(KioskTapHandlers::class)->register('hr.employee', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(EmployeeKioskTap::class)($kiosk, $membershipId, $name));
         // Kartu identitas pegawai (PRD-012 KT-2): status pemegang untuk halaman cek keaslian publik.
