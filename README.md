@@ -328,15 +328,36 @@ Semua perintah `php artisan` dijalankan **di dalam container**. Dari host, nama 
 
 ```bash
 cd ~/projects/educore
+git status --short        # harus kosong
+git log -1 --oneline      # catat, untuk jaga-jaga bila perlu mundur
 docker exec educore-db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/backup-educore-$(date +%F-%H%M).sql && chmod 600 ~/backup-educore-*.sql
-git pull
-docker exec educore-app composer install --no-dev --optimize-autoloader
-npm ci && npm run build
-docker exec educore-app php artisan migrate --force
-docker exec educore-app php artisan educore:sync-access
-docker exec educore-app php artisan optimize
-docker restart educore-app
+tail -5 "$(ls -t ~/backup-educore-*.sql | head -1)"   # harus memuat "PostgreSQL database dump complete"
 ```
+
+Lalu pasang. `&&` membuat proses berhenti di langkah yang gagal, dan situs tetap dalam mode pemeliharaan:
+
+```bash
+docker exec educore-app php artisan down &&
+git pull --ff-only &&
+docker exec educore-app composer install --no-dev --optimize-autoloader &&
+docker exec educore-app php artisan migrate --force &&
+docker exec educore-app php artisan educore:sync-access &&
+npm ci && PATH="$HOME/php-container:$PATH" npm run build &&
+docker exec educore-app php artisan optimize &&
+docker restart educore-app && sleep 5 &&
+docker exec educore-app php artisan up
+```
+
+- **Jangan lewati `composer install`** walau tidak ada paket baru: langkah ini menghapus cache konfigurasi. Tanpa itu modul baru tidak dikenali dan `migrate` menjawab "No pending migrations".
+- **Build memakai PHP container** lewat `~/php-container/php`. Build menjalankan `php artisan wayfinder:generate`, yang menulis ke `resources/js/actions` dan `resources/js/routes`. Bila sebagian file di sana dibuat oleh container, PHP host ditolak menimpanya ("Permission denied") dan build gagal. Buat sekali saja di server:
+
+    ```bash
+    mkdir -p ~/php-container
+    printf '#!/bin/sh\nexec docker exec educore-app php "$@"\n' > ~/php-container/php
+    chmod +x ~/php-container/php
+    ```
+
+- **Build gagal**: tampilan lama di `public/build` belum terhapus bila gagalnya di langkah Wayfinder. Lihat pesan aslinya dengan `docker exec educore-app php artisan wayfinder:generate --with-form`.
 
 Cek tanpa lewat Cloudflare: nama `assets/app-…` di `public/build/manifest.json` harus sama dengan yang muncul di `curl -s http://localhost:3002/login`.
 
