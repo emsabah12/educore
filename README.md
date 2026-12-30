@@ -13,7 +13,7 @@ Sistem informasi yayasan pendidikan (lembaga formal, pesantren, dan nonformal) b
 
 | Kebutuhan  | Versi                                                | Catatan                          |
 | ---------- | ---------------------------------------------------- | -------------------------------- |
-| PHP        | 8.3+ dengan `pdo_pgsql`, `pgsql`, `mbstring`, `intl` | Laragon: Menu → PHP → Extensions |
+| PHP        | 8.4+ dengan `pdo_pgsql`, `pgsql`, `mbstring`, `intl` | Laragon: Menu → PHP → Extensions |
 | PostgreSQL | 16                                                   | Sama dengan CI dan production    |
 | Composer   | 2.x                                                  |                                  |
 | Node.js    | 22.18 atau lebih baru                                | Syarat `vite-plus` 1.x           |
@@ -129,15 +129,17 @@ Penghapusan log lama dan tugas terjadwal lain hanya berjalan bila `php artisan s
 
 ## 7. Deploy ke VPS Linux
 
-Asumsi (OD-18): Ubuntu 24.04 LTS, Nginx, PHP-FPM 8.3, PostgreSQL 16, satu server. Ganti `educore.example.id` dengan domain Anda.
+Asumsi (OD-18): Ubuntu 24.04 LTS, Nginx, PHP-FPM 8.4, PostgreSQL 16, satu server. Ganti `educore.example.id` dengan domain Anda.
 
 ### 7.1 Paket server (sekali)
 
 ```bash
 sudo apt update
 sudo apt install -y nginx postgresql-16 postgresql-client-16 git unzip \
-  php8.3-fpm php8.3-cli php8.3-pgsql php8.3-mbstring php8.3-xml php8.3-intl php8.3-curl php8.3-zip php8.3-bcmath
+  php8.4-fpm php8.4-cli php8.4-pgsql php8.4-mbstring php8.4-xml php8.4-intl php8.4-curl php8.4-zip php8.4-bcmath
 ```
+
+Ubuntu 24.04 bawaannya PHP 8.3; untuk 8.4 tambahkan dulu `sudo add-apt-repository ppa:ondrej/php`.
 
 Pasang Composer 2 dan Node.js 22 (minimal **22.18**, syarat `vite-plus` 1.x) sesuai panduan resmi masing-masing. Di server Debian jangan memakai paket `nodejs`/`npm` bawaan Debian (npm 9 punya bug `edgesOut`); pakai NodeSource atau nvm. Pasang paket dengan `npm ci`.
 
@@ -246,7 +248,7 @@ server {
     }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
     }
@@ -359,6 +361,8 @@ docker exec educore-app php artisan up
 
 - **Jangan menyisipkan `npm audit &&` sebelum build.** `npm audit` dianggap gagal bila ada satu celah saja, sehingga build dilewati dan tampilan tertinggal dari kode server. Jalankan `npm audit` dan `composer audit` di laptop sebelum push.
 - **Build gagal**: tampilan lama di `public/build` belum terhapus bila gagalnya di langkah Wayfinder. Lihat pesan aslinya dengan `docker exec educore-app php artisan wayfinder:generate --with-form`.
+
+- **Versi PHP container minimal 8.4** (syarat `openspout` ≥ 5.20). Periksa: `docker exec educore-app php -v`. Bila masih 8.3, `composer install` menolak berjalan; naikkan image di `docker/php` dulu.
 
 Cek tanpa lewat Cloudflare: nama `assets/app-…` di `public/build/manifest.json` harus sama dengan yang muncul di `curl -s http://localhost:3002/login`.
 
