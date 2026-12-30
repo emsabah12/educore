@@ -23,6 +23,7 @@ use Modules\Partner\Domain\Partner\Partner;
 use Modules\Partner\Domain\Settlement\Settlement;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
+use Tests\Support\NoticeFixtures;
 
 /*
  * Hak mitra & settlement MT-2 (PRD-015 §7–§9, §11; PRD-014 §12: LD-U2, LD-U4, LD-U5). "Hari ini" 30 Desember 2026.
@@ -417,4 +418,27 @@ test('database menjaga hak & settlement; migrasi melengkapi tagihan yang sudah l
         ->and($try(fn () => DB::table('pt_entitlements')->update(['net' => 1])))->toThrow(QueryException::class)
         ->and($try(fn () => DB::table('pt_settlements')->update(['status' => 'DIBAYAR'])))->toThrow(QueryException::class)
         ->and($try(fn () => DB::table('fn_expense_requests')->where('id', $settlement->expense_request_id)->update(['status' => 'DISETUJUI', 'approved_amount' => 1])))->toThrow(QueryException::class);
+});
+
+test('settlement dibayar: hanya penanggung jawab mitranya yang dikabari, saat uangnya keluar (PRD-016 NT-3)', function () {
+    foreach ([[$this->a, 'pj.a'], [$this->b, 'pj.b']] as [$partner, $username]) {
+        $this->post(route('partner.members.store', ['partner' => $partner->id]), ['name' => $username, 'username' => $username])->assertSessionHasNoErrors();
+    }
+
+    [$a, $b] = [User::query()->where('username', 'pj.a')->sole(), User::query()->where('username', 'pj.b')->sole()];
+    pstBill($this);
+    pstPay($this, 'Ahmad', '130.000');
+    $settlement = pstSettle($this, $this->a, 120000);
+    pstApprove($this, $settlement, '120.000')->assertSessionHasNoErrors();
+    expect(NoticeFixtures::inbox($a, 'partner.'))->toBe([]);
+
+    pstRealize($this, $settlement, '120.000')->assertSessionHasNoErrors();
+    $rows = NoticeFixtures::inbox($a, 'partner.');
+    expect($rows)->toHaveCount(1)->and(NoticeFixtures::inbox($b, 'partner.'))->toBe([])
+        ->and($rows[0]->kind)->toBe('partner.settlement_paid')
+        ->and($rows[0]->body)->toContain('sebesar Rp 120.000 sudah dibayar pada 30 Desember 2026')
+        ->and($rows[0]->path)->toBe("/usaha-saya/settlement/{$settlement->id}");
+    $a->forceFill(['must_change_password' => false])->save();
+    $this->flushSession();
+    $this->actingAs($a)->get($rows[0]->path)->assertOk();
 });

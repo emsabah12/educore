@@ -18,6 +18,7 @@ use Modules\HR\Database\Seeders\HrCatalogSeeder;
 use Modules\HR\Domain\Catalog\CatalogKind;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
+use Tests\Support\NoticeFixtures;
 use Tests\TestCase;
 
 /*
@@ -289,4 +290,15 @@ test('pengampu (bukan wali kelas) melihat rekap pertemuan mapelnya saja; lembaga
     $this->actingAs($this->admin)
         ->post(route('academic.lesson-attendance.store', ['entry' => prtEntry('Fiqih')]), prtIsian($this->today, $this->ahmad, $this->aisyah))
         ->assertSessionHasErrors(['form' => 'Lembaga ini memakai presensi harian: presensi diisi wali kelas sekali sehari.']);
+});
+
+test('per pertemuan: alpa di dua pelajaran pada hari yang sama hanya satu kabar ke orang tua (PRD-016 NT-3)', function () {
+    $siti = NoticeFixtures::guardian($this, $this->admin, $this->tenant->id, 'Ahmad Fauzi');
+
+    foreach (['Fiqih', 'Matematika'] as $subject) {
+        $this->actingAs($this->admin)->post(route('academic.lesson-attendance.store', ['entry' => prtEntry($subject)]), prtIsian($this->today, $this->ahmad, $this->aisyah, 'A'))->assertSessionHasNoErrors();
+    }
+
+    $rows = NoticeFixtures::inbox($siti, 'academic.');
+    expect($rows)->toHaveCount(1)->and($rows[0]->body)->toContain('tercatat alpa pada pelajaran Fiqih (07.00–08.00)');
 });

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Application\Audit\AcademicAuditAction;
 use Modules\Academic\Application\Classroom\ManageClasses;
+use Modules\Academic\Application\Notification\AbsenceNotifications;
 use Modules\Academic\Application\Student\StudentInput;
 use Modules\Academic\Domain\Attendance\AttendanceSession;
 use Modules\Academic\Domain\Attendance\AttendanceStatus;
@@ -52,6 +53,7 @@ final class ManageAttendance
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly AttendanceModeSetting $mode,
+        private readonly AbsenceNotifications $absences,
     ) {}
 
     /**
@@ -316,6 +318,8 @@ final class ManageAttendance
                     }
                 }
 
+                // Status yang sudah pernah disimpan guru; isian bawaan kios belum dianggap diperiksa (PRD-016 NT-3).
+                $before = $session->recorded_by_membership_id === null ? [] : DB::table('ac_attendance_records')->where('session_id', $session->id)->pluck('status', 'enrollment_id')->all();
                 $session->recorded_by_membership_id = $membershipId;
                 $session->updated_at = CarbonImmutable::now();
                 $session->save();
@@ -331,8 +335,13 @@ final class ManageAttendance
                 $now = now();
                 $counts = ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0];
                 $insert = [];
+                $absent = [];
 
                 foreach ($rows as $enrollmentId => $row) {
+                    if ($row['status'] !== AttendanceStatus::Present && ($before[$enrollmentId] ?? null) !== $row['status']->value) {
+                        $absent[] = $enrollmentId;
+                    }
+
                     match ($row['status']) {
                         AttendanceStatus::Present => $counts['H']++,
                         AttendanceStatus::Sick => $counts['S']++,
@@ -378,6 +387,8 @@ final class ManageAttendance
                     organizationId: $class->organization_id,
                     tenantId: $tenantId,
                 );
+
+                $this->absences->recorded($session->id, $date, $absent, $membershipId);
 
                 return $counts;
             });

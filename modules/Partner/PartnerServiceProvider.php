@@ -10,6 +10,7 @@ use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Membership\MembershipUses;
+use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
@@ -19,6 +20,7 @@ use Modules\Partner\Application\Complaint\ComplaintDirectory;
 use Modules\Partner\Application\Complaint\GuardianComplaintDesk;
 use Modules\Partner\Application\Member\CurrentPartnerLookup;
 use Modules\Partner\Application\Member\PartnerMembers;
+use Modules\Partner\Application\Notification\PartnerNotifications;
 use Modules\Partner\Application\Partner\PartnerUnitLookup;
 use Modules\Partner\Application\Settlement\EntitlementLedger;
 use Modules\Partner\Application\Settlement\ManageSettlements;
@@ -64,6 +66,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         PartnerAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(PartnerAuditAction::labels());
+        // Jenis notifikasi Mitra (PRD-016 NT-3).
+        PartnerNotifications::register($this->app->make(EmailNotificationKinds::class));
         // Orang mitra: akunnya tidak boleh diatur lewat jalur akun orang tua/wali (PRD-015 §6.2).
         $this->app->make(MembershipUses::class)->register(PartnerMembers::USE_KEY, PartnerMembers::linkedMembershipIds(...));
 

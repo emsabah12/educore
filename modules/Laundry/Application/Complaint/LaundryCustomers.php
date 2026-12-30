@@ -5,6 +5,7 @@ namespace Modules\Laundry\Application\Complaint;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Contracts\EnrolledStudents;
+use Modules\Academic\Contracts\GuardianChildren;
 use Modules\Core\Support\BusinessClock;
 use Modules\Partner\Contracts\PartnerCustomers;
 
@@ -16,7 +17,10 @@ final class LaundryCustomers implements PartnerCustomers
 {
     public const GRACE_DAYS = 30;
 
-    public function __construct(private readonly EnrolledStudents $students) {}
+    public function __construct(
+        private readonly EnrolledStudents $students,
+        private readonly GuardianChildren $children,
+    ) {}
 
     public function search(string $tenantId, string $organizationId, string $partnerId, string $query, int $limit): array
     {
@@ -48,6 +52,13 @@ final class LaundryCustomers implements PartnerCustomers
         $enrollmentIds = $this->students->enrollmentIdsOfMember($tenantId, $studentMembershipId);
 
         return $this->served($tenantId)->where('organization_id', $organizationId)->where('partner_id', $partnerId)->whereIn('enrollment_id', $enrollmentIds)->exists();
+    }
+
+    public function guardianComplaintPath(string $tenantId, string $studentMembershipId): ?string
+    {
+        $studentId = $this->children->guardiansOfMember($tenantId, $studentMembershipId)['student_id'];
+
+        return $studentId === null ? null : "/anak-saya/{$studentId}/komplain-laundry";
     }
 
     /**

@@ -1,8 +1,11 @@
 <?php
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Application\Audit\AcademicAuditAction;
+use Modules\Academic\Application\Notification\AbsenceNotifications;
+use Modules\Academic\Application\Notification\SendAbsenceNotices;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\SchoolClass;
@@ -18,6 +21,7 @@ use Modules\HR\Database\Seeders\HrCatalogSeeder;
 use Modules\HR\Domain\Catalog\CatalogKind;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
+use Tests\Support\NoticeFixtures;
 use Tests\TestCase;
 
 /*
@@ -235,4 +239,58 @@ test('tahun ajaran sudah lewat: presensi tidak bisa diisi', function () {
     $this->actingAs($this->admin)
         ->post(route('academic.attendance.store', ['class' => prsClass('X-A')->id]), prsIsian(($this->daysAgo)(2), [$this->ahmad => ['status' => 'H'], $this->aisyah => ['status' => 'H']]))
         ->assertSessionHasErrors(['date' => 'Presensi kelas ini tidak bisa diisi (tahun ajaran sudah lewat atau belum mulai).']);
+});
+
+// ── Kabar ke orang tua (PRD-016 NT-3) ─────────────────────────────────────────
+
+test('anak tidak hadir: satu kabar ke orang tua, tanpa keterangan guru; disimpan ulang atau dikoreksi tidak mengirim lagi', function () {
+    $siti = NoticeFixtures::guardian($this, $this->admin, $this->tenant->id, 'Ahmad Fauzi');
+    $url = route('academic.attendance.store', ['class' => prsClass('X-A')->id]);
+    $save = fn (string $status, ?string $date = null) => $this->actingAs($this->admin)
+        ->post($url, prsIsian($date ?? $this->today, [$this->ahmad => ['status' => $status, 'note' => 'Demam tinggi'], $this->aisyah => ['status' => 'A']]))->assertSessionHasNoErrors();
+
+    $save('S');
+    $rows = NoticeFixtures::inbox($siti, 'academic.');
+    $student = DB::table('ac_enrollments')->where('id', $this->ahmad)->value('student_id');
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]->kind)->toBe(AbsenceNotifications::KIND)
+        ->and($rows[0]->title)->toContain('Ahmad Fauzi tidak hadir di MA Unit 1')
+        ->and($rows[0]->body)->toContain('tercatat sakit')->not->toContain('Demam')->not->toContain('Aisyah')
+        ->and($rows[0]->path)->toBe("/anak-saya/{$student}/presensi?kelas=".prsClass('X-A')->id);
+    // Tautannya memang bisa dibuka orang tua.
+    $this->flushSession();
+    $this->actingAs($siti)->get($rows[0]->path)->assertOk();
+    $this->flushSession();
+
+    $save('S');
+    $save('A');
+    expect(NoticeFixtures::inbox($siti, 'academic.'))->toHaveCount(1);
+
+    // Hari lain = kabar baru; lebih lama dari 7 hari tidak dikabarkan; hadir tidak dikabarkan.
+    $save('I', ($this->daysAgo)(6));
+    $save('A', ($this->daysAgo)(7));
+    $save('H', ($this->daysAgo)(1));
+    expect(NoticeFixtures::inbox($siti, 'academic.'))->toHaveCount(2);
+});
+
+test('salah pencet yang dikoreksi sebelum masa tunda tidak sampai ke orang tua', function () {
+    $siti = NoticeFixtures::guardian($this, $this->admin, $this->tenant->id, 'Ahmad Fauzi');
+    Queue::fake([SendAbsenceNotices::class]);
+    $save = fn (string $status) => $this->actingAs($this->admin)
+        ->post(route('academic.attendance.store', ['class' => prsClass('X-A')->id]), prsIsian($this->today, [$this->ahmad => ['status' => $status], $this->aisyah => ['status' => 'H']]))->assertSessionHasNoErrors();
+    $save('A');
+    $save('H');
+
+    Queue::assertPushed(SendAbsenceNotices::class, 1);
+    $job = Queue::pushed(SendAbsenceNotices::class)->sole();
+    expect($job->delay)->not->toBeNull();
+    app()->call([$job, 'handle']);
+    expect(NoticeFixtures::inbox($siti, 'academic.'))->toBe([]);
+
+    // Job yang diulang antrean tidak menggandakan kabar.
+    $save('A');
+    $last = Queue::pushed(SendAbsenceNotices::class)->last();
+    app()->call([$last, 'handle']);
+    app()->call([$last, 'handle']);
+    expect(NoticeFixtures::inbox($siti, 'academic.'))->toHaveCount(1);
 });

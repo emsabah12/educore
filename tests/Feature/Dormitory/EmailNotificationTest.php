@@ -209,7 +209,7 @@ test('izin: penyetuju & orang tua menerima email per kejadian; tanpa email dilew
             ->where('kinds', fn ($kinds) => collect($kinds)->pluck('key')->contains('dormitory.permit_pending')
                 && ! collect($kinds)->pluck('key')->contains('dormitory.child_permit')));
     $this->actingAs($this->ayah)->get(route('email-notifications.edit'))
-        ->assertInertia(fn (Assert $page) => $page->where('kinds', fn ($kinds) => collect($kinds)->pluck('key')->sort()->values()->all() === ['dormitory.child_permit', 'dormitory.child_violation', 'finance.child_invoice', 'finance.child_payment']));
+        ->assertInertia(fn (Assert $page) => $page->where('kinds', fn ($kinds) => collect($kinds)->pluck('key')->sort()->values()->all() === ['academic.child_absent', 'dormitory.child_permit', 'dormitory.child_violation', 'finance.child_invoice', 'finance.child_payment']));
     $this->actingAs($this->kepala)->post(route('email-notifications.update'), ['enabled' => ['dormitory.mutation_pending', 'dormitory.overflow_pending']])->assertSessionHasNoErrors();
 
     Notification::fake();

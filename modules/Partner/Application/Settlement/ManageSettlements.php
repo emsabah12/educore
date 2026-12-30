@@ -12,6 +12,7 @@ use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
 use Modules\Finance\Contracts\ExpenseRejected;
 use Modules\Finance\Contracts\LinkedExpenses;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
+use Modules\Partner\Application\Notification\PartnerNotifications;
 use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
 use Modules\Partner\Domain\PartnerException;
@@ -36,6 +37,7 @@ final class ManageSettlements
     public function __construct(
         private readonly LinkedExpenses $expenses,
         private readonly AuditLogger $audit,
+        private readonly PartnerNotifications $notifications,
     ) {}
 
     /**
@@ -155,6 +157,10 @@ final class ManageSettlements
         }
 
         $this->record($action, $settlement, ['total' => $settlement->total]);
+
+        if ($settlement->status === SettlementStatus::Paid) {
+            $this->notifications->settlementPaid($settlement);
+        }
     }
 
     /**

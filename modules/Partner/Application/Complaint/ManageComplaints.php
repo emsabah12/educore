@@ -6,6 +6,7 @@ use Closure;
 use Illuminate\Support\Facades\DB;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
+use Modules\Partner\Application\Notification\PartnerNotifications;
 use Modules\Partner\Contracts\PartnerCustomerRegistry;
 use Modules\Partner\Domain\Complaint\Complaint;
 use Modules\Partner\Domain\Complaint\ComplaintSource;
@@ -31,6 +32,7 @@ final class ManageComplaints
     public function __construct(
         private readonly PartnerCustomerRegistry $customers,
         private readonly AuditLogger $audit,
+        private readonly PartnerNotifications $notifications,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final class ManageComplaints
             ]);
             $complaint->save();
             $this->record(PartnerAuditAction::COMPLAINT_CREATED, $complaint, ['asal' => $source->label()]);
+            $this->notifications->complaintSubmitted($complaint);
 
             return $complaint;
         });
@@ -76,7 +79,7 @@ final class ManageComplaints
     {
         $this->step($complaint, [ComplaintStatus::New], PartnerAuditAction::COMPLAINT_FORWARDED, function (Complaint $row) use ($actorId): void {
             $row->forceFill(['status' => ComplaintStatus::Forwarded, 'reviewed_by' => $actorId, 'reviewed_at' => now()]);
-        });
+        }, fn (Complaint $row) => $this->notifications->complaintForwarded($row, $actorId));
     }
 
     /**
@@ -87,7 +90,7 @@ final class ManageComplaints
         $reason = self::text($reason, 'reason', 'Alasan', self::REASON_MIN, self::REASON_MAX);
         $this->step($complaint, [ComplaintStatus::New], PartnerAuditAction::COMPLAINT_REJECTED, function (Complaint $row) use ($reason, $actorId): void {
             $row->forceFill(['status' => ComplaintStatus::Rejected, 'reject_reason' => $reason, 'reviewed_by' => $actorId, 'reviewed_at' => now()]);
-        });
+        }, fn (Complaint $row) => $this->notifications->complaintDecided($row, $actorId));
     }
 
     /**
@@ -100,7 +103,7 @@ final class ManageComplaints
         $response = self::text($response, 'response', 'Tanggapan', self::BODY_MIN, self::BODY_MAX);
         $this->step($complaint, [ComplaintStatus::Forwarded], PartnerAuditAction::COMPLAINT_ANSWERED, function (Complaint $row) use ($response, $actorId): void {
             $row->forceFill(['status' => ComplaintStatus::Answered, 'response' => $response, 'responded_by' => $actorId, 'responded_at' => now()]);
-        });
+        }, fn (Complaint $row) => $this->notifications->complaintDecided($row, $actorId));
     }
 
     /**
@@ -119,12 +122,13 @@ final class ManageComplaints
     /**
      * @param  list<ComplaintStatus>  $from
      * @param  Closure(Complaint): void  $change
+     * @param  (Closure(Complaint): void)|null  $notify  sesudah tersimpan, di transaksi yang sama
      *
      * @throws PartnerException
      */
-    private function step(Complaint $complaint, array $from, string $action, Closure $change): void
+    private function step(Complaint $complaint, array $from, string $action, Closure $change, ?Closure $notify = null): void
     {
-        DB::transaction(function () use ($complaint, $from, $action, $change): void {
+        DB::transaction(function () use ($complaint, $from, $action, $change, $notify): void {
             $row = Complaint::query()->withoutGlobalScope('tenant')->whereKey($complaint->id)->lockForUpdate()->firstOrFail();
 
             if (! in_array($row->status, $from, true)) {
@@ -134,6 +138,10 @@ final class ManageComplaints
             $change($row);
             $row->save();
             $this->record($action, $row);
+
+            if ($notify !== null) {
+                $notify($row);
+            }
         });
     }
 

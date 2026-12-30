@@ -21,6 +21,7 @@ use Modules\HR\Database\Seeders\HrCatalogSeeder;
 use Modules\HR\Domain\Catalog\CatalogKind;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
+use Tests\Support\NoticeFixtures;
 
 /*
  * Tap kartu siswa di kios = Hadir di presensi harian (PRD-009 KR-2).
@@ -181,4 +182,19 @@ test('ditolak: hari libur, lembaga per pertemuan, belum punya kelas; siswa lemba
     ])->assertSessionHasNoErrors();
     expect(kstTap($this, '04AA000001', '2026-12-01 07:01'))->toMatchArray(['result' => 'DITOLAK', 'message' => 'Kelas X-A memakai presensi per pertemuan; kartu hanya untuk presensi harian.'])
         ->and(DB::table('ac_attendance_sessions')->count())->toBe(0);
+});
+
+test('Alpa bawaan kios tidak dikabarkan ke orang tua; baru sesudah wali kelas menyimpan (PRD-016 NT-3)', function () {
+    $siti = NoticeFixtures::guardian($this, $this->admin, $this->tenant->id, 'Budi Santoso');
+    kstTap($this, '04AA000001', '2026-12-01 06:52');
+    expect(kstStatuses('2026-12-01')['Budi Santoso'])->toBe('A')->and(NoticeFixtures::inbox($siti, 'academic.'))->toBe([]);
+
+    $this->flushSession();
+    DevAccounts::chooseWorkspace($this, $this->guru, 'U1-MA');
+    $this->actingAs($this->guru)->post(route('academic.my-attendance.store', ['class' => kstClass()->id]), ['date' => '2026-12-01', 'attendance' => [
+        kstEnrollment('Ahmad Fauzi') => ['status' => 'H'], kstEnrollment('Aisyah Putri') => ['status' => 'H'], kstEnrollment('Budi Santoso') => ['status' => 'A'],
+    ]])->assertSessionHasNoErrors();
+
+    $rows = NoticeFixtures::inbox($siti, 'academic.');
+    expect($rows)->toHaveCount(1)->and($rows[0]->title)->toBe('Budi Santoso tidak hadir di MA Unit 1, Selasa, 1 Desember 2026');
 });

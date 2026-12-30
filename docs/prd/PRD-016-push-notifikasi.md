@@ -1,7 +1,7 @@
 # PRD-016 — Push Notifikasi
 
-- **Versi:** 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
-- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). NT-1 selesai & terpasang di server; NT-2 selesai dibangun, menunggu uji owner; NT-3 belum.
+- **Versi:** 1.2 (2026-12-30: NT-2 selesai, NT-3 dibangun), 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). NT-1 dan NT-2 selesai; NT-3 selesai dibangun, menunggu uji owner.
 - **Bergantung pada:** PRD-000 (akun, akses), PRD-010 §11–§13 (email DM-15, WhatsApp DM-16/17), ADR-001
 - **Asal:** catatan owner 2026-12-30: "push notifikasi aplikasi sepertinya belum ada di terkait semuanya".
 
@@ -71,8 +71,8 @@ Tagihan yang dibuat untuk beberapa bulan sekaligus → **satu** push per orang t
 | Tahap    | Isi                                                                                                                                   | Status                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | **NT-1** | Pemasangan ke layar utama, aktifkan per perangkat, saluran push untuk 18 jenis yang sudah ada, tombol **Kirim uji**, kotak notifikasi | **SELESAI** 2026-12-30, diuji owner di HP       |
-| **NT-2** | Kejadian Keuangan dan HR                                                                                                              | Selesai dibangun 2026-12-30, menunggu uji owner |
-| **NT-3** | Kejadian Mitra dan Akademik                                                                                                           | Belum                                           |
+| **NT-2** | Kejadian Keuangan dan HR                                                                                                              | **SELESAI** 2026-12-30 (`42e1364`), diuji owner |
+| **NT-3** | Kejadian Mitra dan Akademik                                                                                                           | Selesai dibangun 2026-12-30, menunggu uji owner |
 
 ### 7.1 Rincian NT-1 [ASUMSI]
 
@@ -107,6 +107,33 @@ Delapan jenis baru, masing-masing punya sakelar HP dan email sendiri:
 - Pelaku aksi tidak diberi tahu tentang aksinya sendiri. Pembayaran online tetap dikabarkan ke orang tua yang membayar.
 - Kiriman ke banyak orang memakai antrean `massal`, diproses sesudah antrean biasa, supaya persetujuan tidak ikut menunggu.
 - Belum termasuk: cuti yang sudah disetujui lalu dibatalkan Admin SDM, dan setoran tabungan.
+
+### 7.3 Rincian NT-3 [ASUMSI]
+
+Enam jenis baru, masing-masing punya sakelar HP dan email sendiri:
+
+| Jenis                                           | Penerima                                                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Komplain mitra perlu diperiksa                  | Pemegang izin menangani komplain di lembaga itu, selain pelapornya                                                             |
+| Komplain untuk usaha saya                       | Penanggung jawab mitra yang masih aktif. Pegawai mitra tidak, karena halaman komplain tidak dibuka untuk mereka (PRD-015 §6.3) |
+| Komplain saya ditanggapi; Komplain saya ditolak | Pelapor: orang tua/wali atau petugas yang mencatatnya                                                                          |
+| Settlement dibayar                              | Penanggung jawab mitra, saat uangnya keluar dari kas                                                                           |
+| Anak tidak hadir                                | Orang tua/wali tercatat                                                                                                        |
+
+**Mitra**
+
+- Kabar ke mitra tidak menyebut pelapor maupun santrinya (PRD-015 §8a). Uraian, tanggapan, dan alasan penolakan hanya dibaca di aplikasi.
+- Komplain yang ditutup tidak dikabarkan, karena tidak ada di §6.
+- Settlement yang pembayarannya dibatalkan lalu dibayar lagi dikabarkan lagi.
+
+**Anak tidak hadir**
+
+- Berlaku untuk **sakit, izin, dan alpa**. Statusnya ada di lonceng dan email; keterangan guru tidak.
+- Hanya dari presensi yang **disimpan guru atau operator**. Alpa bawaan kios (PRD-009 OD-KR-1) belum diperiksa siapa pun, jadi tidak dikabarkan. Akibatnya, bila guru tidak menyimpan presensi hari itu, orang tua tidak mendapat kabar.
+- Dikirim **15 menit** sesudah disimpan, dengan status terakhir. Salah pencet yang segera dikoreksi tidak sampai ke orang tua.
+- Paling banyak **satu kabar per anak per hari per lembaga**, juga pada presensi per pertemuan. Koreksi sesudah kabar terkirim tidak mengirim kabar baru; halaman presensi selalu menampilkan status terbaru.
+- Hanya untuk tanggal **7 hari terakhir**, supaya pengisian presensi lama tidak mengirim kabar basi.
+- Presensi asrama tidak termasuk.
 
 ## 8. Keputusan
 

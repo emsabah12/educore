@@ -19,6 +19,7 @@ use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
+use Tests\Support\NoticeFixtures;
 
 /*
  * Komplain kinerja mitra MT-3 (PRD-015 §8a, §11: MT-U12, MT-U13, MT-U14). "Hari ini" 30 Desember 2026.
@@ -267,4 +268,54 @@ test('kartu Beranda: jumlah komplain baru sesuai cakupan penangani; yang tidak m
     expect($card()['value'] ?? null)->toBe(0);
     ptcStaff($this, 'pengurus-asrama', $this->smp);
     expect($card())->toBeNull();
+});
+
+test('notifikasi komplain: penangani, penanggung jawab mitra tanpa nama pelapor, lalu pelapor (PRD-016 NT-3)', function () {
+    $a = ptcPartnerUser($this, $this->a, 'pj.a');
+    $b = ptcPartnerUser($this, $this->b, 'pj.b');
+    ptcLogin($this, $a);
+    $this->post(route('partner.my-business.employees.store'), ['name' => 'Pegawai A', 'username' => 'pegawai.a'])->assertSessionHasNoErrors();
+    $employee = User::query()->where('username', 'pegawai.a')->sole();
+    $head = ptcStaff($this, 'kepala-lembaga', $this->smp);
+    $other = ptcStaff($this, 'kepala-lembaga', $this->mts);
+    $kinds = fn (User $user): array => array_column(NoticeFixtures::inbox($user, 'partner.'), 'kind');
+
+    $complaint = ptcFromGuardian($this);
+    expect($kinds($head))->toBe(['partner.complaint_new'])->and($kinds($this->admin))->toBe(['partner.complaint_new'])
+        ->and($kinds($other))->toBe([])->and($kinds($a))->toBe([])->and($kinds($this->siti))->toBe([])
+        ->and(NoticeFixtures::inbox($head, 'partner.')[0]->path)->toBe('/mitra/komplain?status=BARU');
+
+    ptcLogin($this, $this->admin);
+    $this->post(route('partner.complaints.forward', ['complaint' => $complaint->id]))->assertSessionHasNoErrors();
+    expect($kinds($a))->toBe(['partner.complaint_forwarded'])->and($kinds($b))->toBe([])->and($kinds($employee))->toBe([]);
+    $toPartner = NoticeFixtures::inbox($a, 'partner.')[0];
+    expect($toPartner->title.$toPartner->body)->not->toContain('Siti')->not->toContain('Ahmad')->not->toContain('luntur')->not->toContain('Orang tua')
+        ->and($toPartner->path)->toBe('/usaha-saya/komplain');
+
+    ptcLogin($this, $a);
+    $this->post(route('partner.my-complaints.respond', ['complaint' => $complaint->id]), ['response' => 'Mohon maaf, akan kami ganti.'])->assertSessionHasNoErrors();
+    $answered = NoticeFixtures::inbox($this->siti, 'partner.');
+    expect($answered)->toHaveCount(1)->and($answered[0]->kind)->toBe('partner.complaint_answered')->and($answered[0]->body)->not->toContain('maaf')
+        ->and($answered[0]->path)->toBe('/anak-saya/'.ptcStudent('Ahmad')->id.'/komplain-laundry');
+    ptcLogin($this, $this->siti);
+    $this->get($answered[0]->path)->assertOk();
+
+    // Ditutup tidak mengirim apa pun; ditolak → pelapor, alasannya dibaca di aplikasi.
+    ptcLogin($this, $this->admin);
+    $this->post(route('partner.complaints.close', ['complaint' => $complaint->id]))->assertSessionHasNoErrors();
+    $second = ptcFromGuardian($this, 'Kaos kaki hilang sebelah lagi.');
+    ptcLogin($this, $this->admin);
+    $this->post(route('partner.complaints.reject', ['complaint' => $second->id]), ['reason' => 'Bukan urusan laundry'])->assertSessionHasNoErrors();
+    expect($kinds($this->siti))->toBe(['partner.complaint_answered', 'partner.complaint_rejected'])
+        ->and(NoticeFixtures::inbox($this->siti, 'partner.')[1]->body)->not->toContain('Bukan urusan');
+});
+
+test('petugas yang menangani sekaligus mencatat tidak menerima kabar dari aksinya sendiri', function () {
+    $head = ptcStaff($this, 'kepala-lembaga', $this->smp);
+    $this->post(route('partner.complaints.store'), ['unit' => ptcUnit($this->a), 'body' => 'Cucian sering terlambat kembali.'])->assertSessionHasNoErrors();
+    expect(NoticeFixtures::inbox($head, 'partner.'))->toBe([]);
+
+    ptcLogin($this, $this->admin);
+    $this->post(route('partner.complaints.reject', ['complaint' => DB::table('pt_complaints')->value('id')]), ['reason' => 'Sudah selesai'])->assertSessionHasNoErrors();
+    expect(NoticeFixtures::inbox($head, 'partner.'))->toHaveCount(1)->and(NoticeFixtures::inbox($head, 'partner.')[0]->path)->toBe('/mitra/komplain');
 });

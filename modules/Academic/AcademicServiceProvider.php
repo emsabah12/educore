@@ -18,6 +18,7 @@ use Modules\Academic\Application\Grading\GradingSetting;
 use Modules\Academic\Application\Guardian\AcademicGuardianChildren;
 use Modules\Academic\Application\Guardian\GuardianAccounts;
 use Modules\Academic\Application\Guardian\MyChildren;
+use Modules\Academic\Application\Notification\AbsenceNotifications;
 use Modules\Academic\Application\Student\AcademicActiveStudents;
 use Modules\Academic\Application\Student\AcademicEnrolledStudents;
 use Modules\Academic\Application\Teaching\AcademicTeachingDuties;
@@ -36,6 +37,7 @@ use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\IdCard\IdCardHolders;
 use Modules\Core\Application\IdCard\IdCardKind;
 use Modules\Core\Application\Membership\MembershipUses;
+use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
@@ -82,6 +84,8 @@ class AcademicServiceProvider extends ModuleServiceProvider
 
         AcademicAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(AcademicAuditAction::labels());
+        // Kabar anak tidak hadir (PRD-016 NT-3).
+        AbsenceNotifications::register($this->app->make(EmailNotificationKinds::class));
         $this->app->make(MembershipUses::class)
             ->register('academic.student', fn (string $tenantId, array $ids): array => array_values(DB::table('ac_students')->where('tenant_id', $tenantId)->whereIn('membership_id', $ids)->pluck('membership_id')->map(strval(...))->all()))
             ->register(GuardianAccounts::USE_KEY, fn (string $tenantId, array $ids): array => array_values(DB::table('ac_student_guardians')->where('tenant_id', $tenantId)->whereIn('guardian_membership_id', $ids)->distinct()->pluck('guardian_membership_id')->map(strval(...))->all()));
