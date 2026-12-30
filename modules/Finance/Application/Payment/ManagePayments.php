@@ -13,6 +13,7 @@ use Modules\Finance\Application\Cash\PaymentCashSync;
 use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
+use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Application\Savings\ManageSavings;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
@@ -52,6 +53,7 @@ final class ManagePayments
         private readonly ManageSavings $savings,
         private readonly LedgerLock $lock,
         private readonly AudienceInvoices $audienceInvoices,
+        private readonly FinanceNotifications $notifications,
     ) {}
 
     /**
@@ -194,6 +196,7 @@ final class ManagePayments
 
             // Masuk buku kas lembaga (PRD-004 KS-2).
             $this->cashSync->syncPayment($tenantId, $organizationId, $paymentId);
+            $this->notifications->paymentRecorded($paymentId, $date, $importId !== null, $membershipId);
 
             return $paymentId;
         });

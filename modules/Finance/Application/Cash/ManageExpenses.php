@@ -12,6 +12,7 @@ use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
+use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
 use Modules\Finance\Domain\Cash\CashAccountKind;
 use Modules\Finance\Domain\Cash\CashDirection;
@@ -48,6 +49,7 @@ final class ManageExpenses
         private readonly ExpenseFileStore $files,
         private readonly ExpenseApprovalLimitSetting $limits,
         private readonly LedgerLock $lock,
+        private readonly FinanceNotifications $notifications,
     ) {}
 
     /**
@@ -83,6 +85,7 @@ final class ManageExpenses
             organizationId: $organizationId,
             tenantId: $tenantId,
         );
+        $this->notifications->expensePending($id, $membershipId);
 
         return $id;
     }
@@ -176,6 +179,7 @@ final class ManageExpenses
                     organizationId: $organizationId,
                     tenantId: $tenantId,
                 );
+                $this->notifications->expensePending($id, $membershipId);
             });
         } catch (Throwable $exception) {
             if ($file !== null) {
@@ -263,6 +267,7 @@ final class ManageExpenses
                 organizationId: $organizationId,
                 tenantId: $tenantId,
             );
+            $escalate ? $this->notifications->expensePending($requestId, $membershipId) : $this->notifications->expenseDecided($requestId, $membershipId);
         });
     }
 
@@ -295,6 +300,7 @@ final class ManageExpenses
                 tenantId: $tenantId,
             );
             $this->notify($request, LinkedExpenseChanged::CLOSED, note: "Ditolak: {$note}");
+            $this->notifications->expenseDecided($requestId, $membershipId);
         });
     }
 

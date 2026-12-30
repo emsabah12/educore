@@ -24,6 +24,7 @@ use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
 use Modules\Core\Application\Notification\PushDeviceSubscriber;
 use Modules\Core\Application\Notification\PushGateway;
+use Modules\Core\Application\Notification\SendEmailNotification;
 use Modules\Core\Application\Notification\WahaWhatsAppWebGateway;
 use Modules\Core\Application\Notification\WebPushGateway;
 use Modules\Core\Application\Notification\WhatsAppGateway;
@@ -140,7 +141,7 @@ class CoreServiceProvider extends ModuleServiceProvider
             $schedule->command('educore:prune-audit')->dailyAt('02:00')->withoutOverlapping();
             // Notifikasi email (PRD-010 DM-15): antrean database diproses tiap menit, tanpa queue worker terpisah.
             // Bila server menjalankan worker sendiri (README §7.5), perintah ini hanya menemukan antrean kosong.
-            $schedule->command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
+            $schedule->command('queue:work --queue=default,'.SendEmailNotification::BULK_QUEUE.' --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
             $schedule->command('notifications:prune-whatsapp')->dailyAt('02:15')->withoutOverlapping();
             $schedule->command('notifications:prune-inbox')->dailyAt('02:20')->withoutOverlapping();
         });

@@ -29,6 +29,15 @@ interface GuardianChildren
     public function guardiansOfMember(string $tenantId, string $studentMembershipId): array;
 
     /**
+     * Orang tua/wali tercatat per pendaftaran, sekaligus banyak (mis. notifikasi tagihan satu lembaga, PRD-016 NT-2).
+     * Pendaftaran yang tidak dikenal atau siswanya tanpa orang tua/wali tidak muncul.
+     *
+     * @param  list<string>  $enrollmentIds
+     * @return array<string, array{student_id: string, name: string, organization: string, guardian_membership_ids: list<string>}> id pendaftaran → data
+     */
+    public function guardiansOfEnrollments(string $tenantId, array $enrollmentIds): array;
+
+    /**
      * Apakah keanggotaan ini orang tua/wali tercatat dari setidaknya satu siswa.
      */
     public function isGuardian(string $tenantId, string $membershipId): bool;

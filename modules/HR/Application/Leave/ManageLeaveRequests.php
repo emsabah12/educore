@@ -10,6 +10,7 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Support\BusinessClock;
 use Modules\HR\Application\Audit\HrAuditAction;
 use Modules\HR\Application\Authorization\HrAccess;
+use Modules\HR\Application\Notification\LeaveNotifications;
 use Modules\HR\Domain\Employee\Employee;
 use Modules\HR\Domain\Employee\EmployeeStatus;
 use Modules\HR\Domain\Employee\Placement;
@@ -58,6 +59,7 @@ final class ManageLeaveRequests
         private readonly LeaveApprovalSetting $approval,
         private readonly AuthorizationService $authorization,
         private readonly AuditLogger $audit,
+        private readonly LeaveNotifications $notifications,
     ) {}
 
     /**
@@ -283,6 +285,7 @@ final class ManageLeaveRequests
                 organizationId: $plan['organization_id'],
                 tenantId: $tenantId,
             );
+            $recorded ? $this->notifications->decided($request, $recordedBy) : $this->notifications->pending($request, null);
 
             return $request;
         });

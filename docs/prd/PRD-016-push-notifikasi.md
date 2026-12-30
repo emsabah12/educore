@@ -1,7 +1,7 @@
 # PRD-016 — Push Notifikasi
 
-- **Versi:** 1.0 (2026-12-30: disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
-- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). NT-1 selesai dibangun, menunggu uji owner; NT-2 dan NT-3 belum.
+- **Versi:** 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). NT-1 selesai & terpasang di server; NT-2 selesai dibangun, menunggu uji owner; NT-3 belum.
 - **Bergantung pada:** PRD-000 (akun, akses), PRD-010 §11–§13 (email DM-15, WhatsApp DM-16/17), ADR-001
 - **Asal:** catatan owner 2026-12-30: "push notifikasi aplikasi sepertinya belum ada di terkait semuanya".
 
@@ -70,8 +70,8 @@ Tagihan yang dibuat untuk beberapa bulan sekaligus → **satu** push per orang t
 
 | Tahap    | Isi                                                                                                                                   | Status                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| **NT-1** | Pemasangan ke layar utama, aktifkan per perangkat, saluran push untuk 18 jenis yang sudah ada, tombol **Kirim uji**, kotak notifikasi | Selesai dibangun 2026-12-30, menunggu uji owner |
-| **NT-2** | Kejadian Keuangan dan HR                                                                                                              | Belum                                           |
+| **NT-1** | Pemasangan ke layar utama, aktifkan per perangkat, saluran push untuk 18 jenis yang sudah ada, tombol **Kirim uji**, kotak notifikasi | **SELESAI** 2026-12-30, diuji owner di HP       |
+| **NT-2** | Kejadian Keuangan dan HR                                                                                                              | Selesai dibangun 2026-12-30, menunggu uji owner |
 | **NT-3** | Kejadian Mitra dan Akademik                                                                                                           | Belum                                           |
 
 ### 7.1 Rincian NT-1 [ASUMSI]
@@ -87,6 +87,26 @@ Tagihan yang dibuat untuk beberapa bulan sekaligus → **satu** push per orang t
 - Push yang gagal sementara dicoba 3 kali; push yang belum sampai setelah 24 jam dibuang oleh layanan push.
 - Kunci dibuat sekali per server dengan `php artisan notifications:push-keys`. Bila diganti, semua perangkat harus mengaktifkan lagi.
 - Tanpa kunci, push nonaktif dan kotak notifikasi tetap berjalan.
+
+### 7.2 Rincian NT-2 [ASUMSI]
+
+Delapan jenis baru, masing-masing punya sakelar HP dan email sendiri:
+
+| Jenis                                      | Penerima                                                                                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Pengeluaran menunggu persetujuan           | Pemegang izin setujui di kas itu, selain pengaju. Bila naik ke Yayasan (PRD-004 §16): penyetuju tingkat Yayasan, selain penyetuju pertama |
+| Pengeluaran disetujui; Pengeluaran ditolak | Pengaju dan pemegang izin kelola kas itu (bendahara)                                                                                      |
+| Tagihan baru; Pembayaran diterima          | Orang tua/wali tercatat                                                                                                                   |
+| Cuti menunggu persetujuan                  | Penyetuju tahap lembaga, lalu Admin SDM saat naik ke tahap SDM                                                                            |
+| Cuti saya disetujui; Cuti saya ditolak     | Pegawai itu. Cuti yang dicatat Admin SDM atas namanya dianggap disetujui                                                                  |
+
+- Satu kali membuat tagihan = **satu** notifikasi per orang tua, berapa pun bulan dan anaknya di lembaga itu. Jenis biaya lain yang dibuat terpisah mengirim notifikasi sendiri.
+- Tidak diberitahukan: tagihan Rp 0, tunggakan awal (data lama), dan tagihan atau pembayaran yang dibatalkan sebelum gilirannya dikirim.
+- Pembayaran dari impor hanya diberitahukan bila tanggal bayarnya paling lama **7 hari** lalu, supaya impor data lama tidak mengirim ratusan kabar.
+- Nominal, jatuh tempo, dan nomor kuitansi ada di lonceng dan email, **tidak** di push. Alasan penolakan, alasan cuti, dan jenis cuti tidak ada di saluran mana pun.
+- Pelaku aksi tidak diberi tahu tentang aksinya sendiri. Pembayaran online tetap dikabarkan ke orang tua yang membayar.
+- Kiriman ke banyak orang memakai antrean `massal`, diproses sesudah antrean biasa, supaya persetujuan tidak ikut menunggu.
+- Belum termasuk: cuti yang sudah disetujui lalu dibatalkan Admin SDM, dan setoran tabungan.
 
 ## 8. Keputusan
 

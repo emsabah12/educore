@@ -16,7 +16,7 @@ final class UserNotifications
     /**
      * @param  list<string>  $membershipIds
      */
-    public function record(string $tenantId, string $kind, array $membershipIds, EmailMessage $message): void
+    public function record(string $tenantId, string $kind, array $membershipIds, EmailMessage $message, bool $bulk = false): void
     {
         $rows = DB::table('memberships as m')
             ->join('users as u', 'u.person_id', '=', 'm.person_id')
@@ -56,7 +56,7 @@ final class UserNotifications
             ->get(['s.id', 's.user_id']);
 
         foreach ($devices as $device) {
-            SendPushNotification::dispatch($byUser[(string) $device->user_id], (string) $device->id);
+            SendPushNotification::dispatch($byUser[(string) $device->user_id], (string) $device->id)->onQueue($bulk ? SendEmailNotification::BULK_QUEUE : null);
         }
     }
 

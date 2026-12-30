@@ -16,6 +16,7 @@ use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Fee\Cohort;
 use Modules\Finance\Application\Ledger\LedgerDate;
 use Modules\Finance\Application\Ledger\LedgerLock;
+use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Contracts\FeeAudience;
 use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Contracts\FeeRejected;
@@ -62,6 +63,7 @@ final class GenerateMonthlyInvoices
         private readonly InvoiceScopes $scopes,
         private readonly FeeAudiences $audiences,
         private readonly AudienceInvoices $audienceInvoices,
+        private readonly FinanceNotifications $notifications,
     ) {}
 
     /**
@@ -147,6 +149,7 @@ final class GenerateMonthlyInvoices
                 $this->audienceInvoices->changed($tenantId, $built['audience'] === null ? [] : array_values(array_filter($ids, fn (int $index): bool => $built['rows'][$index]['amount'] === 0, ARRAY_FILTER_USE_KEY)));
             }
 
+            $this->notifications->invoicesIssued($tenantId, $ids, $membershipId);
             $summary = $built['summary'];
 
             if ($summary['created'] > 0) {

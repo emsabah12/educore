@@ -289,7 +289,7 @@ After=network.target postgresql.service
 [Service]
 User=www-data
 WorkingDirectory=/var/www/educore
-ExecStart=/usr/bin/php artisan queue:work --sleep=3 --tries=3 --max-time=3600
+ExecStart=/usr/bin/php artisan queue:work --queue=default,massal --sleep=3 --tries=3 --max-time=3600
 Restart=always
 
 [Install]

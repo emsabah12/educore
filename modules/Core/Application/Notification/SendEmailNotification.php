@@ -28,6 +28,12 @@ final class SendEmailNotification
 
     public const CHANNEL_PUSH = 'PUSH';
 
+    /**
+     * Antrean kiriman ke banyak orang sekaligus (mis. tagihan satu lembaga, PRD-016 NT-2): diproses sesudah antrean biasa,
+     * supaya notifikasi persetujuan tidak ikut menunggu.
+     */
+    public const BULK_QUEUE = 'massal';
+
     public function __construct(
         private readonly EmailNotificationKinds $kinds,
         private readonly WhatsAppUsage $usage,
@@ -36,9 +42,10 @@ final class SendEmailNotification
 
     /**
      * @param  list<string>  $membershipIds
+     * @param  bool  $bulk  bagian dari kiriman massal → antrean belakangan
      * @return int jumlah email yang diantrekan
      */
-    public function send(string $tenantId, string $kind, array $membershipIds, EmailMessage $message, ?string $exceptMembershipId = null, ?WhatsAppTemplate $whatsapp = null): int
+    public function send(string $tenantId, string $kind, array $membershipIds, EmailMessage $message, ?string $exceptMembershipId = null, ?WhatsAppTemplate $whatsapp = null, bool $bulk = false): int
     {
         if (! $this->kinds->has($kind)) {
             throw new InvalidArgumentException("Jenis notifikasi email {$kind} belum terdaftar.");
@@ -50,7 +57,7 @@ final class SendEmailNotification
             return 0;
         }
 
-        $this->inbox->record($tenantId, $kind, $membershipIds, $message);
+        $this->inbox->record($tenantId, $kind, $membershipIds, $message, $bulk);
 
         if ($whatsapp !== null) {
             $this->queueWhatsApp($tenantId, $kind, $membershipIds, $whatsapp);
@@ -79,7 +86,7 @@ final class SendEmailNotification
             }
 
             $sent[$email] = true;
-            Notification::route('mail', [$email => (string) $row->name])->notify(new EmailNotice((string) $row->name, $message));
+            Notification::route('mail', [$email => (string) $row->name])->notify((new EmailNotice((string) $row->name, $message))->onQueue($bulk ? self::BULK_QUEUE : null));
         }
 
         return count($sent);

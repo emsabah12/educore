@@ -66,6 +66,32 @@ final class AcademicGuardianChildren implements GuardianChildren
         return ['student_id' => (string) $studentId, 'guardian_membership_ids' => $guardians];
     }
 
+    public function guardiansOfEnrollments(string $tenantId, array $enrollmentIds): array
+    {
+        $result = [];
+
+        foreach (array_chunk(array_values(array_unique($enrollmentIds)), 1000) as $chunk) {
+            $rows = DB::table('ac_enrollments as e')
+                ->join('ac_student_guardians as g', 'g.student_id', '=', 'e.student_id')
+                ->join('ac_students as s', 's.id', '=', 'e.student_id')
+                ->join('memberships as m', 'm.id', '=', 's.membership_id')
+                ->join('persons as p', 'p.id', '=', 'm.person_id')
+                ->join('organizations as o', 'o.id', '=', 'e.organization_id')
+                ->where('e.tenant_id', $tenantId)
+                ->whereIn('e.id', $chunk)
+                ->orderBy('p.name')->orderBy('e.id')->orderBy('g.id')
+                ->get(['e.id', 'e.student_id', 'p.name', 'o.name as organization', 'g.guardian_membership_id']);
+
+            foreach ($rows as $row) {
+                $id = (string) $row->id;
+                $result[$id] ??= ['student_id' => (string) $row->student_id, 'name' => (string) $row->name, 'organization' => (string) $row->organization, 'guardian_membership_ids' => []];
+                $result[$id]['guardian_membership_ids'][] = (string) $row->guardian_membership_id;
+            }
+        }
+
+        return $result;
+    }
+
     public function isGuardian(string $tenantId, string $membershipId): bool
     {
         return DB::table('ac_student_guardians')->where('tenant_id', $tenantId)->where('guardian_membership_id', $membershipId)->exists();

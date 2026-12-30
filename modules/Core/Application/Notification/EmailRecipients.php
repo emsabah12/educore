@@ -18,9 +18,11 @@ use Modules\Core\Domain\Organization\OrganizationStatus;
 final class EmailRecipients
 {
     /**
+     * @param  string|null  $organizationId  null = tingkat Yayasan: hanya pemegang role tingkat Yayasan (penugasan selalu
+     *                                       melekat ke lembaga atau jenjang)
      * @return list<string> keanggotaan aktif
      */
-    public function holders(string $tenantId, string $permission, string $organizationId): array
+    public function holders(string $tenantId, string $permission, ?string $organizationId): array
     {
         $tenantWide = DB::table('membership_roles as mr')
             ->join('role_permission as rp', 'rp.role_id', '=', 'mr.role_id')
@@ -28,6 +30,10 @@ final class EmailRecipients
             ->where('mr.tenant_id', $tenantId)
             ->where('p.key', $permission)
             ->select('mr.membership_id');
+
+        if ($organizationId === null) {
+            return $this->activeOnly($tenantId, $tenantWide->pluck('membership_id')->all());
+        }
 
         $assigned = DB::table('organizational_assignments as oa')
             ->join('organizational_assignment_roles as ar', function (JoinClause $join): void {

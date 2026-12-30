@@ -15,6 +15,7 @@ use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Dashboard\DashboardCards;
+use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Organization\Organization;
@@ -38,6 +39,7 @@ use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Ledger\LedgerPostingRegistry;
 use Modules\Finance\Application\Ledger\LedgerReports;
 use Modules\Finance\Application\Ledger\LedgerSetup;
+use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Application\Online\HttpMidtransGateway;
 use Modules\Finance\Application\Online\MidtransGateway;
 use Modules\Finance\Application\Online\OnlinePaymentList;
@@ -90,6 +92,8 @@ class FinanceServiceProvider extends ModuleServiceProvider
         // Role modul Asrama baru ada sesudah semua penyedia layanan berjalan (FN-10c).
         $this->app->booted(fn () => FinanceAccess::grantDormitoryRoles($this->app->make(AccessCatalog::class)));
         AuditAction::registerLabels(FinanceAuditAction::labels());
+        // Jenis notifikasi Keuangan (PRD-016 NT-2).
+        FinanceNotifications::register($this->app->make(EmailNotificationKinds::class));
 
         // Jatuh tempo tagihan bulanan per jenjang/lembaga (PRD-003 §4, FN-2a).
         $this->app->make(SettingRegistry::class)

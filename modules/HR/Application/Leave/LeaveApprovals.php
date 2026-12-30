@@ -10,6 +10,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\HR\Application\Audit\HrAuditAction;
 use Modules\HR\Application\Authorization\HrAccess;
+use Modules\HR\Application\Notification\LeaveNotifications;
 use Modules\HR\Domain\Leave\Exceptions\LeaveException;
 use Modules\HR\Domain\Leave\LeaveRequest;
 use Modules\HR\Domain\Leave\LeaveStatus;
@@ -47,6 +48,7 @@ final class LeaveApprovals
         private readonly AuthorizationService $authorization,
         private readonly LeaveBalances $balances,
         private readonly AuditLogger $audit,
+        private readonly LeaveNotifications $notifications,
     ) {}
 
     /**
@@ -224,6 +226,8 @@ final class LeaveApprovals
                 organizationId: $request->organization_id,
                 tenantId: $tenantId,
             );
+
+            $final ? $this->notifications->decided($request, $membershipId) : $this->notifications->pending($request, $membershipId);
 
             return $request->status;
         });

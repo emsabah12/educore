@@ -12,6 +12,7 @@ use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\IdCard\IdCardHolders;
 use Modules\Core\Application\IdCard\IdCardKind;
 use Modules\Core\Application\Membership\MembershipUses;
+use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Settings\SettingRegistry;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
@@ -29,6 +30,7 @@ use Modules\HR\Application\Leave\EloquentApprovedLeaves;
 use Modules\HR\Application\Leave\LeaveApprovalSetting;
 use Modules\HR\Application\Leave\NoSchoolWeeklyOff;
 use Modules\HR\Application\Leave\WeeklyOffSetting;
+use Modules\HR\Application\Notification\LeaveNotifications;
 use Modules\HR\Application\Offboarding\NoTeachingDuties;
 use Modules\HR\Application\Payroll\AttendanceDeductionSetting;
 use Modules\HR\Application\Payroll\NoTeachingLoad;
@@ -78,6 +80,8 @@ class HRServiceProvider extends ModuleServiceProvider
 
         HrAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(HrAuditAction::labels());
+        // Jenis notifikasi cuti (PRD-016 NT-2).
+        LeaveNotifications::register($this->app->make(EmailNotificationKinds::class));
         $this->app->make(MembershipUses::class)->register('hr.employee', fn (string $tenantId, array $ids): array => $this->app->make(EmployeeLookup::class)->employeeMembershipIds($tenantId, $ids));
         // Tap kartu pegawai di kios (HR-11b; registri Core PRD-009).
         $this->app->make(KioskTapHandlers::class)->register('hr.employee', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(EmployeeKioskTap::class)($kiosk, $membershipId, $name));

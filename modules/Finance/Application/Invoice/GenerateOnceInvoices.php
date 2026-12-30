@@ -11,6 +11,7 @@ use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Contracts\DormitoryResidents;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Domain\Fee\Exceptions\FinanceException;
 use Modules\Finance\Domain\Fee\FeeKind;
 use Modules\Finance\Domain\Fee\FeeType;
@@ -47,6 +48,7 @@ final class GenerateOnceInvoices
         private readonly DormitoryResidents $residents,
         private readonly CohortResolver $cohorts,
         private readonly InvoiceScopes $scopes,
+        private readonly FinanceNotifications $notifications,
     ) {}
 
     /**
@@ -98,6 +100,7 @@ final class GenerateOnceInvoices
             // Sekolah/kelas & asrama/kamar santri saat tagihan terbit (FN-10b, §25.4).
             $this->scopes->record($tenantId, $ids);
 
+            $this->notifications->invoicesIssued($tenantId, $ids, $membershipId);
             $summary = $built['summary'];
 
             if ($summary['created'] > 0) {
