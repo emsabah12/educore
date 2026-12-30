@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 use Modules\Core\Application\Authorization\AuthorizationService;
+use Modules\Core\Application\Notification\UserNotifications;
 use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Tenancy\TenantContext;
 
@@ -50,6 +51,12 @@ class HandleInertiaRequests extends Middleware
             // Permission di lembaga kerja aktif; HANYA petunjuk untuk menampilkan menu.
             // Setiap aksi tetap dicek ulang di server (PRD-000 §7.1).
             'permissions' => fn (): array => app(AuthorizationService::class)->permissions(),
+            // Angka di ikon lonceng (PRD-016 NT-1); null di halaman tanpa konteks kerja.
+            'unreadNotifications' => function (): ?int {
+                $context = app(TenantContext::class)->get();
+
+                return $context === null ? null : app(UserNotifications::class)->unreadCount($context->membershipId);
+            },
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // UX-9: lebar menu samping hasil tarik tepi (px); null = lebar bawaan. Nilai di luar batas diabaikan.
             'sidebarWidth' => $this->sidebarWidth($request),

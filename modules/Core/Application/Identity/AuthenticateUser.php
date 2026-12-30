@@ -17,17 +17,11 @@ final class AuthenticateUser
 {
     public function handle(string $identifier, string $password): ?User
     {
-        $identifier = Str::lower(trim($identifier));
-
-        if ($identifier === '' || $password === '') {
+        if ($password === '') {
             return null;
         }
 
-        // Username tidak boleh mengandung "@" (lihat CHECK users_username_format_check),
-        // sehingga "@" cukup untuk membedakan email dan username.
-        $column = str_contains($identifier, '@') ? 'email' : 'username';
-
-        $user = User::query()->where($column, $identifier)->first();
+        $user = $this->find($identifier);
 
         if ($user === null || ! Hash::check($password, $user->password)) {
             return null;
@@ -38,5 +32,23 @@ final class AuthenticateUser
         }
 
         return $user;
+    }
+
+    /**
+     * Akun dengan email atau username ini, apa pun statusnya.
+     */
+    public function find(string $identifier): ?User
+    {
+        $identifier = Str::lower(trim($identifier));
+
+        if ($identifier === '') {
+            return null;
+        }
+
+        // Username tidak boleh mengandung "@" (lihat CHECK users_username_format_check),
+        // sehingga "@" cukup untuk membedakan email dan username.
+        $column = str_contains($identifier, '@') ? 'email' : 'username';
+
+        return User::query()->where($column, $identifier)->first();
     }
 }

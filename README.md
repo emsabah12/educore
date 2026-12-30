@@ -384,3 +384,19 @@ Sejak DM-15 aplikasi mengirim email pemberitahuan (izin, mutasi, kelebihan muata
 ### 7.9 Notifikasi WhatsApp (Kapso)
 
 Sejak DM-16 notifikasi juga bisa dikirim lewat WhatsApp ke penerima yang menyetujui. Penyiapan akun Kapso/Meta, 8 template yang harus diajukan, kunci `.env`, dan webhook `https://<domain>/webhook/kapso`: lihat `docs/operations/WHATSAPP-KAPSO.md`. Tanpa kunci, WhatsApp nonaktif dan aplikasi tetap berjalan normal. Uji cepat: `php artisan whatsapp:test 08xxxxxxxxxx`; cek/ajukan template: `php artisan whatsapp:templates [--ajukan]`; pantau pemakaian & atur batas: menu **Pengaturan → Pemantauan WhatsApp**. Pesan WhatsApp memakai antrean yang sama dengan email, jadi cron scheduler wajib berjalan. Sejak DM-17 pesan dikirim lewat WA Web (WAHA self-host) dulu dan Kapso menjadi cadangan otomatis; isian `WAHA_*` dan webhook `http://educore-web/webhook/waha`: `WHATSAPP-KAPSO.md` §8.
+
+### 7.10 Push notifikasi ke HP dan browser
+
+Sejak NT-1 (PRD-016) semua jenis notifikasi juga masuk ke ikon lonceng dan, bila diaktifkan pengguna, muncul di HP. Situs wajib **https**. Sekali saja per server:
+
+1. Buat kunci: `php artisan notifications:push-keys` (Docker: `docker exec educore-app php artisan notifications:push-keys`).
+2. Salin dua baris `WEBPUSH_…` ke `.env` server, lalu `php artisan config:clear`. Jangan dibagikan atau di-commit. Jangan diganti tanpa perlu: semua perangkat harus mengaktifkan notifikasi lagi.
+3. Uji: **Pengaturan → Notifikasi → Aktifkan notifikasi di perangkat ini → Kirim uji**.
+
+Server harus boleh menghubungi `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com`, dan `*.notify.windows.com` lewat port 443. Push memakai antrean yang sama dengan email, jadi cron scheduler wajib berjalan. Tanpa kunci, push nonaktif dan ikon lonceng tetap berjalan.
+
+**Laptop Windows (Laragon)**: membuat kunci dan mengirim push butuh `openssl.cnf`. Bila muncul "Unable to create the key", jalankan ini di Git Bash sebelum perintah `php`; tanpa itu satu tes push dilewati, dan push tidak terkirim dari laptop:
+
+```bash
+export OPENSSL_CONF="$(php -r 'echo dirname(PHP_BINARY)."/extras/ssl/openssl.cnf";')"
+```

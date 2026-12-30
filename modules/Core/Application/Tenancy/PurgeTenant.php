@@ -28,7 +28,7 @@ final class PurgeTenant
     public const GLOBAL_TABLES = [
         'tenants', 'persons', 'users', 'person_identifiers', 'permissions', 'roles', 'role_permission',
         'sessions', 'password_reset_tokens', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs',
-        'migrations', 'email_notification_opt_outs',
+        'migrations', 'email_notification_opt_outs', 'push_subscriptions',
     ];
 
     /** Batas putaran hapus-daun untuk tabel yang merujuk dirinya sendiri (kedalaman pohon). */

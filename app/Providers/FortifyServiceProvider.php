@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\Fortify\AccountLoginRateLimiter;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Http\Responses\LoginResponse;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -16,6 +17,7 @@ use Laravel\Fortify\Contracts\LoginResponse as LoginResponseContract;
 use Laravel\Fortify\Contracts\TwoFactorLoginResponse as TwoFactorLoginResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter;
 use Modules\Core\Application\Identity\AuthenticateUser;
 use Modules\Core\Domain\Identity\User;
 
@@ -29,6 +31,8 @@ class FortifyServiceProvider extends ServiceProvider
         // Sesudah login selalu ke Dashboard, bukan ke halaman lama yang bisa 403 (lihat LoginResponse).
         $this->app->singleton(LoginResponseContract::class, LoginResponse::class);
         $this->app->singleton(TwoFactorLoginResponseContract::class, LoginResponse::class);
+        // Percobaan masuk dihitung per akun, dicari lewat email atau username.
+        $this->app->bind(LoginRateLimiter::class, AccountLoginRateLimiter::class);
     }
 
     /**

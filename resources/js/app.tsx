@@ -8,6 +8,7 @@ import AuthSplitLayout from '@/layouts/auth/auth-split-layout';
 import KioskLayout from '@/layouts/kiosk-layout';
 import PrintLayout from '@/layouts/print-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { watchInstallPrompt } from '@/lib/pwa';
 
 const appName = import.meta.env.VITE_APP_NAME || 'EduCore';
 
@@ -48,6 +49,9 @@ void createInertiaApp({
         color: '#4B5563',
     },
 });
+
+// PRD-016 NT-1: tangkap tawaran pasang ke layar utama sejak awal.
+watchInstallPrompt();
 
 // This will set light / dark mode on load...
 initializeTheme();

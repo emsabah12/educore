@@ -10,7 +10,7 @@ use Symfony\Component\Finder\Finder;
 
 test('nama data halaman tidak menimpa data bersama', function () {
     $root = dirname(__DIR__, 2);
-    $shared = ['name', 'auth', 'context', 'permissions', 'sidebarOpen', 'sidebarWidth'];
+    $shared = ['name', 'auth', 'context', 'permissions', 'unreadNotifications', 'sidebarOpen', 'sidebarWidth'];
     $files = Finder::create()->files()->name('*.php')->in(["{$root}/modules", "{$root}/app"]);
 
     foreach ($files as $file) {

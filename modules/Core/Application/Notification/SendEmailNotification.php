@@ -17,7 +17,8 @@ use InvalidArgumentException;
  * - Hanya keanggotaan aktif dengan **persetujuan aktif** (whatsapp_consents) dan nomor HP yang sah di data orang;
  *   tidak perlu akun login. Pengguna berakun yang mematikan jenis ini untuk WhatsApp dilewati; satu pesan per nomor.
  * - Dicatat ANTRE di whatsapp_messages lalu dikirim job antrean sesudah transaksi selesai.
- * Keduanya: pelaku aksi bisa dikecualikan.
+ * Kotak notifikasi & push (PRD-016 NT-1): lihat UserNotifications.
+ * Semuanya: pelaku aksi bisa dikecualikan.
  */
 final class SendEmailNotification
 {
@@ -25,9 +26,12 @@ final class SendEmailNotification
 
     public const CHANNEL_WHATSAPP = 'WHATSAPP';
 
+    public const CHANNEL_PUSH = 'PUSH';
+
     public function __construct(
         private readonly EmailNotificationKinds $kinds,
         private readonly WhatsAppUsage $usage,
+        private readonly UserNotifications $inbox,
     ) {}
 
     /**
@@ -45,6 +49,8 @@ final class SendEmailNotification
         if ($membershipIds === []) {
             return 0;
         }
+
+        $this->inbox->record($tenantId, $kind, $membershipIds, $message);
 
         if ($whatsapp !== null) {
             $this->queueWhatsApp($tenantId, $kind, $membershipIds, $whatsapp);

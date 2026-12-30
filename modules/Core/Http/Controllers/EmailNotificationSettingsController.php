@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
+use Modules\Core\Application\Notification\PushDevices;
+use Modules\Core\Application\Notification\PushGateway;
 use Modules\Core\Application\Notification\SendEmailNotification;
 use Modules\Core\Application\Notification\WhatsAppConsents;
 use Modules\Core\Application\Notification\WhatsAppPhone;
@@ -15,8 +17,8 @@ use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Tenancy\TenantContext;
 
 /**
- * Pengaturan → Notifikasi (PRD-010 DM-15, DM-16): sakelar per jenis untuk email dan WhatsApp, plus persetujuan
- * WhatsApp mandiri. Bawaan semua jenis aktif; yang dimatikan disimpan di email_notification_opt_outs (per akun,
+ * Pengaturan → Notifikasi (PRD-010 DM-15, DM-16): sakelar per jenis untuk email, WhatsApp, dan push
+ * (PRD-016 NT-1), plus persetujuan WhatsApp mandiri dan daftar perangkat push. Bawaan semua jenis aktif; yang dimatikan disimpan di email_notification_opt_outs (per akun,
  * per saluran). WhatsApp baru dikirim bila persetujuan aktif dan nomor HP sah.
  */
 final class EmailNotificationSettingsController
@@ -24,11 +26,14 @@ final class EmailNotificationSettingsController
     private const CHANNELS = [
         SendEmailNotification::CHANNEL_EMAIL => 'enabled',
         SendEmailNotification::CHANNEL_WHATSAPP => 'whatsapp',
+        SendEmailNotification::CHANNEL_PUSH => 'push',
     ];
 
     public function __construct(
         private readonly EmailNotificationKinds $kinds,
         private readonly WhatsAppConsents $consents,
+        private readonly PushGateway $push,
+        private readonly PushDevices $devices,
     ) {}
 
     public function edit(Request $request): Response
@@ -47,13 +52,20 @@ final class EmailNotificationSettingsController
             $rows[] = $kind + [
                 'enabled' => ! isset($disabled[SendEmailNotification::CHANNEL_EMAIL][$kind['key']]),
                 'whatsapp' => ! isset($disabled[SendEmailNotification::CHANNEL_WHATSAPP][$kind['key']]),
+                'push' => ! isset($disabled[SendEmailNotification::CHANNEL_PUSH][$kind['key']]),
             ];
         }
 
         $phone = WhatsAppPhone::normalize((string) DB::table('persons')->where('id', $user->person_id)->value('phone'));
 
+        $device = $request->cookie(PushDevices::COOKIE);
+
         return Inertia::render('settings/notifications', [
             'kinds' => $rows,
+            'push' => [
+                'publicKey' => $this->push->publicKey(),
+                'devices' => $this->devices->of($user->id, is_string($device) ? $device : null),
+            ],
             'email' => $user->email,
             'whatsapp' => [
                 'phone' => $phone === null ? null : WhatsAppPhone::mask($phone),
@@ -65,7 +77,7 @@ final class EmailNotificationSettingsController
     public function update(Request $request): RedirectResponse
     {
         $user = $this->user($request);
-        $request->validate(['enabled' => ['array'], 'enabled.*' => ['string', 'max:60'], 'whatsapp' => ['array'], 'whatsapp.*' => ['string', 'max:60']]);
+        $request->validate(['enabled' => ['array'], 'enabled.*' => ['string', 'max:60'], 'whatsapp' => ['array'], 'whatsapp.*' => ['string', 'max:60'], 'push' => ['array'], 'push.*' => ['string', 'max:60']]);
         $keys = array_column($this->visibleKinds(), 'key');
         $rows = [];
 

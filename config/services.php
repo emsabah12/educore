@@ -48,6 +48,14 @@ return [
         'language' => env('KAPSO_TEMPLATE_LANGUAGE', 'id'),
     ],
 
+    // Push notifikasi (PRD-016 NT-1). Kosong = push nonaktif, kotak notifikasi tetap jalan.
+    'webpush' => [
+        'public_key' => env('WEBPUSH_PUBLIC_KEY'),
+        'private_key' => env('WEBPUSH_PRIVATE_KEY'),
+        // Kontak pengelola untuk layanan push: alamat https situs atau mailto:.
+        'subject' => env('WEBPUSH_SUBJECT', env('APP_URL')),
+    ],
+
     // WA Web lewat WAHA self-host (PRD-010 DM-17): jalur utama, Kapso cadangan. Kosong = semua pesan lewat Kapso.
     'waha' => [
         'base_url' => env('WAHA_BASE_URL'),

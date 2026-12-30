@@ -1,5 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { ConfirmAction } from '@/components/confirm-action';
+import { PushDevices } from '@/components/core/push-devices';
+import type { PushSettings } from '@/components/core/push-devices';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -11,6 +13,7 @@ type Kind = {
     group: string;
     enabled: boolean;
     whatsapp: boolean;
+    push: boolean;
 };
 
 type WhatsApp = { phone: string | null; since: string | null };
@@ -22,18 +25,21 @@ const dateFormat = new Intl.DateTimeFormat('id-ID', {
 });
 
 /**
- * Pengaturan → Notifikasi (PRD-010 DM-15, DM-16): sakelar per jenis untuk email & WhatsApp + persetujuan WhatsApp.
+ * Pengaturan → Notifikasi (PRD-010 DM-15, DM-16): sakelar per jenis untuk email, WhatsApp, dan push
+ * (PRD-016 NT-1) + persetujuan WhatsApp.
  */
 export default function Notifications({
     kinds,
     email,
     whatsapp,
+    push,
     errors,
 }: {
     kinds: Kind[];
     email: string | null;
     whatsapp: WhatsApp;
-    errors?: { whatsapp?: string };
+    push: PushSettings;
+    errors?: { whatsapp?: string; push?: string };
 }) {
     const groups = [...new Set(kinds.map((kind) => kind.group))];
     const waOn = whatsapp.since !== null;
@@ -48,8 +54,10 @@ export default function Notifications({
                 <Heading
                     variant="small"
                     title="Notifikasi"
-                    description="Pilih pemberitahuan yang ingin Anda terima lewat email dan WhatsApp."
+                    description="Pilih pemberitahuan yang ingin Anda terima lewat HP, email, dan WhatsApp."
                 />
+
+                <PushDevices settings={push} error={errors?.push} />
 
                 <div className="grid gap-3 text-sm sm:grid-cols-2">
                     <div className="rounded-lg border p-3">
@@ -155,6 +163,19 @@ export default function Notifications({
                                                         </p>
                                                     </div>
                                                     <div className="flex flex-wrap gap-x-5 gap-y-2">
+                                                        <label className="flex min-h-8 cursor-pointer items-center gap-2">
+                                                            <input
+                                                                type="checkbox"
+                                                                name="push[]"
+                                                                value={kind.key}
+                                                                defaultChecked={
+                                                                    kind.push
+                                                                }
+                                                                className="size-4 accent-primary"
+                                                                aria-label={`HP: ${kind.label}`}
+                                                            />
+                                                            HP
+                                                        </label>
                                                         <label className="flex min-h-8 cursor-pointer items-center gap-2">
                                                             <input
                                                                 type="checkbox"

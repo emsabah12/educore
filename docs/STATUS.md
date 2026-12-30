@@ -1640,7 +1640,16 @@
 - Orang tua/wali: **Anak saya → Komplain laundry** (`/anak-saya/{siswa}/komplain-laundry`, halaman milik Laundry). Petugas: **Mitra → Komplain mitra** (`/mitra/komplain`), izin baru `partner.complaints.create` (Pengurus Asrama, Kepala Lembaga, Admin Yayasan) dan `partner.complaints.manage` (Kepala Lembaga, Admin Yayasan). Penanggung jawab mitra: **Usaha saya → Komplain** (`/usaha-saya/komplain`).
 - Kontrak Partner baru: `PartnerCustomers` + `PartnerCustomerRegistry` (diisi modul usaha: santri mana yang dilayani mitra) dan `GuardianComplaints` (dipakai modul usaha untuk halaman wali). Usaha berikutnya, mis. kantin, cukup mengisi keduanya.
 - Migrasi `2027_01_02_600004` (`pt_complaints`). Audit `partner.complaint_*` tanpa uraian, tanggapan, dan alasan.
-- Kartu Beranda **Komplain mitra perlu diperiksa** bagi pemegang `partner.complaints.manage` (tambahan sesudah MT-3; tanpa migrasi).
+- Kartu Beranda **Komplain mitra perlu diperiksa** bagi pemegang `partner.complaints.manage` (tambahan sesudah MT-3; tanpa migrasi, `d1182d9`).
+
+**NT-1 — Push & kotak notifikasi: SELESAI DIBANGUN, menunggu uji owner** — PRD-016 §3–§5, §7.1
+
+- Migrasi `2027_01_03_000023`: `user_notifications` (kotak notifikasi per keanggotaan), `push_subscriptions` (perangkat per akun), saluran `PUSH` di `email_notification_opt_outs`.
+- Core `Application/Notification`: `UserNotifications` dipanggil dari `SendEmailNotification::send`, jadi modul **tidak perlu kode tambahan** untuk mendapat lonceng dan push. `SendPushNotification` = satu job per perangkat. `PushGateway` (asli: `WebPushGateway`, library `minishlink/web-push`; di test diganti tiruan). `PushEndpoint` = daftar layanan push yang boleh dihubungi.
+- Isi push hanya label jenisnya; nama dan rincian hanya di kotak notifikasi (§4). Saat menambah jenis baru, labelnya tidak boleh memuat data pribadi.
+- Halaman `notifications/index`, komponen `notification-bell`, `core/push-devices`, `lib/pwa.ts`; `public/manifest.json`, `public/sw.js` (tanpa cache halaman), `public/icons/`. Data bersama baru: `unreadNotifications`.
+- Perintah `notifications:push-keys` (sekali per server, README §7.10) dan `notifications:prune-inbox` (harian 02:20).
+- Tes: `tests/Feature/Core/PushNotificationTest.php` (awalan `ntf`).
 - `tests/Feature/Partner/ComplaintTest.php` (awalan `ptc`, 6 test: MT-U12, MT-U13, MT-U14).
 - Sesudah tarik: `php artisan migrate` → `php artisan educore:sync-access` → `wayfinder:generate --with-form` → lint/types → build. Tanpa dependensi baru.
 
@@ -2025,3 +2034,5 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 11. **Sarpras (PRD-013)**: IV-1 kategori, pohon lokasi, PIC ruangan (menunggu uji owner) → IV-2 aset tetap & penerimaan barang + label QR → IV-3 mutasi → IV-4 habis pakai → IV-5 peminjaman → IV-6 kerusakan & perawatan → IV-7 penghapusan → IV-8 stok opname → IV-9 laporan → IV-10 penyatuan inventaris kamar asrama (DM-12).
 12. **Impor pembayaran (PRD-003 §22)**: FN-8a impor dari template **SELESAI** (`6775ea9`) → **FN-8b-1** mutasi Bank BJB & buku besar Sitrendi **SELESAI** (`619d94d`; uji dengan file asli di server menyusul) → **FN-8b-2** saran BJB dari nama orang tua/wali **SELESAI** (`c2cd284`) → impor pemetaan Sitrendi bila tim Sitrendi menyediakan ekspor rekening (OD-FN-15). **FN-9a tunggakan awal SELESAI** (`1965a53`) → **FN-9b impor massal SELESAI** (`b91409a`) → **FN-7a** bulan mulai berlaku potongan & terapkan ke tagihan yang ada **SELESAI** (`a065db4`) → **FN-7b** batal tagihan massal **SELESAI** (`bfe6e76`) — **FN-7 SELESAI**.
 13. **Mitra & Laundry (PRD-015, PRD-014)**: MT-1a data mitra & tempat usaha SELESAI (`110b5f6`; judul commit tertulis MT-1b) → MT-1b akun mitra & Usaha saya SELESAI (`8b92c47`) → LD-1 peserta laundry SELESAI (`840018a`, `751deac`) → LD-2 tarif, tagihan, jurnal SELESAI (`f16b23b`) → MT-2 hak mitra & settlement SELESAI (`3336446`) → LD-3 Kartu Laundri & laporan SELESAI (`ac28c0b`) → MT-3 komplain SELESAI (`eaadffd`).
+14. **Push notifikasi (PRD-016, disetujui 2026-12-30)**: NT-1 push, pemasangan ke layar utama, kotak notifikasi (menunggu uji owner) → NT-2 kejadian Keuangan & HR → NT-3 kejadian Mitra & Akademik.
+15. **Keamanan paket**: jalankan `composer audit` sebelum setiap deploy. Fortify ≥ 1.45 memakai `AccountLoginRateLimiter` (isian login = email atau username). **Terbuka:** `openspout` 5.3 punya 3 celah (file Excel/ODS buatan khusus menghabiskan memori); perbaikannya (≥ 5.20.2) butuh PHP 8.4 di server, sedangkan jalur 4.33.2 menuntut penulisan ulang lebih dari 30 file ekspor/impor.

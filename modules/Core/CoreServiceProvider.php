@@ -22,7 +22,10 @@ use Modules\Core\Application\IdCard\IdCardHolders;
 use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Application\Notification\KapsoWhatsAppGateway;
+use Modules\Core\Application\Notification\PushDeviceSubscriber;
+use Modules\Core\Application\Notification\PushGateway;
 use Modules\Core\Application\Notification\WahaWhatsAppWebGateway;
+use Modules\Core\Application\Notification\WebPushGateway;
 use Modules\Core\Application\Notification\WhatsAppGateway;
 use Modules\Core\Application\Notification\WhatsAppTemplates;
 use Modules\Core\Application\Notification\WhatsAppUsage;
@@ -34,8 +37,10 @@ use Modules\Core\Console\CreateAdminCommand;
 use Modules\Core\Console\CreateSuperadminCommand;
 use Modules\Core\Console\CreateTenantCommand;
 use Modules\Core\Console\PruneAuditCommand;
+use Modules\Core\Console\PruneUserNotificationsCommand;
 use Modules\Core\Console\PruneWhatsAppMessagesCommand;
 use Modules\Core\Console\PurgeTenantCommand;
+use Modules\Core\Console\PushKeysCommand;
 use Modules\Core\Console\SyncAccessCommand;
 use Modules\Core\Console\WhatsAppTemplatesCommand;
 use Modules\Core\Console\WhatsAppTestCommand;
@@ -79,6 +84,8 @@ class CoreServiceProvider extends ModuleServiceProvider
         $this->app->singleton(ProfileSections::class);
         $this->app->singleton(EmailNotificationKinds::class);
         $this->app->singleton(WhatsAppTemplates::class);
+        // Push ke HP/browser (PRD-016 NT-1); di test diganti pengirim tiruan.
+        $this->app->bind(PushGateway::class, WebPushGateway::class);
         // Penyedia WhatsApp (PRD-010 DM-16): Kapso; di test diganti penyedia tiruan.
         $this->app->bind(WhatsAppGateway::class, KapsoWhatsAppGateway::class);
         // Jalur utama WA Web lewat WAHA (PRD-010 DM-17); Kapso jadi cadangan.
@@ -112,6 +119,8 @@ class CoreServiceProvider extends ModuleServiceProvider
                 CreateTenantCommand::class,
                 PruneWhatsAppMessagesCommand::class,
                 WhatsAppTestCommand::class,
+                PruneUserNotificationsCommand::class,
+                PushKeysCommand::class,
                 WhatsAppTemplatesCommand::class,
             ]);
         }
@@ -124,6 +133,7 @@ class CoreServiceProvider extends ModuleServiceProvider
     private function registerAudit(): void
     {
         Event::subscribe(AuthAuditSubscriber::class);
+        Event::subscribe(PushDeviceSubscriber::class);
         User::observe(UserAuditObserver::class);
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
@@ -132,6 +142,7 @@ class CoreServiceProvider extends ModuleServiceProvider
             // Bila server menjalankan worker sendiri (README §7.5), perintah ini hanya menemukan antrean kosong.
             $schedule->command('queue:work --stop-when-empty --max-time=50 --tries=3')->everyMinute()->withoutOverlapping();
             $schedule->command('notifications:prune-whatsapp')->dailyAt('02:15')->withoutOverlapping();
+            $schedule->command('notifications:prune-inbox')->dailyAt('02:20')->withoutOverlapping();
         });
     }
 

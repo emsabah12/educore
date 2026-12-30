@@ -11,9 +11,11 @@ use Modules\Core\Http\Controllers\KapsoWebhookController;
 use Modules\Core\Http\Controllers\KioskController;
 use Modules\Core\Http\Controllers\LoginAccountController;
 use Modules\Core\Http\Controllers\MemberAccessController;
+use Modules\Core\Http\Controllers\NotificationController;
 use Modules\Core\Http\Controllers\OrganizationController;
 use Modules\Core\Http\Controllers\PasswordChangeController;
 use Modules\Core\Http\Controllers\PlatformController;
+use Modules\Core\Http\Controllers\PushDeviceController;
 use Modules\Core\Http\Controllers\WahaWebhookController;
 use Modules\Core\Http\Controllers\WhatsAppMonitorController;
 use Modules\Core\Http\Controllers\WorkContextController;
@@ -48,6 +50,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('settings/notifikasi', [EmailNotificationSettingsController::class, 'edit'])->name('email-notifications.edit');
     Route::post('settings/notifikasi', [EmailNotificationSettingsController::class, 'update'])->name('email-notifications.update');
     Route::post('settings/notifikasi/whatsapp', [EmailNotificationSettingsController::class, 'whatsapp'])->name('email-notifications.whatsapp');
+    // Push per perangkat (PRD-016 NT-1).
+    Route::post('settings/notifikasi/perangkat', [PushDeviceController::class, 'store'])->middleware('throttle:20,1,push-aktif')->name('push-devices.store');
+    Route::post('settings/notifikasi/perangkat/uji', [PushDeviceController::class, 'test'])->middleware('throttle:6,1,push-uji')->name('push-devices.test');
+    Route::post('settings/notifikasi/perangkat/{device}/matikan', [PushDeviceController::class, 'destroy'])->whereUuid('device')->name('push-devices.destroy');
+    // Kotak notifikasi, ikon lonceng (PRD-016 OD-NT-03).
+    Route::get('notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifikasi/baca-semua', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('notifikasi/{notification}/buka', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
     // Pemantauan WhatsApp (PRD-010 DM-16b), Admin Yayasan.
     Route::get('pemantauan-whatsapp', [WhatsAppMonitorController::class, 'index'])->name('core.whatsapp.index');
     Route::post('pemantauan-whatsapp/batas', [WhatsAppMonitorController::class, 'updateLimit'])->name('core.whatsapp.limit');

@@ -278,7 +278,7 @@ test('akun mitra ditolak di seluruh halaman Akademik, Keuangan, Asrama, HR, Sarp
     // Halaman pribadi yang terbuka untuk setiap anggota; isinya hanya data milik sendiri (di sini kosong).
     $personal = [
         '/', 'dashboard', 'usaha-saya', 'usaha-saya/settlement', 'usaha-saya/komplain', 'usaha-saya/peserta-laundry', 'usaha-saya/kartu-laundri', 'anak-saya', 'kelas-saya', 'cuti-saya', 'gaji-saya', 'presensi-saya', 'dokumen-saya',
-        'pelatihan-saya', 'kinerja-saya', 'settings/notifikasi',
+        'pelatihan-saya', 'kinerja-saya', 'settings/notifikasi', 'notifikasi',
         // Pencarian calon butuh kamar nyata; tanpa kamar hanya menjawab "Pilih kamar tujuan", tanpa data.
         'asrama/kelebihan-muatan/calon',
     ];

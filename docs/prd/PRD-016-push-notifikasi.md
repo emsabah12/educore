@@ -1,0 +1,101 @@
+# PRD-016 — Push Notifikasi
+
+- **Versi:** 1.0 (2026-12-30: disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). NT-1 selesai dibangun, menunggu uji owner; NT-2 dan NT-3 belum.
+- **Bergantung pada:** PRD-000 (akun, akses), PRD-010 §11–§13 (email DM-15, WhatsApp DM-16/17), ADR-001
+- **Asal:** catatan owner 2026-12-30: "push notifikasi aplikasi sepertinya belum ada di terkait semuanya".
+
+Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = pilihan saat membangun, bisa diubah.
+
+## 1. Tujuan
+
+Orang yang perlu bertindak atau perlu tahu mendapat pemberitahuan di HP-nya, tanpa harus membuka Educore dulu.
+
+## 2. Keadaan sebelum NT-1 (diperiksa di kode, 2026-12-30)
+
+| Saluran         | Keadaan                                                            |
+| --------------- | ------------------------------------------------------------------ |
+| Push HP/browser | Belum ada. PWA tercatat di luar ruang lingkup UX-7 (PRD-000 §13.5) |
+| Email           | 18 jenis, hanya Asrama (6) dan Sarpras (12)                        |
+| WhatsApp        | Hanya Asrama, untuk yang menyetujui                                |
+| Kartu Beranda   | Ada, tetapi hanya terlihat saat aplikasi dibuka                    |
+
+Modul HR, Akademik, Keuangan, Mitra, dan Laundry belum mengirim pemberitahuan apa pun ke pengguna. Itu dikerjakan di NT-2 dan NT-3.
+
+## 3. Cara kerja [OWNER]
+
+- **Web Push** (standar browser), bukan aplikasi Play Store/App Store. Educore bisa dipasang ke layar utama HP (PWA) dengan ikon sendiri.
+- Push menjadi saluran **ketiga** di infrastruktur DM-15: jenis notifikasi, penerima, antrean, dan sakelar per jenis dipakai bersama, jadi 18 jenis lama ikut mendapat push.
+- Pengguna menyalakan sendiri lewat tombol **Aktifkan notifikasi di perangkat ini**; berlaku per perangkat.
+- **Kotak notifikasi**: ikon lonceng dengan angka belum dibaca, berisi riwayat.
+- Dikirim lewat antrean yang diproses scheduler tiap menit, jadi jedanya bisa sampai sekitar satu menit.
+- Keluar dari akun → perangkat itu berhenti menerima push akun tersebut. Perangkat yang sudah tidak berlaku dihapus otomatis.
+
+### Batasan
+
+- **iPhone/iPad**: perlu iOS/iPadOS 16.4 ke atas, dan Educore harus dipasang ke layar utama dulu. Halaman pengaturan memuat panduannya.
+- Wajib alamat **https** (kecuali `localhost`).
+- Push bisa terlewat (HP mati lama, izin dicabut, mode hemat baterai), jadi email, WhatsApp, kotak notifikasi, dan kartu Beranda tetap ada.
+
+## 4. Keamanan dan privasi [OWNER]
+
+- Isi push bisa terbaca di layar terkunci. Isinya hanya **nama jenis notifikasi** (mis. "Izin santri menunggu persetujuan"), tanpa nama santri, nominal, alasan, diagnosis, atau uraian komplain. Rinciannya di kotak notifikasi, setelah masuk.
+- Mitra tidak pernah menerima nama pelapor komplain (PRD-015 §8a).
+- Kunci push (VAPID) hanya di `.env`, tidak di kode.
+- Halaman yang dibuka dari push tetap memeriksa hak akses seperti biasa.
+- Tidak ada penyimpanan halaman untuk dipakai offline, supaya data santri tidak tertinggal di perangkat.
+- Server hanya menghubungi layanan push yang dikenal (Google, Mozilla, Apple, Microsoft), karena alamatnya dikirim oleh browser pengguna.
+
+## 5. Data dan dependensi
+
+- `user_notifications`: kotak notifikasi per keanggotaan (jadi per yayasan); jenis, judul, isi, alamat halaman, waktu dibaca.
+- `push_subscriptions`: perangkat per akun; alamat push unik, kunci enkripsi, nama perangkat, terakhir dikirimi.
+- Saluran `PUSH` di `email_notification_opt_outs`.
+- Library `minishlink/web-push` ^11, untuk enkripsi pesan sesuai standar. Menulis enkripsinya sendiri terlalu berisiko.
+
+## 6. Kejadian baru [OWNER, urutan = prioritas]
+
+| Modul    | Kejadian                                                       | Penerima                                   |
+| -------- | -------------------------------------------------------------- | ------------------------------------------ |
+| Keuangan | Pengajuan pengeluaran menunggu persetujuan; disetujui; ditolak | Penyetuju; pengaju dan bendahara           |
+| Keuangan | Tagihan baru terbit; pembayaran diterima                       | Orang tua/wali                             |
+| HR       | Cuti diajukan; disetujui; ditolak                              | Penyetuju; pegawai                         |
+| Mitra    | Komplain baru; diteruskan; ditanggapi atau ditolak             | Penangani; penanggung jawab mitra; pelapor |
+| Mitra    | Settlement dibayar                                             | Penanggung jawab mitra                     |
+| Akademik | Anak tercatat tidak hadir                                      | Orang tua/wali                             |
+
+Tagihan yang dibuat untuk beberapa bulan sekaligus → **satu** push per orang tua, bukan satu per tagihan. Siapa yang dikirimi email untuk kejadian baru ini mengikuti sakelar per jenis.
+
+## 7. Tahapan
+
+| Tahap    | Isi                                                                                                                                   | Status                                          |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| **NT-1** | Pemasangan ke layar utama, aktifkan per perangkat, saluran push untuk 18 jenis yang sudah ada, tombol **Kirim uji**, kotak notifikasi | Selesai dibangun 2026-12-30, menunggu uji owner |
+| **NT-2** | Kejadian Keuangan dan HR                                                                                                              | Belum                                           |
+| **NT-3** | Kejadian Mitra dan Akademik                                                                                                           | Belum                                           |
+
+### 7.1 Rincian NT-1 [ASUMSI]
+
+- Kotak notifikasi selalu terisi, apa pun sakelar email, WhatsApp, atau HP-nya. Penerima tanpa akun login tidak punya kotak notifikasi.
+- Isi kotak notifikasi disimpan **180 hari** (sama dengan catatan WhatsApp), dihapus harian lewat `notifications:prune-inbox`.
+- Kejadian sebelum NT-1 tidak dimasukkan ke kotak notifikasi.
+- Notifikasi yang sudah dibaca di kotak sebelum gilirannya dikirim tidak dikirim lagi sebagai push.
+- Satu perangkat milik satu akun: akun terakhir yang menyalakan yang menerima. Masuk dengan akun lain di perangkat yang sama melepas akun sebelumnya.
+- Maksimal 10 perangkat per akun; yang terlama dilepas.
+- Setelah keluar lalu masuk lagi, notifikasi di perangkat itu perlu diaktifkan lagi.
+- Ketukan push membuka jendela baru, supaya isian yang belum disimpan di jendela lama tidak hilang.
+- Push yang gagal sementara dicoba 3 kali; push yang belum sampai setelah 24 jam dibuang oleh layanan push.
+- Kunci dibuat sekali per server dengan `php artisan notifications:push-keys`. Bila diganti, semua perangkat harus mengaktifkan lagi.
+- Tanpa kunci, push nonaktif dan kotak notifikasi tetap berjalan.
+
+## 8. Keputusan
+
+| ID       | Pertanyaan                                               | Keputusan owner 2026-12-30                                |
+| -------- | -------------------------------------------------------- | --------------------------------------------------------- |
+| OD-NT-01 | Web Push (PWA) atau aplikasi Play Store/App Store?       | Web Push                                                  |
+| OD-NT-02 | Daftar kejadian dan urutannya?                           | Sesuai §6: NT-2 Keuangan & HR, lalu NT-3 Mitra & Akademik |
+| OD-NT-03 | Perlu kotak notifikasi (ikon lonceng) di dalam aplikasi? | Ya, masuk NT-1                                            |
+
+## 9. Di luar ruang lingkup
+
+Aplikasi native, pemakaian offline, pengumuman massal, dan jadwal jam tenang.
