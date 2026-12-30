@@ -357,6 +357,7 @@ docker exec educore-app php artisan up
     chmod +x ~/php-container/php
     ```
 
+- **Jangan menyisipkan `npm audit &&` sebelum build.** `npm audit` dianggap gagal bila ada satu celah saja, sehingga build dilewati dan tampilan tertinggal dari kode server. Jalankan `npm audit` dan `composer audit` di laptop sebelum push.
 - **Build gagal**: tampilan lama di `public/build` belum terhapus bila gagalnya di langkah Wayfinder. Lihat pesan aslinya dengan `docker exec educore-app php artisan wayfinder:generate --with-form`.
 
 Cek tanpa lewat Cloudflare: nama `assets/app-…` di `public/build/manifest.json` harus sama dengan yang muncul di `curl -s http://localhost:3002/login`.
