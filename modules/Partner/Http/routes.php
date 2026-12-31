@@ -7,6 +7,7 @@ use Modules\Partner\Http\Controllers\MyComplaintController;
 use Modules\Partner\Http\Controllers\MySettlementController;
 use Modules\Partner\Http\Controllers\PartnerController;
 use Modules\Partner\Http\Controllers\PartnerMemberController;
+use Modules\Partner\Http\Controllers\PartnerPayableController;
 use Modules\Partner\Http\Controllers\SettlementController;
 
 /*
@@ -23,6 +24,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('mitra/{partner}/usaha', [PartnerController::class, 'storeUnit'])->whereUuid('partner')->name('partner.units.store');
     Route::post('mitra/{partner}/usaha/{unit}/nonaktifkan', [PartnerController::class, 'deactivateUnit'])->whereUuid(['partner', 'unit'])->name('partner.units.deactivate');
     Route::post('mitra/{partner}/usaha/{unit}/aktifkan', [PartnerController::class, 'activateUnit'])->whereUuid(['partner', 'unit'])->name('partner.units.activate');
+
+    // Daftar utang mitra (MT-4). Lihat: partner.partners.view di lembaganya.
+    Route::get('mitra/utang', PartnerPayableController::class)->name('partner.payables.index');
 
     // Settlement hak mitra (MT-2). Lihat: partner.partners.view; buat/batalkan: partner.settlements.manage di lembaganya.
     Route::get('mitra/settlement', [SettlementController::class, 'index'])->name('partner.settlements.index');

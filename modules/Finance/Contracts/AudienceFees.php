@@ -39,6 +39,15 @@ interface AudienceFees
     public function bills(string $tenantId, string $audience, string $organizationId, string $from, string $to): array;
 
     /**
+     * Id tagihan sasaran ini sampai bulan itu yang bukan lunas: `open` = belum lunas, `void` = batal.
+     *
+     * @param  list<string>|null  $organizationIds  null = semua lembaga
+     * @param  string  $until  Y-m-d; bulan sesudahnya tidak ikut
+     * @return array{open: list<string>, void: list<string>}
+     */
+    public function unsettled(string $tenantId, string $audience, ?array $organizationIds, string $until): array;
+
+    /**
      * Tagihan yang belum batal milik pendaftaran ini, dikunci sampai transaksi selesai, urut bulan.
      *
      * @return list<InvoiceState>

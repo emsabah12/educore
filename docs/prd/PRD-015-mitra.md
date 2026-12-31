@@ -1,8 +1,8 @@
 # PRD-015 — Modul Mitra (Pengelola Usaha di Pesantren)
 
-- **Versi:** 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b)
-- **Versi sebelumnya:** 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30).
+- **Versi:** 1.0 (2026-12-31: saldo mitra, daftar utang, dan penarikan §7.2 disetujui owner; MT-4 dibangun)
+- **Versi sebelumnya:** 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b), 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai dibangun 2026-12-31, menunggu uji owner.
 - **Bergantung pada:** PRD-000 (akun, akses, audit), PRD-004 (kas, pengeluaran), PRD-007 (pembukuan), ADR-001
 - **Dipakai oleh:** PRD-014 (Laundry); nanti Kantin/Edumart (PRD sendiri)
 
@@ -21,18 +21,22 @@ Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan
 
 ## 2. Keputusan owner (2026-12-27)
 
-| ID       | Topik                   | Keputusan                                                                                                                                                                     |
-| -------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| OD-MT-01 | Kedudukan               | Mitra **bukan pegawai**; ia mengelola usahanya dan pegawainya sendiri [OWNER]                                                                                                 |
-| OD-MT-02 | Batas kas               | Uang santri masuk pesantren, lalu hak mitra dibayarkan. **Gaji pegawai dan belanja mitra di luar Educore** [OWNER]                                                            |
-| OD-MT-03 | Modul bersama           | Data mitra, hak, settlement, dan utang mitra dipisah dari Laundry [OWNER]                                                                                                     |
-| OD-MT-04 | Login                   | Mitra dan pegawainya **perlu login**, terisolasi satu sama lain [OWNER]                                                                                                       |
-| OD-MT-05 | Pembayaran              | Lewat pengajuan dan persetujuan Pengeluaran (sama dengan OD-LD-03) [OWNER]                                                                                                    |
-| OD-MT-06 | Akun pegawai mitra      | **Dibuat mitra sendiri**; pesantren tidak ikut mengatur pegawai mitra [OWNER]                                                                                                 |
-| OD-MT-07 | Pengawasan              | Pesantren hanya menangani **komplain kinerja mitra** dari santri, pengurus pesantren, dan orang tua/wali [OWNER]; alurnya di §8a                                              |
-| OD-MT-08 | Jalur komplain          | Masuk ke **pesantren dulu**, baru diteruskan ke mitra [OWNER]                                                                                                                 |
-| OD-MT-09 | Tingkat mitra           | Mitra berada **di bawah yayasan**, tidak terikat satu lembaga. Tempat usaha, tarif, tagihan, dan settlement tetap **per lembaga** [OWNER]                                     |
-| OD-MT-10 | Tagihan dibayar di muka | Hak mitra baru bisa dibayarkan **mulai tanggal 1 bulan tagihannya**, supaya pesantren tidak telanjur membayar mitra bila santri berhenti atau ganti mitra [OWNER, 2026-12-29] |
+| ID       | Topik                   | Keputusan                                                                                                                                                                                                 |
+| -------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-MT-01 | Kedudukan               | Mitra **bukan pegawai**; ia mengelola usahanya dan pegawainya sendiri [OWNER]                                                                                                                             |
+| OD-MT-02 | Batas kas               | Uang santri masuk pesantren, lalu hak mitra dibayarkan. **Gaji pegawai dan belanja mitra di luar Educore** [OWNER]                                                                                        |
+| OD-MT-03 | Modul bersama           | Data mitra, hak, settlement, dan utang mitra dipisah dari Laundry [OWNER]                                                                                                                                 |
+| OD-MT-04 | Login                   | Mitra dan pegawainya **perlu login**, terisolasi satu sama lain [OWNER]                                                                                                                                   |
+| OD-MT-05 | Pembayaran              | Lewat pengajuan dan persetujuan Pengeluaran (sama dengan OD-LD-03) [OWNER]                                                                                                                                |
+| OD-MT-06 | Akun pegawai mitra      | **Dibuat mitra sendiri**; pesantren tidak ikut mengatur pegawai mitra [OWNER]                                                                                                                             |
+| OD-MT-07 | Pengawasan              | Pesantren hanya menangani **komplain kinerja mitra** dari santri, pengurus pesantren, dan orang tua/wali [OWNER]; alurnya di §8a                                                                          |
+| OD-MT-08 | Jalur komplain          | Masuk ke **pesantren dulu**, baru diteruskan ke mitra [OWNER]                                                                                                                                             |
+| OD-MT-09 | Tingkat mitra           | Mitra berada **di bawah yayasan**, tidak terikat satu lembaga. Tempat usaha, tarif, tagihan, dan settlement tetap **per lembaga** [OWNER]                                                                 |
+| OD-MT-10 | Tagihan dibayar di muka | Hak mitra baru bisa dibayarkan **mulai tanggal 1 bulan tagihannya**, supaya pesantren tidak telanjur membayar mitra bila santri berhenti atau ganti mitra [OWNER, 2026-12-29]; ditegaskan lagi 2026-12-31 |
+| OD-MT-11 | Saldo mitra             | Mitra melihat saldo yang belum dan sudah diambil. Neraca hanya memuat total Utang mitra; rinciannya di **daftar utang** [OWNER, 2026-12-31]                                                               |
+| OD-MT-12 | Persetujuan             | Hak masuk saldo otomatis saat santri lunas, tanpa persetujuan. Persetujuan hanya saat **penarikan** [OWNER, 2026-12-31]                                                                                   |
+| OD-MT-13 | Pemeriksaan             | Penarikan diperiksa **per santri** oleh kasir; kasir juga yang mengeluarkan uangnya. Tanggal penarikan tampil di Kartu Laundri [OWNER, 2026-12-31]                                                        |
+| OD-MT-14 | Penyetuju penarikan     | **Bendahara dan Admin Keuangan** [OWNER, 2026-12-31]. Menggantikan Kepala Lembaga dan Pimpinan untuk penarikan mitra saja                                                                                 |
 
 ## 3. Batas modul [ASUMSI]
 
@@ -143,6 +147,43 @@ Hak tercatat → masuk settlement: MENUNGGU → DISETUJUI → DIBAYAR
 - Penanggung jawab mitra melihat tarif, fee, haknya, dan nama santrinya, tetapi tidak melihat alasan pembatalan.
 - Nomor rekening lengkap tampil di detail settlement bagi pengelola settlement.
 
+### 7.2 Saldo dan penarikan (MT-4 s.d. MT-6)
+
+**Saldo mitra** [ASUMSI rincian], per lembaga dan totalnya:
+
+| Bagian                 | Isi                                                             | Termasuk utang di neraca hari ini?            |
+| ---------------------- | --------------------------------------------------------------- | --------------------------------------------- |
+| **Siap diambil**       | Tagihan lunas dan bulannya sudah tiba                           | Ya                                            |
+| **Sedang diproses**    | Ada di penarikan atau settlement yang belum dibayar             | Ya                                            |
+| **Santri belum lunas** | Tagihan yang bulannya sudah tiba, termasuk yang baru dicicil    | Ya                                            |
+| **Ditahan**            | Sudah lunas, tetapi santrinya berhenti sebelum bulan itu (§7.1) | Ya                                            |
+| **Dibayar di muka**    | Lunas, tetapi bulannya belum tiba (OD-MT-10)                    | **Tidak**: jurnalnya bertanggal bulan tagihan |
+| **Sudah diambil**      | Sudah dibayar ke mitra                                          | Tidak                                         |
+
+- Tagihan bulan mendatang yang belum dibayar tidak tampil di mana pun, karena belum menjadi utang.
+- **Saldo & pembayaran** (mitra, menu Usaha saya): angka di atas dan **riwayat saldo** seperti mutasi rekening. Hak masuk dijumlah per hari tanpa nama santri; saldo berjalan = siap diambil + sedang diproses. Hak yang kuitansinya dibatalkan hilang dari riwayat.
+- **Daftar utang mitra** (`/mitra/utang`, izin `partner.partners.view`, hanya lembaga dalam cakupan): satu baris per mitra × lembaga. Total utang per lembaga dicocokkan dengan akun Utang mitra di neraca hari ini; selisihnya ditampilkan. Bila pembukuan belum dimulai atau jurnalnya masih disusun, pencocokannya tidak tampil.
+- Semua angka dihitung dari sumbernya setiap kali dibuka, tidak disimpan.
+- Utang mitra dicatat saat tagihan terbit (PRD-014 §8), sedangkan mitra baru berhak setelah santri lunas. Karena itu angka neraca **bukan** saldo yang bisa diambil.
+
+**Penarikan** [ASUMSI rincian]:
+
+```text
+DIAJUKAN (mitra) → DIPERIKSA (kasir, per santri) → DISETUJUI (Bendahara/Admin Keuangan) → DIBAYAR (kasir) → DITERIMA (mitra)
+```
+
+1. Penanggung jawab mitra menekan **Ajukan penarikan**. Isinya hak per santri per bulan yang siap ditarik, bukan nominal bebas. Paling banyak satu penarikan yang belum selesai per lembaga.
+2. Kasir mencentang tiap santri. Yang tidak dicentang diberi alasan dan kembali ke saldo; mitra melihat alasannya.
+3. Hasil pemeriksaan menjadi pengajuan pengeluaran (PRD-004 §17) sebesar yang dicentang. Disetujui penuh atau ditolak. Batas persetujuan Yayasan (PRD-004 §16) tetap berlaku.
+4. Penyetuju **bukan** orang yang memeriksa atau membayar. Izin baru `partner.withdrawals.approve` hanya berlaku untuk penarikan mitra: Bendahara tetap **tidak** bisa menyetujui pengeluaran lain (PRD-004 §14).
+5. Kasir membayar tunai dari sesinya (PRD-017). Pembayaran transfer dicatat Bendahara atau Admin Keuangan yang bukan penyetujunya. Bukti wajib diunggah dan bisa dilihat mitra; untuk tunai tersedia **cetak tanda terima**.
+6. Mitra menekan **Uang sudah diterima**, atau **Belum diterima** dengan alasan; laporan itu dikabarkan ke bendahara. Tanpa jawaban 3 hari, mitra diingatkan; tidak pernah dianggap diterima otomatis.
+7. Jurnal tidak berubah: Dr Utang mitra / Cr kas atau bank saat dibayar. Konfirmasi mitra tidak membuat jurnal.
+8. Penarikan yang sudah dikonfirmasi mitra tidak bisa dibatalkan realisasinya.
+9. Settlement buatan bendahara (§7 butir 2) tetap ada untuk mitra yang tidak bisa memakai akunnya. Nomor `SET-…` dan data lama tidak berubah; di layar namanya menjadi **Penarikan**.
+
+**Kartu Laundri**: bulan yang lunas menampilkan **belum ditarik**, **sedang diproses**, atau **ditarik** beserta tanggalnya. Nominal tetap tidak tampil (PRD-014 §10.1).
+
 ## 8. Pembukuan [ASUMSI rincian]
 
 - Akun baru **Utang mitra** (liabilitas), dipakai semua jenis usaha; rincian per mitra dibaca dari modul Mitra.
@@ -203,36 +244,47 @@ Audit: `partner.partner_*`, `partner.unit_*`, `partner.member_*`, `partner.settl
 
 ## 10. Tahapan gabungan Mitra dan Laundry
 
-| Urutan | Tahap     | Isi                                                  |
-| ------ | --------- | ---------------------------------------------------- |
-| 1      | **MT-1a** | Kerangka modul, izin, data mitra dan jenis usaha     |
-| 2      | **MT-1b** | Akun mitra, pegawai mitra, isolasi, menu Usaha saya  |
-| 3      | **LD-1**  | Peserta laundry, ganti mitra, impor                  |
-| 4      | **LD-2**  | Tagihan khusus peserta, fee, jurnal tagihan          |
-| 5      | **MT-2**  | Hak mitra, settlement, pengajuan pengeluaran, jurnal |
-| 6      | **LD-3**  | Kartu Laundri dan laporan                            |
-| 7      | **MT-3**  | Komplain kinerja mitra (§8a)                         |
+| Urutan | Tahap     | Isi                                                                          |
+| ------ | --------- | ---------------------------------------------------------------------------- |
+| 1      | **MT-1a** | Kerangka modul, izin, data mitra dan jenis usaha                             |
+| 2      | **MT-1b** | Akun mitra, pegawai mitra, isolasi, menu Usaha saya                          |
+| 3      | **LD-1**  | Peserta laundry, ganti mitra, impor                                          |
+| 4      | **LD-2**  | Tagihan khusus peserta, fee, jurnal tagihan                                  |
+| 5      | **MT-2**  | Hak mitra, settlement, pengajuan pengeluaran, jurnal                         |
+| 6      | **LD-3**  | Kartu Laundri dan laporan                                                    |
+| 7      | **MT-3**  | Komplain kinerja mitra (§8a)                                                 |
+| 8      | **MT-4**  | Saldo mitra dan daftar utang (§7.2)                                          |
+| 9      | **TK-1**  | Role Kasir, buka dan tutup sesi (PRD-017)                                    |
+| 10     | **TK-2**  | Pemeriksaan bendahara dan laporan harian kasir (PRD-017)                     |
+| 11     | **MT-5**  | Pengajuan penarikan, pemeriksaan per santri, tanggal di Kartu Laundri (§7.2) |
+| 12     | **MT-6**  | Bukti bayar, tanda terima, konfirmasi penerimaan (§7.2)                      |
 
 ## 11. Skenario uji wajib
 
-| No.    | Skenario                                                            | Hasil                                                        |
-| ------ | ------------------------------------------------------------------- | ------------------------------------------------------------ |
-| MT-U1  | Mitra A membuka data, peserta, atau settlement Mitra B lewat alamat | 404                                                          |
-| MT-U2  | Akun mitra membuka menu Akademik, Keuangan, Asrama, HR              | Ditolak                                                      |
-| MT-U3  | Pegawai Mitra A membuka settlement mitranya                         | Ditolak                                                      |
-| MT-U4  | Penanggung jawab A mengatur ulang sandi pegawai B                   | 404                                                          |
-| MT-U5  | Tautan pegawai diakhiri saat ia sedang login                        | Permintaan berikutnya ditolak                                |
-| MT-U6  | Mitra mencoba mengubah nomor rekeningnya                            | Ditolak                                                      |
-| MT-U7  | Dua petugas membuat settlement mitra yang sama bersamaan            | Tidak ada hak yang masuk dua kali                            |
-| MT-U8  | Pengajuan ditolak                                                   | Settlement batal; haknya bisa masuk settlement berikutnya    |
-| MT-U9  | Batalkan kuitansi yang haknya ada di settlement aktif               | Ditolak dengan pesan urutannya                               |
-| MT-U10 | Akun mitra dicari di daftar pegawai/HR                              | Tidak ada                                                    |
-| MT-U11 | Arch test                                                           | Finance tidak memakai Partner; Partner tidak memakai Laundry |
-| MT-U12 | Mitra membuka komplain yang belum diteruskan, atau milik mitra lain | 404                                                          |
-| MT-U13 | Mitra membuka komplain yang diteruskan                              | Uraian tampil, nama pelapor tidak                            |
-| MT-U14 | Orang tua mengirim komplain untuk santri yang bukan anaknya         | 404                                                          |
-| MT-U15 | Bendahara KPS-3 membuka mitra yang melayani KPS-3 dan KPS-4         | Hanya hak dan settlement KPS-3 yang tampil                   |
-| MT-U16 | Bendahara KPS-3 membuka mitra yang hanya melayani KPS-4             | 404                                                          |
+| No.    | Skenario                                                                     | Hasil                                                         |
+| ------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| MT-U1  | Mitra A membuka data, peserta, atau settlement Mitra B lewat alamat          | 404                                                           |
+| MT-U2  | Akun mitra membuka menu Akademik, Keuangan, Asrama, HR                       | Ditolak                                                       |
+| MT-U3  | Pegawai Mitra A membuka settlement mitranya                                  | Ditolak                                                       |
+| MT-U4  | Penanggung jawab A mengatur ulang sandi pegawai B                            | 404                                                           |
+| MT-U5  | Tautan pegawai diakhiri saat ia sedang login                                 | Permintaan berikutnya ditolak                                 |
+| MT-U6  | Mitra mencoba mengubah nomor rekeningnya                                     | Ditolak                                                       |
+| MT-U7  | Dua petugas membuat settlement mitra yang sama bersamaan                     | Tidak ada hak yang masuk dua kali                             |
+| MT-U8  | Pengajuan ditolak                                                            | Settlement batal; haknya bisa masuk settlement berikutnya     |
+| MT-U9  | Batalkan kuitansi yang haknya ada di settlement aktif                        | Ditolak dengan pesan urutannya                                |
+| MT-U10 | Akun mitra dicari di daftar pegawai/HR                                       | Tidak ada                                                     |
+| MT-U11 | Arch test                                                                    | Finance tidak memakai Partner; Partner tidak memakai Laundry  |
+| MT-U12 | Mitra membuka komplain yang belum diteruskan, atau milik mitra lain          | 404                                                           |
+| MT-U13 | Mitra membuka komplain yang diteruskan                                       | Uraian tampil, nama pelapor tidak                             |
+| MT-U14 | Orang tua mengirim komplain untuk santri yang bukan anaknya                  | 404                                                           |
+| MT-U15 | Bendahara KPS-3 membuka mitra yang melayani KPS-3 dan KPS-4                  | Hanya hak dan settlement KPS-3 yang tampil                    |
+| MT-U16 | Bendahara KPS-3 membuka mitra yang hanya melayani KPS-4                      | 404                                                           |
+| MT-U17 | 100 santri × 120.000: 20 belum lunas, 20 siap, 10 diproses, 50 sudah diambil | Siap diambil 2.400.000; utang di neraca 6.000.000; selisih 0  |
+| MT-U18 | Santri membayar setahun di muka                                              | Hanya bulan yang sudah tiba yang siap ditarik                 |
+| MT-U19 | Kasir mencentang 8 dari 10 santri                                            | Pengajuan sebesar 8 santri; 2 kembali ke saldo dengan alasan  |
+| MT-U20 | Kasir menyetujui penarikan yang ia periksa                                   | Ditolak                                                       |
+| MT-U21 | Penarikan dibayar                                                            | Kartu Laundri menampilkan tanggalnya; Sudah diambil bertambah |
+| MT-U22 | Mitra melapor belum diterima                                                 | Bendahara diberi tahu; jurnal tidak berubah                   |
 
 ## 12. Keputusan terbuka
 

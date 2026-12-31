@@ -68,6 +68,52 @@ export function SettlementBadge({
     return <Badge variant={variants[status]}>{label}</Badge>;
 }
 
+/** Tombol Sebelumnya/Berikutnya; tidak tampil bila hanya satu halaman. */
+export function PageNav({
+    page,
+    lastPage,
+    onPage,
+    label = 'Halaman',
+}: {
+    page: number;
+    lastPage: number;
+    onPage: (page: number) => void;
+    label?: string;
+}) {
+    if (lastPage <= 1) {
+        return null;
+    }
+
+    return (
+        <nav
+            aria-label={label}
+            className="flex items-center justify-between gap-2"
+        >
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => onPage(page - 1)}
+            >
+                Sebelumnya
+            </Button>
+            <span className="text-sm text-muted-foreground">
+                Halaman {page} dari {lastPage}
+            </span>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page >= lastPage}
+                onClick={() => onPage(page + 1)}
+            >
+                Berikutnya
+            </Button>
+        </nav>
+    );
+}
+
 /** Daftar settlement; `baseUrl` membedakan halaman petugas dan halaman mitra. */
 export function SettlementList({
     settlements,
@@ -132,34 +178,11 @@ export function SettlementList({
                     </li>
                 ))}
             </ul>
-            {settlements.last_page > 1 && (
-                <nav
-                    aria-label="Halaman"
-                    className="flex items-center justify-between gap-2"
-                >
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={settlements.page <= 1}
-                        onClick={() => onPage(settlements.page - 1)}
-                    >
-                        Sebelumnya
-                    </Button>
-                    <span className="text-sm text-muted-foreground">
-                        Halaman {settlements.page} dari {settlements.last_page}
-                    </span>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={settlements.page >= settlements.last_page}
-                        onClick={() => onPage(settlements.page + 1)}
-                    >
-                        Berikutnya
-                    </Button>
-                </nav>
-            )}
+            <PageNav
+                page={settlements.page}
+                lastPage={settlements.last_page}
+                onPage={onPage}
+            />
         </>
     );
 }

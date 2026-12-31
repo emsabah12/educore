@@ -442,3 +442,118 @@ test('settlement dibayar: hanya penanggung jawab mitranya yang dikabari, saat ua
     $this->flushSession();
     $this->actingAs($a)->get($rows[0]->path)->assertOk();
 });
+
+// ── Saldo & daftar utang (PRD-015 §7.2, MT-4) ─────────────────────────────────
+
+/** @return array<string, array<string, int>> "lembaga|mitra" → angka daftar utang; sekaligus memastikan cocok dengan neraca */
+function pstPayables(mixed $test, bool $matches = true): array
+{
+    $rows = [];
+    $test->get(route('partner.payables.index'))->assertOk()->assertInertia(function (Assert $page) use (&$rows, $matches): void {
+        $props = $page->component('partner/payables')->toArray()['props'];
+
+        foreach ($props['groups'] as $group) {
+            if ($matches) {
+                expect($group['ledger'])->toBe($group['payable']);
+            }
+
+            foreach ($group['rows'] as $row) {
+                $rows["{$group['organization']}|{$row['partner']}"] = array_intersect_key($row, array_flip(['ready', 'in_process', 'unpaid', 'held', 'later', 'paid_out', 'payable']));
+            }
+        }
+    });
+
+    return $rows;
+}
+
+test('daftar utang: tiap keadaan masuk kolomnya dan totalnya selalu sama dengan Utang mitra di neraca (MT-U17)', function () {
+    pstActivateLedger($this, '2026-12-01');
+    $row = fn (int ...$values): array => $values + ['ready' => 0, 'in_process' => 0, 'unpaid' => 0, 'held' => 0, 'later' => 0, 'paid_out' => 0, 'payable' => 0];
+    $key = "{$this->smp->name}|Laundry A";
+
+    // Tagihan setahun dibuat sekaligus: hanya bulan yang sudah tiba yang menjadi utang.
+    pstBill($this, '2026-12', '2027-06');
+    expect(pstPayables($this))->toEqual([$key => $row(unpaid: 120000, payable: 120000), "{$this->smp->name}|Laundry B" => $row(unpaid: 120000, payable: 120000)]);
+
+    // Dicicil belum menjadi hak; lunas + bayar Januari di muka.
+    pstPay($this, 'Ahmad', '50.000');
+    expect(pstPayables($this)[$key])->toEqual($row(unpaid: 120000, payable: 120000));
+    pstPay($this, 'Ahmad', '210.000');
+    expect(pstPayables($this)[$key])->toEqual($row(ready: 120000, later: 120000, payable: 120000));
+
+    $settlement = pstSettle($this, $this->a, 120000);
+    expect(pstPayables($this)[$key])->toEqual($row(in_process: 120000, later: 120000, payable: 120000));
+    pstApprove($this, $settlement, '120.000')->assertSessionHasNoErrors();
+    pstRealize($this, $settlement, '120.000')->assertSessionHasNoErrors();
+    expect(pstPayables($this)[$key])->toEqual($row(later: 120000, paid_out: 120000));
+
+    // Realisasi dibatalkan → utangnya kembali.
+    $this->post(route('finance.expenses.void-realization', ['expense' => $settlement->expense_request_id]), ['reason' => 'Salah rekening'])->assertSessionHasNoErrors();
+    expect(pstPayables($this)[$key])->toEqual($row(in_process: 120000, later: 120000, payable: 120000));
+});
+
+test('daftar utang: hak santri yang berhenti setelah lunas tampil sebagai ditahan; tagihan batal tidak dihitung', function () {
+    pstActivateLedger($this, '2026-12-01');
+    pstBill($this, '2026-12', '2027-02');
+    pstPay($this, 'Ahmad', '390.000');
+    $row = Participant::query()->withoutGlobalScope('tenant')->where('enrollment_id', pstEnrollment('Ahmad'))->sole();
+    $this->post(route('laundry.participants.stop', ['participant' => $row->id]), ['last_on' => '2026-12-31', 'reason' => 'Cuci sendiri'])->assertSessionHasNoErrors();
+    $citra = Participant::query()->withoutGlobalScope('tenant')->where('enrollment_id', pstEnrollment('Citra'))->sole();
+    $this->post(route('laundry.participants.stop', ['participant' => $citra->id]), ['last_on' => '2026-12-31', 'reason' => 'Cuci sendiri'])->assertSessionHasNoErrors();
+    $this->travelTo(CarbonImmutable::parse('2027-02-10 09:00:00', BusinessClock::timezone()));
+    $rows = pstPayables($this);
+    expect($rows["{$this->smp->name}|Laundry A"])->toMatchArray(['ready' => 120000, 'held' => 240000, 'payable' => 360000])
+        ->and($rows["{$this->smp->name}|Laundry B"])->toMatchArray(['unpaid' => 120000, 'held' => 0, 'payable' => 120000]);
+});
+
+test('daftar utang: petugas lembaga hanya melihat lembaganya; tanpa izin 403; pembukuan belum dimulai → tanpa pencocokan', function () {
+    pstBill($this);
+    pstBill($this, organization: $this->mts);
+    $this->get(route('partner.payables.index'))->assertOk()->assertInertia(fn (Assert $page) => $page->where('ledgerState', 'BELUM_MULAI')->has('groups', 2)->where('groups.0.ledger', null));
+
+    pstAs($this, 'bendahara', $this->smp);
+    expect(array_keys(pstPayables($this, matches: false)))->toBe(["{$this->smp->name}|Laundry A", "{$this->smp->name}|Laundry B"]);
+    pstAs($this, 'pengurus-asrama', $this->smp);
+    $this->get(route('partner.payables.index'))->assertForbidden();
+});
+
+test('saldo mitra: hanya miliknya, dengan riwayat dan saldo berjalan; pembayaran keluar menguranginya (MT-U18)', function () {
+    $this->post(route('partner.members.store', ['partner' => $this->a->id]), ['name' => 'PJ A', 'username' => 'pj.a'])->assertSessionHasNoErrors();
+    $user = User::query()->where('username', 'pj.a')->sole();
+    $user->forceFill(['must_change_password' => false])->save();
+    $open = function () use ($user): array {
+        $this->flushSession();
+        $this->actingAs($user);
+        $props = [];
+        $this->get(route('partner.my-settlements.index'))->assertOk()->assertInertia(function (Assert $page) use (&$props): void {
+            $props = $page->toArray()['props'];
+        });
+        pstAsAdmin($this);
+
+        return $props;
+    };
+    expect($open())->toMatchArray(['balances' => [], 'history' => ['rows' => [], 'total' => 0, 'page' => 1, 'last_page' => 1]]);
+
+    pstBill($this, '2026-12', '2027-02');
+    pstBill($this, organization: $this->mts);
+    pstPay($this, 'Ahmad', '390.000');
+    pstPay($this, 'Budi', '130.000', $this->mts);
+    pstPay($this, 'Citra', '130.000');
+    $settlement = pstSettle($this, $this->a, 120000);
+    pstApprove($this, $settlement, '120.000')->assertSessionHasNoErrors();
+    pstRealize($this, $settlement, '120.000')->assertSessionHasNoErrors();
+
+    $props = $open();
+    $rows = collect($props['balances'])->keyBy('organization_id');
+    expect($rows)->toHaveCount(2)
+        ->and($rows[$this->smp->id])->toMatchArray(['partner' => 'Laundry A', 'ready' => 0, 'later' => 240000, 'paid_out' => 120000])
+        ->and($rows[$this->mts->id])->toMatchArray(['ready' => 120000, 'paid_out' => 0])
+        ->and(array_map(fn (array $move): array => [$move['date'], $move['amount_in'], $move['amount_out'], $move['count'], $move['balance']], $props['history']['rows']))
+        ->toBe([['2026-12-30', 0, 120000, 1, 120000], ['2026-12-30', 240000, 0, 2, 240000]])
+        ->and($props['history']['rows'][0]['settlement'])->toBe($settlement->number)
+        ->and(json_encode($props['balances']).json_encode($props['history']))->not->toContain('Laundry B')->not->toContain('Ahmad');
+
+    // Bulan berikutnya tiba → bagian yang dibayar di muka menjadi siap diambil.
+    $this->travelTo(CarbonImmutable::parse('2027-01-02 09:00:00', BusinessClock::timezone()));
+    expect(collect($open()['balances'])->firstWhere('organization_id', $this->smp->id))->toMatchArray(['ready' => 120000, 'later' => 120000]);
+});

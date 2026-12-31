@@ -26,6 +26,7 @@ use Modules\Partner\Application\Settlement\EntitlementLedger;
 use Modules\Partner\Application\Settlement\ManageSettlements;
 use Modules\Partner\Contracts\CurrentPartner;
 use Modules\Partner\Contracts\GuardianComplaints;
+use Modules\Partner\Contracts\PartnerBillingRegistry;
 use Modules\Partner\Contracts\PartnerCustomerRegistry;
 use Modules\Partner\Contracts\PartnerEntitlements;
 use Modules\Partner\Contracts\PartnerUnits;
@@ -55,6 +56,7 @@ class PartnerServiceProvider extends ModuleServiceProvider
         $this->app->bind(PartnerEntitlements::class, EntitlementLedger::class);
         $this->app->bind(GuardianComplaints::class, GuardianComplaintDesk::class);
         $this->app->singleton(PartnerCustomerRegistry::class);
+        $this->app->singleton(PartnerBillingRegistry::class);
     }
 
     public function boot(): void

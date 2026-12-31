@@ -85,6 +85,27 @@ final class AudienceFeeStore implements AudienceFees
         return $rows;
     }
 
+    public function unsettled(string $tenantId, string $audience, ?array $organizationIds, string $until): array
+    {
+        $open = [];
+        $void = [];
+
+        foreach (DB::table('fn_invoices as i')->join('fn_fee_types as t', 't.id', '=', 'i.fee_type_id')
+            ->where('i.tenant_id', $tenantId)->where('t.audience', $audience)
+            ->when($organizationIds !== null, fn (Builder $query) => $query->whereIn('i.organization_id', $organizationIds ?? []))
+            ->where('i.period', '<=', $until)
+            ->where('i.status', '!=', InvoiceStatus::Paid->value)
+            ->get(['i.id', 'i.status']) as $row) {
+            if ($row->status === InvoiceStatus::Void->value) {
+                $void[] = (string) $row->id;
+            } else {
+                $open[] = (string) $row->id;
+            }
+        }
+
+        return ['open' => $open, 'void' => $void];
+    }
+
     public function lockOpen(string $tenantId, string $audience, string $enrollmentId): array
     {
         $ids = [];

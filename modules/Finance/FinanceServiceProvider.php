@@ -39,6 +39,7 @@ use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Ledger\LedgerPostingRegistry;
 use Modules\Finance\Application\Ledger\LedgerReports;
 use Modules\Finance\Application\Ledger\LedgerSetup;
+use Modules\Finance\Application\Ledger\PartnerPayableBalances;
 use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Application\Online\HttpMidtransGateway;
 use Modules\Finance\Application\Online\MidtransGateway;
@@ -53,6 +54,7 @@ use Modules\Finance\Contracts\ExpenseLinks;
 use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Contracts\LedgerPostings;
 use Modules\Finance\Contracts\LinkedExpenses;
+use Modules\Finance\Contracts\PartnerPayables;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 
 /**
@@ -80,6 +82,7 @@ class FinanceServiceProvider extends ModuleServiceProvider
         // PRD-014 LD-2: jenis biaya khusus peserta usaha mitra.
         $this->app->singleton(FeeAudiences::class);
         $this->app->bind(AudienceFees::class, AudienceFeeStore::class);
+        $this->app->bind(PartnerPayables::class, PartnerPayableBalances::class);
         // PRD-004 §17 (MT-2): pengajuan pengeluaran dari modul lain.
         $this->app->bind(LinkedExpenses::class, LinkedExpenseStore::class);
     }

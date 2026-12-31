@@ -418,7 +418,7 @@ const myComplaintsNavItem: NavItem = {
 };
 
 const mySettlementsNavItem: NavItem = {
-    title: 'Hak & pembayaran',
+    title: 'Saldo & pembayaran',
     href: '/usaha-saya/settlement',
     icon: HandCoins,
 };
@@ -706,6 +706,12 @@ const partnerSettlementsNavItem: NavItem = {
     title: 'Settlement mitra',
     href: '/mitra/settlement',
     icon: HandCoins,
+};
+
+const partnerPayablesNavItem: NavItem = {
+    title: 'Daftar utang mitra',
+    href: '/mitra/utang',
+    icon: Scale,
 };
 
 const partnersNavItem: NavItem = {
@@ -1058,6 +1064,7 @@ export function useNavGroups(): NavGroup[] {
                 ...when(permissions.includes('partner.partners.view'), [
                     partnersNavItem,
                     partnerSettlementsNavItem,
+                    partnerPayablesNavItem,
                 ]),
                 ...when(
                     permissions.includes('partner.complaints.create') ||

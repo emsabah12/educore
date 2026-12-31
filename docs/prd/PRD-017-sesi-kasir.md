@@ -1,0 +1,125 @@
+# PRD-017 — Sesi Kasir (Buka dan Tutup Kas Harian)
+
+- **Versi:** 1.0 (2026-12-31: disetujui owner), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-31. Belum dibangun; TK-1 dikerjakan sesudah MT-4 (PRD-015 §10).
+- **Bergantung pada:** PRD-003 §16 (Kasir), PRD-004 (kas, pengeluaran), PRD-005 (tabungan), PRD-007 (pembukuan)
+- **Dipakai oleh:** PRD-015 §7.2 (penarikan saldo mitra)
+- **Asal:** permintaan owner 2026-12-31: "aturan saldo awal jaga, penerimaan dan pengeluaran kasir jadi bisa diaudit setiap hari".
+
+Label: **[OWNER]** = keputusan owner · **[ASUMSI]** = usulan, perlu persetujuan.
+
+## 1. Tujuan
+
+Setiap hari bisa dijawab: kasir mulai dengan uang berapa, menerima dan mengeluarkan berapa, uang di laci seharusnya berapa, dan kenyataannya berapa.
+
+## 2. Keputusan owner (2026-12-31)
+
+| ID       | Topik           | Keputusan                                                                                                                                                 |
+| -------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-TK-01 | Orang           | Kasir **berbeda** dari bendahara [OWNER]                                                                                                                  |
+| OD-TK-02 | Kontrol harian  | Ada saldo awal jaga, penerimaan, dan pengeluaran kasir yang bisa diaudit setiap hari [OWNER]                                                              |
+| OD-TK-03 | Penarikan mitra | Kasir memeriksa rinciannya per santri dan mengeluarkan uangnya [OWNER]                                                                                    |
+| OD-TK-04 | Selisih kas     | Kurang → beban **Selisih kas**; lebih → pendapatan **Selisih kas**; dijurnal saat bendahara menandai Diperiksa [OWNER]. Tunjukkan ke akuntan sebelum TK-2 |
+| OD-TK-05 | Pemeriksa       | **Bendahara** memeriksa sesi kasir setiap hari [OWNER]                                                                                                    |
+
+## 3. Keadaan sekarang (diperiksa di kode, 2026-12-31)
+
+- Belum ada role Kasir. Halaman Kasir dipakai pemegang izin catat pembayaran (Bendahara, Admin Keuangan, Admin Yayasan).
+- Tiap lembaga punya satu rekening **Kas tunai**. Tidak ada catatan uang mana yang dipegang siapa.
+- Setoran dan penarikan tabungan dicatat di rekening **Titipan tabungan**, padahal uang tunainya masuk laci yang sama. Jadi saldo Kas tunai saja tidak bisa dipakai mencocokkan isi laci.
+
+## 4. Alur [ASUMSI]
+
+```text
+Buka sesi (hitung modal awal) → terima & keluarkan tunai → tutup sesi (hitung fisik)
+   → serahkan ke bendahara → bendahara menghitung ulang → DIPERIKSA
+```
+
+1. **Buka sesi**: kasir memilih lembaga dan mengisi modal awal yang diterima dari bendahara. Satu kasir punya paling banyak satu sesi terbuka per lembaga.
+2. **Selama sesi**: setiap transaksi tunai kasir otomatis masuk sesinya. Tanpa sesi terbuka, kasir tidak bisa mencatat transaksi tunai.
+3. **Tutup sesi**: kasir mengisi jumlah uang fisik per pecahan. Angka menurut sistem baru tampil **sesudah** hitungan disimpan, supaya hitungannya jujur.
+4. **Selisih** bukan nol → alasan wajib diisi.
+5. **Pemeriksaan**: bendahara menghitung uang yang diterima, lalu menandai **Diperiksa** atau mengembalikannya dengan catatan.
+6. Sesi yang sudah ditutup tidak bisa diubah.
+
+## 5. Rumus
+
+| Bagian               | Isi                                                                              |
+| -------------------- | -------------------------------------------------------------------------------- |
+| Modal awal           | Dihitung kasir saat buka                                                         |
+| + Penerimaan tunai   | Pembayaran siswa, setoran tabungan                                               |
+| − Pengeluaran tunai  | Penarikan saldo mitra, pengeluaran lain yang sudah disetujui, penarikan tabungan |
+| = Seharusnya di laci | Dihitung sistem                                                                  |
+| Uang fisik           | Dihitung kasir saat tutup                                                        |
+| **Selisih**          | Fisik − seharusnya                                                               |
+
+Transfer, pembayaran online, dan bayar tagihan dari tabungan tampil terpisah dan **tidak** dihitung, karena uangnya tidak lewat laci.
+
+Contoh: modal 1.000.000 + penerimaan 7.500.000 − penarikan mitra 2.400.000 = seharusnya 6.100.000. Fisik 6.090.000 → selisih **kurang 10.000**.
+
+## 6. Aturan pengaman [ASUMSI]
+
+- Transaksi tunai kasir selalu bertanggal hari itu. Tanggal mundur hanya lewat bendahara atau impor, dan tidak masuk sesi.
+- Kasir hanya bisa membatalkan kuitansinya sendiri selama sesinya masih terbuka. Sesudah ditutup, pembatalan dilakukan bendahara dan tampil sebagai koreksi di laporan sesi itu.
+- Pengeluaran tidak boleh melebihi uang di laci menurut sistem.
+- Kasir hanya membayar pengajuan yang **sudah disetujui** (PRD-004 §14), dan tidak boleh membayar yang ia setujui sendiri.
+- Bendahara tidak bisa memeriksa sesinya sendiri.
+- Sesi yang belum ditutup sampai hari berganti: kasir harus menutupnya dulu sebelum mencatat transaksi baru, dan bendahara melihatnya di Beranda.
+- Kewajiban membuka sesi **dinyalakan per lembaga**. Selama belum dinyalakan, cara kerja sekarang tidak berubah.
+
+## 7. Pembukuan [ASUMSI]
+
+- Modal awal dan penyerahan uang ke bendahara **tidak membuat jurnal**: uangnya tetap Kas tunai lembaga yang sama, hanya berpindah tangan.
+- Setor ke bank tetap lewat Mutasi (PRD-004 §15).
+- Selisih dicatat di sesi dan laporannya, lalu dijurnal menurut OD-TK-04.
+
+## 8. Hak akses [ASUMSI]
+
+| Izin                      | Isi                                                                               | Role                                                 |
+| ------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `finance.cashier.operate` | Buka dan tutup sesi sendiri, bayarkan pengajuan yang sudah disetujui secara tunai | **Kasir** (role baru), Admin Keuangan, Admin Yayasan |
+| `finance.cashier.verify`  | Lihat dan periksa sesi semua kasir di lembaganya                                  | Bendahara, Admin Keuangan, Admin Yayasan             |
+
+Role **Kasir** juga mendapat: lihat tagihan, catat pembayaran siswa, lihat dan catat tabungan. Kasir **tidak** bisa mengajukan atau menyetujui pengeluaran, mengubah tarif dan tagihan, mencatat mutasi, atau membuka pembukuan.
+
+Di luar cakupan 404; tanpa izin 403.
+
+## 9. Halaman [ASUMSI]
+
+- **Keuangan → Sesi kasir**: buka, isi berjalan, tutup; daftar sesi per tanggal dan kasir bagi pemeriksa.
+- **Laporan harian kasir**: satu sesi satu lembar, berisi rumus §5, rincian transaksi, pecahan uang, selisih, serta tanda tangan kasir dan bendahara. Cetak dan unduh .xlsx.
+- Beranda bendahara: sesi yang menunggu diperiksa atau lupa ditutup.
+
+Audit: `finance.cashier_session_opened|closed|returned|verified`.
+
+## 10. Tahapan
+
+| Tahap    | Isi                                                         |
+| -------- | ----------------------------------------------------------- |
+| **TK-1** | Role Kasir, buka dan tutup sesi, transaksi tunai masuk sesi |
+| **TK-2** | Pemeriksaan bendahara, laporan harian, kartu Beranda        |
+
+Urutan gabungan dengan Mitra ada di PRD-015 §10.
+
+## 11. Skenario uji wajib
+
+| No.    | Skenario                                                | Hasil                                |
+| ------ | ------------------------------------------------------- | ------------------------------------ |
+| TK-U1  | Kasir menerima tunai tanpa sesi terbuka                 | Ditolak dengan petunjuk membuka sesi |
+| TK-U2  | Contoh §5                                               | Selisih −10.000; alasan wajib        |
+| TK-U3  | Pembayaran transfer dan online di tengah sesi           | Tampil terpisah, tidak dihitung      |
+| TK-U4  | Setoran dan penarikan tabungan tunai                    | Ikut dihitung                        |
+| TK-U5  | Kuitansi dibatalkan saat sesi terbuka                   | Penerimaan berkurang                 |
+| TK-U6  | Kasir membatalkan kuitansi dari sesi yang sudah ditutup | Ditolak                              |
+| TK-U7  | Kasir membuka sesi kasir lain                           | 404                                  |
+| TK-U8  | Bendahara memeriksa sesi miliknya sendiri               | Ditolak                              |
+| TK-U9  | Dua transaksi keluar bersamaan melebihi isi laci        | Salah satu ditolak                   |
+| TK-U10 | Lembaga yang belum menyalakan kewajiban sesi            | Cara kerja lama tetap jalan          |
+
+## 12. Keputusan terbuka
+
+Tidak ada. Butir berlabel [ASUMSI] disetujui bersama PRD ini.
+
+## 13. Di luar ruang lingkup
+
+Laci otomatis, mesin EDC, batas uang di laci, dan pergantian kasir di tengah sesi.

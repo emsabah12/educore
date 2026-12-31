@@ -5,6 +5,7 @@ namespace Modules\Partner\Http\Controllers;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Partner\Application\Balance\PartnerBalances;
 use Modules\Partner\Application\Settlement\SettlementDirectory;
 use Modules\Partner\Contracts\CurrentPartner;
 use Modules\Partner\Http\Controllers\Concerns\HandlesPartnerActions;
@@ -20,6 +21,7 @@ final class MySettlementController
     public function __construct(
         private readonly CurrentPartner $current,
         private readonly SettlementDirectory $directory,
+        private readonly PartnerBalances $balances,
     ) {}
 
     public function index(Request $request): Response
@@ -27,7 +29,8 @@ final class MySettlementController
         $partnerId = $this->managedPartnerId();
 
         return Inertia::render('partner/my-settlements', [
-            'ready' => $this->directory->ready($this->tenantId(), null, $partnerId),
+            'balances' => $this->balances->rows($this->tenantId(), null, $partnerId),
+            'history' => $this->balances->history($this->tenantId(), $partnerId, $request->integer('riwayat', 1)),
             'settlements' => $this->directory->list($this->tenantId(), null, $partnerId, null, $request->integer('halaman', 1)),
         ]);
     }

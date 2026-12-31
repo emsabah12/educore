@@ -1,45 +1,117 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import { sumOf } from '@/components/partner/balance-parts';
+import type {
+    BalanceKey,
+    BalanceRow,
+} from '@/components/partner/balance-parts';
 import {
+    formatDate,
     formatRupiah,
+    PageNav,
     SettlementList,
 } from '@/components/partner/settlement-parts';
 import type { SettlementPage } from '@/components/partner/settlement-parts';
 
+type Move = {
+    date: string;
+    amount_in: number;
+    amount_out: number;
+    count: number;
+    balance: number;
+    settlement_id: string | null;
+    settlement: string | null;
+};
+
 type Props = {
-    ready: {
-        organization_id: string;
-        organization: string;
-        ready_count: number;
-        ready: number;
-        later: number;
-    }[];
+    balances: BalanceRow[];
+    history: { rows: Move[]; total: number; page: number; last_page: number };
     settlements: SettlementPage;
 };
 
-/** Usaha saya → Hak & pembayaran (PRD-015 §6.3, MT-2): penanggung jawab mitra, hanya lihat. */
-export default function MySettlements({ ready, settlements }: Props) {
+/** Bagian yang belum bisa diambil, beserta sebabnya. */
+const waiting: { key: BalanceKey; label: string; hint: string }[] = [
+    {
+        key: 'unpaid',
+        label: 'Santri belum lunas',
+        hint: 'Masuk saldo setelah tagihannya lunas.',
+    },
+    {
+        key: 'later',
+        label: 'Dibayar di muka',
+        hint: 'Bisa diambil mulai tanggal 1 bulan tagihannya.',
+    },
+    {
+        key: 'held',
+        label: 'Ditahan',
+        hint: 'Santrinya sudah berhenti; sedang diurus pesantren.',
+    },
+];
+
+/** Usaha saya → Saldo & pembayaran (PRD-015 §6.3, §7.2; MT-2, MT-4): penanggung jawab mitra, hanya lihat. */
+export default function MySettlements({
+    balances,
+    history,
+    settlements,
+}: Props) {
+    const open = (query: { halaman?: number; riwayat?: number }) =>
+        router.get(
+            '/usaha-saya/settlement',
+            {
+                halaman: settlements.page,
+                riwayat: history.page,
+                ...query,
+            },
+            { preserveScroll: true, preserveState: true },
+        );
+    const visibleWaiting = waiting.filter(
+        ({ key }) => sumOf(balances, key) !== 0,
+    );
+
     return (
         <>
-            <Head title="Hak & pembayaran" />
+            <Head title="Saldo & pembayaran" />
 
             <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Heading
-                    title="Hak & pembayaran"
+                    title="Saldo & pembayaran"
                     description="Hak usaha Anda dari tagihan santri yang sudah lunas, dan pembayarannya oleh pesantren."
                 />
 
-                <section aria-labelledby="ready-title" className="space-y-3">
-                    <h2 id="ready-title" className="font-medium">
-                        Belum dibayarkan
+                <section aria-labelledby="balance-title" className="space-y-3">
+                    <h2 id="balance-title" className="sr-only">
+                        Saldo
                     </h2>
-                    {ready.length === 0 ? (
-                        <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
-                            Tidak ada hak yang menunggu dibayarkan.
-                        </p>
-                    ) : (
+                    <dl className="grid gap-3 sm:grid-cols-3">
+                        <div className="rounded-xl border bg-card p-4">
+                            <dt className="text-sm text-muted-foreground">
+                                Siap diambil
+                            </dt>
+                            <dd className="mt-1 text-2xl font-semibold break-words text-primary tabular-nums">
+                                {formatRupiah(sumOf(balances, 'ready'))}
+                            </dd>
+                        </div>
+                        <div className="rounded-xl border bg-card p-4">
+                            <dt className="text-sm text-muted-foreground">
+                                Sedang diproses
+                            </dt>
+                            <dd className="mt-1 text-2xl font-semibold break-words tabular-nums">
+                                {formatRupiah(sumOf(balances, 'in_process'))}
+                            </dd>
+                        </div>
+                        <div className="rounded-xl border bg-card p-4">
+                            <dt className="text-sm text-muted-foreground">
+                                Sudah diambil
+                            </dt>
+                            <dd className="mt-1 text-2xl font-semibold break-words tabular-nums">
+                                {formatRupiah(sumOf(balances, 'paid_out'))}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    {balances.length > 1 && (
                         <ul className="divide-y rounded-xl border">
-                            {ready.map((row) => (
+                            {balances.map((row) => (
                                 <li
                                     key={row.organization_id}
                                     className="flex flex-col gap-1 p-4 sm:flex-row sm:items-center sm:justify-between"
@@ -52,14 +124,105 @@ export default function MySettlements({ ready, settlements }: Props) {
                                             {formatRupiah(row.ready)}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            {row.ready_count} tagihan
-                                            {row.later > 0 &&
-                                                ` · ${formatRupiah(row.later)} menunggu bulannya`}
+                                            {`Diproses ${formatRupiah(row.in_process)} · sudah diambil ${formatRupiah(row.paid_out)}`}
                                         </p>
                                     </div>
                                 </li>
                             ))}
                         </ul>
+                    )}
+                </section>
+
+                {visibleWaiting.length > 0 && (
+                    <section
+                        aria-labelledby="waiting-title"
+                        className="space-y-3"
+                    >
+                        <h2 id="waiting-title" className="font-medium">
+                            Belum bisa diambil
+                        </h2>
+                        <ul className="divide-y rounded-xl border">
+                            {visibleWaiting.map(({ key, label, hint }) => (
+                                <li
+                                    key={key}
+                                    className="flex items-start justify-between gap-4 p-4"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="font-medium">{label}</p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {hint}
+                                        </p>
+                                    </div>
+                                    <span className="font-semibold whitespace-nowrap tabular-nums">
+                                        {formatRupiah(sumOf(balances, key))}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+
+                <section aria-labelledby="moves-title" className="space-y-3">
+                    <h2 id="moves-title" className="font-medium">
+                        Riwayat saldo
+                    </h2>
+                    {history.rows.length === 0 ? (
+                        <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+                            Belum ada. Hak Anda muncul di sini setelah tagihan
+                            santri lunas.
+                        </p>
+                    ) : (
+                        <>
+                            <ul className="divide-y rounded-xl border">
+                                {history.rows.map((move) => (
+                                    <li
+                                        key={`${move.date}-${move.settlement_id ?? 'masuk'}`}
+                                        className="flex items-start justify-between gap-4 p-4"
+                                    >
+                                        <div className="min-w-0">
+                                            {move.settlement_id === null ? (
+                                                <p className="font-medium">
+                                                    {`Hak dari ${move.count} tagihan lunas`}
+                                                </p>
+                                            ) : (
+                                                <p className="font-medium break-words">
+                                                    {'Dibayar '}
+                                                    <Link
+                                                        href={`/usaha-saya/settlement/${move.settlement_id}`}
+                                                        className="text-primary hover:underline"
+                                                    >
+                                                        {move.settlement}
+                                                    </Link>
+                                                </p>
+                                            )}
+                                            <p className="text-sm text-muted-foreground">
+                                                {formatDate(move.date)}
+                                            </p>
+                                        </div>
+                                        <div className="text-right whitespace-nowrap tabular-nums">
+                                            <p className="font-semibold">
+                                                {move.settlement_id === null
+                                                    ? `+ ${formatRupiah(move.amount_in)}`
+                                                    : `− ${formatRupiah(move.amount_out)}`}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                {`Saldo ${formatRupiah(move.balance)}`}
+                                            </p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="text-xs text-muted-foreground">
+                                Saldo di riwayat = siap diambil + sedang
+                                diproses.
+                            </p>
+                            <PageNav
+                                label="Halaman riwayat saldo"
+                                page={history.page}
+                                lastPage={history.last_page}
+                                onPage={(page) => open({ riwayat: page })}
+                            />
+                        </>
                     )}
                 </section>
 
@@ -72,11 +235,7 @@ export default function MySettlements({ ready, settlements }: Props) {
                         baseUrl="/usaha-saya/settlement"
                         showPartner={false}
                         empty="Belum ada settlement."
-                        onPage={(page) =>
-                            router.get('/usaha-saya/settlement', {
-                                halaman: page,
-                            })
-                        }
+                        onPage={(page) => open({ halaman: page })}
                     />
                 </section>
             </div>

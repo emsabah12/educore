@@ -21,7 +21,7 @@ export default function MySettlementShow({ settlement, items }: Props) {
                     className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
                 >
                     <ArrowLeft className="size-4" />
-                    Kembali ke hak & pembayaran
+                    Kembali ke saldo & pembayaran
                 </Link>
                 <SettlementSummary settlement={settlement} />
                 <SettlementItems items={items} total={settlement.total} />
