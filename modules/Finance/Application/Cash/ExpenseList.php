@@ -12,7 +12,7 @@ use Modules\Finance\Domain\Cash\ExpenseStatus;
  * Daftar pengajuan pengeluaran (PRD-004 §6, KS-3) untuk sekumpulan kas. Hak akses dicek pemanggil.
  * Urut: menunggu persetujuan, siap direalisasi, lalu yang lain; terbaru dulu.
  *
- * @phpstan-type ExpenseRow array{id: string, organization_id: string|null, category: string, description: string, amount: int, approved_amount: int|null, needed_on: string|null, status: string, status_label: string, requested_by: string|null, requested_by_id: string|null, requested_at: string, decided_by: string|null, decided_at: string|null, decision_note: string|null, first_decision: array{by: string|null, by_id: string|null, at: string, amount: int, note: string|null}|null, attachment_name: string|null, proof_name: string|null, linked: array{label: string, url: string}|null, realized: array{account: string, date: string, amount: int}|null, links?: list<array{label: string, url: string, value: int}>}
+ * @phpstan-type ExpenseRow array{id: string, organization_id: string|null, source: string|null, category: string, description: string, amount: int, approved_amount: int|null, needed_on: string|null, status: string, status_label: string, requested_by: string|null, requested_by_id: string|null, requested_at: string, decided_by: string|null, decided_by_id: string|null, decided_at: string|null, decision_note: string|null, first_decision: array{by: string|null, by_id: string|null, at: string, amount: int, note: string|null}|null, attachment_name: string|null, proof_name: string|null, linked: array{label: string, url: string}|null, realized: array{account: string, date: string, amount: int}|null, links?: list<array{label: string, url: string, value: int}>}
  */
 final class ExpenseList
 {
@@ -59,7 +59,7 @@ final class ExpenseList
             ->limit(self::PER_PAGE)
             ->get([
                 'r.id', 'r.organization_id', 'r.description', 'r.amount', 'r.approved_amount', 'r.needed_on', 'r.status', 'r.created_at',
-                'r.decided_at', 'r.decision_note', 'r.attachment_name', 'r.proof_name', 'r.source_label', 'r.source_url', 'r.requested_by_membership_id',
+                'r.decided_at', 'r.decision_note', 'r.attachment_name', 'r.proof_name', 'r.source', 'r.source_label', 'r.source_url', 'r.requested_by_membership_id', 'r.decided_by_membership_id',
                 'r.first_decided_by_membership_id', 'r.first_decided_at', 'r.first_approved_amount', 'r.first_decision_note',
                 'c.name as category', 'rp.name as requested_by', 'dp.name as decided_by', 'fp.name as first_decided_by',
                 'e.entry_date as realized_date', 'e.amount as realized_amount', 'a.name as realized_account',
@@ -69,6 +69,7 @@ final class ExpenseList
             $rows[] = [
                 'id' => (string) $row->id,
                 'organization_id' => $row->organization_id === null ? null : (string) $row->organization_id,
+                'source' => $row->source === null ? null : (string) $row->source,
                 'category' => (string) $row->category,
                 'description' => (string) $row->description,
                 'amount' => (int) $row->amount,
@@ -80,6 +81,7 @@ final class ExpenseList
                 'requested_by_id' => $row->requested_by_membership_id === null ? null : (string) $row->requested_by_membership_id,
                 'requested_at' => self::day((string) $row->created_at),
                 'decided_by' => $row->decided_by === null ? null : (string) $row->decided_by,
+                'decided_by_id' => $row->decided_by_membership_id === null ? null : (string) $row->decided_by_membership_id,
                 'decided_at' => $row->decided_at === null ? null : self::day((string) $row->decided_at),
                 'decision_note' => $row->decision_note === null ? null : (string) $row->decision_note,
                 'first_decision' => $row->first_decided_at === null ? null : [
@@ -119,10 +121,13 @@ final class ExpenseList
     /**
      * Pengajuan kas lembaga yang menunggu persetujuan kedua tingkat Yayasan (KS-5), tanpa pengajuan $membershipId
      * sendiri dan tanpa yang tahap pertamanya ia setujui (Beranda penyetuju tingkat Yayasan).
+     *
+     * @param  string|null  $source  hanya pengajuan sumber ini; null = semua selain $exceptSources
+     * @param  list<string>  $exceptSources
      */
-    public function countAwaitingFoundation(string $tenantId, string $membershipId): int
+    public function countAwaitingFoundation(string $tenantId, string $membershipId, ?string $source = null, array $exceptSources = []): int
     {
-        return DB::table('fn_expense_requests')
+        return $this->fromSource(DB::table('fn_expense_requests'), $source, $exceptSources)
             ->where('tenant_id', $tenantId)
             ->where('status', ExpenseStatus::AwaitingFoundation->value)
             ->where(fn (Builder $where) => $where->whereNull('requested_by_membership_id')->orWhere('requested_by_membership_id', '!=', $membershipId))
@@ -142,10 +147,12 @@ final class ExpenseList
      * Jumlah pengajuan berstatus $status di kas tersebut, opsional tanpa pengajuan milik $exceptRequester (Beranda).
      *
      * @param  list<string>  $organizationIds
+     * @param  string|null  $source  hanya pengajuan sumber ini; null = semua selain $exceptSources
+     * @param  list<string>  $exceptSources
      */
-    public function count(string $tenantId, array $organizationIds, bool $includeYayasan, ExpenseStatus $status, ?string $exceptRequester = null): int
+    public function count(string $tenantId, array $organizationIds, bool $includeYayasan, ExpenseStatus $status, ?string $exceptRequester = null, ?string $source = null, array $exceptSources = []): int
     {
-        return DB::table('fn_expense_requests')
+        return $this->fromSource(DB::table('fn_expense_requests'), $source, $exceptSources)
             ->where('tenant_id', $tenantId)
             ->where('status', $status->value)
             ->where(function (Builder $where) use ($organizationIds, $includeYayasan): void {
@@ -159,5 +166,15 @@ final class ExpenseList
                 ->whereNull('requested_by_membership_id')
                 ->orWhere('requested_by_membership_id', '!=', $exceptRequester)))
             ->count();
+    }
+
+    /**
+     * @param  list<string>  $exceptSources
+     */
+    private function fromSource(Builder $query, ?string $source, array $exceptSources): Builder
+    {
+        return $source !== null
+            ? $query->where('source', $source)
+            : $query->where(fn (Builder $where) => $where->whereNull('source')->orWhereNotIn('source', $exceptSources));
     }
 }

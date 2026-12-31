@@ -15,6 +15,7 @@ use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
+use Modules\Finance\Contracts\LinkedExpenseApprovers;
 use Modules\Finance\Domain\Cash\CashAccountKind;
 use Modules\Finance\Domain\Cash\CashDirection;
 use Modules\Finance\Domain\Cash\CashEntrySource;
@@ -52,6 +53,7 @@ final class ManageExpenses
         private readonly LedgerLock $lock,
         private readonly FinanceNotifications $notifications,
         private readonly CashierDrawer $drawer,
+        private readonly LinkedExpenseApprovers $approvers,
     ) {}
 
     /**
@@ -328,6 +330,11 @@ final class ManageExpenses
 
                 $value = Rupiah::parse($amount, 'amount', 'jumlah realisasi', 1, (int) $request->approved_amount);
                 $this->assertFullAmount($request, $value, 'amount');
+
+                if ($this->approvers->permission($request->source === null ? null : (string) $request->source) !== null) {
+                    $this->assertNotDecidedBy($request, $membershipId);
+                }
+
                 $sessionId = $this->drawerSession($request, $accountId, $day, $value, $membershipId, $fromDrawer);
 
                 $account = Str::isUuid($accountId)
@@ -503,29 +510,39 @@ final class ManageExpenses
             return null;
         }
 
-        if (in_array($membershipId, [$request->decided_by_membership_id, $request->first_decided_by_membership_id], true)) {
-            throw FinanceException::make('form', 'Anda yang menyetujui pengajuan ini, jadi uangnya harus dikeluarkan orang lain.');
-        }
-
+        $this->assertNotDecidedBy($request, $membershipId);
         $this->drawer->assertEnough($sessionId, $value, 'amount');
 
         return $sessionId;
     }
 
     /**
-     * Kas pemilik pengajuan & pengajunya (untuk cek hak akses), atau false bila tidak ada di yayasan ini.
+     * Penyetuju tidak mengeluarkan uangnya sendiri (PRD-017 §6, PRD-015 §7.2 butir 4).
      *
-     * @return array{organization_id: string|null, requested_by: string|null}|false
+     * @throws FinanceException
+     */
+    private function assertNotDecidedBy(stdClass $request, ?string $membershipId): void
+    {
+        if ($membershipId !== null && in_array($membershipId, [$request->decided_by_membership_id, $request->first_decided_by_membership_id], true)) {
+            throw FinanceException::make('form', 'Anda yang menyetujui pengajuan ini, jadi uangnya harus dikeluarkan orang lain.');
+        }
+    }
+
+    /**
+     * Kas pemilik pengajuan, pengajunya & modul asalnya (untuk cek hak akses), atau false bila tidak ada di yayasan ini.
+     *
+     * @return array{organization_id: string|null, requested_by: string|null, source: string|null}|false
      */
     public function ownerOf(string $tenantId, string $requestId): array|false
     {
         $request = Str::isUuid($requestId)
-            ? DB::table('fn_expense_requests')->where('tenant_id', $tenantId)->where('id', $requestId)->first(['organization_id', 'requested_by_membership_id'])
+            ? DB::table('fn_expense_requests')->where('tenant_id', $tenantId)->where('id', $requestId)->first(['organization_id', 'requested_by_membership_id', 'source'])
             : null;
 
         return $request === null ? false : [
             'organization_id' => $request->organization_id === null ? null : (string) $request->organization_id,
             'requested_by' => $request->requested_by_membership_id === null ? null : (string) $request->requested_by_membership_id,
+            'source' => $request->source === null ? null : (string) $request->source,
         ];
     }
 

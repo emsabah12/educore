@@ -67,9 +67,10 @@ test('sinkronisasi mengisi katalog bawaan Core, HR, dan Academic dan aman diulan
     // MT-2: +1 permission settlement (Admin Yayasan, Admin Keuangan, Bendahara).
     // MT-3: +2 permission komplain — Admin Yayasan & Kepala Lembaga +2, Pengurus Asrama +1 (catat).
     // Sesi kasir (PRD-017 §8, TK-1): +2 permission, role Kasir (+5) — Admin Yayasan & Admin Keuangan +2, Bendahara +1 (periksa).
-    expect(Permission::query()->count())->toBe(67)
+    // MT-5: +2 permission penarikan mitra — periksa (Kasir) & setujui (Bendahara), keduanya juga Admin Yayasan & Admin Keuangan.
+    expect(Permission::query()->count())->toBe(69)
         ->and(Role::query()->count())->toBe(15)
-        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2 + 2 + 2 + 4 + 2 + 2 + 6 + 7 + 9 + 2 + 3 + 5 + 10);
+        ->and(DB::table('role_permission')->count())->toBe(20 + 7 + 10 + 5 + 1 + 8 + 5 + 1 + 3 + 4 + 4 + 1 + 1 + 2 + 2 + 2 + 1 + 1 + 4 + 8 + 2 + 2 + 1 + 1 + 5 + 5 + 5 + 7 + 3 + 8 + 2 + 2 + 2 + 4 + 2 + 5 + 2 + 2 + 2 + 4 + 2 + 2 + 6 + 7 + 9 + 2 + 3 + 5 + 10 + 6);
 
     $kepala = Role::query()->where('key', CoreAccess::ROLE_KEPALA_LEMBAGA)->with('permissions')->sole();
 

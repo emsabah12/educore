@@ -52,7 +52,7 @@ final class PartnerNotifications
         $isManager = fn (string $tenantId, string $membershipId): bool => DB::table('pt_partner_members as pm')->join('pt_partners as p', 'p.id', '=', 'pm.partner_id')
             ->where('pm.tenant_id', $tenantId)->where('pm.membership_id', $membershipId)->where('pm.role', MemberRole::Manager->value)->whereNull('pm.end_on')->where('p.is_active', true)->exists();
         $kinds->register(self::COMPLAINT_FORWARDED, 'Komplain untuk usaha saya', 'Saat pesantren meneruskan komplain yang perlu Anda tanggapi.', EmailNotificationKinds::GROUP_PERSONAL, $isManager);
-        $kinds->register(self::SETTLEMENT_PAID, 'Settlement dibayar', 'Saat hak usaha Anda sudah dibayarkan.', EmailNotificationKinds::GROUP_PERSONAL, $isManager);
+        $kinds->register(self::SETTLEMENT_PAID, 'Penarikan dibayar', 'Saat hak usaha Anda sudah dibayarkan.', EmailNotificationKinds::GROUP_PERSONAL, $isManager);
 
         // Pelapor: petugas yang boleh mencatat komplain, atau siapa pun yang pernah menyampaikannya (mis. orang tua).
         $isReporter = fn (string $tenantId, string $membershipId): bool => DB::table('pt_complaints')->where('tenant_id', $tenantId)->where('reporter_id', $membershipId)->exists()
@@ -106,8 +106,8 @@ final class PartnerNotifications
         $paidOn = CarbonImmutable::parse((string) $settlement->paid_on)->settings(['locale' => 'id'])->translatedFormat('j F Y');
 
         $this->sender->send($settlement->tenant_id, self::SETTLEMENT_PAID, $this->managers($settlement->tenant_id, $settlement->partner_id), new EmailMessage(
-            "Settlement {$settlement->number} sudah dibayar",
-            ["Hak usaha Anda di {$organization} sebesar Rp ".number_format($settlement->total, 0, ',', '.')." sudah dibayar pada {$paidOn}.", "Nomor settlement: {$settlement->number}."],
+            "Penarikan {$settlement->number} sudah dibayar",
+            ["Hak usaha Anda di {$organization} sebesar Rp ".number_format($settlement->total, 0, ',', '.')." sudah dibayar pada {$paidOn}.", "Nomor penarikan: {$settlement->number}."],
             'Lihat rincian',
             "/usaha-saya/settlement/{$settlement->id}",
         ));

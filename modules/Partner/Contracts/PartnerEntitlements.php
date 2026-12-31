@@ -25,4 +25,21 @@ interface PartnerEntitlements
      * @return string|null nomor settlement yang menahannya; null = ditarik
      */
     public function withdraw(string $tenantId, string $kind, string $sourceId): ?string;
+
+    /** Haknya ada, belum masuk penarikan mana pun. */
+    public const PAYOUT_READY = 'BELUM';
+
+    /** Ada di penarikan yang uangnya belum keluar. */
+    public const PAYOUT_IN_PROCESS = 'DIPROSES';
+
+    public const PAYOUT_PAID = 'DITARIK';
+
+    /**
+     * Keadaan penarikan tiap sumber (PRD-015 §7.2 MT-5), tanpa nominal. Sumber tanpa hak, atau yang haknya ditarik,
+     * tidak ada di hasilnya.
+     *
+     * @param  list<string>  $sourceIds
+     * @return array<string, array{status: string, paid_on: string|null}>
+     */
+    public function payouts(string $tenantId, string $kind, array $sourceIds): array;
 }

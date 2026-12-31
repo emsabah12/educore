@@ -50,12 +50,14 @@ type Expense = {
     realized: { account: string; date: string; amount: number } | null;
     /** PRD-013 IV-13: penerimaan barang Sarpras yang bertaut ke pengeluaran ini. */
     links?: { label: string; url: string; value: number }[];
-    /** Dibuat modul lain, mis. settlement mitra (PRD-004 §17): jumlahnya tetap. */
+    /** Dibuat modul lain, mis. penarikan mitra (PRD-004 §17): jumlahnya tetap. */
     linked: { label: string; url: string } | null;
     is_own: boolean;
     can_cancel: boolean;
     can_decide: boolean;
     can_realize: boolean;
+    /** Pengguna ini yang menyetujui, jadi uangnya harus dikeluarkan orang lain. */
+    payer_must_differ: boolean;
     can_void: boolean;
 };
 
@@ -556,6 +558,13 @@ function ExpenseCard({
                         menyetujui pengajuannya sendiri).
                     </p>
                 )}
+
+            {expense.payer_must_differ && (
+                <p className="text-xs text-muted-foreground">
+                    Anda yang menyetujui, jadi uangnya harus dikeluarkan orang
+                    lain.
+                </p>
+            )}
 
             {panel === null && (
                 <div className="flex flex-wrap gap-2">

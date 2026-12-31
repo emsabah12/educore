@@ -1,7 +1,7 @@
 # PRD-017 — Sesi Kasir (Buka dan Tutup Kas Harian)
 
 - **Versi:** 1.2 (2026-12-31: TK-2 dibangun, rincian §10.2), 1.1 (2026-12-31: TK-1 dibangun, rincian §10.1), 1.0 (2026-12-31: disetujui owner), 0.1 (draf pertama)
-- **Status:** **DISETUJUI** owner 2026-12-31. TK-1 selesai (`7059506`, diuji owner 2026-12-31). TK-2 selesai dibangun 2026-12-31, menunggu uji owner. Aturan jurnal selisih (OD-TK-04) belum dikonfirmasi akuntan.
+- **Status:** **DISETUJUI** owner 2026-12-31. TK-1 selesai (`7059506`, diuji owner 2026-12-31). TK-2 selesai (`394575d`, diuji owner 2026-12-31). Aturan jurnal selisih (OD-TK-04) belum dikonfirmasi akuntan.
 - **Bergantung pada:** PRD-003 §16 (Kasir), PRD-004 (kas, pengeluaran), PRD-005 (tabungan), PRD-007 (pembukuan)
 - **Dipakai oleh:** PRD-015 §7.2 (penarikan saldo mitra)
 - **Asal:** permintaan owner 2026-12-31: "aturan saldo awal jaga, penerimaan dan pengeluaran kasir jadi bisa diaudit setiap hari".

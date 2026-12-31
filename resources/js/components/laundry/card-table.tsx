@@ -12,6 +12,11 @@ export type CardRow = {
     student_number: string | null;
     class: string;
     cells: CardCell[];
+    /** Penarikan hak mitra untuk bulan yang lunas (PRD-015 §7.2, MT-5); null = tidak ada haknya. */
+    payouts: ({
+        status: 'BELUM' | 'DIPROSES' | 'DITARIK';
+        paid_on: string | null;
+    } | null)[];
 };
 
 /** Simbol selalu berbeda bentuk, jadi tetap terbaca saat dicetak hitam putih. */
@@ -52,6 +57,25 @@ const monthLabel = (value: string) =>
         year: '2-digit',
     });
 
+/** Teks pendek di bawah ✓, dan bacaan lengkapnya untuk pembaca layar. */
+const payoutText = (payout: NonNullable<CardRow['payouts'][number]>) => {
+    if (payout.status === 'DITARIK' && payout.paid_on) {
+        const date = new Date(`${payout.paid_on}T00:00:00`);
+
+        return {
+            short: date.toLocaleDateString('id-ID', {
+                day: 'numeric',
+                month: 'short',
+            }),
+            long: `ditarik mitra ${date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}`,
+        };
+    }
+
+    return payout.status === 'DIPROSES'
+        ? { short: 'proses', long: 'penarikannya sedang diproses' }
+        : { short: 'belum', long: 'belum ditarik mitra' };
+};
+
 export function CardLegend({ print = false }: { print?: boolean }) {
     return (
         <ul
@@ -73,6 +97,13 @@ export function CardLegend({ print = false }: { print?: boolean }) {
                     {symbol.label}
                 </li>
             ))}
+            <li>
+                {'Di bawah ✓: tanggal uangnya ditarik mitra, '}
+                <em>proses</em>
+                {', atau '}
+                <em>belum</em>
+                {' ditarik'}
+            </li>
         </ul>
     );
 }
@@ -163,11 +194,18 @@ export function CardTable({
                             </th>
                             {row.cells.map((cell, position) => {
                                 const symbol = cell ? symbols[cell] : null;
+                                const payout = row.payouts[position]
+                                    ? payoutText(row.payouts[position])
+                                    : null;
 
                                 return (
                                     <td
                                         key={months[position]}
-                                        title={symbol?.label}
+                                        title={
+                                            payout
+                                                ? `${symbol?.label}, ${payout.long}`
+                                                : symbol?.label
+                                        }
                                         className={
                                             `${line} text-center font-bold ` +
                                             (print ? 'p-1' : 'px-2 py-3 ') +
@@ -182,8 +220,23 @@ export function CardTable({
                                                     {symbol.mark}
                                                 </span>
                                                 <span className="sr-only">
-                                                    {symbol.label}
+                                                    {payout
+                                                        ? `${symbol.label}, ${payout.long}`
+                                                        : symbol.label}
                                                 </span>
+                                                {payout && (
+                                                    <span
+                                                        aria-hidden
+                                                        className={
+                                                            'block font-normal whitespace-nowrap ' +
+                                                            (print
+                                                                ? 'text-[7pt]'
+                                                                : 'text-xs text-muted-foreground')
+                                                        }
+                                                    >
+                                                        {payout.short}
+                                                    </span>
+                                                )}
                                             </>
                                         )}
                                     </td>

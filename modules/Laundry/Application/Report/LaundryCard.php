@@ -5,12 +5,15 @@ namespace Modules\Laundry\Application\Report;
 use Carbon\CarbonImmutable;
 use Modules\Core\Support\BusinessClock;
 use Modules\Laundry\Application\Participant\ParticipantDirectory;
+use Modules\Partner\Contracts\PartnerEntitlements;
+use Modules\Partner\Contracts\PartnerUnits;
 
 /**
  * Kartu Laundri (PRD-014 §10, LD-3; FR-101 dokumen Laundry): satu mitra di satu lembaga, santri × bulan dalam satu
  * tahun ajaran. Isinya hanya keadaan tagihan laundry, tanpa nominal, supaya boleh dilihat mitra (§9).
+ * Bulan yang lunas juga menampilkan penarikannya oleh mitra (PRD-015 §7.2, MT-5).
  *
- * @phpstan-type CardRow array{enrollment_id: string, name: string, student_number: string|null, class: string, cells: list<string>}
+ * @phpstan-type CardRow array{enrollment_id: string, name: string, student_number: string|null, class: string, cells: list<string>, payouts: list<array{status: string, paid_on: string|null}|null>}
  */
 final class LaundryCard
 {
@@ -32,6 +35,7 @@ final class LaundryCard
     public function __construct(
         private readonly LaundryBills $bills,
         private readonly ParticipantDirectory $participants,
+        private readonly PartnerEntitlements $entitlements,
     ) {}
 
     /**
@@ -42,6 +46,7 @@ final class LaundryCard
     {
         $today = BusinessClock::todayString();
         $billed = [];
+        $paid = [];
 
         foreach ($this->bills->forMonths($tenantId, $organizationId, $months) as $bill) {
             // Bulan yang ditagih atas nama mitra lain dicatat sebagai kosong, supaya tidak terbaca "belum ditagih".
@@ -51,8 +56,13 @@ final class LaundryCard
                 $bill['due_date'] < $today => self::OVERDUE,
                 default => self::OPEN,
             };
+
+            if ($billed[$bill['enrollment_id']][$bill['period']] === self::PAID) {
+                $paid[$bill['enrollment_id']][$bill['period']] = $bill['id'];
+            }
         }
 
+        $payouts = $this->entitlements->payouts($tenantId, PartnerUnits::LAUNDRY, array_merge(...array_values(array_map(array_values(...), $paid))));
         $students = [];
         $owners = [];
 
@@ -85,7 +95,7 @@ final class LaundryCard
             }
 
             if (array_filter($cells, fn (string $cell): bool => $cell !== self::NONE) !== []) {
-                $rows[] = $student + ['cells' => $cells];
+                $rows[] = $student + ['cells' => $cells, 'payouts' => array_map(fn (string $month): ?array => $payouts[$paid[$id][$month] ?? ''] ?? null, $months)];
             }
         }
 

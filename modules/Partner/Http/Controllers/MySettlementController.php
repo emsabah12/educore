@@ -2,16 +2,21 @@
 
 namespace Modules\Partner\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Partner\Application\Balance\PartnerBalances;
+use Modules\Partner\Application\Settlement\ManageSettlements;
 use Modules\Partner\Application\Settlement\SettlementDirectory;
 use Modules\Partner\Contracts\CurrentPartner;
+use Modules\Partner\Domain\Partner\Partner;
+use Modules\Partner\Domain\Settlement\Settlement;
 use Modules\Partner\Http\Controllers\Concerns\HandlesPartnerActions;
 
 /**
- * Usaha saya → Hak & settlement (PRD-015 §6.3, MT-2): hanya penanggung jawab, hanya lihat. Mitranya selalu dari akun
+ * Usaha saya → Saldo & penarikan (PRD-015 §6.3, §7.2; MT-2, MT-5): hanya penanggung jawab. Mitranya selalu dari akun
  * yang login; settlement mitra lain → 404 (MT-U1), pegawai → 403 (MT-U3).
  */
 final class MySettlementController
@@ -22,6 +27,7 @@ final class MySettlementController
         private readonly CurrentPartner $current,
         private readonly SettlementDirectory $directory,
         private readonly PartnerBalances $balances,
+        private readonly ManageSettlements $settlements,
     ) {}
 
     public function index(Request $request): Response
@@ -29,10 +35,23 @@ final class MySettlementController
         $partnerId = $this->managedPartnerId();
 
         return Inertia::render('partner/my-settlements', [
+            'withdrawable' => $this->withdrawable($partnerId),
             'balances' => $this->balances->rows($this->tenantId(), null, $partnerId),
             'history' => $this->balances->history($this->tenantId(), $partnerId, $request->integer('riwayat', 1)),
             'settlements' => $this->directory->list($this->tenantId(), null, $partnerId, null, $request->integer('halaman', 1)),
         ]);
+    }
+
+    /** Ajukan penarikan semua saldo yang siap diambil di satu lembaga (§7.2 butir 1, MT-5). */
+    public function store(Request $request): RedirectResponse
+    {
+        $partner = Partner::query()->findOrFail($this->managedPartnerId());
+        $organizationId = $this->text($request, 'organization_id');
+        abort_unless(Str::isUuid($organizationId), 404);
+        $settlement = $this->attempt(fn (): Settlement => $this->settlements->request($partner, $organizationId, $request->integer('expected_total'), $this->actorId()), 'withdraw');
+        $this->toast("Penarikan {$settlement->number} diajukan. Menunggu diperiksa kasir.");
+
+        return to_route('partner.my-settlements.show', ['settlement' => $settlement->id]);
     }
 
     public function show(string $settlement): Response
@@ -46,9 +65,28 @@ final class MySettlementController
 
         return Inertia::render('partner/my-settlement-show', [
             // Alasan pembatalan adalah catatan internal pesantren, jadi tidak dikirim.
-            'settlement' => $this->directory->describe($target),
+            'settlement' => array_diff_key($this->directory->describe($target), ['checked_by' => true]),
             'items' => $this->directory->items($target),
         ]);
+    }
+
+    /**
+     * Lembaga yang punya saldo siap diambil; `open` = penarikan yang masih berjalan, jadi belum bisa mengajukan lagi.
+     *
+     * @return list<array{organization_id: string, organization: string, count: int, amount: int, open: string|null}>
+     */
+    private function withdrawable(string $partnerId): array
+    {
+        $open = $this->directory->openWithdrawals($this->tenantId(), $partnerId);
+        $rows = [];
+
+        foreach ($this->directory->ready($this->tenantId(), null, $partnerId) as $row) {
+            if ($row['ready'] > 0) {
+                $rows[] = ['organization_id' => $row['organization_id'], 'organization' => $row['organization'], 'count' => $row['ready_count'], 'amount' => $row['ready'], 'open' => $open[$row['organization_id']] ?? null];
+            }
+        }
+
+        return $rows;
     }
 
     private function managedPartnerId(): string

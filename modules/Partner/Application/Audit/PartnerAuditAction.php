@@ -28,6 +28,11 @@ final class PartnerAuditAction
 
     public const SETTLEMENT_CREATED = 'partner.settlement_created';
 
+    /** Diajukan mitra (MT-5). */
+    public const SETTLEMENT_REQUESTED = 'partner.settlement_requested';
+
+    public const SETTLEMENT_CHECKED = 'partner.settlement_checked';
+
     public const SETTLEMENT_APPROVED = 'partner.settlement_approved';
 
     public const SETTLEMENT_PAID = 'partner.settlement_paid';
@@ -62,11 +67,13 @@ final class PartnerAuditAction
             self::UNIT_REACTIVATED => 'Tempat usaha mitra diaktifkan kembali',
             self::MEMBER_ADDED => 'Orang mitra ditambahkan',
             self::MEMBER_ENDED => 'Orang mitra diakhiri',
-            self::SETTLEMENT_CREATED => 'Settlement mitra dibuat',
-            self::SETTLEMENT_APPROVED => 'Settlement mitra disetujui',
-            self::SETTLEMENT_PAID => 'Settlement mitra dibayar',
-            self::SETTLEMENT_REOPENED => 'Pembayaran settlement mitra dibatalkan',
-            self::SETTLEMENT_CANCELLED => 'Settlement mitra dibatalkan',
+            self::SETTLEMENT_CREATED => 'Penarikan mitra dibuat pesantren',
+            self::SETTLEMENT_REQUESTED => 'Penarikan diajukan mitra',
+            self::SETTLEMENT_CHECKED => 'Penarikan mitra diperiksa',
+            self::SETTLEMENT_APPROVED => 'Penarikan mitra disetujui',
+            self::SETTLEMENT_PAID => 'Penarikan mitra dibayar',
+            self::SETTLEMENT_REOPENED => 'Pembayaran penarikan mitra dibatalkan',
+            self::SETTLEMENT_CANCELLED => 'Penarikan mitra dibatalkan',
             self::COMPLAINT_CREATED => 'Komplain mitra dicatat',
             self::COMPLAINT_FORWARDED => 'Komplain diteruskan ke mitra',
             self::COMPLAINT_REJECTED => 'Komplain mitra ditolak',

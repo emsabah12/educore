@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Domain\Tenancy\BelongsToTenant;
 
 /**
- * Settlement: pembayaran hak satu mitra di satu lembaga sampai tanggal cutoff (PRD-015 §7).
+ * Penarikan (dulu "settlement"): pembayaran hak satu mitra di satu lembaga sampai tanggal cutoff (PRD-015 §7, §7.2).
  *
  * @property string $id
  * @property string $tenant_id
@@ -20,7 +20,12 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property int $total
  * @property int $item_count
  * @property SettlementStatus $status
- * @property string $expense_request_id
+ * @property SettlementOrigin $origin
+ * @property int|null $requested_total
+ * @property int|null $requested_count
+ * @property string|null $expense_request_id
+ * @property string|null $checked_by
+ * @property CarbonImmutable|null $checked_at
  * @property CarbonImmutable|null $paid_on
  * @property string|null $cancel_reason
  * @property string|null $created_by
@@ -36,6 +41,7 @@ class Settlement extends Model
     protected $fillable = [
         'id', 'tenant_id', 'partner_id', 'organization_id', 'number', 'cutoff_on', 'total', 'item_count', 'status',
         'expense_request_id', 'paid_on', 'cancel_reason', 'created_by',
+        'origin', 'requested_total', 'requested_count',
     ];
 
     /**
@@ -45,7 +51,8 @@ class Settlement extends Model
     {
         return [
             'cutoff_on' => 'immutable_date', 'paid_on' => 'immutable_date', 'total' => 'integer', 'item_count' => 'integer',
-            'status' => SettlementStatus::class,
+            'status' => SettlementStatus::class, 'origin' => SettlementOrigin::class, 'requested_total' => 'integer', 'requested_count' => 'integer',
+            'checked_at' => 'immutable_datetime',
         ];
     }
 
@@ -56,6 +63,6 @@ class Settlement extends Model
 
     public function canCancel(): bool
     {
-        return in_array($this->status, [SettlementStatus::Waiting, SettlementStatus::Approved], true);
+        return in_array($this->status->value, SettlementStatus::UNFINISHED, true);
     }
 }

@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
 export type SettlementStatus =
+    | 'DIAJUKAN'
     | 'MENUNGGU'
     | 'DISETUJUI'
     | 'DIBAYAR'
@@ -22,6 +23,13 @@ export type SettlementRow = {
     status_label: string;
     paid_on: string | null;
     created_on: string;
+    /** MITRA = diajukan mitra lalu diperiksa kasir; PESANTREN = dibuat bendahara. */
+    origin: 'MITRA' | 'PESANTREN';
+    requested_total: number | null;
+    requested_count: number | null;
+    checked_on: string | null;
+    /** Tidak dikirim ke halaman mitra. */
+    checked_by?: string | null;
 };
 
 export type SettlementItem = {
@@ -31,6 +39,8 @@ export type SettlementItem = {
     gross: number;
     fee: number;
     net: number;
+    /** Tidak lolos pemeriksaan kasir; haknya sudah kembali ke saldo. */
+    reject_reason?: string | null;
 };
 
 export type SettlementPage = {
@@ -52,6 +62,7 @@ export const formatDate = (value: string) =>
     });
 
 const variants = {
+    DIAJUKAN: 'default',
     MENUNGGU: 'default',
     DISETUJUI: 'secondary',
     DIBAYAR: 'outline',
@@ -114,7 +125,7 @@ export function PageNav({
     );
 }
 
-/** Daftar settlement; `baseUrl` membedakan halaman petugas dan halaman mitra. */
+/** Daftar penarikan; `baseUrl` membedakan halaman petugas dan halaman mitra. */
 export function SettlementList({
     settlements,
     baseUrl,

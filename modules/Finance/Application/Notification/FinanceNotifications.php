@@ -14,6 +14,7 @@ use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerDate;
+use Modules\Finance\Contracts\LinkedExpenseApprovers;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 use Modules\Finance\Domain\Invoice\InvoiceStatus;
 use Modules\Finance\Domain\Payment\PaymentMethod;
@@ -55,14 +56,18 @@ final class FinanceNotifications
         private readonly SendEmailNotification $sender,
         private readonly EmailRecipients $recipients,
         private readonly GuardianChildren $guardians,
+        private readonly LinkedExpenseApprovers $approvers,
     ) {}
 
     public static function register(EmailNotificationKinds $kinds): void
     {
         $holds = fn (string $permission): Closure => fn (string $tenantId, string $membershipId): bool => app(EmailRecipients::class)->holdsAnywhere($tenantId, $membershipId, $permission);
-        $kinds->register(self::EXPENSE_PENDING, 'Pengeluaran menunggu persetujuan', 'Saat pengajuan pengeluaran perlu Anda setujui (tahap lembaga atau Yayasan).', EmailNotificationKinds::GROUP_STAFF, $holds(FinanceAccess::EXPENSES_APPROVE));
-        $kinds->register(self::EXPENSE_APPROVED, 'Pengeluaran disetujui', 'Saat pengajuan pengeluaran di kas yang Anda kelola disetujui dan siap direalisasi.', EmailNotificationKinds::GROUP_STAFF, $holds(FinanceAccess::CASH_MANAGE));
-        $kinds->register(self::EXPENSE_REJECTED, 'Pengeluaran ditolak', 'Saat pengajuan pengeluaran di kas yang Anda kelola ditolak.', EmailNotificationKinds::GROUP_STAFF, $holds(FinanceAccess::CASH_MANAGE));
+        // Kasir mengajukan penarikan mitra dan membayarnya dari sesinya (PRD-015 §7.2), tanpa membuka halaman Pengeluaran.
+        $handles = fn (string $tenantId, string $membershipId): bool => $holds(FinanceAccess::CASH_MANAGE)($tenantId, $membershipId) || $holds(FinanceAccess::CASHIER_OPERATE)($tenantId, $membershipId);
+        $kinds->register(self::EXPENSE_PENDING, 'Pengeluaran menunggu persetujuan', 'Saat pengajuan pengeluaran perlu Anda setujui (tahap lembaga atau Yayasan).', EmailNotificationKinds::GROUP_STAFF,
+            fn (string $tenantId, string $membershipId): bool => array_filter([FinanceAccess::EXPENSES_APPROVE, ...array_values(app(LinkedExpenseApprovers::class)->all())], fn (string $permission): bool => $holds($permission)($tenantId, $membershipId)) !== []);
+        $kinds->register(self::EXPENSE_APPROVED, 'Pengeluaran disetujui', 'Saat pengajuan pengeluaran di kas yang Anda kelola disetujui dan siap direalisasi.', EmailNotificationKinds::GROUP_STAFF, $handles);
+        $kinds->register(self::EXPENSE_REJECTED, 'Pengeluaran ditolak', 'Saat pengajuan pengeluaran di kas yang Anda kelola ditolak.', EmailNotificationKinds::GROUP_STAFF, $handles);
 
         $isGuardian = fn (string $tenantId, string $membershipId): bool => app(GuardianChildren::class)->isGuardian($tenantId, $membershipId);
         $kinds->register(self::CHILD_INVOICE, 'Tagihan baru', 'Saat tagihan anak diterbitkan. Beberapa bulan sekaligus cukup satu pemberitahuan.', EmailNotificationKinds::GROUP_GUARDIAN, $isGuardian);
@@ -81,7 +86,7 @@ final class FinanceNotifications
         }
 
         $foundation = $request['status'] === ExpenseStatus::AwaitingFoundation->value;
-        $holders = $this->recipients->holders($request['tenant_id'], FinanceAccess::EXPENSES_APPROVE, $foundation ? null : $request['organization_id']);
+        $holders = $this->recipients->holders($request['tenant_id'], $this->approvers->permission($request['source']) ?? FinanceAccess::EXPENSES_APPROVE, $foundation ? null : $request['organization_id']);
         // Pengaju tidak menyetujui pengajuannya sendiri; penyetuju pertama = pelaku saat naik ke Yayasan.
         $holders = array_values(array_diff($holders, [$request['requested_by']]));
 
@@ -107,29 +112,41 @@ final class FinanceNotifications
         $approved = $request['status'] === ExpenseStatus::Approved->value;
         $recipients = $this->recipients->holders($request['tenant_id'], FinanceAccess::CASH_MANAGE, $request['organization_id']);
 
-        if ($request['requested_by'] !== null) {
-            $recipients[] = $request['requested_by'];
+        $requester = $request['requested_by'];
+        // Pengajuan kasir (modul lain): ia tidak bisa membuka halaman Pengeluaran, jadi diarahkan ke halamannya sendiri.
+        $separate = $requester !== null && $request['source_url'] !== null && ! in_array($requester, $recipients, true);
+
+        if ($requester !== null && ! $separate) {
+            $recipients[] = $requester;
         }
 
-        $this->sender->send($request['tenant_id'], $approved ? self::EXPENSE_APPROVED : self::EXPENSE_REJECTED, $recipients, new EmailMessage(
+        $message = fn (string $label, string $path): EmailMessage => new EmailMessage(
             ($approved ? 'Pengeluaran disetujui: ' : 'Pengeluaran ditolak: ').$request['description'],
             [
                 $approved
                     ? "{$request['description']} dari {$request['book']} disetujui sebesar ".Rupiah::format($request['approved_amount']).' dan siap direalisasi.'
-                    : "{$request['description']} sebesar ".Rupiah::format($request['amount'])." dari {$request['book']} ditolak. Alasannya ada di halaman Pengeluaran.",
+                    : "{$request['description']} sebesar ".Rupiah::format($request['amount'])." dari {$request['book']} ditolak. Buka untuk membaca alasannya.",
             ],
-            'Buka Pengeluaran',
-            '/keuangan/pengeluaran?status='.$request['status'],
-        ), $actorId);
+            $label,
+            $path,
+        );
+        $kind = $approved ? self::EXPENSE_APPROVED : self::EXPENSE_REJECTED;
+        $this->sender->send($request['tenant_id'], $kind, $recipients, $message('Buka Pengeluaran', '/keuangan/pengeluaran?status='.$request['status']), $actorId);
+
+        if ($separate) {
+            $this->sender->send($request['tenant_id'], $kind, [$requester], $approved
+                ? $message('Buka Sesi kasir', '/keuangan/sesi-kasir')
+                : $message('Buka rincian', $request['source_url']), $actorId);
+        }
     }
 
     /**
-     * @return array{tenant_id: string, organization_id: string|null, book: string, description: string, amount: int, approved_amount: int, status: string, requested_by: string|null}|null
+     * @return array{tenant_id: string, organization_id: string|null, book: string, description: string, amount: int, approved_amount: int, status: string, requested_by: string|null, source: string|null, source_url: string|null}|null
      */
     private function expense(string $requestId): ?array
     {
         $row = DB::table('fn_expense_requests as r')->leftJoin('organizations as o', 'o.id', '=', 'r.organization_id')->where('r.id', $requestId)
-            ->first(['r.tenant_id', 'r.organization_id', 'r.description', 'r.amount', 'r.approved_amount', 'r.status', 'r.requested_by_membership_id', 'o.name']);
+            ->first(['r.tenant_id', 'r.organization_id', 'r.description', 'r.amount', 'r.approved_amount', 'r.status', 'r.requested_by_membership_id', 'r.source', 'r.source_url', 'o.name']);
 
         return $row === null ? null : [
             'tenant_id' => (string) $row->tenant_id,
@@ -140,6 +157,8 @@ final class FinanceNotifications
             'approved_amount' => (int) $row->approved_amount,
             'status' => (string) $row->status,
             'requested_by' => $row->requested_by_membership_id === null ? null : (string) $row->requested_by_membership_id,
+            'source' => $row->source === null ? null : (string) $row->source,
+            'source_url' => $row->source_url === null ? null : (string) $row->source_url,
         ];
     }
 

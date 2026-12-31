@@ -14,6 +14,8 @@ use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
+use Modules\Finance\Contracts\LinkedExpenseApprovers;
+use Modules\Finance\Contracts\LinkedExpenses;
 use Modules\Partner\Application\Audit\PartnerAuditAction;
 use Modules\Partner\Application\Authorization\PartnerAccess;
 use Modules\Partner\Application\Complaint\ComplaintDirectory;
@@ -24,6 +26,7 @@ use Modules\Partner\Application\Notification\PartnerNotifications;
 use Modules\Partner\Application\Partner\PartnerUnitLookup;
 use Modules\Partner\Application\Settlement\EntitlementLedger;
 use Modules\Partner\Application\Settlement\ManageSettlements;
+use Modules\Partner\Application\Settlement\SettlementDirectory;
 use Modules\Partner\Contracts\CurrentPartner;
 use Modules\Partner\Contracts\GuardianComplaints;
 use Modules\Partner\Contracts\PartnerBillingRegistry;
@@ -66,6 +69,9 @@ class PartnerServiceProvider extends ModuleServiceProvider
         // Status settlement mengikuti pengajuan pengeluarannya (PRD-015 §7, MT-2).
         Event::listen(LinkedExpenseChanged::class, [ManageSettlements::class, 'onExpenseChanged']);
 
+        // Penarikan mitra disetujui Bendahara/Admin Keuangan, bukan Kepala Lembaga/Pimpinan (OD-MT-14, MT-5).
+        $this->app->make(LinkedExpenseApprovers::class)->register(LinkedExpenses::SOURCE_PARTNER, PartnerAccess::WITHDRAWALS_APPROVE);
+
         PartnerAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(PartnerAuditAction::labels());
         // Jenis notifikasi Mitra (PRD-016 NT-3).
@@ -75,6 +81,8 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         // Kartu Beranda komplain baru (PRD-015 §8a): bagi yang menangani komplain, di lembaga dalam cakupannya.
         $this->app->make(DashboardCards::class)->register('partner.complaints_new', fn (): ?array => $this->complaintCard());
+        // Kartu Beranda kasir: penarikan mitra yang menunggu diperiksa (§7.2, MT-5); hanya bila ada.
+        $this->app->make(DashboardCards::class)->register('partner.withdrawals_requested', fn (): ?array => $this->withdrawalCard());
 
         // Menu Untuk saya → Usaha saya (MT-1b): hanya bagi orang dengan tautan aktif di mitra aktif.
         // `kinds` = jenis usahanya, untuk menu modul usaha (mis. Peserta laundry).
@@ -103,6 +111,25 @@ class PartnerServiceProvider extends ModuleServiceProvider
             'description' => $count === 0 ? 'Tidak ada komplain mitra yang menunggu.' : "{$count} komplain perlu diteruskan ke mitra atau ditolak.",
             'href' => '/mitra/komplain?status='.ComplaintStatus::New->value,
             'tone' => $count > 0 ? 'warning' : 'default',
+        ];
+    }
+
+    /**
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function withdrawalCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $organizationIds = $context === null ? [] : $this->app->make(AuthorizationService::class)->visibleNodeIds(PartnerAccess::WITHDRAWALS_CHECK);
+        $count = $context === null || $organizationIds === [] ? 0 : $this->app->make(SettlementDirectory::class)->countRequested($context->tenantId, $organizationIds);
+
+        return $count === 0 ? null : [
+            'key' => 'partner.withdrawals_requested',
+            'title' => 'Penarikan mitra perlu diperiksa',
+            'value' => $count,
+            'description' => "{$count} penarikan menunggu diperiksa per santri.",
+            'href' => '/mitra/penarikan',
+            'tone' => 'warning',
         ];
     }
 

@@ -419,7 +419,7 @@ const myComplaintsNavItem: NavItem = {
 };
 
 const mySettlementsNavItem: NavItem = {
-    title: 'Saldo & pembayaran',
+    title: 'Saldo & penarikan',
     href: '/usaha-saya/settlement',
     icon: HandCoins,
 };
@@ -710,9 +710,16 @@ const partnerComplaintsNavItem: NavItem = {
 };
 
 const partnerSettlementsNavItem: NavItem = {
-    title: 'Settlement mitra',
+    title: 'Penarikan mitra',
     href: '/mitra/settlement',
     icon: HandCoins,
+};
+
+/** MT-5: kasir memeriksa penarikan yang diajukan mitra. */
+const partnerWithdrawalsNavItem: NavItem = {
+    title: 'Periksa penarikan',
+    href: '/mitra/penarikan',
+    icon: ClipboardCheck,
 };
 
 const partnerPayablesNavItem: NavItem = {
@@ -1077,6 +1084,9 @@ export function useNavGroups(): NavGroup[] {
                     partnersNavItem,
                     partnerSettlementsNavItem,
                     partnerPayablesNavItem,
+                ]),
+                ...when(permissions.includes('partner.withdrawals.check'), [
+                    partnerWithdrawalsNavItem,
                 ]),
                 ...when(
                     permissions.includes('partner.complaints.create') ||

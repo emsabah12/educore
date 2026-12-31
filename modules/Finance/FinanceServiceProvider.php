@@ -55,6 +55,7 @@ use Modules\Finance\Contracts\AudienceFees;
 use Modules\Finance\Contracts\ExpenseLinks;
 use Modules\Finance\Contracts\FeeAudiences;
 use Modules\Finance\Contracts\LedgerPostings;
+use Modules\Finance\Contracts\LinkedExpenseApprovers;
 use Modules\Finance\Contracts\LinkedExpenses;
 use Modules\Finance\Contracts\PartnerPayables;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
@@ -87,6 +88,7 @@ class FinanceServiceProvider extends ModuleServiceProvider
         $this->app->bind(PartnerPayables::class, PartnerPayableBalances::class);
         // PRD-004 §17 (MT-2): pengajuan pengeluaran dari modul lain.
         $this->app->bind(LinkedExpenses::class, LinkedExpenseStore::class);
+        $this->app->singleton(LinkedExpenseApprovers::class);
     }
 
     public function boot(): void
@@ -152,8 +154,8 @@ class FinanceServiceProvider extends ModuleServiceProvider
 
         // Kartu Beranda pengeluaran (PRD-004 §6, KS-3): menunggu persetujuan (penyetuju) & siap direalisasi (bendahara).
         $this->app->make(DashboardCards::class)
-            ->register('finance.expenses_pending', fn (): ?array => $this->expenseCard(FinanceAccess::EXPENSES_APPROVE))
-            ->register('finance.expenses_approved', fn (): ?array => $this->expenseCard(FinanceAccess::CASH_MANAGE));
+            ->register('finance.expenses_pending', fn (): ?array => $this->pendingExpensesCard())
+            ->register('finance.expenses_approved', fn (): ?array => $this->approvedExpensesCard());
 
         // Kartu Beranda pemeriksa sesi kasir (PRD-017 §9, TK-2).
         $this->app->make(DashboardCards::class)->register('finance.cashier_sessions', fn (): ?array => $this->cashierSessionsCard());
@@ -175,9 +177,12 @@ class FinanceServiceProvider extends ModuleServiceProvider
     }
 
     /**
+     * Pengajuan yang boleh diputus pengguna ini. Pengajuan modul lain dihitung menurut izin yang didaftarkan modulnya
+     * (PRD-004 §17); pemegang izin itu saja hanya melihat kartu ini bila ada yang menunggu.
+     *
      * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
      */
-    private function expenseCard(string $permission): ?array
+    private function pendingExpensesCard(): ?array
     {
         $context = $this->app->make(TenantContext::class)->get();
 
@@ -185,40 +190,76 @@ class FinanceServiceProvider extends ModuleServiceProvider
             return null;
         }
 
-        $authorization = $this->app->make(AuthorizationService::class);
-        $yayasan = $authorization->inspectTarget($permission, null, null)->allowed();
-        $organizationIds = $authorization->visibleNodeIds($permission);
+        $linked = $this->app->make(LinkedExpenseApprovers::class)->all();
+        $list = $this->app->make(ExpenseList::class);
+        $general = false;
+        $count = 0;
 
-        if (! $yayasan && $organizationIds === []) {
+        foreach (['' => FinanceAccess::EXPENSES_APPROVE] + $linked as $source => $permission) {
+            [$organizationIds, $yayasan] = $this->expenseScope($permission);
+
+            if (! $yayasan && $organizationIds === []) {
+                continue;
+            }
+
+            $general = $general || $source === '';
+            $only = $source === '' ? null : $source;
+            $except = array_keys($linked);
+            // Pengajuan sendiri tidak bisa disetujui sendiri, jadi tidak dihitung.
+            $count += $list->count($context->tenantId, $organizationIds, $yayasan, ExpenseStatus::Requested, $context->membershipId, $only, $except);
+
+            // KS-5: penyetuju tingkat Yayasan juga melihat pengajuan lembaga yang menunggu persetujuan kedua.
+            if ($yayasan) {
+                $count += $list->countAwaitingFoundation($context->tenantId, $context->membershipId, $only, $except);
+            }
+        }
+
+        if (! $general && $count === 0) {
             return null;
         }
 
-        $approving = $permission === FinanceAccess::EXPENSES_APPROVE;
-        $list = $this->app->make(ExpenseList::class);
-        $count = $list->count(
-            $context->tenantId,
-            $organizationIds,
-            $yayasan,
-            $approving ? ExpenseStatus::Requested : ExpenseStatus::Approved,
-            // Pengajuan sendiri tidak bisa disetujui sendiri, jadi tidak dihitung.
-            $approving ? $context->membershipId : null,
-        );
-
-        // KS-5: penyetuju tingkat Yayasan juga melihat pengajuan lembaga yang menunggu persetujuan kedua.
-        if ($approving && $yayasan) {
-            $count += $list->countAwaitingFoundation($context->tenantId, $context->membershipId);
-        }
-
         return [
-            'key' => $approving ? 'finance.expenses_pending' : 'finance.expenses_approved',
-            'title' => $approving ? 'Pengajuan menunggu persetujuan' : 'Pengeluaran siap direalisasi',
+            'key' => 'finance.expenses_pending',
+            'title' => 'Pengajuan menunggu persetujuan',
             'value' => $count,
-            'description' => $count === 0
-                ? ($approving ? 'Tidak ada pengajuan pengeluaran yang menunggu.' : 'Tidak ada pengeluaran disetujui yang belum direalisasi.')
-                : ($approving ? "{$count} pengajuan pengeluaran perlu disetujui atau ditolak." : "{$count} pengeluaran disetujui menunggu dicatat keluar."),
-            'href' => '/keuangan/pengeluaran?status='.($approving ? ExpenseStatus::Requested->value : ExpenseStatus::Approved->value),
+            'description' => $count === 0 ? 'Tidak ada pengajuan pengeluaran yang menunggu.' : "{$count} pengajuan pengeluaran perlu disetujui atau ditolak.",
+            'href' => '/keuangan/pengeluaran?status='.ExpenseStatus::Requested->value,
             'tone' => $count > 0 ? 'warning' : 'default',
         ];
+    }
+
+    /**
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function approvedExpensesCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        [$organizationIds, $yayasan] = $context === null ? [[], false] : $this->expenseScope(FinanceAccess::CASH_MANAGE);
+
+        if ($context === null || (! $yayasan && $organizationIds === [])) {
+            return null;
+        }
+
+        $count = $this->app->make(ExpenseList::class)->count($context->tenantId, $organizationIds, $yayasan, ExpenseStatus::Approved);
+
+        return [
+            'key' => 'finance.expenses_approved',
+            'title' => 'Pengeluaran siap direalisasi',
+            'value' => $count,
+            'description' => $count === 0 ? 'Tidak ada pengeluaran disetujui yang belum direalisasi.' : "{$count} pengeluaran disetujui menunggu dicatat keluar.",
+            'href' => '/keuangan/pengeluaran?status='.ExpenseStatus::Approved->value,
+            'tone' => $count > 0 ? 'warning' : 'default',
+        ];
+    }
+
+    /**
+     * @return array{0: list<string>, 1: bool} lembaga dalam cakupan izin itu, dan apakah termasuk kas Yayasan
+     */
+    private function expenseScope(string $permission): array
+    {
+        $authorization = $this->app->make(AuthorizationService::class);
+
+        return [$authorization->visibleNodeIds($permission), $authorization->inspectTarget($permission, null, null)->allowed()];
     }
 
     /**

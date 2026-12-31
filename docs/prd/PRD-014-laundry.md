@@ -1,7 +1,7 @@
 # PRD-014 — Modul Laundry Santri
 
-- **Versi:** 0.9 (2026-12-29: LD-2 selesai; LD-3 dibangun, rincian §10.1)
-- **Versi sebelumnya:** 0.8 (LD-1 selesai; aturan jurnal disetujui akuntan; rincian LD-2 §6.3), 0.7 (LD-1 dibangun; rincian peserta §5), 0.6 (nama izin disesuaikan format katalog, §9; pembangunan dimulai), 0.5 (OD-LD-07 dan OD-LD-08 diputuskan; disetujui owner), 0.4 (tarif dan fee diisi dalam satu form; cara tagihan bulanan terbit, §6), 0.3 (data vendor dan settlement pindah ke modul Mitra, PRD-015), 0.2 (OD-LD-01, 04, 05 diputuskan owner), 0.1 (draf pertama)
+- **Versi:** 1.0 (2026-12-31: tanggal penarikan mitra di Kartu Laundri, §10.1; PRD-015 MT-5)
+- **Versi sebelumnya:** 0.9 (2026-12-29: LD-2 selesai; LD-3 dibangun, rincian §10.1), 0.8 (LD-1 selesai; aturan jurnal disetujui akuntan; rincian LD-2 §6.3), 0.7 (LD-1 dibangun; rincian peserta §5), 0.6 (nama izin disesuaikan format katalog, §9; pembangunan dimulai), 0.5 (OD-LD-07 dan OD-LD-08 diputuskan; disetujui owner), 0.4 (tarif dan fee diisi dalam satu form; cara tagihan bulanan terbit, §6), 0.3 (data vendor dan settlement pindah ke modul Mitra, PRD-015), 0.2 (OD-LD-01, 04, 05 diputuskan owner), 0.1 (draf pertama)
 - **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 dari modul Mitra (PRD-015 §10) [OWNER]. **LD-1 SELESAI** (`840018a`, `751deac`; terpasang di server 2026-12-29). **LD-2 SELESAI** (`f16b23b`; terpasang di server 2026-12-29). **LD-3 SELESAI** (`ac28c0b`, diuji owner 2026-12-29).
 - **Bergantung pada:** PRD-015 (mitra, akun, settlement), PRD-000, PRD-002 (siswa, pendaftaran), PRD-003 (tagihan, kuitansi), PRD-007 (pembukuan), ADR-001
 - **Sumber:** tiga dokumen "Sistem Manajemen Laundry Pesantren" (PRD, Arsitektur, Desain; as-built Desember 2026, aplikasi Firebase terpisah). Aturan bisnisnya dipakai; kode, arsitektur, dan desainnya tidak.
@@ -164,10 +164,11 @@ Tampilan mengikuti pedoman Educore (STATUS § Pedoman tampilan), bukan dokumen D
 ### 10.1 Rincian LD-3 [ASUMSI]
 
 - Simbol kartu: ✓ lunas, ⚠ lewat jatuh tempo, ○ belum jatuh tempo, ✕ tagihan dibatalkan, · peserta tetapi belum ditagih, kosong = bukan peserta mitra itu. Simbol ○ dan · tidak ada di dokumen Laundry; ditambahkan supaya bulan yang belum jatuh tempo dan yang lupa ditagih bisa dibedakan.
+- Di bawah ✓ tampil keadaan penarikan hak mitra (PRD-015 §7.2, OD-MT-13): tanggal bila uangnya sudah keluar, **proses**, atau **belum**. Kosong bila bulan itu tidak punya hak mitra.
 - Kartu tidak memuat nominal. Bulan pergantian mitra hanya tampil di mitra yang tercatat pada tagihannya.
 - Mitra yang sudah berhenti tetap bisa dipilih petugas, karena kartunya masih riwayat.
 - Laporan bisa per tahun ajaran atau per bulan. Tagihan batal tidak dihitung; tunggakan = belum lunas dan lewat jatuh tempo (PRD-003 §17). Santri yang ganti mitra dihitung di kedua mitra, tetapi satu orang di total.
-- Fee dan hak mitra tidak ada di laporan ini, karena izinnya berbeda; keduanya ada di Settlement mitra.
+- Fee dan hak mitra tidak ada di laporan ini, karena izinnya berbeda; keduanya ada di Penarikan mitra.
 
 Audit: `laundry.participant_*`, `laundry.fee_set`, tanpa isi alasan.
 

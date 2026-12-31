@@ -1,4 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { HandCoins } from 'lucide-react';
+import { ConfirmAction } from '@/components/confirm-action';
 import Heading from '@/components/heading';
 import { sumOf } from '@/components/partner/balance-parts';
 import type {
@@ -12,6 +14,7 @@ import {
     SettlementList,
 } from '@/components/partner/settlement-parts';
 import type { SettlementPage } from '@/components/partner/settlement-parts';
+import { Button } from '@/components/ui/button';
 
 type Move = {
     date: string;
@@ -24,6 +27,14 @@ type Move = {
 };
 
 type Props = {
+    /** Saldo siap diambil per lembaga; `open` = nomor penarikan yang masih berjalan. */
+    withdrawable: {
+        organization_id: string;
+        organization: string;
+        count: number;
+        amount: number;
+        open: string | null;
+    }[];
     balances: BalanceRow[];
     history: { rows: Move[]; total: number; page: number; last_page: number };
     settlements: SettlementPage;
@@ -48,8 +59,9 @@ const waiting: { key: BalanceKey; label: string; hint: string }[] = [
     },
 ];
 
-/** Usaha saya → Saldo & pembayaran (PRD-015 §6.3, §7.2; MT-2, MT-4): penanggung jawab mitra, hanya lihat. */
+/** Usaha saya → Saldo & penarikan (PRD-015 §6.3, §7.2; MT-2, MT-4, MT-5): penanggung jawab mitra. */
 export default function MySettlements({
+    withdrawable,
     balances,
     history,
     settlements,
@@ -70,12 +82,12 @@ export default function MySettlements({
 
     return (
         <>
-            <Head title="Saldo & pembayaran" />
+            <Head title="Saldo & penarikan" />
 
             <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Heading
-                    title="Saldo & pembayaran"
-                    description="Hak usaha Anda dari tagihan santri yang sudah lunas, dan pembayarannya oleh pesantren."
+                    title="Saldo & penarikan"
+                    description="Hak usaha Anda dari tagihan santri yang sudah lunas, dan penarikannya dari pesantren."
                 />
 
                 <section aria-labelledby="balance-title" className="space-y-3">
@@ -132,6 +144,59 @@ export default function MySettlements({
                         </ul>
                     )}
                 </section>
+
+                {withdrawable.length > 0 && (
+                    <section
+                        aria-labelledby="withdraw-title"
+                        className="space-y-3"
+                    >
+                        <h2 id="withdraw-title" className="font-medium">
+                            Ajukan penarikan
+                        </h2>
+                        <ul className="divide-y rounded-xl border">
+                            {withdrawable.map((row) => (
+                                <li
+                                    key={row.organization_id}
+                                    className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                                >
+                                    <div className="min-w-0">
+                                        <p className="font-medium break-words">
+                                            {row.organization}
+                                        </p>
+                                        <p className="text-sm text-muted-foreground">
+                                            {row.open
+                                                ? `${formatRupiah(row.amount)} menunggu. Bisa diajukan setelah ${row.open} selesai.`
+                                                : `${formatRupiah(row.amount)} dari ${row.count} tagihan lunas`}
+                                        </p>
+                                    </div>
+                                    {row.open === null && (
+                                        <ConfirmAction
+                                            trigger={
+                                                <Button type="button">
+                                                    <HandCoins />
+                                                    Ajukan penarikan
+                                                </Button>
+                                            }
+                                            title={`Tarik ${formatRupiah(row.amount)}?`}
+                                            description={`Semua saldo siap diambil di ${row.organization} diajukan sekaligus. Kasir memeriksanya per santri, lalu pesantren menyetujuinya sebelum uangnya keluar.`}
+                                            action="/usaha-saya/settlement"
+                                            confirmLabel="Ajukan"
+                                            destructive={false}
+                                            errorBag="withdraw"
+                                            hidden={{
+                                                organization_id:
+                                                    row.organization_id,
+                                                expected_total: String(
+                                                    row.amount,
+                                                ),
+                                            }}
+                                        />
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
 
                 {visibleWaiting.length > 0 && (
                     <section
@@ -228,13 +293,13 @@ export default function MySettlements({
 
                 <section aria-labelledby="history-title" className="space-y-3">
                     <h2 id="history-title" className="font-medium">
-                        Settlement
+                        Daftar penarikan
                     </h2>
                     <SettlementList
                         settlements={settlements}
                         baseUrl="/usaha-saya/settlement"
                         showPartner={false}
-                        empty="Belum ada settlement."
+                        empty="Belum ada penarikan."
                         onPage={(page) => open({ halaman: page })}
                     />
                 </section>

@@ -2,6 +2,7 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
@@ -200,4 +201,39 @@ test('petugas lembaga lain: kartu dan laporan lembaga ini tidak terbuka; tanpa i
     $as('operator-akademik', $this->smp);
     $this->get(route('laundry.cards.index'))->assertForbidden();
     $this->get(route('laundry.reports.index'))->assertForbidden();
+});
+
+test('kartu menampilkan penarikan mitra per bulan lunas: belum, diproses, atau tanggalnya; tanpa nominal (MT-U21)', function () {
+    $payouts = function (string $route, array $query): array {
+        $rows = [];
+        $this->get(route($route, $query))->assertOk()->assertDontSee('130000')->assertDontSee('120000')->assertInertia(function (Assert $page) use (&$rows): void {
+            $rows = collect($page->toArray()['props']['rows'])->mapWithKeys(fn (array $row): array => [$row['name'] => array_slice($row['payouts'], 3, 3)])->all();
+        });
+
+        return $rows;
+    };
+    $query = $this->query + ['mitra' => $this->a->id];
+    $ready = ['status' => 'BELUM', 'paid_on' => null];
+    expect($payouts('laundry.cards.index', $query))->toMatchArray(['Ahmad' => [$ready, $ready, null], 'Citra' => [null, null, null]]);
+
+    $this->get(route('finance.cash.index', ['kas' => $this->smp->id]))->assertOk();
+    $store = fn (int $total, string $cutoff): TestResponse => $this->post(route('partner.settlements.store'), ['partner_id' => $this->a->id, 'organization_id' => $this->smp->id, 'cutoff_on' => $cutoff, 'expected_total' => $total]);
+    $store(120000, '2026-10-31')->assertSessionHasNoErrors();
+    expect($payouts('laundry.cards.index', $query)['Ahmad'])->toBe([['status' => 'DIPROSES', 'paid_on' => null], $ready, null]);
+
+    $expense = (string) DB::table('pt_settlements')->value('expense_request_id');
+    $approver = User::factory()->create();
+    CoreFixtures::tenantRole(CoreFixtures::member($approver, $this->tenant), 'admin-keuangan');
+    $this->flushSession();
+    $this->actingAs($approver)->post(route('finance.expenses.approve', ['expense' => $expense]), ['approved_amount' => '120000'])->assertSessionHasNoErrors();
+    $this->flushSession();
+    $this->actingAs($this->admin)->post(route('finance.expenses.realize', ['expense' => $expense]), [
+        'account_id' => (string) DB::table('fn_cash_accounts')->where('organization_id', $this->smp->id)->where('kind', 'TUNAI')->value('id'), 'entry_date' => '2026-12-30', 'amount' => '120000',
+    ])->assertSessionHasNoErrors();
+    expect(DB::table('pt_settlements')->value('status'))->toBe('DIBAYAR');
+    $paid = ['status' => 'DITARIK', 'paid_on' => '2026-12-30'];
+    expect($payouts('laundry.cards.index', $query)['Ahmad'])->toBe([$paid, $ready, null])
+        ->and($payouts('laundry.cards.print', $query)['Ahmad'])->toBe([$paid, $ready, null]);
+    ldrLoginPartner($this, $this->a, 'pj.a');
+    expect($payouts('laundry.my-cards.index', $this->query)['Ahmad'])->toBe([$paid, $ready, null]);
 });

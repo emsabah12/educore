@@ -6,7 +6,7 @@ import {
 } from '@/components/partner/settlement-parts';
 import type { SettlementRow } from '@/components/partner/settlement-parts';
 
-/** Kepala detail settlement, dipakai halaman petugas dan halaman mitra. */
+/** Kepala detail penarikan, dipakai halaman petugas dan halaman mitra. */
 export function SettlementSummary({
     settlement,
     extra = [],
@@ -22,7 +22,20 @@ export function SettlementSummary({
         ['Mitra', settlement.partner],
         ['Lembaga', settlement.organization],
         ['Hak sampai tanggal', formatDate(settlement.cutoff_on)],
-        ['Dibuat', formatDate(settlement.created_on)],
+        [
+            settlement.origin === 'MITRA' ? 'Diajukan mitra' : 'Dibuat',
+            formatDate(settlement.created_on),
+        ],
+        ...(settlement.checked_on
+            ? ([
+                  [
+                      'Diperiksa',
+                      [formatDate(settlement.checked_on), settlement.checked_by]
+                          .filter(Boolean)
+                          .join(' oleh '),
+                  ],
+              ] as [string, string][])
+            : []),
         ...(settlement.paid_on
             ? ([['Dibayar', formatDate(settlement.paid_on)]] as [
                   string,
@@ -46,6 +59,13 @@ export function SettlementSummary({
                     <p className="text-2xl font-semibold tabular-nums">
                         {formatRupiah(settlement.total)}
                     </p>
+                    {settlement.requested_total !== null &&
+                        settlement.status !== 'DIBATALKAN' &&
+                        settlement.requested_total !== settlement.total && (
+                            <p className="text-sm text-muted-foreground">
+                                {`Diajukan ${formatRupiah(settlement.requested_total)} dari ${settlement.requested_count} hak.`}
+                            </p>
+                        )}
                 </div>
                 {actions && (
                     <div className="flex flex-wrap gap-2">{actions}</div>

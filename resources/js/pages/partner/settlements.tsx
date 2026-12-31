@@ -29,7 +29,7 @@ type Props = {
     options: { partners: Option[]; statuses: Option[] };
 };
 
-/** Mitra → Settlement mitra (PRD-015 §7, MT-2). */
+/** Mitra → Penarikan mitra (PRD-015 §7, MT-2). */
 export default function Settlements({
     ready,
     settlements,
@@ -54,12 +54,12 @@ export default function Settlements({
 
     return (
         <>
-            <Head title="Settlement mitra" />
+            <Head title="Penarikan mitra" />
 
             <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Heading
-                    title="Settlement mitra"
-                    description="Bayarkan hak mitra dari tagihan yang sudah lunas. Setiap settlement diajukan otomatis ke Pengeluaran."
+                    title="Penarikan mitra"
+                    description="Bayarkan hak mitra dari tagihan yang sudah lunas. Setiap penarikan diajukan otomatis ke Pengeluaran."
                 />
 
                 <section aria-labelledby="ready-title" className="space-y-3">
@@ -103,7 +103,7 @@ export default function Settlements({
                                                 <Link
                                                     href={`/mitra/settlement/buat?mitra=${row.partner_id}&lembaga=${row.organization_id}`}
                                                 >
-                                                    Buat settlement
+                                                    Buat penarikan
                                                 </Link>
                                             </Button>
                                         )}
@@ -116,7 +116,7 @@ export default function Settlements({
 
                 <section aria-labelledby="history-title" className="space-y-3">
                     <h2 id="history-title" className="font-medium">
-                        Riwayat settlement
+                        Riwayat penarikan
                     </h2>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="grid gap-1.5">
@@ -168,8 +168,8 @@ export default function Settlements({
                         showPartner
                         empty={
                             filters.partner || filters.status
-                                ? 'Tidak ada settlement dengan saringan ini.'
-                                : 'Belum ada settlement.'
+                                ? 'Tidak ada penarikan dengan saringan ini.'
+                                : 'Belum ada penarikan.'
                         }
                         onPage={(page) => visit({ halaman: String(page) })}
                     />

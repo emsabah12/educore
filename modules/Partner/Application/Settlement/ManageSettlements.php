@@ -17,13 +17,15 @@ use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
 use Modules\Partner\Domain\PartnerException;
 use Modules\Partner\Domain\Settlement\Settlement;
+use Modules\Partner\Domain\Settlement\SettlementOrigin;
 use Modules\Partner\Domain\Settlement\SettlementStatus;
 
 /**
- * Buat & batalkan settlement (PRD-015 §7, MT-2). Izin `partner.settlements.manage` di lembaganya diperiksa pemanggil.
+ * Buat & batalkan penarikan hak mitra (dulu "settlement"; PRD-015 §7 MT-2, §7.2 MT-5). Izin diperiksa pemanggil.
  *
- * Statusnya selalu mengikuti pengajuan pengeluaran di Finance (event LinkedExpenseChanged), tidak pernah diubah
- * langsung dari halaman, supaya settlement dan uang yang keluar tidak pernah berbeda cerita.
+ * Dua awal: dibuat bendahara (create) atau diajukan mitra (request) lalu diperiksa kasir per santri (check).
+ * Sesudah ada pengajuan pengeluarannya, statusnya selalu mengikuti pengajuan pengeluaran di Finance (event LinkedExpenseChanged), tidak pernah diubah
+ * langsung dari halaman, supaya penarikan dan uang yang keluar tidak pernah berbeda cerita.
  *
  * @phpstan-type Item array{id: string, kind: string, kind_label: string, description: string, gross: int, fee: int, net: int}
  * @phpstan-type Draft array{items: list<Item>, subtotals: list<array{kind_label: string, count: int, gross: int, fee: int, net: int}>, count: int, total: int}
@@ -76,32 +78,14 @@ final class ManageSettlements
             $settlement = new Settlement;
             $settlement->id = (string) Str::uuid7();
             $number = $this->nextNumber($partner->tenant_id);
-
-            try {
-                $expenseId = $this->expenses->submit(
-                    $partner->tenant_id, $organizationId, LinkedExpenses::SOURCE_PARTNER, $settlement->id,
-                    "Settlement {$number}", "/mitra/settlement/{$settlement->id}",
-                    "Hak mitra {$partner->name} s.d. ".CarbonImmutable::parse($cutoffOn)->format('d-m-Y')." ({$number})", $draft['total'], $actorId,
-                );
-            } catch (ExpenseRejected $exception) {
-                throw PartnerException::make('form', $exception->getMessage());
-            }
+            $expenseId = $this->submitExpense($partner->tenant_id, $organizationId, $settlement->id, $number, $partner->name, $cutoffOn, $draft['total'], $actorId);
 
             $settlement->fill([
                 'tenant_id' => $partner->tenant_id, 'partner_id' => $partner->id, 'organization_id' => $organizationId, 'number' => $number,
                 'cutoff_on' => $cutoffOn, 'total' => $draft['total'], 'item_count' => $draft['count'], 'status' => SettlementStatus::Waiting,
                 'expense_request_id' => $expenseId, 'created_by' => $actorId,
             ]);
-            $settlement->save();
-
-            foreach (array_chunk($draft['items'], 500) as $chunk) {
-                DB::table('pt_settlement_items')->insert(array_map(fn (array $item): array => [
-                    'id' => (string) Str::uuid7(), 'tenant_id' => $partner->tenant_id, 'settlement_id' => $settlement->id, 'entitlement_id' => $item['id'],
-                    'kind' => $item['kind'], 'description' => $item['description'], 'gross' => $item['gross'], 'fee' => $item['fee'], 'net' => $item['net'],
-                ], $chunk));
-                DB::table('pt_entitlements')->whereIn('id', array_column($chunk, 'id'))->update(['settlement_id' => $settlement->id, 'updated_at' => now()]);
-            }
-
+            $this->store($settlement, $draft['items']);
             $this->record(PartnerAuditAction::SETTLEMENT_CREATED, $settlement, ['mitra' => $partner->name, 'cutoff' => $cutoffOn, 'jumlah_hak' => $draft['count'], 'total' => $draft['total']]);
 
             return $settlement;
@@ -109,19 +93,144 @@ final class ManageSettlements
     }
 
     /**
-     * Batalkan selama uangnya belum keluar. Menarik pengajuan pengeluarannya; settlement ikut batal lewat onExpenseChanged.
+     * Penarikan yang diajukan mitra (§7.2 butir 1): semua hak yang siap diambil hari ini, bukan nominal bebas. Belum
+     * menjadi pengajuan pengeluaran sampai diperiksa kasir.
+     *
+     * @param  int  $expectedTotal  saldo siap diambil yang dilihat mitra
+     *
+     * @throws PartnerException
+     */
+    public function request(Partner $partner, string $organizationId, int $expectedTotal, string $actorId): Settlement
+    {
+        $today = BusinessClock::todayString();
+
+        return DB::transaction(function () use ($partner, $organizationId, $today, $expectedTotal, $actorId): Settlement {
+            Partner::query()->withoutGlobalScope('tenant')->whereKey($partner->id)->sharedLock()->firstOrFail();
+            $draft = $this->compose($this->payable($partner->tenant_id, $partner->id, $organizationId, $today)->lockForUpdate());
+            // Kunci nomor juga membuat dua pengajuan bersamaan berurutan, jadi pemeriksaan di bawahnya selalu terbaru.
+            $number = $this->nextNumber($partner->tenant_id);
+            $open = DB::table('pt_settlements')->where('partner_id', $partner->id)->where('organization_id', $organizationId)
+                ->where('origin', SettlementOrigin::Partner->value)->whereIn('status', SettlementStatus::UNFINISHED)->value('number');
+
+            if (is_string($open)) {
+                throw PartnerException::make('form', "Penarikan {$open} belum selesai. Tunggu selesai dulu sebelum mengajukan lagi.");
+            }
+
+            if ($draft['items'] === []) {
+                throw PartnerException::make('form', 'Belum ada saldo yang siap diambil di lembaga ini.');
+            }
+
+            if ($draft['total'] !== $expectedTotal) {
+                throw PartnerException::make('form', 'Saldo Anda baru saja berubah. Periksa lagi jumlahnya, lalu ajukan.');
+            }
+
+            $settlement = new Settlement;
+            $settlement->id = (string) Str::uuid7();
+            $settlement->fill([
+                'tenant_id' => $partner->tenant_id, 'partner_id' => $partner->id, 'organization_id' => $organizationId, 'number' => $number,
+                'cutoff_on' => $today, 'total' => $draft['total'], 'item_count' => $draft['count'], 'status' => SettlementStatus::Requested,
+                'origin' => SettlementOrigin::Partner, 'requested_total' => $draft['total'], 'requested_count' => $draft['count'], 'created_by' => $actorId,
+            ]);
+            $this->store($settlement, $draft['items']);
+            $this->record(PartnerAuditAction::SETTLEMENT_REQUESTED, $settlement, ['mitra' => $partner->name, 'jumlah_hak' => $draft['count'], 'total' => $draft['total']]);
+
+            return $settlement;
+        });
+    }
+
+    /**
+     * Pemeriksaan kasir per santri (§7.2 butir 2–3): yang dicentang menjadi pengajuan pengeluaran, sisanya kembali ke
+     * saldo mitra beserta alasannya. Tidak ada yang dicentang → penarikannya dibatalkan.
+     *
+     * @param  list<string>  $acceptedIds  id baris rincian yang dicentang
+     * @param  array<array-key, mixed>  $reasons  id baris → alasan
+     * @return bool true = diajukan ke Pengeluaran; false = tidak ada yang lolos
+     *
+     * @throws PartnerException
+     */
+    public function check(string $settlementId, array $acceptedIds, array $reasons, string $actorId): bool
+    {
+        return DB::transaction(function () use ($settlementId, $acceptedIds, $reasons, $actorId): bool {
+            $settlement = $this->lockRequested($settlementId, 'Penarikan ini sudah diperiksa atau dibatalkan. Muat ulang halaman.');
+
+            // Pemeriksanya harus orang pesantren, bukan orang mitra itu sendiri.
+            if (DB::table('pt_partner_members')->where('partner_id', $settlement->partner_id)->where('membership_id', $actorId)->whereNull('end_on')->exists()) {
+                throw PartnerException::make('form', 'Anda terdaftar sebagai orang mitra ini, jadi penarikannya harus diperiksa petugas lain.');
+            }
+
+            $accepted = ['total' => 0, 'count' => 0];
+            $rejected = [];
+
+            foreach (DB::table('pt_settlement_items')->where('settlement_id', $settlementId)->get(['id', 'entitlement_id', 'net']) as $item) {
+                if (in_array((string) $item->id, $acceptedIds, true)) {
+                    $accepted['total'] += (int) $item->net;
+                    $accepted['count']++;
+
+                    continue;
+                }
+
+                $reason = $reasons[(string) $item->id] ?? null;
+                $reason = is_string($reason) ? self::squish($reason) : '';
+
+                if (mb_strlen($reason) < self::REASON_MIN_LENGTH || mb_strlen($reason) > self::REASON_MAX_LENGTH) {
+                    throw PartnerException::make('form', 'Isi alasan '.self::REASON_MIN_LENGTH.'–'.self::REASON_MAX_LENGTH.' karakter untuk setiap hak yang tidak dicentang.');
+                }
+
+                $rejected[$reason]['items'][] = (string) $item->id;
+                $rejected[$reason]['entitlements'][] = (string) $item->entitlement_id;
+            }
+
+            foreach ($rejected as $reason => $ids) {
+                DB::table('pt_settlement_items')->whereIn('id', $ids['items'])->update(['reject_reason' => (string) $reason]);
+                DB::table('pt_entitlements')->whereIn('id', $ids['entitlements'])->where('settlement_id', $settlementId)->update(['settlement_id' => null, 'updated_at' => now()]);
+            }
+
+            $settlement->forceFill(['checked_by' => $actorId, 'checked_at' => now()]);
+
+            if ($accepted['count'] === 0) {
+                $settlement->forceFill(['status' => SettlementStatus::Cancelled, 'cancel_reason' => 'Tidak ada hak yang lolos pemeriksaan'])->save();
+            } else {
+                $partner = (string) DB::table('pt_partners')->where('id', $settlement->partner_id)->value('name');
+                $settlement->forceFill([
+                    'status' => SettlementStatus::Waiting, 'total' => $accepted['total'], 'item_count' => $accepted['count'],
+                    // Pengajunya = pemeriksa, sehingga ia tidak bisa menyetujuinya sendiri (PRD-004 §14).
+                    'expense_request_id' => $this->submitExpense($settlement->tenant_id, $settlement->organization_id, $settlement->id, $settlement->number, $partner, $settlement->cutoff_on->toDateString(), $accepted['total'], $actorId),
+                ])->save();
+            }
+
+            $this->record(PartnerAuditAction::SETTLEMENT_CHECKED, $settlement, [
+                'diajukan' => $settlement->requested_count, 'lolos' => $accepted['count'], 'total' => $accepted['total'],
+            ]);
+
+            return $accepted['count'] > 0;
+        });
+    }
+
+    /**
+     * Batalkan selama uangnya belum keluar. Menarik pengajuan pengeluarannya; penarikan ikut batal lewat onExpenseChanged.
+     * Yang belum diperiksa kasir belum punya pengajuan, jadi langsung dibatalkan.
      *
      * @throws PartnerException
      */
     public function cancel(Settlement $settlement, ?string $reason): void
     {
-        $reason = trim((string) preg_replace('/\s+/u', ' ', (string) $reason));
+        $reason = self::squish((string) $reason);
 
         if (mb_strlen($reason) < self::REASON_MIN_LENGTH || mb_strlen($reason) > self::REASON_MAX_LENGTH) {
             throw PartnerException::make('reason', 'Alasan wajib diisi, '.self::REASON_MIN_LENGTH.'–'.self::REASON_MAX_LENGTH.' karakter.');
         }
 
         DB::transaction(function () use ($settlement, $reason): void {
+            // Belum diperiksa: dikunci dan dibaca ulang, karena kasir bisa sedang memeriksanya.
+            if ($settlement->status === SettlementStatus::Requested) {
+                $target = $this->lockRequested($settlement->id, 'Penarikan ini baru saja diperiksa atau dibatalkan. Muat ulang halaman.');
+                $target->forceFill(['status' => SettlementStatus::Cancelled, 'cancel_reason' => $reason])->save();
+                $this->release($target);
+                $this->record(PartnerAuditAction::SETTLEMENT_CANCELLED, $target, ['total' => $target->total]);
+
+                return;
+            }
+
             try {
                 $this->expenses->withdraw($settlement->tenant_id, LinkedExpenses::SOURCE_PARTNER, $settlement->id, $reason);
             } catch (ExpenseRejected $exception) {
@@ -153,7 +262,7 @@ final class ManageSettlements
 
         // Haknya bebas lagi dan bisa masuk settlement berikutnya (MT-U8).
         if ($settlement->status === SettlementStatus::Cancelled) {
-            DB::table('pt_entitlements')->where('settlement_id', $settlement->id)->update(['settlement_id' => null, 'updated_at' => now()]);
+            $this->release($settlement);
         }
 
         $this->record($action, $settlement, ['total' => $settlement->total]);
@@ -164,7 +273,7 @@ final class ManageSettlements
     }
 
     /**
-     * Nomor settlement mitra yang belum selesai (menunggu atau disetujui), untuk menolak penonaktifan (§5 butir 1).
+     * Nomor penarikan mitra yang belum selesai, untuk menolak penonaktifan (§5 butir 1).
      *
      * @return list<string>
      */
@@ -174,7 +283,7 @@ final class ManageSettlements
 
         foreach (DB::table('pt_settlements')->where('tenant_id', $tenantId)->where('partner_id', $partnerId)
             ->when($organizationId !== null, fn (Builder $query) => $query->where('organization_id', $organizationId))
-            ->whereIn('status', [SettlementStatus::Waiting->value, SettlementStatus::Approved->value])->orderBy('number')->pluck('number') as $number) {
+            ->whereIn('status', SettlementStatus::UNFINISHED)->orderBy('number')->pluck('number') as $number) {
             $numbers[] = (string) $number;
         }
 
@@ -195,6 +304,62 @@ final class ManageSettlements
         }
 
         return $value;
+    }
+
+    /**
+     * @param  list<Item>  $items
+     */
+    private function store(Settlement $settlement, array $items): void
+    {
+        $settlement->save();
+
+        foreach (array_chunk($items, 500) as $chunk) {
+            DB::table('pt_settlement_items')->insert(array_map(fn (array $item): array => [
+                'id' => (string) Str::uuid7(), 'tenant_id' => $settlement->tenant_id, 'settlement_id' => $settlement->id, 'entitlement_id' => $item['id'],
+                'kind' => $item['kind'], 'description' => $item['description'], 'gross' => $item['gross'], 'fee' => $item['fee'], 'net' => $item['net'],
+            ], $chunk));
+            DB::table('pt_entitlements')->whereIn('id', array_column($chunk, 'id'))->update(['settlement_id' => $settlement->id, 'updated_at' => now()]);
+        }
+    }
+
+    /** Haknya kembali ke saldo mitra. */
+    private function release(Settlement $settlement): void
+    {
+        DB::table('pt_entitlements')->where('settlement_id', $settlement->id)->update(['settlement_id' => null, 'updated_at' => now()]);
+    }
+
+    /**
+     * @throws PartnerException
+     */
+    private function lockRequested(string $settlementId, string $message): Settlement
+    {
+        $settlement = Settlement::query()->withoutGlobalScope('tenant')->whereKey($settlementId)->lockForUpdate()->firstOrFail();
+
+        if ($settlement->status !== SettlementStatus::Requested) {
+            throw PartnerException::make('form', $message);
+        }
+
+        return $settlement;
+    }
+
+    /**
+     * @throws PartnerException
+     */
+    private function submitExpense(string $tenantId, string $organizationId, string $settlementId, string $number, string $partner, string $cutoffOn, int $total, string $actorId): string
+    {
+        try {
+            return $this->expenses->submit(
+                $tenantId, $organizationId, LinkedExpenses::SOURCE_PARTNER, $settlementId, "Penarikan {$number}", "/mitra/settlement/{$settlementId}",
+                "Hak mitra {$partner} s.d. ".CarbonImmutable::parse($cutoffOn)->format('d-m-Y')." ({$number})", $total, $actorId,
+            );
+        } catch (ExpenseRejected $exception) {
+            throw PartnerException::make('form', $exception->getMessage());
+        }
+    }
+
+    private static function squish(string $text): string
+    {
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     private function payable(string $tenantId, string $partnerId, string $organizationId, string $cutoffOn): Builder

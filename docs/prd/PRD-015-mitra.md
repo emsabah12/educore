@@ -1,8 +1,8 @@
 # PRD-015 — Modul Mitra (Pengelola Usaha di Pesantren)
 
-- **Versi:** 1.0 (2026-12-31: saldo mitra, daftar utang, dan penarikan §7.2 disetujui owner; MT-4 dibangun)
-- **Versi sebelumnya:** 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b), 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai (`49dbcbc`, diuji owner 2026-12-31).
+- **Versi:** 1.1 (2026-12-31: MT-5 dibangun, rincian §7.3)
+- **Versi sebelumnya:** 1.0 (2026-12-31: saldo mitra, daftar utang, dan penarikan §7.2 disetujui owner; MT-4 dibangun), 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b), 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai (`49dbcbc`, diuji owner 2026-12-31). MT-5 selesai dibangun 2026-12-31, menunggu uji owner.
 - **Bergantung pada:** PRD-000 (akun, akses, audit), PRD-004 (kas, pengeluaran), PRD-007 (pembukuan), ADR-001
 - **Dipakai oleh:** PRD-014 (Laundry); nanti Kantin/Edumart (PRD sendiri)
 
@@ -114,7 +114,7 @@ Rincian MT-1b [ASUMSI]:
 | ----------------------------------------------------- | --------------------- | ------- |
 | Data usaha dan daftar pegawai                         | Lihat; kelola pegawai | –       |
 | Data operasional usahanya (untuk laundry: PRD-014 §9) | Lihat                 | Lihat   |
-| Hak mitra dan settlement                              | Lihat                 | –       |
+| Saldo dan penarikan (§7.2)                            | Lihat dan ajukan      | –       |
 | Komplain yang diteruskan (§8a)                        | Lihat dan tanggapi    | –       |
 
 Data santri yang tampil dibatasi pada yang diperlukan usaha itu. No HP, alamat, NIK, data orang tua, dan tunggakan lain **tidak pernah** tampil.
@@ -184,6 +184,20 @@ DIAJUKAN (mitra) → DIPERIKSA (kasir, per santri) → DISETUJUI (Bendahara/Admi
 
 **Kartu Laundri**: bulan yang lunas menampilkan **belum ditarik**, **sedang diproses**, atau **ditarik** beserta tanggalnya. Nominal tetap tidak tampil (PRD-014 §10.1).
 
+### 7.3 Rincian MT-5 [ASUMSI]
+
+- **Ajukan**: tombolnya di **Usaha saya → Saldo & penarikan**, per lembaga, hanya untuk penanggung jawab. Semua saldo siap diambil di lembaga itu diajukan sekaligus.
+- **Periksa**: halaman **Mitra → Periksa penarikan** (`partner.withdrawals.check`: Kasir, Admin Keuangan, Admin Yayasan). Awalnya tidak ada yang tercentang. Hak yang tidak dicentang wajib diberi alasan 5–200 karakter; hanya mitra dan petugas yang membacanya, tidak masuk audit.
+- Tidak ada yang dicentang → penarikan batal dan semua haknya kembali ke saldo.
+- Bendahara tidak mendapat izin memeriksa, supaya tetap bisa menyetujui. Orang yang terdaftar sebagai orang mitra itu tidak bisa memeriksanya, walau ia juga kasir.
+- **Setujui**: di halaman Pengeluaran, oleh pemegang `partner.withdrawals.approve`. Kepala Lembaga dan Pimpinan masih melihat pengajuannya, tetapi tidak bisa memutusnya. Aturan ini **juga berlaku untuk penarikan yang dibuat bendahara** (§7.2 butir 9), termasuk yang sudah menunggu saat MT-5 dipasang. Bendahara yang membuatnya tidak bisa menyetujui sendiri, jadi perlu bendahara lain atau Admin Keuangan.
+- Di atas batas PRD-004 §16, persetujuan kedua oleh pemegang izin yang sama di tingkat Yayasan (Admin Keuangan atau Admin Yayasan).
+- Penyetuju tidak bisa mencatat uang keluarnya, baik tunai maupun transfer. Pemeriksa boleh membayar.
+- Penarikan yang belum diperiksa bisa dibatalkan pengelola penarikan. Mitra belum bisa membatalkannya sendiri.
+- Kuitansi yang haknya sedang diajukan tidak bisa dibatalkan, sama seperti §7 butir 7. Bila belum diperiksa, kasir cukup tidak mencentangnya.
+- Kasir mendapat kartu Beranda **Penarikan mitra perlu diperiksa** (hanya bila ada) dan kabar saat penarikan yang ia periksa disetujui atau ditolak.
+- Alamat halaman lama (`/mitra/settlement`, `/usaha-saya/settlement`) tidak berubah supaya tautan di notifikasi lama tetap jalan.
+
 ## 8. Pembukuan [ASUMSI rincian]
 
 - Akun baru **Utang mitra** (liabilitas), dipakai semua jenis usaha; rincian per mitra dibaca dari modul Mitra.
@@ -225,13 +239,15 @@ Data: `pt_complaints` (mitra, jenis usaha, lembaga, pelapor, sumber, santri terk
 
 ## 9. Hak akses petugas pesantren [ASUMSI]
 
-| Izin                         | Isi                                   | Role                                                               |
-| ---------------------------- | ------------------------------------- | ------------------------------------------------------------------ |
-| `partner.partners.view`      | Lihat mitra, hak, settlement          | Bendahara, Kepala Lembaga, Pimpinan, Admin Keuangan, Admin Yayasan |
-| `partner.partners.manage`    | Kelola data mitra dan tempat usahanya | Admin Keuangan, Admin Yayasan                                      |
-| `partner.settlements.manage` | Buat dan batalkan settlement          | Bendahara, Admin Keuangan, Admin Yayasan                           |
-| `partner.complaints.create`  | Catat komplain, juga atas nama santri | Pengurus Asrama, Kepala Lembaga, Admin Yayasan                     |
-| `partner.complaints.manage`  | Teruskan, tolak, tutup komplain       | Kepala Lembaga, Admin Yayasan                                      |
+| Izin                          | Isi                                   | Role                                                               |
+| ----------------------------- | ------------------------------------- | ------------------------------------------------------------------ |
+| `partner.partners.view`       | Lihat mitra, hak, settlement          | Bendahara, Kepala Lembaga, Pimpinan, Admin Keuangan, Admin Yayasan |
+| `partner.partners.manage`     | Kelola data mitra dan tempat usahanya | Admin Keuangan, Admin Yayasan                                      |
+| `partner.settlements.manage`  | Buat dan batalkan penarikan           | Bendahara, Admin Keuangan, Admin Yayasan                           |
+| `partner.withdrawals.check`   | Periksa penarikan per santri          | Kasir, Admin Keuangan, Admin Yayasan                               |
+| `partner.withdrawals.approve` | Setujui penarikan mitra saja          | Bendahara, Admin Keuangan, Admin Yayasan                           |
+| `partner.complaints.create`   | Catat komplain, juga atas nama santri | Pengurus Asrama, Kepala Lembaga, Admin Yayasan                     |
+| `partner.complaints.manage`   | Teruskan, tolak, tutup komplain       | Kepala Lembaga, Admin Yayasan                                      |
 
 Akun penanggung jawab tetap hanya Admin Yayasan (OD-21). Di luar cakupan 404; tanpa izin 403.
 

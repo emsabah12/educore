@@ -1,12 +1,14 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
 import { ConfirmAction } from '@/components/confirm-action';
+import { RejectedItems } from '@/components/partner/rejected-items';
 import { SettlementItems } from '@/components/partner/settlement-parts';
 import type {
     SettlementItem,
     SettlementRow,
 } from '@/components/partner/settlement-parts';
 import { SettlementSummary } from '@/components/partner/settlement-summary';
+import { WithdrawalCheck } from '@/components/partner/withdrawal-check';
 import { Button } from '@/components/ui/button';
 
 type Props = {
@@ -14,35 +16,45 @@ type Props = {
     items: SettlementItem[];
     bank: { name: string; number: string; holder: string };
     canCancel: boolean;
+    /** Kasir boleh memeriksa penarikan ini sekarang. */
+    canCheck: boolean;
+    backUrl: string;
+    reasonMax: number;
 };
 
 const nextStep = {
+    DIAJUKAN:
+        'Diajukan mitra. Kasir memeriksanya per santri dulu, lalu Bendahara atau Admin Keuangan menyetujuinya.',
     MENUNGGU:
-        'Pengajuannya menunggu persetujuan di Keuangan → Pengeluaran. Pembuat settlement tidak bisa menyetujuinya sendiri.',
+        'Menunggu persetujuan Bendahara atau Admin Keuangan di Keuangan → Pengeluaran. Yang memeriksa atau membuatnya tidak bisa menyetujui sendiri.',
     DISETUJUI:
-        'Sudah disetujui. Transfer uangnya, lalu catat lewat tombol Realisasi di Keuangan → Pengeluaran.',
+        'Sudah disetujui. Tunai: kasir membayarnya dari Sesi kasir. Transfer: catat lewat tombol Realisasi di Keuangan → Pengeluaran, oleh orang yang bukan penyetujunya.',
     DIBAYAR: null,
     DIBATALKAN: null,
 };
 
-/** Detail settlement untuk petugas (PRD-015 §7, MT-2). */
+/** Detail penarikan untuk petugas (PRD-015 §7, §7.2; MT-2, MT-5), termasuk pemeriksaan kasir. */
 export default function SettlementShow({
     settlement,
     items,
     bank,
     canCancel,
+    canCheck,
+    backUrl,
+    reasonMax,
 }: Props) {
+    const accepted = items.filter((item) => !item.reject_reason);
     return (
         <>
             <Head title={settlement.number} />
 
             <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Link
-                    href="/mitra/settlement"
+                    href={backUrl}
                     className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
                 >
                     <ArrowLeft className="size-4" />
-                    Kembali ke settlement
+                    Kembali ke penarikan
                 </Link>
                 <SettlementSummary
                     settlement={settlement}
@@ -55,13 +67,13 @@ export default function SettlementShow({
                             <ConfirmAction
                                 trigger={
                                     <Button type="button" variant="outline">
-                                        Batalkan settlement
+                                        Batalkan penarikan
                                     </Button>
                                 }
                                 title={`Batalkan ${settlement.number}?`}
-                                description="Pengajuan pengeluarannya ikut dibatalkan. Haknya bisa masuk settlement berikutnya."
+                                description="Haknya kembali ke saldo mitra. Pengajuan pengeluarannya, bila sudah ada, ikut dibatalkan."
                                 action={`/mitra/settlement/${settlement.id}/batalkan`}
-                                confirmLabel="Batalkan settlement"
+                                confirmLabel="Batalkan penarikan"
                                 reason={{
                                     label: 'Alasan',
                                     max: 200,
@@ -83,7 +95,23 @@ export default function SettlementShow({
                         </p>
                     )}
                 </SettlementSummary>
-                <SettlementItems items={items} total={settlement.total} />
+                {canCheck ? (
+                    <WithdrawalCheck
+                        action={`/mitra/settlement/${settlement.id}/periksa`}
+                        items={items}
+                        reasonMax={reasonMax}
+                    />
+                ) : (
+                    accepted.length > 0 && (
+                        <SettlementItems
+                            items={accepted}
+                            total={settlement.total}
+                        />
+                    )
+                )}
+                <RejectedItems
+                    items={items.filter((item) => item.reject_reason)}
+                />
             </div>
         </>
     );

@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Support\BusinessClock;
 use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Settlement\Settlement;
+use Modules\Partner\Domain\Settlement\SettlementOrigin;
 use Modules\Partner\Domain\Settlement\SettlementStatus;
 
 /**
@@ -16,7 +17,7 @@ use Modules\Partner\Domain\Settlement\SettlementStatus;
  * (petugas) atau id mitra dari akun yang login (Usaha saya).
  *
  * @phpstan-type ReadyRow array{partner_id: string, partner: string, organization_id: string, organization: string, ready_count: int, ready: int, later: int}
- * @phpstan-type SettlementRow array{id: string, number: string, partner_id: string, partner: string, organization_id: string, organization: string, cutoff_on: string, total: int, item_count: int, status: string, status_label: string, paid_on: string|null, created_on: string}
+ * @phpstan-type SettlementRow array{id: string, number: string, partner_id: string, partner: string, organization_id: string, organization: string, cutoff_on: string, total: int, item_count: int, status: string, status_label: string, paid_on: string|null, created_on: string, origin: string, requested_total: int|null, requested_count: int|null, checked_on: string|null, checked_by: string|null}
  */
 final class SettlementDirectory
 {
@@ -59,15 +60,17 @@ final class SettlementDirectory
 
     /**
      * @param  list<string>|null  $organizationIds  null = semua lembaga
+     * @param  bool  $requestedOnly  hanya yang diajukan mitra; yang menunggu diperiksa di atas (halaman kasir)
      * @return array{rows: list<SettlementRow>, total: int, page: int, last_page: int}
      */
-    public function list(string $tenantId, ?array $organizationIds, ?string $partnerId, ?SettlementStatus $status, int $page): array
+    public function list(string $tenantId, ?array $organizationIds, ?string $partnerId, ?SettlementStatus $status, int $page, bool $requestedOnly = false): array
     {
         $query = $this->base($tenantId)
             ->when($organizationIds !== null, fn (Builder $query) => $query->whereIn('s.organization_id', $organizationIds ?? []))
             ->when($partnerId !== null, fn (Builder $query) => $query->where('s.partner_id', $partnerId))
-            ->when($status !== null, fn (Builder $query) => $query->where('s.status', $status?->value));
-        $total = (clone $query)->count();
+            ->when($status !== null, fn (Builder $query) => $query->where('s.status', $status?->value))
+            ->when($requestedOnly, fn (Builder $query) => $query->where('s.origin', SettlementOrigin::Partner->value)->orderByRaw("CASE WHEN s.status = 'DIAJUKAN' THEN 0 ELSE 1 END"));
+        $total = (clone $query)->reorder()->count();
         $last = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min(max(1, $page), $last);
         $rows = [];
@@ -93,17 +96,53 @@ final class SettlementDirectory
     }
 
     /**
-     * @return list<array{id: string, kind_label: string, description: string, gross: int, fee: int, net: int}>
+     * Yang tidak lolos pemeriksaan punya `reject_reason` dan tidak ikut total.
+     *
+     * @return list<array{id: string, kind_label: string, description: string, gross: int, fee: int, net: int, reject_reason: string|null}>
      */
     public function items(Settlement $settlement): array
     {
         $rows = [];
 
-        foreach (DB::table('pt_settlement_items')->where('settlement_id', $settlement->id)->orderBy('kind')->orderBy('id')->get() as $row) {
-            $rows[] = ['id' => (string) $row->id, 'kind_label' => BusinessKind::from((string) $row->kind)->label(), 'description' => (string) $row->description, 'gross' => (int) $row->gross, 'fee' => (int) $row->fee, 'net' => (int) $row->net];
+        foreach (DB::table('pt_settlement_items')->where('settlement_id', $settlement->id)
+            // Bulan-bulan satu santri berdampingan, urut waktu.
+            ->orderBy('kind')->orderByRaw("split_part(description, ' — ', 1)")->orderBy('id')->get() as $row) {
+            $rows[] = ['id' => (string) $row->id, 'kind_label' => BusinessKind::from((string) $row->kind)->label(), 'description' => (string) $row->description, 'gross' => (int) $row->gross, 'fee' => (int) $row->fee, 'net' => (int) $row->net, 'reject_reason' => $row->reject_reason === null ? null : (string) $row->reject_reason];
         }
 
         return $rows;
+    }
+
+    /**
+     * Penarikan mitra yang menunggu diperiksa kasir (kartu Beranda).
+     *
+     * @param  list<string>  $organizationIds
+     */
+    public function countRequested(string $tenantId, array $organizationIds): int
+    {
+        return DB::table('pt_settlements')->where('tenant_id', $tenantId)->whereIn('organization_id', $organizationIds)->where('status', SettlementStatus::Requested->value)->count();
+    }
+
+    /**
+     * Penarikan yang diajukan mitra dan belum selesai, per lembaga.
+     *
+     * @return array<string, string> id lembaga → nomor
+     */
+    public function openWithdrawals(string $tenantId, string $partnerId): array
+    {
+        $numbers = [];
+
+        foreach (DB::table('pt_settlements')->where('tenant_id', $tenantId)->where('partner_id', $partnerId)->where('origin', SettlementOrigin::Partner->value)
+            ->whereIn('status', SettlementStatus::UNFINISHED)->pluck('number', 'organization_id') as $organizationId => $number) {
+            $numbers[(string) $organizationId] = is_string($number) ? $number : '';
+        }
+
+        return $numbers;
+    }
+
+    private static function day(string $timestamp): string
+    {
+        return CarbonImmutable::parse($timestamp)->setTimezone(BusinessClock::timezone())->toDateString();
     }
 
     private function base(string $tenantId): Builder
@@ -112,7 +151,9 @@ final class SettlementDirectory
             ->join('pt_partners as p', 'p.id', '=', 's.partner_id')
             ->join('organizations as o', 'o.id', '=', 's.organization_id')
             ->where('s.tenant_id', $tenantId)
-            ->select(['s.*', 'p.name as partner', 'o.name as organization']);
+            ->leftJoin('memberships as cm', 'cm.id', '=', 's.checked_by')
+            ->leftJoin('persons as cp', 'cp.id', '=', 'cm.person_id')
+            ->select(['s.*', 'p.name as partner', 'o.name as organization', 'cp.name as checked_by_name']);
     }
 
     /**
@@ -129,7 +170,12 @@ final class SettlementDirectory
             'cutoff_on' => substr((string) $row->cutoff_on, 0, 10), 'total' => (int) $row->total, 'item_count' => (int) $row->item_count,
             'status' => $status->value, 'status_label' => $status->label(),
             'paid_on' => $row->paid_on === null ? null : substr((string) $row->paid_on, 0, 10),
-            'created_on' => CarbonImmutable::parse((string) $row->created_at)->setTimezone(BusinessClock::timezone())->toDateString(),
+            'created_on' => self::day((string) $row->created_at),
+            'origin' => (string) $row->origin,
+            'requested_total' => $row->requested_total === null ? null : (int) $row->requested_total,
+            'requested_count' => $row->requested_count === null ? null : (int) $row->requested_count,
+            'checked_on' => $row->checked_at === null ? null : self::day((string) $row->checked_at),
+            'checked_by' => $row->checked_by_name === null ? null : (string) $row->checked_by_name,
         ];
     }
 }

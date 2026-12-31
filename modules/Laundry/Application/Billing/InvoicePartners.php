@@ -102,7 +102,7 @@ final class InvoicePartners
     {
         foreach ($this->apply($tenantId, $invoices) as $result) {
             if ($result['settlement'] !== null && ! $result['invoice']['paid']) {
-                throw new FeeRejected('form', "Hak mitra dari {$result['invoice']['description']} sudah masuk settlement {$result['settlement']}. Urutannya: batalkan realisasinya di Pengeluaran (bila sudah dibayar), batalkan settlement itu, lalu ulangi di sini.");
+                throw new FeeRejected('form', "Hak mitra dari {$result['invoice']['description']} sudah masuk penarikan {$result['settlement']}. Urutannya: batalkan realisasinya di Pengeluaran (bila sudah dibayar), batalkan penarikan itu, lalu ulangi di sini. Bila belum diperiksa, kasir cukup tidak mencentang hak ini.");
             }
         }
     }

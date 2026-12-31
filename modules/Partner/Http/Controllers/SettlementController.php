@@ -22,8 +22,8 @@ use Modules\Partner\Domain\Settlement\SettlementStatus;
 use Modules\Partner\Http\Controllers\Concerns\HandlesPartnerActions;
 
 /**
- * Settlement mitra (PRD-015 §7, §9; MT-2). Lihat: `partner.partners.view` di lembaganya; buat/batalkan:
- * `partner.settlements.manage` di lembaganya. Lembaga di luar cakupan → 404 (MT-U15, MT-U16).
+ * Penarikan mitra (PRD-015 §7, §7.2, §9; MT-2, MT-5). Lihat: `partner.partners.view` di lembaganya; buat/batalkan:
+ * `partner.settlements.manage`; periksa per santri: `partner.withdrawals.check` (kasir; juga membuka rinciannya). Lembaga di luar cakupan → 404 (MT-U15, MT-U16).
  */
 final class SettlementController
 {
@@ -59,6 +59,16 @@ final class SettlementController
         ]);
     }
 
+    /** Halaman kasir: penarikan yang diajukan mitra di lembaganya, yang menunggu diperiksa di atas. */
+    public function requested(Request $request): Response
+    {
+        Gate::authorize(PartnerAccess::WITHDRAWALS_CHECK);
+
+        return Inertia::render('partner/withdrawals', [
+            'settlements' => $this->directory->list($this->tenantId(), $this->authorization->visibleNodeIds(PartnerAccess::WITHDRAWALS_CHECK), null, null, $request->integer('halaman', 1), true),
+        ]);
+    }
+
     /** Pratinjau: rincian hak sampai tanggal cutoff, sebelum disimpan. */
     public function create(Request $request): Response
     {
@@ -91,14 +101,14 @@ final class SettlementController
         $settlement = $this->attempt(fn (): Settlement => $this->settlements->create(
             $partner, $organizationId, $this->text($request, 'cutoff_on'), $request->integer('expected_total'), $this->actorId(),
         ), 'settlement');
-        $this->toast("Settlement {$settlement->number} dibuat dan diajukan ke Pengeluaran.");
+        $this->toast("Penarikan {$settlement->number} dibuat dan diajukan ke Pengeluaran.");
 
         return to_route('partner.settlements.show', ['settlement' => $settlement->id]);
     }
 
     public function show(string $settlement): Response
     {
-        Gate::authorize(PartnerAccess::VIEW);
+        abort_unless(Gate::any([PartnerAccess::VIEW, PartnerAccess::WITHDRAWALS_CHECK]), 403);
         $target = $this->find($settlement);
         $partner = Partner::query()->findOrFail($target->partner_id);
         $canManage = $this->authorization->allows(PartnerAccess::SETTLEMENTS_MANAGE, $target->organization_id);
@@ -112,7 +122,24 @@ final class SettlementController
                 'number' => $canManage ? $partner->account_number : $partner->maskedAccountNumber(),
             ],
             'canCancel' => $canManage && $target->canCancel(),
+            'canCheck' => $target->status === SettlementStatus::Requested && $this->authorization->allows(PartnerAccess::WITHDRAWALS_CHECK, $target->organization_id),
+            // Kasir tanpa izin lihat mitra kembali ke daftarnya sendiri.
+            'backUrl' => $this->authorization->allows(PartnerAccess::VIEW, $target->organization_id) ? '/mitra/settlement' : '/mitra/penarikan',
+            'reasonMax' => ManageSettlements::REASON_MAX_LENGTH,
         ]);
+    }
+
+    /** Pemeriksaan kasir per santri (§7.2 butir 2, MT-5). */
+    public function check(Request $request, string $settlement): RedirectResponse
+    {
+        $target = $this->find($settlement);
+        abort_unless($this->authorization->allows(PartnerAccess::WITHDRAWALS_CHECK, $target->organization_id), 403);
+        $accepted = array_values(array_filter((array) $request->input('accepted', []), is_string(...)));
+        $submitted = $this->attempt(fn (): bool => $this->settlements->check($target->id, $accepted, (array) $request->input('reasons', []), $this->actorId()), 'check');
+
+        return $this->done($submitted
+            ? "Penarikan {$target->number} diperiksa dan diajukan untuk disetujui."
+            : "Tidak ada hak yang lolos. Penarikan {$target->number} dibatalkan dan haknya kembali ke saldo mitra.");
     }
 
     public function cancel(Request $request, string $settlement): RedirectResponse
@@ -121,13 +148,13 @@ final class SettlementController
         abort_unless($this->authorization->allows(PartnerAccess::SETTLEMENTS_MANAGE, $target->organization_id), 403);
         $this->attempt(fn () => $this->settlements->cancel($target, $this->text($request, 'reason')), 'cancel');
 
-        return $this->done("Settlement {$target->number} dibatalkan. Haknya bisa masuk settlement berikutnya.");
+        return $this->done("Penarikan {$target->number} dibatalkan. Haknya kembali ke saldo mitra.");
     }
 
     private function find(string $id): Settlement
     {
         $settlement = $this->directory->find($this->tenantId(), $id) ?? abort(404);
-        abort_unless($this->authorization->allows(PartnerAccess::VIEW, $settlement->organization_id), 404);
+        abort_unless($this->authorization->allows(PartnerAccess::VIEW, $settlement->organization_id) || $this->authorization->allows(PartnerAccess::WITHDRAWALS_CHECK, $settlement->organization_id), 404);
 
         return $settlement;
     }

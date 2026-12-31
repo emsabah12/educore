@@ -34,7 +34,7 @@ type Props = {
     };
 };
 
-/** Pratinjau lalu simpan settlement (PRD-015 §7 butir 2–4, MT-2). */
+/** Pratinjau lalu simpan penarikan (PRD-015 §7 butir 2–4, MT-2). */
 export default function SettlementCreate({
     target,
     cutoff,
@@ -43,7 +43,7 @@ export default function SettlementCreate({
 }: Props) {
     return (
         <>
-            <Head title="Buat settlement" />
+            <Head title="Buat penarikan" />
 
             <div className="flex w-full flex-1 flex-col gap-5 p-4 md:p-6">
                 <Link
@@ -51,10 +51,10 @@ export default function SettlementCreate({
                     className="inline-flex w-fit items-center gap-1.5 text-sm text-primary hover:underline"
                 >
                     <ArrowLeft className="size-4" />
-                    Kembali ke settlement
+                    Kembali ke penarikan
                 </Link>
                 <Heading
-                    title={`Settlement ${target.partner}`}
+                    title={`Penarikan ${target.partner}`}
                     description={`${target.organization}. Periksa rinciannya sebelum diajukan.`}
                 />
 

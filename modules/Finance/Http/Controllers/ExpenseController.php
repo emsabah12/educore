@@ -15,6 +15,7 @@ use Modules\Finance\Application\Cash\ExpenseFileStore;
 use Modules\Finance\Application\Cash\ExpenseList;
 use Modules\Finance\Application\Cash\ManageCashCategories;
 use Modules\Finance\Application\Cash\ManageExpenses;
+use Modules\Finance\Contracts\LinkedExpenseApprovers;
 use Modules\Finance\Domain\Cash\CashAccountKind;
 use Modules\Finance\Domain\Cash\CashDirection;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
@@ -27,7 +28,8 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * batalkan realisasi, unduh lampiran/bukti.
  *
  * - Lihat: `finance.cash.view` di kas itu; ajukan/batal/realisasi: `finance.cash.manage`;
- *   setujui/tolak: `finance.expenses.approve` (bukan pengajuan sendiri). Kas di luar cakupan → 404, tanpa izin → 403.
+ *   setujui/tolak: `finance.expenses.approve`, atau izin yang didaftarkan modul pemilik pengajuannya (§17; penarikan
+ *   mitra: PRD-015 OD-MT-14). Bukan pengajuan sendiri. Kas di luar cakupan → 404, tanpa izin → 403.
  */
 final class ExpenseController
 {
@@ -40,6 +42,7 @@ final class ExpenseController
     public function __construct(
         private readonly AuthorizationService $authorization,
         private readonly TenantContext $tenantContext,
+        private readonly LinkedExpenseApprovers $approvers,
     ) {}
 
     public function index(Request $request, ExpenseList $list, ManageCashCategories $categories, CashBook $book): Response
@@ -61,19 +64,22 @@ final class ExpenseController
 
         $result = $list->list($tenantId, $organizationIds, in_array(self::YAYASAN_KEY, $selected, true), $status, max(1, $request->integer('halaman', 1)));
         $labels = array_column($books, 'label', 'value');
-        $foundationApprover = $this->allowsAt(null, FinanceAccess::EXPENSES_APPROVE);
         $permissions = [];
+        $approves = [];
+        $foundation = [];
         $rows = [];
 
         foreach ($result['rows'] as $row) {
             $key = self::bookKey($row['organization_id']);
-            $permissions[$key] ??= [
-                'manage' => $this->allowsAt($row['organization_id'], FinanceAccess::CASH_MANAGE),
-                'approve' => $this->allowsAt($row['organization_id'], FinanceAccess::EXPENSES_APPROVE),
-            ];
+            $permissions[$key] ??= $this->allowsAt($row['organization_id'], FinanceAccess::CASH_MANAGE);
+            $approval = $this->approvalPermission($row['source']);
+            $approves[$key][$approval] ??= $this->allowsAt($row['organization_id'], $approval);
+            $foundation[$approval] ??= $this->allowsAt(null, $approval);
             $own = $row['requested_by_id'] !== null && $row['requested_by_id'] === $membershipId;
             $firstApprover = $row['first_decision'] !== null && $row['first_decision']['by_id'] === $membershipId;
-            unset($row['requested_by_id']);
+            // Penyetuju pengajuan modul lain tidak boleh membayarnya (§17).
+            $ownDecision = $this->approvers->permission($row['source']) !== null && in_array($membershipId, [$row['decided_by_id'], $row['first_decision']['by_id'] ?? null], true);
+            unset($row['requested_by_id'], $row['decided_by_id'], $row['source']);
 
             if ($row['first_decision'] !== null) {
                 unset($row['first_decision']['by_id']);
@@ -81,8 +87,8 @@ final class ExpenseController
 
             // KS-5: menunggu Yayasan → hanya penyetuju tingkat Yayasan, bukan penyetuju tahap pertama.
             $canDecide = ! $own && match ($row['status']) {
-                ExpenseStatus::Requested->value => $permissions[$key]['approve'],
-                ExpenseStatus::AwaitingFoundation->value => $foundationApprover && ! $firstApprover,
+                ExpenseStatus::Requested->value => $approves[$key][$approval],
+                ExpenseStatus::AwaitingFoundation->value => $foundation[$approval] && ! $firstApprover,
                 default => false,
             };
 
@@ -90,10 +96,11 @@ final class ExpenseController
                 'book' => $labels[$key] ?? '',
                 'book_key' => $key,
                 'is_own' => $own,
-                'can_cancel' => $permissions[$key]['manage'] && in_array($row['status'], [ExpenseStatus::Requested->value, ExpenseStatus::AwaitingFoundation->value], true),
+                'can_cancel' => $permissions[$key] && in_array($row['status'], [ExpenseStatus::Requested->value, ExpenseStatus::AwaitingFoundation->value], true),
                 'can_decide' => $canDecide,
-                'can_realize' => $permissions[$key]['manage'] && $row['status'] === ExpenseStatus::Approved->value,
-                'can_void' => $permissions[$key]['manage'] && $row['status'] === ExpenseStatus::Realized->value,
+                'can_realize' => $permissions[$key] && ! $ownDecision && $row['status'] === ExpenseStatus::Approved->value,
+                'payer_must_differ' => $permissions[$key] && $ownDecision && $row['status'] === ExpenseStatus::Approved->value,
+                'can_void' => $permissions[$key] && $row['status'] === ExpenseStatus::Realized->value,
             ];
         }
 
@@ -163,14 +170,14 @@ final class ExpenseController
 
     public function approve(Request $request, string $expense, ManageExpenses $expenses): RedirectResponse
     {
-        $this->authorizeExpense($expense, $expenses, FinanceAccess::EXPENSES_APPROVE);
+        $permission = $this->authorizeDecision($expense, $expenses);
         $this->attempt(fn () => $expenses->approve(
             $this->tenantId(),
             $expense,
             $request->input('approved_amount'),
             $request->string('decision_note')->toString(),
             $this->tenantContext->require()->membershipId,
-            $this->allowsAt(null, FinanceAccess::EXPENSES_APPROVE),
+            $this->allowsAt(null, $permission),
         ));
 
         return $this->done('Persetujuan disimpan.');
@@ -178,8 +185,8 @@ final class ExpenseController
 
     public function reject(Request $request, string $expense, ManageExpenses $expenses): RedirectResponse
     {
-        $this->authorizeExpense($expense, $expenses, FinanceAccess::EXPENSES_APPROVE);
-        $this->attempt(fn () => $expenses->reject($this->tenantId(), $expense, $request->string('decision_note')->toString(), $this->tenantContext->require()->membershipId, $this->allowsAt(null, FinanceAccess::EXPENSES_APPROVE)));
+        $permission = $this->authorizeDecision($expense, $expenses);
+        $this->attempt(fn () => $expenses->reject($this->tenantId(), $expense, $request->string('decision_note')->toString(), $this->tenantContext->require()->membershipId, $this->allowsAt(null, $permission)));
 
         return $this->done('Pengeluaran ditolak.');
     }
@@ -229,6 +236,28 @@ final class ExpenseController
         }
 
         $this->authorizeBook($owner['organization_id'], $permission);
+    }
+
+    private function approvalPermission(?string $source): string
+    {
+        return $this->approvers->permission($source) ?? FinanceAccess::EXPENSES_APPROVE;
+    }
+
+    /**
+     * @return string izin persetujuan yang berlaku untuk pengajuan ini
+     */
+    private function authorizeDecision(string $expense, ManageExpenses $expenses): string
+    {
+        $owner = $expenses->ownerOf($this->tenantId(), $expense);
+
+        if ($owner === false) {
+            abort(404);
+        }
+
+        $permission = $this->approvalPermission($owner['source']);
+        $this->authorizeBook($owner['organization_id'], $permission);
+
+        return $permission;
     }
 
     /**

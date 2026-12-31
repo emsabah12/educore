@@ -178,7 +178,7 @@ final class ManagePartners
     private function assertSettled(array $numbers): void
     {
         if ($numbers !== []) {
-            throw PartnerException::make('form', 'Masih ada settlement yang belum selesai: '.implode(', ', $numbers).'. Bayar atau batalkan dulu.');
+            throw PartnerException::make('form', 'Masih ada penarikan yang belum selesai: '.implode(', ', $numbers).'. Bayar atau batalkan dulu.');
         }
     }
 

@@ -5,6 +5,7 @@ namespace Modules\Partner\Application\Settlement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Partner\Contracts\PartnerEntitlements;
+use Modules\Partner\Domain\Settlement\SettlementStatus;
 use stdClass;
 
 /**
@@ -57,6 +58,25 @@ final class EntitlementLedger implements PartnerEntitlements
         DB::table('pt_entitlements')->where('id', $current->id)->update(['withdrawn_at' => now(), 'updated_at' => now()]);
 
         return null;
+    }
+
+    public function payouts(string $tenantId, string $kind, array $sourceIds): array
+    {
+        $payouts = [];
+
+        foreach (array_chunk($sourceIds, 1000) as $ids) {
+            foreach (DB::table('pt_entitlements as e')->leftJoin('pt_settlements as s', 's.id', '=', 'e.settlement_id')
+                ->where('e.tenant_id', $tenantId)->where('e.kind', $kind)->whereIn('e.source_id', $ids)->whereNull('e.withdrawn_at')
+                ->get(['e.source_id', 'e.settlement_id', 's.status', 's.paid_on']) as $row) {
+                $paid = $row->status === SettlementStatus::Paid->value;
+                $payouts[(string) $row->source_id] = [
+                    'status' => $row->settlement_id === null ? self::PAYOUT_READY : ($paid ? self::PAYOUT_PAID : self::PAYOUT_IN_PROCESS),
+                    'paid_on' => $paid ? substr((string) $row->paid_on, 0, 10) : null,
+                ];
+            }
+        }
+
+        return $payouts;
     }
 
     private function lock(string $tenantId, string $kind, string $sourceId): ?stdClass

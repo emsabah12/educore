@@ -28,12 +28,16 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // Daftar utang mitra (MT-4). Lihat: partner.partners.view di lembaganya.
     Route::get('mitra/utang', PartnerPayableController::class)->name('partner.payables.index');
 
-    // Settlement hak mitra (MT-2). Lihat: partner.partners.view; buat/batalkan: partner.settlements.manage di lembaganya.
+    // Penarikan hak mitra, dulu "settlement" (MT-2). Lihat: partner.partners.view; buat/batalkan: partner.settlements.manage di lembaganya.
     Route::get('mitra/settlement', [SettlementController::class, 'index'])->name('partner.settlements.index');
     Route::get('mitra/settlement/buat', [SettlementController::class, 'create'])->name('partner.settlements.create');
     Route::post('mitra/settlement', [SettlementController::class, 'store'])->middleware('throttle:30,1')->name('partner.settlements.store');
     Route::get('mitra/settlement/{settlement}', [SettlementController::class, 'show'])->whereUuid('settlement')->name('partner.settlements.show');
     Route::post('mitra/settlement/{settlement}/batalkan', [SettlementController::class, 'cancel'])->whereUuid('settlement')->name('partner.settlements.cancel');
+
+    // Penarikan yang diajukan mitra (MT-5): partner.withdrawals.check di lembaganya.
+    Route::get('mitra/penarikan', [SettlementController::class, 'requested'])->name('partner.withdrawals.index');
+    Route::post('mitra/settlement/{settlement}/periksa', [SettlementController::class, 'check'])->whereUuid('settlement')->name('partner.withdrawals.check');
 
     // Komplain kinerja mitra (MT-3): partner.complaints.create (catat) & partner.complaints.manage (tangani).
     Route::get('mitra/komplain', [ComplaintController::class, 'index'])->name('partner.complaints.index');
@@ -53,6 +57,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('usaha-saya/komplain', [MyComplaintController::class, 'index'])->name('partner.my-complaints.index');
     Route::post('usaha-saya/komplain/{complaint}/tanggapi', [MyComplaintController::class, 'respond'])->whereUuid('complaint')->middleware('throttle:20,1')->name('partner.my-complaints.respond');
     Route::get('usaha-saya/settlement', [MySettlementController::class, 'index'])->name('partner.my-settlements.index');
+    Route::post('usaha-saya/settlement', [MySettlementController::class, 'store'])->middleware('throttle:20,1')->name('partner.my-settlements.store');
     Route::get('usaha-saya/settlement/{settlement}', [MySettlementController::class, 'show'])->whereUuid('settlement')->name('partner.my-settlements.show');
     Route::get('usaha-saya', [MyBusinessController::class, 'show'])->name('partner.my-business.show');
     Route::post('usaha-saya/pegawai', [MyBusinessController::class, 'storeEmployee'])->middleware('throttle:20,1')->name('partner.my-business.employees.store');
