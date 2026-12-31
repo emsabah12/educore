@@ -19,7 +19,8 @@ use stdClass;
  *   alasannya diisi.
  * - Dari DIHITUNG kasir boleh melanjutkan sesi (mis. ada transaksi yang lupa dicatat) lalu menghitung lagi. Hitungan
  *   pertama dan jumlah percobaannya tetap tersimpan untuk pemeriksa.
- * - Sesi yang sudah ditutup tidak bisa diubah.
+ * - Sesi yang sudah ditutup tidak bisa diubah, kecuali dikembalikan bendahara: kasir menghitung ulang uangnya, tanpa
+ *   transaksi baru.
  */
 final class ManageCashierSessions
 {
@@ -78,20 +79,7 @@ final class ManageCashierSessions
      */
     public function count(string $sessionId, array $counts): bool
     {
-        $pieces = [];
-        $total = 0;
-
-        foreach (self::DENOMINATIONS as $denomination) {
-            $value = $counts[$denomination] ?? null;
-            $value = $value === null || $value === '' ? 0 : filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => self::MAX_PIECES]]);
-
-            if ($value === false) {
-                throw FinanceException::make("counts.{$denomination}", 'Isi jumlah lembar atau keping berupa angka bulat.');
-            }
-
-            $pieces[$denomination] = $value;
-            $total += $denomination * $value;
-        }
+        [$pieces, $total] = self::pieces($counts);
 
         return DB::transaction(function () use ($sessionId, $pieces, $total): bool {
             $session = $this->lock($sessionId, CashierSessionStatus::Open, 'Sesi ini sudah dihitung atau ditutup. Muat ulang halaman.');
@@ -120,11 +108,7 @@ final class ManageCashierSessions
      */
     public function close(string $sessionId, string $note): void
     {
-        $note = trim((string) preg_replace('/\s+/u', ' ', $note));
-
-        if (mb_strlen($note) < self::NOTE_MIN || mb_strlen($note) > self::NOTE_MAX) {
-            throw FinanceException::make('note', 'Alasan selisih wajib diisi, '.self::NOTE_MIN.'–'.self::NOTE_MAX.' karakter.');
-        }
+        $note = self::note($note, 'Alasan selisih');
 
         DB::transaction(function () use ($sessionId, $note): void {
             $this->lock($sessionId, CashierSessionStatus::Counted, 'Hitung uang fisiknya dulu.');
@@ -146,6 +130,71 @@ final class ManageCashierSessions
                 'status' => CashierSessionStatus::Open->value, 'counts' => null, 'counted_amount' => null, 'cash_in' => null, 'cash_out' => null, 'expected_amount' => null, 'updated_at' => now(),
             ]);
         });
+    }
+
+    /**
+     * Hitung ulang sesi yang dikembalikan bendahara, lalu serahkan lagi. Angka sistemnya dihitung ulang juga, karena
+     * bendahara bisa sudah membatalkan transaksi yang salah.
+     *
+     * @param  array<array-key, mixed>  $counts
+     *
+     * @throws FinanceException
+     */
+    public function recount(string $sessionId, array $counts, string $note): void
+    {
+        [$pieces, $total] = self::pieces($counts);
+
+        DB::transaction(function () use ($sessionId, $pieces, $total, $note): void {
+            $session = $this->lock($sessionId, CashierSessionStatus::Returned, 'Sesi ini tidak sedang dikembalikan. Muat ulang halaman.');
+            $totals = $this->drawer->totals($sessionId);
+            $matches = $totals['expected'] === $total;
+            DB::table('fn_cashier_sessions')->where('id', $sessionId)->update([
+                'status' => CashierSessionStatus::Closed->value, 'counts' => json_encode($pieces, JSON_THROW_ON_ERROR), 'counted_amount' => $total,
+                'count_attempts' => (int) $session->count_attempts + 1, 'cash_in' => $totals['in'], 'cash_out' => $totals['out'], 'expected_amount' => $totals['expected'],
+                'difference_note' => $matches ? null : self::note($note, 'Alasan selisih'), 'closed_at' => now(), 'updated_at' => now(),
+            ]);
+            $this->recordClosed($sessionId);
+        });
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $counts
+     * @return array{0: array<int, int>, 1: int} lembar per pecahan, dan jumlah rupiahnya
+     *
+     * @throws FinanceException
+     */
+    private static function pieces(array $counts): array
+    {
+        $pieces = [];
+        $total = 0;
+
+        foreach (self::DENOMINATIONS as $denomination) {
+            $value = $counts[$denomination] ?? null;
+            $value = $value === null || $value === '' ? 0 : filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => self::MAX_PIECES]]);
+
+            if ($value === false) {
+                throw FinanceException::make("counts.{$denomination}", 'Isi jumlah lembar atau keping berupa angka bulat.');
+            }
+
+            $pieces[$denomination] = $value;
+            $total += $denomination * $value;
+        }
+
+        return [$pieces, $total];
+    }
+
+    /**
+     * @throws FinanceException
+     */
+    public static function note(string $note, string $label): string
+    {
+        $note = trim((string) preg_replace('/\s+/u', ' ', $note));
+
+        if (mb_strlen($note) < self::NOTE_MIN || mb_strlen($note) > self::NOTE_MAX) {
+            throw FinanceException::make('note', "{$label} wajib diisi, ".self::NOTE_MIN.'–'.self::NOTE_MAX.' karakter.');
+        }
+
+        return $note;
     }
 
     /**

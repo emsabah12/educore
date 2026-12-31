@@ -1,5 +1,12 @@
 import { Form, Head, Link } from '@inertiajs/react';
-import { ArrowLeft, Banknote, Calculator, CircleAlert } from 'lucide-react';
+import {
+    ArrowLeft,
+    Banknote,
+    Calculator,
+    CircleAlert,
+    Download,
+    Printer,
+} from 'lucide-react';
 import { useState } from 'react';
 import {
     differenceText,
@@ -7,8 +14,13 @@ import {
     formatNumber,
     formatRupiah,
     SessionBadge,
+    signedRupiah,
 } from '@/components/finance/cashier-session-parts';
-import type { SessionRow } from '@/components/finance/cashier-session-parts';
+import type {
+    SessionDetail as Session,
+    SessionMove as Move,
+} from '@/components/finance/cashier-session-parts';
+import { VerifySession } from '@/components/finance/verify-cashier-session';
 import { FormDialog } from '@/components/form-dialog';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -16,31 +28,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-
-type Session = SessionRow & {
-    counts: { value: number; pieces: number }[];
-    first_counted_amount: number | null;
-    count_attempts: number;
-    difference_note: string | null;
-    opened_time: string;
-    closed_time: string | null;
-};
-
-type Move = {
-    id: string;
-    label: string;
-    number: string | null;
-    name: string;
-    method: string;
-    cash: boolean;
-    /** + masuk, − keluar. */
-    amount: number;
-    time: string;
-    status: 'SAH' | 'BATAL';
-    /** Dibatalkan sesudah sesi ditutup. */
-    corrected: boolean;
-    url: string | null;
-};
 
 type Payable = {
     id: string;
@@ -55,17 +42,20 @@ type Props = {
     cashierSession: Session;
     moves: Move[];
     own: boolean;
+    /** Bendahara boleh memeriksa atau mengembalikan sesi ini sekarang. */
+    canVerify: boolean;
     /** Pengajuan yang bisa dibayar dari laci; null bila bukan sesi berjalan milik sendiri. */
     payable: Payable[] | null;
     denominations: number[];
     limits: { note: number; fileKb: number };
 };
 
-/** Satu sesi kasir (PRD-017 §4–§6, TK-1): isi berjalan, bayar pengajuan, hitung uang, tutup. */
+/** Satu sesi kasir (PRD-017 §4–§6): isi berjalan, bayar pengajuan, hitung uang, tutup, dan pemeriksaan bendahara. */
 export default function CashierSession({
     cashierSession: session,
     moves,
     own,
+    canVerify,
     payable,
     denominations,
     limits,
@@ -75,6 +65,8 @@ export default function CashierSession({
     const cash = moves.filter((move) => move.cash);
     const other = moves.filter((move) => !move.cash);
     const base = `/keuangan/sesi-kasir/${session.id}`;
+    const running =
+        session.status === 'TERBUKA' || session.status === 'DIHITUNG';
 
     return (
         <>
@@ -118,7 +110,48 @@ export default function CashierSession({
                             </Button>
                         </div>
                     )}
+                    {!running && (
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild variant="outline">
+                                <Link href={`${base}/laporan`}>
+                                    <Printer />
+                                    Cetak laporan
+                                </Link>
+                            </Button>
+                            <Button asChild variant="outline">
+                                <a href={`${base}/laporan.xlsx`}>
+                                    <Download />
+                                    Unduh Excel
+                                </a>
+                            </Button>
+                        </div>
+                    )}
                 </div>
+
+                {session.status === 'DIKEMBALIKAN' && (
+                    <section
+                        aria-labelledby="returned-title"
+                        className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                    >
+                        <h2 id="returned-title" className="font-medium">
+                            {own
+                                ? 'Bendahara meminta uangnya dihitung ulang'
+                                : 'Menunggu dihitung ulang kasir'}
+                        </h2>
+                        <p className="break-words">
+                            {`${session.returned_by ?? 'Bendahara'}: ${session.returned_note ?? ''}`}
+                        </p>
+                        {own && (
+                            <Button
+                                type="button"
+                                onClick={() => setCounting(true)}
+                            >
+                                <Calculator />
+                                Hitung ulang
+                            </Button>
+                        )}
+                    </section>
+                )}
 
                 {own && session.stale && session.status === 'TERBUKA' && (
                     <p
@@ -132,6 +165,14 @@ export default function CashierSession({
                 )}
 
                 <Summary session={session} />
+
+                {canVerify && (
+                    <VerifySession
+                        session={session}
+                        base={base}
+                        noteMax={limits.note}
+                    />
+                )}
 
                 {session.status === 'DIHITUNG' && own && (
                     <section
@@ -294,12 +335,18 @@ export default function CashierSession({
             <FormDialog
                 open={counting}
                 onOpenChange={setCounting}
-                title="Hitung uang di laci"
-                description="Isi jumlah lembar atau keping. Angka menurut sistem tampil sesudah hitungan ini disimpan."
+                title={running ? 'Hitung uang di laci' : 'Hitung ulang uangnya'}
+                description={
+                    running
+                        ? 'Isi jumlah lembar atau keping. Angka menurut sistem tampil sesudah hitungan ini disimpan.'
+                        : 'Isi jumlah lembar atau keping uang sesi ini, bersama bendahara bila perlu.'
+                }
             >
                 <CountForm
-                    action={`${base}/hitung`}
+                    action={`${base}/${running ? 'hitung' : 'hitung-ulang'}`}
                     denominations={denominations}
+                    expected={running ? null : session.current_expected}
+                    noteMax={limits.note}
                     onDone={() => setCounting(false)}
                 />
             </FormDialog>
@@ -387,13 +434,44 @@ function Summary({ session }: { session: Session }) {
         );
     }
 
-    const difference = session.difference ?? 0;
+    const verified = session.final_difference !== null;
+    const difference = session.final_difference ?? session.difference ?? 0;
+    const correction =
+        (session.current_expected ?? session.expected_amount) -
+        session.expected_amount;
     const lines: [string, string][] = [
         ['Saldo awal', formatRupiah(session.opening_amount)],
         ['+ Penerimaan tunai', formatRupiah(session.cash_in ?? 0)],
         ['− Pengeluaran tunai', formatRupiah(session.cash_out ?? 0)],
         ['= Seharusnya di laci', formatRupiah(session.expected_amount)],
-        ['Uang fisik', formatRupiah(session.counted_amount ?? 0)],
+        [
+            'Uang fisik (hitungan kasir)',
+            formatRupiah(session.counted_amount ?? 0),
+        ],
+        ...(verified || correction !== 0
+            ? [
+                  [
+                      'Selisih saat ditutup',
+                      differenceText(session.difference ?? 0),
+                  ] as [string, string],
+              ]
+            : []),
+        ...(correction === 0
+            ? []
+            : [
+                  ['Koreksi sesudah ditutup', signedRupiah(correction)] as [
+                      string,
+                      string,
+                  ],
+              ]),
+        ...(session.verified_amount === null
+            ? []
+            : [
+                  [
+                      'Diterima bendahara',
+                      formatRupiah(session.verified_amount),
+                  ] as [string, string],
+              ]),
     ];
 
     return (
@@ -408,18 +486,32 @@ function Summary({ session }: { session: Session }) {
                         <dd className="font-medium tabular-nums">{value}</dd>
                     </div>
                 ))}
-                <div className="flex justify-between gap-3 px-4 py-3">
-                    <dt className="font-medium">Selisih</dt>
-                    <dd
-                        className={`font-semibold tabular-nums ${difference === 0 ? 'text-primary' : 'text-destructive'}`}
-                    >
-                        {differenceText(difference)}
-                    </dd>
-                </div>
+                {(verified || correction === 0) && (
+                    <div className="flex justify-between gap-3 px-4 py-3">
+                        <dt className="font-medium">
+                            {verified ? 'Selisih akhir' : 'Selisih'}
+                        </dt>
+                        <dd
+                            className={`font-semibold tabular-nums ${difference === 0 ? 'text-primary' : 'text-destructive'}`}
+                        >
+                            {differenceText(difference)}
+                        </dd>
+                    </div>
+                )}
             </dl>
             {session.difference_note !== null && (
                 <p className="text-sm break-words">
                     {`Alasan: ${session.difference_note}`}
+                </p>
+            )}
+            {verified && (
+                <p className="text-sm break-words">
+                    {`Diperiksa ${session.verified_by ?? 'bendahara'}${session.verified_on === null ? '' : `, ${formatDay(session.verified_on)}`}.${session.verified_note === null ? '' : ` Catatan: ${session.verified_note}`}`}
+                </p>
+            )}
+            {session.return_count > 0 && session.status !== 'DIKEMBALIKAN' && (
+                <p className="text-sm break-words text-muted-foreground">
+                    {`Pernah dikembalikan ${session.return_count} kali. Catatan terakhir: ${session.returned_note ?? ''}`}
                 </p>
             )}
             {session.count_attempts > 1 &&
@@ -508,7 +600,7 @@ function MoveList({
                                 <span
                                     className={`font-semibold whitespace-nowrap tabular-nums ${voided ? 'text-muted-foreground line-through' : ''}`}
                                 >
-                                    {`${move.amount < 0 ? '−' : '+'} ${formatRupiah(Math.abs(move.amount))}`}
+                                    {signedRupiah(move.amount)}
                                 </span>
                             </li>
                         );
@@ -522,10 +614,15 @@ function MoveList({
 function CountForm({
     action,
     denominations,
+    expected,
+    noteMax,
     onDone,
 }: {
     action: string;
     denominations: number[];
+    /** Angka sistem, hanya untuk hitung ulang; null = belum boleh ditampilkan. */
+    expected: number | null;
+    noteMax: number;
     onDone: () => void;
 }) {
     const [pieces, setPieces] = useState<Record<number, string>>({});
@@ -580,6 +677,21 @@ function CountForm({
                             {formatRupiah(total)}
                         </span>
                     </div>
+                    {expected !== null && total !== expected && (
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="recount-note">
+                                {`Alasan selisih: ${differenceText(total - expected)}`}
+                            </Label>
+                            <Input
+                                id="recount-note"
+                                name="note"
+                                maxLength={noteMax}
+                                placeholder="mis. Salah memberi kembalian"
+                                required
+                            />
+                            <InputError message={errors.note} />
+                        </div>
+                    )}
                     <InputError message={errors.form ?? errors.counts} />
                     <Button type="submit" disabled={processing}>
                         {processing ? 'Menyimpan…' : 'Simpan hitungan'}

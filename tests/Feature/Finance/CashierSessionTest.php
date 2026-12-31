@@ -11,6 +11,7 @@ use Modules\Core\Domain\Identity\User;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Cash\CashBalances;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 
@@ -254,4 +255,226 @@ test('bendahara tetap bisa mencatat tunai dan tanggal mundur tanpa sesi', functi
     ksrPay($this, '10.000', ['paid_on' => '2026-10-30'])->assertSessionHasNoErrors();
     ksrPay($this, '10.000')->assertSessionHasNoErrors();
     expect(DB::table('fn_payments')->whereNull('cashier_session_id')->count())->toBe(2);
+});
+
+/*
+ * TK-2: pemeriksaan bendahara, hitung ulang, selisih di buku kas & jurnal, laporan, Beranda.
+ */
+
+/** Pembukuan mulai 1 Okt 2026, dijalankan Admin. */
+function ksrLedger(mixed $test): void
+{
+    ksrAs($test, $test->admin)->get(route('finance.ledger-settings.index'))->assertOk();
+    $test->post(route('finance.ledger-period.set'), ['start_date' => '2026-10-01', 'fiscal_start_month' => '7'])->assertSessionHasNoErrors();
+    ksrProcess($test);
+}
+
+function ksrProcess(mixed $test): void
+{
+    $test->artisan('finance:ledger-process')->assertSuccessful();
+}
+
+/** Sesi kasir: saldo awal 100.000 + satu pembayaran 50.000, dihitung $counts dan ditutup. @param array<int, int> $counts */
+function ksrClosed(mixed $test, array $counts): string
+{
+    $session = ksrOpen($test, $test->kasir, '100.000');
+    ksrPay($test, '50.000')->assertSessionHasNoErrors();
+    ksrCount($test, $session, $counts)->assertSessionHasNoErrors();
+
+    if (ksrSession($session)->status === 'DIHITUNG') {
+        $test->post(route('finance.cashier-sessions.close', ['session' => $session]), ['note' => 'Salah kembalian'])->assertSessionHasNoErrors();
+    }
+
+    return $session;
+}
+
+/** @param  array<string, string>  $data */
+function ksrVerify(mixed $test, string $session, string $amount, array $data = []): TestResponse
+{
+    $response = $test->post(route('finance.cashier-sessions.verify', ['session' => $session]), $data + ['amount' => $amount]);
+    // assertSessionHasNoErrors saja tidak menangkap galat server.
+    expect($response->exception?->getMessage() ?? '')->not->toContain('SQLSTATE')->and($response->status())->toBeLessThan(500);
+
+    return $response;
+}
+
+function ksrBalance(mixed $test): int
+{
+    return app(CashBalances::class)->balance($test->cash);
+}
+
+test('bendahara memeriksa: selisih kurang → Beban selisih kas dan saldo Kas tunai ikut turun (OD-TK-04)', function () {
+    ksrLedger($this);
+    $session = ksrClosed($this, [100000 => 1, 20000 => 2]);
+    $before = ksrBalance($this);
+
+    ksrAs($this, $this->bendahara)->get(route('finance.cashier-sessions.show', ['session' => $session]))->assertInertia(fn (Assert $page) => $page->where('canVerify', true)->where('cashierSession.difference', -10000)->where('cashierSession.final_difference', null));
+    ksrVerify($this, $session, '')->assertSessionHasErrors('amount');
+    ksrVerify($this, $session, '140.000')->assertSessionHasNoErrors();
+
+    expect(ksrSession($session))->status->toBe('DIPERIKSA')->verified_amount->toBe(140000)->verified_expected->toBe(150000)->verified_note->toBeNull();
+    $entry = DB::table('fn_cash_entries')->where('source', 'SELISIH')->sole();
+    expect($entry)->direction->toBe('KELUAR')->amount->toBe(10000)->source_id->toBe($session)->account_id->toBe($this->cash)
+        ->and(ksrBalance($this))->toBe($before - 10000);
+    ksrProcess($this);
+    $lines = DB::table('fn_journal_lines as l')->join('fn_journals as j', 'j.id', '=', 'l.journal_id')->join('fn_ledger_accounts as a', 'a.id', '=', 'l.account_id')->where('j.source_id', $entry->id)->orderBy('l.line_no')->get(['a.code', 'l.debit', 'l.credit']);
+    expect($lines->map(fn ($line): array => [$line->code, $line->debit, $line->credit])->all())->toBe([['5-9200', 10000, 0], ['1-1100', 0, 10000]]);
+
+    // Sekali saja; dan tidak bisa dibatalkan dari buku kas.
+    ksrVerify($this, $session, '140.000')->assertSessionHasErrors('form');
+    $this->post(route('finance.cashier-sessions.return', ['session' => $session]), ['note' => 'Hitung lagi'])->assertSessionHasErrors('form');
+    $this->post(route('finance.cash-entries.void', ['entry' => $entry->id]), ['reason' => 'Coba'])->assertSessionHasErrors('form');
+    expect(DB::table('fn_cash_entries')->where('source', 'SELISIH')->count())->toBe(1);
+    $audit = json_encode(DB::table('audit_logs')->where('action', FinanceAuditAction::CASHIER_SESSION_VERIFIED)->sole());
+    expect($audit)->toContain('-10000');
+});
+
+test('selisih lebih → Pendapatan selisih kas; cocok → tidak ada baris kas', function () {
+    ksrLedger($this);
+    $over = ksrClosed($this, [100000 => 1, 50000 => 1, 5000 => 1]);
+    ksrAs($this, $this->bendahara);
+    ksrVerify($this, $over, '155.000')->assertSessionHasNoErrors();
+    ksrProcess($this);
+    expect(DB::table('fn_journal_lines as l')->join('fn_ledger_accounts as a', 'a.id', '=', 'l.account_id')->where('a.code', '4-9200')->sum('l.credit'))->toEqual(5000);
+
+    $exact = ksrClosed($this, [50000 => 3]);
+    ksrAs($this, $this->bendahara);
+    ksrVerify($this, $exact, '150.000')->assertSessionHasNoErrors();
+    expect(DB::table('fn_cash_entries')->where('source', 'SELISIH')->count())->toBe(1);
+});
+
+test('uang yang diterima berbeda dari hitungan kasir: catatan wajib, dan hitungan bendahara yang dipakai', function () {
+    $session = ksrClosed($this, [50000 => 3]);
+    ksrAs($this, $this->bendahara);
+    ksrVerify($this, $session, '130.000')->assertSessionHasErrors('note');
+    expect(ksrSession($session)->status)->toBe('DITUTUP');
+    ksrVerify($this, $session, '130.000', ['note' => 'Satu lembar 20.000 palsu'])->assertSessionHasNoErrors();
+    expect(DB::table('fn_cash_entries')->where('source', 'SELISIH')->value('amount'))->toBe(20000)
+        ->and(json_encode(DB::table('audit_logs')->where('action', FinanceAuditAction::CASHIER_SESSION_VERIFIED)->sole()))->not->toContain('palsu');
+});
+
+test('kuitansi ganda yang dibatalkan sesudah sesi ditutup tidak dibebankan lagi sebagai selisih', function () {
+    $session = ksrOpen($this, $this->kasir, '100.000');
+    ksrPay($this, '50.000')->assertSessionHasNoErrors();
+    ksrPay($this, '40.000')->assertSessionHasNoErrors();
+    ksrCount($this, $session, [50000 => 3])->assertSessionHasNoErrors();
+    $this->post(route('finance.cashier-sessions.close', ['session' => $session]), ['note' => 'Kuitansi dobel'])->assertSessionHasNoErrors();
+    $this->travel(5)->minutes();
+    ksrAs($this, $this->bendahara)->post(route('finance.payments.void', ['payment' => (string) DB::table('fn_payments')->where('amount', 40000)->value('id')]), ['reason' => 'Dobel'])->assertSessionHasNoErrors();
+    $this->get(route('finance.cashier-sessions.show', ['session' => $session]))->assertInertia(fn (Assert $page) => $page->where('cashierSession.difference', -40000)->where('cashierSession.current_expected', 150000));
+    ksrVerify($this, $session, '150.000')->assertSessionHasNoErrors();
+    expect(DB::table('fn_cash_entries')->where('source', 'SELISIH')->count())->toBe(0)
+        ->and(ksrSession($session))->verified_expected->toBe(150000);
+});
+
+test('dikembalikan → kasir menghitung ulang tanpa transaksi baru, walau sudah membuka sesi lain', function () {
+    $session = ksrClosed($this, [100000 => 1]);
+    ksrAs($this, $this->bendahara);
+    $return = fn (string $note): TestResponse => $this->post(route('finance.cashier-sessions.return', ['session' => $session]), ['note' => $note]);
+    $return('')->assertSessionHasErrors('note');
+    $return('Lembar 50.000 terselip')->assertSessionHasNoErrors();
+    ksrVerify($this, $session, '100.000')->assertSessionHasErrors('form');
+    $recount = fn (array $counts, string $note = ''): TestResponse => $this->post(route('finance.cashier-sessions.recount', ['session' => $session]), ['counts' => $counts, 'note' => $note]);
+    $recount([50000 => 3])->assertNotFound();
+
+    ksrAs($this, $this->kasir)->get(route('finance.cashier-sessions.index'))->assertInertia(fn (Assert $page) => $page->has('returned', 1)->where('returned.0.id', $session));
+    $other = ksrOpen($this, $this->kasir, '0');
+    ksrPay($this, '10.000')->assertSessionHasNoErrors();
+    expect(DB::table('fn_payments')->where('cashier_session_id', $session)->count())->toBe(1)
+        ->and(DB::table('fn_payments')->where('cashier_session_id', $other)->count())->toBe(1);
+    ksrCount($this, $session, [50000 => 3])->assertSessionHasErrors('form');
+    $recount([100000 => 1])->assertSessionHasErrors('note');
+    $recount([50000 => 3])->assertSessionHasNoErrors();
+    expect(ksrSession($session))->status->toBe('DITUTUP')->counted_amount->toBe(150000)->first_counted_amount->toBe(100000)->count_attempts->toBe(2)->difference_note->toBeNull()->return_count->toBe(1);
+    $recount([50000 => 3])->assertSessionHasErrors('form');
+    ksrAs($this, $this->bendahara);
+    ksrVerify($this, $session, '150.000')->assertSessionHasNoErrors();
+});
+
+test('tidak bisa memeriksa sesi sendiri; kasir dan lembaga lain ditolak (TK-U8)', function () {
+    $own = ksrOpen($this, $this->admin, '0');
+    ksrCount($this, $own, [100000 => 0])->assertSessionHasNoErrors();
+    $this->get(route('finance.cashier-sessions.show', ['session' => $own]))->assertInertia(fn (Assert $page) => $page->where('canVerify', false));
+    ksrVerify($this, $own, '0')->assertSessionHasErrors(['form' => 'Sesi Anda sendiri harus diperiksa orang lain.']);
+
+    $session = ksrClosed($this, [50000 => 3]);
+    ksrVerify($this, $session, '150.000')->assertForbidden();
+    $this->post(route('finance.cashier-sessions.return', ['session' => $session]), ['note' => 'Hitung lagi'])->assertForbidden();
+    ksrAs($this, ksrUser($this, 'kasir'));
+    ksrVerify($this, $session, '150.000')->assertNotFound();
+
+    $mts = User::factory()->create();
+    CoreFixtures::assignmentRole(CoreFixtures::assign(CoreFixtures::member($mts, $this->tenant), $this->mts), 'bendahara');
+    ksrAs($this, $mts);
+    ksrVerify($this, $session, '150.000')->assertNotFound();
+    $this->get(route('finance.cashier-sessions.report', ['session' => $session]))->assertNotFound();
+    $this->get(route('finance.cashier-sessions.export', ['session' => $session]))->assertNotFound();
+});
+
+test('selisih kurang yang melebihi saldo Kas tunai ditolak, tidak membuat saldo minus', function () {
+    $session = ksrClosed($this, [100000 => 0]);
+    DB::table('fn_cash_accounts')->where('id', $this->cash)->update(['opening_balance' => 0]);
+    ksrAs($this, $this->bendahara);
+    ksrVerify($this, $session, '0')->assertSessionHasErrors('form');
+    expect(ksrSession($session)->status)->toBe('DITUTUP');
+});
+
+test('Beranda bendahara dan saringan: menunggu diperiksa serta lupa ditutup', function () {
+    $card = fn (?int $value, ?string $text = null) => fn (Assert $page) => $page->where('cards', function ($cards) use ($value, $text): bool {
+        $card = collect($cards)->firstWhere('key', 'finance.cashier_sessions');
+
+        return ($card['value'] ?? null) === $value && ($text === null || $card['description'] === $text);
+    });
+    ksrAs($this, $this->bendahara)->get(route('dashboard'))->assertInertia($card(null));
+    $closed = ksrClosed($this, [50000 => 3]);
+    $open = ksrOpen($this, $this->kasir, '0');
+    ksrAs($this, $this->bendahara)->get(route('dashboard'))->assertInertia($card(1, '1 menunggu diperiksa.'));
+    $this->travelTo(CarbonImmutable::parse('2026-11-03 08:00:00', BusinessClock::timezone()));
+    $this->get(route('dashboard'))->assertInertia($card(2, '1 menunggu diperiksa, 1 lupa ditutup.'));
+    $list = fn (array $query): TestResponse => $this->get(route('finance.cashier-sessions.index', $query));
+    $list(['status' => 'PERLU'])->assertInertia(fn (Assert $page) => $page->where('sessions.total', 2)->where('filters.status', 'PERLU')->has('options.cashiers', 1));
+    $list(['status' => 'DITUTUP', 'tanggal' => '2026-11-02'])->assertInertia(fn (Assert $page) => $page->where('sessions.total', 1)->where('sessions.rows.0.id', $closed));
+    $list(['tanggal' => '2026-11-03'])->assertInertia(fn (Assert $page) => $page->where('sessions.total', 0));
+    // Nilai saringan yang tidak sah diabaikan.
+    $list(['tanggal' => '2026-02-31', 'kasir' => 'x', 'status' => 'X'])->assertInertia(fn (Assert $page) => $page->where('sessions.total', 2)->where('filters', ['date' => null, 'cashier' => null, 'status' => null]));
+    ksrAs($this, $this->kasir)->get(route('dashboard'))->assertInertia($card(null));
+    expect($open)->not->toBe($closed);
+});
+
+test('laporan harian: baru ada sesudah ditutup; cetak dan Excel, teks "=" tidak menjadi rumus', function () {
+    $session = ksrOpen($this, $this->kasir, '100.000');
+    foreach (['report', 'export'] as $kind) {
+        $this->get(route("finance.cashier-sessions.{$kind}", ['session' => $session]))->assertNotFound();
+    }
+
+    ksrPay($this, '50.000')->assertSessionHasNoErrors();
+    ksrCount($this, $session, [100000 => 1])->assertSessionHasNoErrors();
+    $this->get(route('finance.cashier-sessions.report', ['session' => $session]))->assertNotFound();
+    $this->post(route('finance.cashier-sessions.close', ['session' => $session]), ['note' => '=1+1 lupa'])->assertSessionHasNoErrors();
+    $this->get(route('finance.cashier-sessions.report', ['session' => $session]))->assertOk()->assertInertia(fn (Assert $page) => $page->component('print/cashier-session')->where('cashierSession.difference', -50000)->has('moves', 1)->missing('cashierSession.cashier_membership_id'));
+
+    ksrAs($this, $this->bendahara);
+    $file = $this->get(route('finance.cashier-sessions.export', ['session' => $session]))->assertOk()->assertDownload();
+    $zip = new ZipArchive;
+    $zip->open($file->baseResponse->getFile()->getPathname());
+    $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+    $strings = $sheet.$zip->getFromName('xl/sharedStrings.xml');
+    expect($strings)->toContain('=1+1 lupa')->toContain('Ahmad Fauzi')->and($sheet)->not->toContain('<f>');
+});
+
+test('migrasi menambah akun selisih kas ke COA lama; tidak bisa dibatalkan bila sudah ada sesi yang diperiksa', function () {
+    ksrLedger($this);
+    DB::table('fn_ledger_accounts')->where('system_key', 'CASH_OVER')->delete();
+    DB::table('fn_ledger_accounts')->where('system_key', 'CASH_SHORT')->update(['system_key' => null, 'name' => 'Akun buatan sendiri']);
+    $migration = require base_path('modules/Finance/Database/Migrations/2027_01_04_300036_add_verification_to_fn_cashier_sessions.php');
+    $migration->down();
+    $migration->up();
+    expect(DB::table('fn_ledger_accounts')->whereIn('system_key', ['CASH_OVER', 'CASH_SHORT'])->orderBy('code')->pluck('name', 'code')->all())
+        ->toBe(['4-9200' => 'Pendapatan selisih kas', '5-9201' => 'Beban selisih kas'])
+        ->and(DB::table('fn_ledger_accounts')->whereNull('parent_id')->where('is_header', false)->count())->toBe(0);
+
+    $session = ksrClosed($this, [50000 => 3]);
+    ksrAs($this, $this->bendahara);
+    ksrVerify($this, $session, '150.000')->assertSessionHasNoErrors();
+    expect(fn () => $migration->down())->toThrow(RuntimeException::class);
 });

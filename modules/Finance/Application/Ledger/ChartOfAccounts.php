@@ -74,6 +74,11 @@ final class ChartOfAccounts
     /** Bagian pesantren dari tarif laundry (PRD-014 §8). */
     public const KEY_LAUNDRY_FEE_REVENUE = 'LAUNDRY_FEE_REVENUE';
 
+    /** Uang laci kasir lebih / kurang (PRD-017 §7, OD-TK-04). */
+    public const KEY_CASH_OVER = 'CASH_OVER';
+
+    public const KEY_CASH_SHORT = 'CASH_SHORT';
+
     /** Akun pendapatan bawaan jenis biaya khusus peserta (`fn_fee_types.audience` → kunci akun). */
     public const AUDIENCE_REVENUE_KEYS = [FeeAudiences::LAUNDRY => self::KEY_LAUNDRY_FEE_REVENUE];
 
@@ -113,6 +118,7 @@ final class ChartOfAccounts
         ['4-2100', 'Pendapatan dana BOS', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, null],
         ['4-3100', 'Donasi / infak', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, null],
         ['4-9100', 'Pendapatan lain-lain', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, self::KEY_OTHER_INCOME],
+        ['4-9200', 'Pendapatan selisih kas', AccountGroup::Revenue, false, '4-0000', false, false, CashFlowActivity::Operating, self::KEY_CASH_OVER],
         ['5-0000', 'Beban', AccountGroup::Expense, true, null, false, false, null, null],
         ['5-1100', 'Beban listrik, air & internet', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
         ['5-1200', 'Beban ATK & perlengkapan', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
@@ -124,6 +130,7 @@ final class ChartOfAccounts
         // PRD-013 IV-14 §18.5: jurnal penghapusan aset.
         ['5-1800', 'Rugi penghapusan aset', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, null],
         ['5-9100', 'Beban lain-lain', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, self::KEY_OTHER_EXPENSE],
+        ['5-9200', 'Beban selisih kas', AccountGroup::Expense, false, '5-0000', false, false, CashFlowActivity::Operating, self::KEY_CASH_SHORT],
     ];
 
     /** Pemetaan bawaan kategori kas bawaan (PRD-004 KS-1) → kode akun. */

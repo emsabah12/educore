@@ -6,7 +6,7 @@ export type SessionRow = {
     organization: string;
     cashier: string;
     date: string;
-    status: 'TERBUKA' | 'DIHITUNG' | 'DITUTUP';
+    status: 'TERBUKA' | 'DIHITUNG' | 'DITUTUP' | 'DIKEMBALIKAN' | 'DIPERIKSA';
     status_label: string;
     /** Belum ditutup padahal harinya sudah berganti. */
     stale: boolean;
@@ -17,6 +17,42 @@ export type SessionRow = {
     expected_amount: number | null;
     counted_amount: number | null;
     difference: number | null;
+    /** Selisih menurut hitungan bendahara; null selama belum diperiksa. */
+    final_difference: number | null;
+};
+
+export type SessionDetail = SessionRow & {
+    counts: { value: number; pieces: number }[];
+    first_counted_amount: number | null;
+    count_attempts: number;
+    difference_note: string | null;
+    opened_time: string;
+    closed_time: string | null;
+    /** Angka sistem sesudah koreksi; dibekukan saat diperiksa. */
+    current_expected: number | null;
+    verified_amount: number | null;
+    verified_note: string | null;
+    verified_by: string | null;
+    verified_on: string | null;
+    returned_note: string | null;
+    returned_by: string | null;
+    return_count: number;
+};
+
+export type SessionMove = {
+    id: string;
+    label: string;
+    number: string | null;
+    name: string;
+    method: string;
+    cash: boolean;
+    /** + masuk, − keluar. */
+    amount: number;
+    time: string;
+    status: 'SAH' | 'BATAL';
+    /** Dibatalkan sesudah sesi ditutup. */
+    corrected: boolean;
+    url: string | null;
 };
 
 const rupiah = new Intl.NumberFormat('id-ID');
@@ -39,11 +75,20 @@ export function differenceText(difference: number): string {
     return `${difference < 0 ? 'Kurang' : 'Lebih'} ${formatRupiah(Math.abs(difference))}`;
 }
 
+export const signedRupiah = (amount: number) =>
+    `${amount < 0 ? '−' : '+'} ${formatRupiah(Math.abs(amount))}`;
+
 export function SessionBadge({ session }: { session: SessionRow }) {
     return (
         <span className="flex flex-wrap gap-1">
             <Badge
-                variant={session.status === 'DITUTUP' ? 'outline' : 'secondary'}
+                variant={
+                    session.status === 'DIPERIKSA'
+                        ? 'outline'
+                        : session.status === 'DIKEMBALIKAN'
+                          ? 'destructive'
+                          : 'secondary'
+                }
             >
                 {session.status_label}
             </Badge>

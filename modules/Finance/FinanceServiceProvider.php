@@ -28,6 +28,7 @@ use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ExpenseList;
+use Modules\Finance\Application\Cashier\CashierSessions;
 use Modules\Finance\Application\Cashier\CashierSessionSetting;
 use Modules\Finance\Application\Expense\ExpenseLinkRegistry;
 use Modules\Finance\Application\Expense\LinkedExpenseStore;
@@ -154,6 +155,9 @@ class FinanceServiceProvider extends ModuleServiceProvider
             ->register('finance.expenses_pending', fn (): ?array => $this->expenseCard(FinanceAccess::EXPENSES_APPROVE))
             ->register('finance.expenses_approved', fn (): ?array => $this->expenseCard(FinanceAccess::CASH_MANAGE));
 
+        // Kartu Beranda pemeriksa sesi kasir (PRD-017 §9, TK-2).
+        $this->app->make(DashboardCards::class)->register('finance.cashier_sessions', fn (): ?array => $this->cashierSessionsCard());
+
         // Kartu Beranda "Kelebihan bayar online" (PRD-006 §9, MG-3): hanya bila ada yang belum dikembalikan.
         $this->app->make(DashboardCards::class)->register('finance.online_overpaid', fn (): ?array => $this->overpaidCard());
 
@@ -214,6 +218,36 @@ class FinanceServiceProvider extends ModuleServiceProvider
                 : ($approving ? "{$count} pengajuan pengeluaran perlu disetujui atau ditolak." : "{$count} pengeluaran disetujui menunggu dicatat keluar."),
             'href' => '/keuangan/pengeluaran?status='.($approving ? ExpenseStatus::Requested->value : ExpenseStatus::Approved->value),
             'tone' => $count > 0 ? 'warning' : 'default',
+        ];
+    }
+
+    /**
+     * Sesi kasir yang menunggu diperiksa atau lupa ditutup; hanya bila ada.
+     *
+     * @return array{key: string, title: string, value: int, description: string, href: string, tone: 'default'|'warning'|'danger'}|null
+     */
+    private function cashierSessionsCard(): ?array
+    {
+        $context = $this->app->make(TenantContext::class)->get();
+        $organizationIds = $context === null ? [] : $this->visibleLembaga($context->tenantId, FinanceAccess::CASHIER_VERIFY);
+
+        if ($context === null || $organizationIds === []) {
+            return null;
+        }
+
+        ['closed' => $closed, 'stale' => $stale] = $this->app->make(CashierSessions::class)->pendingCounts($context->tenantId, $context->membershipId, $organizationIds);
+
+        if ($closed + $stale === 0) {
+            return null;
+        }
+
+        return [
+            'key' => 'finance.cashier_sessions',
+            'title' => 'Sesi kasir perlu ditindaklanjuti',
+            'value' => $closed + $stale,
+            'description' => implode(', ', array_filter([$closed > 0 ? "{$closed} menunggu diperiksa" : null, $stale > 0 ? "{$stale} lupa ditutup" : null])).'.',
+            'href' => '/keuangan/sesi-kasir?status='.CashierSessions::FILTER_PENDING,
+            'tone' => 'warning',
         ];
     }
 

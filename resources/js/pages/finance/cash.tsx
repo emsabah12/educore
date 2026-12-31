@@ -1098,6 +1098,14 @@ function LedgerItem({
                             Kuitansi
                         </Link>
                     )}
+                    {row.source === 'SELISIH' && row.source_id && (
+                        <Link
+                            href={`/keuangan/sesi-kasir/${row.source_id}`}
+                            className="text-xs underline underline-offset-4"
+                        >
+                            Sesi kasir
+                        </Link>
+                    )}
                     {canVoid && (
                         <ConfirmAction
                             trigger={

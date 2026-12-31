@@ -1,7 +1,7 @@
 # PRD-007 — Modul Finance (Keuangan): Pembukuan (COA, Jurnal, Laporan ISAK 35)
 
-- **Versi:** 0.7 (2026-12-29: utang mitra & pendapatan fee laundry, §20; PRD-014 LD-2)
-- **Versi sebelumnya:** 0.6 (PB-4 kunci periode, §19), 0.5 (PB-3, §18), 0.4 (PB-2b, §17), 0.3 (PB-2 dipecah; PB-2a, §16), 0.2 (disetujui owner; PB-1, §15), 0.1 (draf pertama, 2026-11-04)
+- **Versi:** 0.8 (2026-12-31: selisih kas kasir, §21; PRD-017 TK-2)
+- **Versi sebelumnya:** 0.7 (2026-12-29: utang mitra & pendapatan fee laundry, §20; PRD-014 LD-2), 0.6 (PB-4 kunci periode, §19), 0.5 (PB-3, §18), 0.4 (PB-2b, §17), 0.3 (PB-2 dipecah; PB-2a, §16), 0.2 (disetujui owner; PB-1, §15), 0.1 (draf pertama, 2026-11-04)
 - **Status:** **DISETUJUI (2026-11-05)**; PB-1 SELESAI (`c602d11`); PB-2a SELESAI (`03bde32`); PB-2b SELESAI (`71a92ca`); PB-3 SELESAI (`2b186ed`); PB-4 SELESAI (`c6b7439`)
 - **Bergantung pada:** PRD-003 (tagihan, potongan, kuitansi), PRD-004 (kas, rekening, kategori, pengeluaran, mutasi), PRD-005 (tabungan, rekening Titipan), PRD-006 (pembayaran online), PRD-000 (pohon lembaga, akses, audit), ADR-001
 - **Lanjutan dari:** PRD-004 §11, urutan owner 2026-10-30: (1) persetujuan berjenjang (selesai) → (2) tabungan siswa (selesai) → (3) Midtrans (selesai) → **(4) pembukuan**
@@ -303,3 +303,15 @@ Akun bawaan baru: **2-1200 Utang mitra** 🔒 dan **4-1800 Pendapatan fee laundr
 - Saldo awal otomatis (§5) ikut memuat utang mitra dari tagihan yang tertanggal sebelum pembukuan dimulai. Yang sudah dibayarkan lewat settlement sebelum tanggal itu dikurangkan (MT-2).
 - Settlement dibayar (realisasi pengeluaran): Dr Utang mitra / Cr kas atau bank, bukan beban.
 - Pendapatan fee bisa dipetakan ke akun lain lewat pemetaan jenis biaya; Utang mitra tidak bisa dipakai di jurnal manual.
+
+## 21. Selisih kas kasir (PRD-017 §7, TK-2) [aturan OWNER 2026-12-31, OD-TK-04; belum dikonfirmasi akuntan]
+
+Akun bawaan baru: **4-9200 Pendapatan selisih kas** dan **5-9200 Beban selisih kas**. Yayasan yang sudah punya COA mendapat keduanya lewat migrasi; bila kodenya sudah dipakai, dipakai kode bebas berikutnya.
+
+| Kejadian saat sesi diperiksa | Debit                    | Kredit                       |
+| ---------------------------- | ------------------------ | ---------------------------- |
+| Uang kurang 10.000           | Beban selisih kas 10.000 | Kas tunai 10.000             |
+| Uang lebih 5.000             | Kas tunai 5.000          | Pendapatan selisih kas 5.000 |
+| Uang cocok                   | Tidak ada jurnal         |                              |
+
+Jurnalnya bersumber KAS dan bertanggal hari pemeriksaan, jadi tidak pernah jatuh di periode yang sudah dikunci.

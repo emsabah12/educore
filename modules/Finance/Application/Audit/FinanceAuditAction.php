@@ -89,6 +89,10 @@ final class FinanceAuditAction
 
     public const CASHIER_SESSION_CLOSED = 'finance.cashier_session_closed';
 
+    public const CASHIER_SESSION_RETURNED = 'finance.cashier_session_returned';
+
+    public const CASHIER_SESSION_VERIFIED = 'finance.cashier_session_verified';
+
     public const EXPENSE_REQUESTED = 'finance.expense_requested';
 
     public const EXPENSE_CANCELLED = 'finance.expense_cancelled';
@@ -236,6 +240,8 @@ final class FinanceAuditAction
             self::CASH_ENTRY_VOIDED => 'Transaksi kas dibatalkan',
             self::CASHIER_SESSION_OPENED => 'Sesi kasir dibuka',
             self::CASHIER_SESSION_CLOSED => 'Sesi kasir ditutup',
+            self::CASHIER_SESSION_RETURNED => 'Sesi kasir dikembalikan ke kasir',
+            self::CASHIER_SESSION_VERIFIED => 'Sesi kasir diperiksa',
             self::EXPENSE_REQUESTED => 'Pengeluaran diajukan',
             self::EXPENSE_CANCELLED => 'Pengajuan pengeluaran dibatalkan',
             self::EXPENSE_APPROVED => 'Pengeluaran disetujui',

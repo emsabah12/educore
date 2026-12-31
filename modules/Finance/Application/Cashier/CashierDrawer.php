@@ -103,7 +103,7 @@ final class CashierDrawer
         $session = DB::table('fn_cashier_sessions')->where('id', $sessionId)->lockForUpdate()->first(['cashier_membership_id', 'status']);
         $status = (string) $session?->status;
 
-        if ($cashierOnly && ((string) $session?->cashier_membership_id !== $membershipId || $status === CashierSessionStatus::Closed->value)) {
+        if ($cashierOnly && ((string) $session?->cashier_membership_id !== $membershipId || ! in_array($status, CashierSessionStatus::RUNNING, true))) {
             throw FinanceException::make('form', 'Kasir hanya bisa membatalkan transaksinya sendiri selama sesinya masih terbuka. Minta bendahara membatalkannya.');
         }
 
@@ -139,7 +139,7 @@ final class CashierDrawer
     public function current(string $organizationId, string $membershipId, bool $lock = false): ?stdClass
     {
         return DB::table('fn_cashier_sessions')
-            ->where('organization_id', $organizationId)->where('cashier_membership_id', $membershipId)->where('status', '!=', CashierSessionStatus::Closed->value)
+            ->where('organization_id', $organizationId)->where('cashier_membership_id', $membershipId)->whereIn('status', CashierSessionStatus::RUNNING)
             ->when($lock, fn ($query) => $query->lockForUpdate())
             ->first(['id', 'status', 'business_date']);
     }

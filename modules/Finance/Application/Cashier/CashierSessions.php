@@ -17,27 +17,39 @@ use Modules\Finance\Domain\Savings\SavingsEntryKind;
 use stdClass;
 
 /**
- * Baca sesi kasir untuk halaman (PRD-017 §9, TK-1). Hak akses dicek pemanggil.
+ * Baca sesi kasir untuk halaman, laporan, dan kartu Beranda (PRD-017 §9, TK-1 & TK-2). Hak akses dicek pemanggil.
  *
- * @phpstan-type SessionRow array{id: string, organization_id: string, organization: string, cashier: string, cashier_membership_id: string, date: string, status: string, status_label: string, stale: bool, opening_amount: int, cash_in: int|null, cash_out: int|null, expected_amount: int|null, counted_amount: int|null, difference: int|null}
- * @phpstan-type SessionDetail array{id: string, organization_id: string, organization: string, cashier: string, cashier_membership_id: string, date: string, status: string, status_label: string, stale: bool, opening_amount: int, cash_in: int|null, cash_out: int|null, expected_amount: int|null, counted_amount: int|null, difference: int|null, counts: list<array{value: int, pieces: int}>, first_counted_amount: int|null, count_attempts: int, difference_note: string|null, opened_time: string, closed_time: string|null}
+ * @phpstan-type SessionRow array{id: string, organization_id: string, organization: string, cashier: string, cashier_membership_id: string, date: string, status: string, status_label: string, stale: bool, opening_amount: int, cash_in: int|null, cash_out: int|null, expected_amount: int|null, counted_amount: int|null, difference: int|null, final_difference: int|null}
+ * @phpstan-type SessionDetail array{id: string, organization_id: string, organization: string, cashier: string, cashier_membership_id: string, date: string, status: string, status_label: string, stale: bool, opening_amount: int, cash_in: int|null, cash_out: int|null, expected_amount: int|null, counted_amount: int|null, difference: int|null, final_difference: int|null, counts: list<array{value: int, pieces: int}>, first_counted_amount: int|null, count_attempts: int, difference_note: string|null, opened_time: string, closed_time: string|null, current_expected: int|null, verified_amount: int|null, verified_note: string|null, verified_by: string|null, verified_on: string|null, returned_note: string|null, returned_by: string|null, return_count: int}
  * @phpstan-type SessionMove array{id: string, label: string, number: string|null, name: string, method: string, cash: bool, amount: int, time: string, status: string, corrected: bool, url: string|null}
  */
 final class CashierSessions
 {
     public const PER_PAGE = 20;
 
-    public function __construct(private readonly EnrolledStudents $students) {}
+    /** Saringan daftar: menunggu diperiksa atau lupa ditutup, bukan sesi sendiri. */
+    public const FILTER_PENDING = 'PERLU';
+
+    public function __construct(
+        private readonly EnrolledStudents $students,
+        private readonly CashierDrawer $drawer,
+    ) {}
 
     /**
      * Sesi milik $membershipId, ditambah semua sesi di $verifyIds; terbaru dulu.
      *
      * @param  list<string>  $verifyIds  lembaga yang boleh diperiksa
+     * @param  array{date?: string|null, cashier?: string|null, status?: string|null}  $filters
      * @return array{rows: list<SessionRow>, total: int, page: int, last_page: int}
      */
-    public function list(string $tenantId, string $membershipId, array $verifyIds, int $page): array
+    public function list(string $tenantId, string $membershipId, array $verifyIds, int $page, array $filters = []): array
     {
-        $query = $this->query($tenantId)->where(fn (Builder $where) => $where->where('s.cashier_membership_id', $membershipId)->orWhereIn('s.organization_id', $verifyIds));
+        $status = $filters['status'] ?? null;
+        $query = $this->visible($tenantId, $membershipId, $verifyIds)
+            ->when($filters['date'] ?? null, fn (Builder $query, string $date) => $query->where('s.business_date', $date))
+            ->when($filters['cashier'] ?? null, fn (Builder $query, string $cashier) => $query->where('s.cashier_membership_id', $cashier))
+            ->when($status !== null && $status !== self::FILTER_PENDING, fn (Builder $query) => $query->where('s.status', $status))
+            ->when($status === self::FILTER_PENDING, fn (Builder $query) => $this->pending($query, $membershipId, $verifyIds));
         $total = (clone $query)->count();
         $last = max(1, (int) ceil($total / self::PER_PAGE));
         $page = min(max(1, $page), $last);
@@ -51,12 +63,58 @@ final class CashierSessions
     }
 
     /**
+     * Kasir yang punya sesi di daftar ini, untuk saringan.
+     *
+     * @param  list<string>  $verifyIds
+     * @return list<array{value: string, label: string}>
+     */
+    public function cashiers(string $tenantId, string $membershipId, array $verifyIds): array
+    {
+        $options = [];
+
+        foreach ($this->visible($tenantId, $membershipId, $verifyIds)->distinct()->orderBy('p.name')->get(['s.cashier_membership_id', 'p.name']) as $row) {
+            $options[] = ['value' => (string) $row->cashier_membership_id, 'label' => (string) $row->name];
+        }
+
+        return $options;
+    }
+
+    /**
+     * Untuk kartu Beranda bendahara: sesi yang menunggu diperiksa dan yang lupa ditutup.
+     *
+     * @param  list<string>  $verifyIds
+     * @return array{closed: int, stale: int}
+     */
+    public function pendingCounts(string $tenantId, string $membershipId, array $verifyIds): array
+    {
+        $rows = $this->pending($this->query($tenantId), $membershipId, $verifyIds);
+
+        return ['closed' => (clone $rows)->where('s.status', CashierSessionStatus::Closed->value)->count(), 'stale' => $rows->where('s.status', '!=', CashierSessionStatus::Closed->value)->count()];
+    }
+
+    /**
+     * Sesi milik kasir ini yang dikembalikan bendahara dan harus dihitung ulang.
+     *
+     * @return list<array{id: string, date: string, organization: string}>
+     */
+    public function returned(string $tenantId, string $membershipId): array
+    {
+        $rows = [];
+
+        foreach ($this->query($tenantId)->where('s.cashier_membership_id', $membershipId)->where('s.status', CashierSessionStatus::Returned->value)->orderBy('s.business_date')->get(['s.id', 's.business_date', 'o.name']) as $row) {
+            $rows[] = ['id' => (string) $row->id, 'date' => substr((string) $row->business_date, 0, 10), 'organization' => (string) $row->name];
+        }
+
+        return $rows;
+    }
+
+    /**
      * @return SessionDetail|null
      */
     public function find(string $tenantId, string $sessionId): ?array
     {
         $row = Str::isUuid($sessionId)
-            ? $this->query($tenantId)->where('s.id', $sessionId)->first([...self::COLUMNS, 's.counts', 's.first_counted_amount', 's.count_attempts', 's.difference_note', 's.opened_at', 's.closed_at'])
+            ? $this->query($tenantId)->where('s.id', $sessionId)->first([...self::COLUMNS, 's.counts', 's.first_counted_amount', 's.count_attempts', 's.difference_note', 's.opened_at', 's.closed_at', 's.verified_note', 's.verified_at', 's.verified_by_membership_id', 's.returned_note', 's.returned_by_membership_id', 's.return_count'])
             : null;
 
         if ($row === null) {
@@ -81,6 +139,19 @@ final class CashierSessions
             'difference_note' => $row->difference_note === null ? null : (string) $row->difference_note,
             'opened_time' => self::time((string) $row->opened_at),
             'closed_time' => $row->closed_at === null ? null : self::time((string) $row->closed_at),
+            // Angka sistem sesudah koreksi; dibekukan saat diperiksa. Selama uangnya belum dihitung tetap null (§4).
+            'current_expected' => match (true) {
+                $row->verified_expected !== null => (int) $row->verified_expected,
+                $row->expected_amount === null => null,
+                default => $this->drawer->totals((string) $row->id)['expected'],
+            },
+            'verified_amount' => $row->verified_amount === null ? null : (int) $row->verified_amount,
+            'verified_note' => $row->verified_note === null ? null : (string) $row->verified_note,
+            'verified_by' => $this->memberName($row->verified_by_membership_id),
+            'verified_on' => $row->verified_at === null ? null : CarbonImmutable::parse((string) $row->verified_at)->setTimezone(BusinessClock::timezone())->toDateString(),
+            'returned_note' => $row->returned_note === null ? null : (string) $row->returned_note,
+            'returned_by' => $this->memberName($row->returned_by_membership_id),
+            'return_count' => (int) $row->return_count,
         ];
     }
 
@@ -143,7 +214,34 @@ final class CashierSessions
         return $rows;
     }
 
-    private const COLUMNS = ['s.id', 's.organization_id', 'o.name as organization', 'p.name as cashier', 's.cashier_membership_id', 's.business_date', 's.status', 's.opening_amount', 's.cash_in', 's.cash_out', 's.expected_amount', 's.counted_amount'];
+    private const COLUMNS = ['s.id', 's.organization_id', 'o.name as organization', 'p.name as cashier', 's.cashier_membership_id', 's.business_date', 's.status', 's.opening_amount', 's.cash_in', 's.cash_out', 's.expected_amount', 's.counted_amount', 's.verified_amount', 's.verified_expected'];
+
+    /**
+     * @param  list<string>  $verifyIds
+     */
+    private function visible(string $tenantId, string $membershipId, array $verifyIds): Builder
+    {
+        return $this->query($tenantId)->where(fn (Builder $where) => $where->where('s.cashier_membership_id', $membershipId)->orWhereIn('s.organization_id', $verifyIds));
+    }
+
+    /**
+     * Sesi sendiri tidak dihitung, karena tidak bisa diperiksa sendiri (§6).
+     *
+     * @param  list<string>  $verifyIds
+     */
+    private function pending(Builder $query, string $membershipId, array $verifyIds): Builder
+    {
+        return $query->whereIn('s.organization_id', $verifyIds)->where('s.cashier_membership_id', '!=', $membershipId)
+            ->where(fn (Builder $where) => $where->where('s.status', CashierSessionStatus::Closed->value)
+                ->orWhere(fn (Builder $stale) => $stale->whereIn('s.status', CashierSessionStatus::RUNNING)->where('s.business_date', '<', BusinessClock::todayString())));
+    }
+
+    private function memberName(mixed $membershipId): ?string
+    {
+        $name = $membershipId === null ? null : DB::table('memberships as m')->join('persons as p', 'p.id', '=', 'm.person_id')->where('m.id', $membershipId)->value('p.name');
+
+        return $name === null ? null : (string) $name;
+    }
 
     private function query(string $tenantId): Builder
     {
@@ -163,10 +261,11 @@ final class CashierSessions
         return [
             'id' => (string) $row->id, 'organization_id' => (string) $row->organization_id, 'organization' => (string) $row->organization,
             'cashier' => (string) $row->cashier, 'cashier_membership_id' => (string) $row->cashier_membership_id, 'date' => $date,
-            'status' => $status->value, 'status_label' => $status->label(), 'stale' => $status !== CashierSessionStatus::Closed && $date !== BusinessClock::todayString(),
+            'status' => $status->value, 'status_label' => $status->label(), 'stale' => $status->running() && $date !== BusinessClock::todayString(),
             'opening_amount' => (int) $row->opening_amount, 'cash_in' => $number($row->cash_in), 'cash_out' => $number($row->cash_out),
             'expected_amount' => $number($row->expected_amount), 'counted_amount' => $number($row->counted_amount),
             'difference' => $row->counted_amount === null ? null : (int) $row->counted_amount - (int) $row->expected_amount,
+            'final_difference' => $row->verified_amount === null ? null : (int) $row->verified_amount - (int) $row->verified_expected,
         ];
     }
 

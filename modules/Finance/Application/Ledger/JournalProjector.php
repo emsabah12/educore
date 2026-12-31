@@ -921,9 +921,13 @@ final class JournalProjector
         foreach (DB::table('fn_cash_categories')->where('tenant_id', $tenantId)->get(['id', 'code', 'direction', 'ledger_account_id']) as $row) {
             $this->categories[(string) $row->id] = [
                 // Pembayaran hak mitra selalu melunasi Utang mitra (PRD-015 §8).
-                'ledger_account_id' => (string) $row->code === ManageCashCategories::SYSTEM_PARTNER_PAYOUT
-                    ? $this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE]
-                    : ($row->ledger_account_id === null ? null : (string) $row->ledger_account_id),
+                // Selisih sesi kasir selalu ke akun selisih kas (PRD-017 §7).
+                'ledger_account_id' => match ((string) $row->code) {
+                    ManageCashCategories::SYSTEM_PARTNER_PAYOUT => $this->keyed[ChartOfAccounts::KEY_PARTNER_PAYABLE],
+                    ManageCashCategories::SYSTEM_CASH_OVER => $this->keyed[ChartOfAccounts::KEY_CASH_OVER],
+                    ManageCashCategories::SYSTEM_CASH_SHORT => $this->keyed[ChartOfAccounts::KEY_CASH_SHORT],
+                    default => $row->ledger_account_id === null ? null : (string) $row->ledger_account_id,
+                },
                 'direction' => (string) $row->direction,
             ];
         }

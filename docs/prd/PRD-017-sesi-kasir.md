@@ -1,7 +1,7 @@
 # PRD-017 — Sesi Kasir (Buka dan Tutup Kas Harian)
 
-- **Versi:** 1.1 (2026-12-31: TK-1 dibangun, rincian §10.1), 1.0 (2026-12-31: disetujui owner), 0.1 (draf pertama)
-- **Status:** **DISETUJUI** owner 2026-12-31. TK-1 selesai dibangun 2026-12-31, menunggu uji owner; TK-2 belum.
+- **Versi:** 1.2 (2026-12-31: TK-2 dibangun, rincian §10.2), 1.1 (2026-12-31: TK-1 dibangun, rincian §10.1), 1.0 (2026-12-31: disetujui owner), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-31. TK-1 selesai (`7059506`, diuji owner 2026-12-31). TK-2 selesai dibangun 2026-12-31, menunggu uji owner. Aturan jurnal selisih (OD-TK-04) belum dikonfirmasi akuntan.
 - **Bergantung pada:** PRD-003 §16 (Kasir), PRD-004 (kas, pengeluaran), PRD-005 (tabungan), PRD-007 (pembukuan)
 - **Dipakai oleh:** PRD-015 §7.2 (penarikan saldo mitra)
 - **Asal:** permintaan owner 2026-12-31: "aturan saldo awal jaga, penerimaan dan pengeluaran kasir jadi bisa diaudit setiap hari".
@@ -113,22 +113,42 @@ Urutan gabungan dengan Mitra ada di PRD-015 §10.
 - Membatalkan penerimaan tunai juga butuh uang di laci, karena uangnya dikembalikan. Batal realisasi pengeluaran hanya oleh pengelola kas; bila sesinya masih terbuka, uangnya kembali ke laci.
 - Pengajuan yang siap dibayar tampil di halaman sesi kasir, jadi kasir tidak perlu membuka menu Pengeluaran. Yang menyetujui tidak bisa membayarnya dari sesi.
 - Pecahan yang dihitung: Rp100.000 sampai Rp100. Alasan selisih tidak masuk audit.
-- Pemegang izin periksa sudah bisa melihat semua sesi di lembaganya; tombol **Diperiksa** menyusul di TK-2.
+- Pemegang izin periksa bisa melihat semua sesi di lembaganya.
+
+### 10.2 Rincian TK-2 [ASUMSI]
+
+```text
+DITUTUP ("Menunggu diperiksa") → DIPERIKSA
+        ⇅ DIKEMBALIKAN (kasir menghitung ulang)
+```
+
+- **Periksa**: bendahara mengisi jumlah uang yang ia terima, termasuk saldo awal. Bila berbeda dari hitungan kasir, catatan wajib diisi. **Hitungan bendahara yang dipakai** untuk selisih akhir.
+- **Selisih akhir** = uang yang diterima − angka sistem **saat diperiksa**. Transaksi yang dibatalkan sesudah sesi ditutup sudah mengurangi buku kas, jadi tidak dibebankan lagi sebagai selisih. Halaman menampilkannya sebagai **Koreksi sesudah ditutup**. Batalkan transaksi yang salah **sebelum** menandai diperiksa.
+- **Kembalikan**: catatan wajib. Kasir menghitung ulang per pecahan tanpa bisa menambah transaksi, dan boleh membuka sesi baru sementara itu. Sesi yang dikembalikan tampil di halaman Sesi kasir miliknya.
+- **Buku kas**: selisih bukan nol menjadi satu baris di Kas tunai lembaga, bertanggal **hari pemeriksaan**, dengan kategori sistem **Selisih kas lebih** atau **Selisih kas kurang**. Baris ini tidak bisa dibatalkan dari buku kas. Ditolak bila membuat Kas tunai minus.
+- **Jurnal** (OD-TK-04): kurang → Dr **5-9200 Beban selisih kas** / Cr Kas tunai; lebih → Dr Kas tunai / Cr **4-9200 Pendapatan selisih kas**.
+- Sesi yang sudah diperiksa tidak bisa diubah. Bila kemudian ternyata ada kuitansi yang salah, batalkan kuitansinya lalu catat uang selisihnya sebagai pemasukan lain di Kas, supaya tidak terhitung dua kali.
+- **Laporan harian kasir** (cetak A4 dan .xlsx) baru tersedia sesudah sesi ditutup, untuk kasirnya sendiri dan pemeriksa.
+- **Saringan** bagi pemeriksa: tanggal, kasir, status; **Perlu ditindaklanjuti** = menunggu diperiksa atau lupa ditutup, kecuali sesi sendiri. Kartu Beranda memakai hitungan yang sama dan hanya tampil bila ada.
 
 ## 11. Skenario uji wajib
 
-| No.    | Skenario                                                | Hasil                                |
-| ------ | ------------------------------------------------------- | ------------------------------------ |
-| TK-U1  | Kasir menerima tunai tanpa sesi terbuka                 | Ditolak dengan petunjuk membuka sesi |
-| TK-U2  | Contoh §5                                               | Selisih −10.000; alasan wajib        |
-| TK-U3  | Pembayaran transfer dan online di tengah sesi           | Tampil terpisah, tidak dihitung      |
-| TK-U4  | Setoran dan penarikan tabungan tunai                    | Ikut dihitung                        |
-| TK-U5  | Kuitansi dibatalkan saat sesi terbuka                   | Penerimaan berkurang                 |
-| TK-U6  | Kasir membatalkan kuitansi dari sesi yang sudah ditutup | Ditolak                              |
-| TK-U7  | Kasir membuka sesi kasir lain                           | 404                                  |
-| TK-U8  | Bendahara memeriksa sesi miliknya sendiri               | Ditolak                              |
-| TK-U9  | Dua transaksi keluar bersamaan melebihi isi laci        | Salah satu ditolak                   |
-| TK-U10 | Lembaga yang belum menyalakan kewajiban sesi            | Cara kerja lama tetap jalan          |
+| No.    | Skenario                                                | Hasil                                        |
+| ------ | ------------------------------------------------------- | -------------------------------------------- |
+| TK-U1  | Kasir menerima tunai tanpa sesi terbuka                 | Ditolak dengan petunjuk membuka sesi         |
+| TK-U2  | Contoh §5                                               | Selisih −10.000; alasan wajib                |
+| TK-U3  | Pembayaran transfer dan online di tengah sesi           | Tampil terpisah, tidak dihitung              |
+| TK-U4  | Setoran dan penarikan tabungan tunai                    | Ikut dihitung                                |
+| TK-U5  | Kuitansi dibatalkan saat sesi terbuka                   | Penerimaan berkurang                         |
+| TK-U6  | Kasir membatalkan kuitansi dari sesi yang sudah ditutup | Ditolak                                      |
+| TK-U7  | Kasir membuka sesi kasir lain                           | 404                                          |
+| TK-U8  | Bendahara memeriksa sesi miliknya sendiri               | Ditolak                                      |
+| TK-U9  | Dua transaksi keluar bersamaan melebihi isi laci        | Salah satu ditolak                           |
+| TK-U10 | Lembaga yang belum menyalakan kewajiban sesi            | Cara kerja lama tetap jalan                  |
+| TK-U11 | Diperiksa dengan selisih kurang 10.000                  | Kas tunai −10.000; Beban selisih kas         |
+| TK-U12 | Kuitansi ganda dibatalkan sebelum diperiksa             | Selisih akhir 0; tidak dijurnal              |
+| TK-U13 | Bendahara mengembalikan sesi                            | Kasir menghitung ulang, tanpa transaksi baru |
+| TK-U14 | Sesi yang sama diperiksa dua kali                       | Yang kedua ditolak                           |
 
 ## 12. Keputusan terbuka
 

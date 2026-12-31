@@ -167,6 +167,7 @@ final class JournalList
                 CashEntrySource::Payment->value => '/keuangan/kuitansi/'.((string) $entry->source_id),
                 CashEntrySource::Savings->value => '/keuangan/slip-tabungan/'.((string) $entry->source_id),
                 CashEntrySource::Expense->value => '/keuangan/pengeluaran?'.http_build_query(['kas' => $entry->organization_id === null ? 'yayasan' : (string) $entry->organization_id]),
+                CashEntrySource::CashierDifference->value => '/keuangan/sesi-kasir/'.((string) $entry->source_id),
                 default => $this->cashBookUrl($entry->organization_id, (string) $entry->entry_date),
             };
         }

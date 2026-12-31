@@ -1,5 +1,5 @@
 import { Form, Head, Link, router } from '@inertiajs/react';
-import { DoorOpen } from 'lucide-react';
+import { CircleAlert, DoorOpen } from 'lucide-react';
 import { useState } from 'react';
 import {
     differenceText,
@@ -24,7 +24,19 @@ type Desk = {
     session_id: string | null;
 };
 
+type Option = { value: string; label: string };
+
+type Filters = {
+    date: string | null;
+    cashier: string | null;
+    status: string | null;
+};
+
 type Props = {
+    filters: Filters;
+    options: { cashiers: Option[]; statuses: Option[] };
+    /** Sesi saya yang dikembalikan bendahara untuk dihitung ulang. */
+    returned: { id: string; date: string; organization: string }[];
     desks: Desk[];
     canVerify: boolean;
     /** Lembaga yang langsung dibukakan formnya (dari halaman Kasir). */
@@ -37,8 +49,11 @@ type Props = {
     };
 };
 
-/** Keuangan → Sesi kasir (PRD-017 §9, TK-1): buka sesi, sesi berjalan, dan riwayat. */
+/** Keuangan → Sesi kasir (PRD-017 §9): buka sesi, sesi berjalan, dan riwayat dengan saringan bagi pemeriksa. */
 export default function CashierSessions({
+    filters,
+    options,
+    returned,
     desks,
     canVerify,
     openFor,
@@ -47,12 +62,19 @@ export default function CashierSessions({
     const [opening, setOpening] = useState(openFor !== null);
     const available = desks.filter((desk) => desk.session_id === null);
     const active = desks.filter((desk) => desk.session_id !== null);
-    const open = (halaman: number) =>
+    const filtered = Object.values(filters).some((value) => value !== null);
+    const visit = (next: Filters, halaman = 1) =>
         router.get(
             '/keuangan/sesi-kasir',
-            { halaman },
-            { preserveScroll: true },
+            {
+                ...(next.date ? { tanggal: next.date } : {}),
+                ...(next.cashier ? { kasir: next.cashier } : {}),
+                ...(next.status ? { status: next.status } : {}),
+                ...(halaman > 1 ? { halaman } : {}),
+            },
+            { preserveScroll: true, preserveState: true },
         );
+    const open = (halaman: number) => visit(filters, halaman);
 
     return (
         <>
@@ -71,6 +93,34 @@ export default function CashierSessions({
                         </Button>
                     )}
                 </div>
+
+                {returned.length > 0 && (
+                    <ul
+                        aria-label="Sesi yang harus dihitung ulang"
+                        className="space-y-2"
+                    >
+                        {returned.map((session) => (
+                            <li
+                                key={session.id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100"
+                            >
+                                <span className="flex min-w-0 gap-2">
+                                    <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                                    <span className="break-words">
+                                        {`Sesi ${formatDay(session.date)} di ${session.organization} dikembalikan bendahara.`}
+                                    </span>
+                                </span>
+                                <Button asChild size="sm">
+                                    <Link
+                                        href={`/keuangan/sesi-kasir/${session.id}`}
+                                    >
+                                        Hitung ulang
+                                    </Link>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                )}
 
                 {active.length > 0 && (
                     <section
@@ -106,7 +156,63 @@ export default function CashierSessions({
                     <h2 id="history-title" className="font-medium">
                         {canVerify ? 'Semua sesi' : 'Riwayat sesi Anda'}
                     </h2>
-                    {sessions.rows.length === 0 ? (
+                    {canVerify && (sessions.total > 0 || filtered) && (
+                        <div className="grid gap-3 sm:grid-cols-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="filter-date">Tanggal</Label>
+                                <Input
+                                    id="filter-date"
+                                    type="date"
+                                    value={filters.date ?? ''}
+                                    onChange={(event) =>
+                                        visit({
+                                            ...filters,
+                                            date: event.target.value || null,
+                                        })
+                                    }
+                                />
+                            </div>
+                            <FilterSelect
+                                id="filter-cashier"
+                                label="Kasir"
+                                all="Semua kasir"
+                                value={filters.cashier}
+                                options={options.cashiers}
+                                onChange={(cashier) =>
+                                    visit({ ...filters, cashier })
+                                }
+                            />
+                            <FilterSelect
+                                id="filter-status"
+                                label="Status"
+                                all="Semua status"
+                                value={filters.status}
+                                options={options.statuses}
+                                onChange={(status) =>
+                                    visit({ ...filters, status })
+                                }
+                            />
+                        </div>
+                    )}
+                    {sessions.rows.length === 0 && filtered ? (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
+                            Tidak ada sesi yang sesuai saringan.
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    visit({
+                                        date: null,
+                                        cashier: null,
+                                        status: null,
+                                    })
+                                }
+                            >
+                                Hapus saringan
+                            </Button>
+                        </div>
+                    ) : sessions.rows.length === 0 ? (
                         <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground">
                             {available.length > 0
                                 ? 'Belum ada sesi. Tekan Buka sesi untuk mulai menerima uang tunai.'
@@ -115,50 +221,10 @@ export default function CashierSessions({
                     ) : (
                         <ul className="divide-y rounded-xl border">
                             {sessions.rows.map((session) => (
-                                <li
+                                <SessionItem
                                     key={session.id}
-                                    className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between"
-                                >
-                                    <div className="min-w-0 space-y-1">
-                                        <Link
-                                            href={`/keuangan/sesi-kasir/${session.id}`}
-                                            className="font-medium text-primary hover:underline"
-                                        >
-                                            {formatDay(session.date)}
-                                        </Link>
-                                        <p className="text-sm break-words text-muted-foreground">
-                                            {`${session.cashier} · ${session.organization}`}
-                                        </p>
-                                        <SessionBadge session={session} />
-                                    </div>
-                                    <div className="text-sm sm:text-right">
-                                        {session.counted_amount !== null &&
-                                        session.difference !== null ? (
-                                            <>
-                                                <p className="font-semibold tabular-nums">
-                                                    {formatRupiah(
-                                                        session.counted_amount,
-                                                    )}
-                                                </p>
-                                                <p
-                                                    className={
-                                                        session.difference === 0
-                                                            ? 'text-muted-foreground'
-                                                            : 'font-medium text-destructive'
-                                                    }
-                                                >
-                                                    {differenceText(
-                                                        session.difference,
-                                                    )}
-                                                </p>
-                                            </>
-                                        ) : (
-                                            <p className="text-muted-foreground">
-                                                {`Saldo awal ${formatRupiah(session.opening_amount)}`}
-                                            </p>
-                                        )}
-                                    </div>
-                                </li>
+                                    session={session}
+                                />
                             ))}
                         </ul>
                     )}
@@ -274,5 +340,83 @@ export default function CashierSessions({
                 </Form>
             </FormDialog>
         </>
+    );
+}
+
+function SessionItem({ session }: { session: SessionRow }) {
+    const difference = session.final_difference ?? session.difference;
+
+    return (
+        <li className="flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 space-y-1">
+                <Link
+                    href={`/keuangan/sesi-kasir/${session.id}`}
+                    className="font-medium text-primary hover:underline"
+                >
+                    {formatDay(session.date)}
+                </Link>
+                <p className="text-sm break-words text-muted-foreground">
+                    {`${session.cashier} · ${session.organization}`}
+                </p>
+                <SessionBadge session={session} />
+            </div>
+            <div className="text-sm sm:text-right">
+                {session.counted_amount !== null && difference !== null ? (
+                    <>
+                        <p className="font-semibold tabular-nums">
+                            {formatRupiah(session.counted_amount)}
+                        </p>
+                        <p
+                            className={
+                                difference === 0
+                                    ? 'text-muted-foreground'
+                                    : 'font-medium text-destructive'
+                            }
+                        >
+                            {differenceText(difference)}
+                        </p>
+                    </>
+                ) : (
+                    <p className="text-muted-foreground">
+                        {`Saldo awal ${formatRupiah(session.opening_amount)}`}
+                    </p>
+                )}
+            </div>
+        </li>
+    );
+}
+
+function FilterSelect({
+    id,
+    label,
+    all,
+    value,
+    options,
+    onChange,
+}: {
+    id: string;
+    label: string;
+    all: string;
+    value: string | null;
+    options: Option[];
+    onChange: (value: string | null) => void;
+}) {
+    return (
+        <div className="grid gap-1.5">
+            <Label htmlFor={id}>{label}</Label>
+            <select
+                id={id}
+                className={selectClass}
+                value={value ?? ''}
+                onChange={(event) => onChange(event.target.value || null)}
+            >
+                <option value="">{all}</option>
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        </div>
     );
 }

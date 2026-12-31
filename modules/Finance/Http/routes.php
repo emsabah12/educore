@@ -97,6 +97,11 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('keuangan/sesi-kasir/{session}/hitung', [CashierSessionController::class, 'count'])->whereUuid('session')->name('finance.cashier-sessions.count');
     Route::post('keuangan/sesi-kasir/{session}/tutup', [CashierSessionController::class, 'close'])->whereUuid('session')->name('finance.cashier-sessions.close');
     Route::post('keuangan/sesi-kasir/{session}/lanjutkan', [CashierSessionController::class, 'resume'])->whereUuid('session')->name('finance.cashier-sessions.resume');
+    Route::post('keuangan/sesi-kasir/{session}/hitung-ulang', [CashierSessionController::class, 'recount'])->whereUuid('session')->name('finance.cashier-sessions.recount');
+    Route::post('keuangan/sesi-kasir/{session}/periksa', [CashierSessionController::class, 'verify'])->whereUuid('session')->name('finance.cashier-sessions.verify');
+    Route::post('keuangan/sesi-kasir/{session}/kembalikan', [CashierSessionController::class, 'giveBack'])->whereUuid('session')->name('finance.cashier-sessions.return');
+    Route::get('keuangan/sesi-kasir/{session}/laporan', [CashierSessionController::class, 'report'])->whereUuid('session')->name('finance.cashier-sessions.report');
+    Route::get('keuangan/sesi-kasir/{session}/laporan.xlsx', [CashierSessionController::class, 'export'])->whereUuid('session')->name('finance.cashier-sessions.export');
     Route::post('keuangan/sesi-kasir/{session}/bayar/{expense}', [CashierSessionController::class, 'pay'])->whereUuid(['session', 'expense'])->name('finance.cashier-sessions.pay');
 
     // Tabungan siswa di Kasir (PRD-005 TB-1). Catat & batal: finance.savings.manage; slip: finance.savings.view.
