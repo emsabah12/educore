@@ -73,6 +73,7 @@ import {
     Users,
     UsersRound,
     Wallet,
+    Vault,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { ContextSwitcher } from '@/components/context-switcher';
@@ -464,6 +465,12 @@ const cashierNavItem: NavItem = {
     title: 'Kasir',
     href: '/keuangan/kasir',
     icon: CreditCard,
+};
+
+const cashierSessionsNavItem: NavItem = {
+    title: 'Sesi kasir',
+    href: '/keuangan/sesi-kasir',
+    icon: Vault,
 };
 
 const savingsNavItem: NavItem = {
@@ -969,6 +976,11 @@ export function useNavGroups(): NavGroup[] {
                     onlinePaymentsNavItem,
                     discountsNavItem,
                 ]),
+                ...when(
+                    permissions.includes('finance.cashier.operate') ||
+                        permissions.includes('finance.cashier.verify'),
+                    [cashierSessionsNavItem],
+                ),
                 // Tagihan santri lembaga/asrama saya, hanya lihat (PRD-003 §25.5, FN-10c).
                 ...when(
                     !permissions.includes('finance.billing.view') &&

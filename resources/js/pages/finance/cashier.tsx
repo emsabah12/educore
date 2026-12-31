@@ -96,6 +96,15 @@ type StudentData = {
     payments: PaymentRow[];
 };
 
+/** Keadaan sesi kasir petugas ini (PRD-017 TK-1). */
+type Drawer = {
+    /** Wajib membuka sesi sebelum transaksi tunai. */
+    required: boolean;
+    /** Petugas kasir tanpa izin kelola kas: tunai hanya untuk hari ini. */
+    cashier_only: boolean;
+    session: { id: string; status: string; stale: boolean } | null;
+};
+
 type Props = {
     organizations: Option[];
     organizationId: string | null;
@@ -107,6 +116,8 @@ type Props = {
     /** Pesanan bayar online siswa ini yang masih menunggu (PRD-006 MG-3). */
     onlinePending: OnlineOrder | null;
     canPay: boolean;
+    canImport: boolean;
+    drawer: Drawer | null;
     /** Tambah tunggakan awal (FN-9a); null bila tanpa izin kelola tagihan. */
     opening: OpeningSettings | null;
     /** Angkatan tarif santri (FN-10a); null bila lembaga tanpa tarif per angkatan. */
@@ -143,6 +154,8 @@ export default function Cashier({
     savingsLimits,
     onlinePending,
     canPay,
+    canImport,
+    drawer,
     opening,
     cohort,
     today,
@@ -176,7 +189,7 @@ export default function Cashier({
                         description="Catat pembayaran tagihan siswa (tunai atau transfer) dan cetak kuitansinya. Boleh dicicil; kelebihan bayar belum bisa diterima."
                     />
                     <div className="flex flex-wrap justify-end gap-2">
-                        {canPay && organizationId !== null && (
+                        {canImport && organizationId !== null && (
                             <Button asChild size="sm" variant="outline">
                                 <Link
                                     href={`/keuangan/pembayaran/impor?lembaga=${encodeURIComponent(organizationId)}`}
@@ -220,6 +233,13 @@ export default function Cashier({
                     </div>
                 )}
 
+                {drawer !== null && (
+                    <DrawerNotice
+                        drawer={drawer}
+                        organizationId={organizationId ?? ''}
+                    />
+                )}
+
                 {student === null ? (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
                         Cari siswa untuk melihat tagihannya.
@@ -258,6 +278,11 @@ export default function Cashier({
                             savingsLimits={savingsLimits}
                             organizationId={organizationId ?? ''}
                             canPay={canPay}
+                            todayOnly={
+                                drawer !== null &&
+                                drawer.cashier_only &&
+                                (drawer.required || drawer.session !== null)
+                            }
                             opening={opening}
                             cohort={cohort}
                             today={today}
@@ -272,6 +297,68 @@ export default function Cashier({
     );
 }
 
+/** Pengingat sesi kasir di atas layar (PRD-017 §4): belum dibuka, lupa ditutup, atau sedang dihitung. */
+function DrawerNotice({
+    drawer,
+    organizationId,
+}: {
+    drawer: Drawer;
+    organizationId: string;
+}) {
+    const { session, required } = drawer;
+
+    if (session === null) {
+        return required ? (
+            <div className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                <p>
+                    Transaksi tunai belum bisa dicatat karena sesi kasir di
+                    lembaga ini belum dibuka.{' '}
+                    <Link
+                        href={`/keuangan/sesi-kasir?buka=${encodeURIComponent(organizationId)}`}
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Buka sesi
+                    </Link>
+                </p>
+            </div>
+        ) : null;
+    }
+
+    const url = `/keuangan/sesi-kasir/${session.id}`;
+
+    if (session.stale || session.status !== 'TERBUKA') {
+        return (
+            <div className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+                <CircleAlert className="mt-0.5 size-4 shrink-0" />
+                <p>
+                    {session.stale
+                        ? 'Sesi kasir Anda dari hari sebelumnya belum ditutup. Tutup dulu sebelum mencatat transaksi tunai.'
+                        : 'Uang sesi kasir Anda sudah dihitung, tetapi sesinya belum ditutup.'}{' '}
+                    <Link
+                        href={url}
+                        className="font-medium underline underline-offset-4"
+                    >
+                        Buka sesinya
+                    </Link>
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <p className="text-sm text-muted-foreground">
+            Sesi kasir terbuka.{' '}
+            <Link
+                href={url}
+                className="font-medium text-foreground underline underline-offset-4"
+            >
+                Lihat atau tutup sesi
+            </Link>
+        </p>
+    );
+}
+
 function StudentPanel({
     data,
     savings,
@@ -279,6 +366,7 @@ function StudentPanel({
     savingsLimits,
     organizationId,
     canPay,
+    todayOnly,
     opening,
     cohort,
     today,
@@ -292,6 +380,8 @@ function StudentPanel({
     savingsLimits: SavingsLimits;
     organizationId: string;
     canPay: boolean;
+    /** Transaksi tunai hanya boleh bertanggal hari ini (PRD-017 §6). */
+    todayOnly: boolean;
     opening: OpeningSettings | null;
     cohort: CohortInfo | null;
     today: string;
@@ -410,6 +500,7 @@ function StudentPanel({
                         active={student.active}
                         canSave={canSave}
                         today={today}
+                        todayOnly={todayOnly}
                         methods={methods}
                         limits={savingsLimits}
                     />
@@ -440,6 +531,7 @@ function StudentPanel({
                         enrollmentId={student.enrollment_id}
                         invoices={invoices}
                         today={today}
+                        todayOnly={todayOnly}
                         methods={methods}
                         noteMax={noteMax}
                         savingsBalance={
@@ -507,6 +599,7 @@ function PaymentForm({
     enrollmentId,
     invoices,
     today,
+    todayOnly,
     methods,
     noteMax,
     savingsBalance,
@@ -515,6 +608,7 @@ function PaymentForm({
     enrollmentId: string;
     invoices: OpenInvoice[];
     today: string;
+    todayOnly: boolean;
     methods: Option[];
     noteMax: number;
     /** Saldo tabungan yang boleh dipakai (PRD-005 TB-3); null = cara bayar Tabungan tidak ditawarkan. */
@@ -657,6 +751,11 @@ function PaymentForm({
                                 name="paid_on"
                                 type="date"
                                 defaultValue={today}
+                                min={
+                                    todayOnly && method === 'TUNAI'
+                                        ? today
+                                        : undefined
+                                }
                                 max={today}
                                 required
                             />
@@ -822,6 +921,7 @@ function SavingsPanel({
     active,
     canSave,
     today,
+    todayOnly,
     methods,
     limits,
 }: {
@@ -831,6 +931,7 @@ function SavingsPanel({
     active: boolean;
     canSave: boolean;
     today: string;
+    todayOnly: boolean;
     methods: Option[];
     limits: SavingsLimits;
 }) {
@@ -913,6 +1014,7 @@ function SavingsPanel({
                         enrollmentId={enrollmentId}
                         balance={savings.balance}
                         today={today}
+                        todayOnly={todayOnly}
                         methods={methods}
                         limits={limits}
                     />
@@ -928,6 +1030,7 @@ function SavingsForm({
     enrollmentId,
     balance,
     today,
+    todayOnly,
     methods,
     limits,
 }: {
@@ -936,11 +1039,13 @@ function SavingsForm({
     enrollmentId: string;
     balance: number;
     today: string;
+    todayOnly: boolean;
     methods: Option[];
     limits: SavingsLimits;
 }) {
     const withdraw = kind === 'withdraw';
     const [amount, setAmount] = useState('');
+    const [method, setMethod] = useState(methods[0]?.value ?? '');
 
     return (
         <Form
@@ -1006,6 +1111,11 @@ function SavingsForm({
                                 name="entry_date"
                                 type="date"
                                 defaultValue={today}
+                                min={
+                                    todayOnly && method === 'TUNAI'
+                                        ? today
+                                        : undefined
+                                }
                                 max={today}
                                 required
                             />
@@ -1017,7 +1127,10 @@ function SavingsForm({
                                 id="sav-method"
                                 name="method"
                                 className={selectClass}
-                                defaultValue={methods[0]?.value}
+                                value={method}
+                                onChange={(event) =>
+                                    setMethod(event.target.value)
+                                }
                             >
                                 {methods
                                     .filter(

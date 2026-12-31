@@ -70,6 +70,7 @@ type Props = {
     schoolOptions: Option[];
     dueDay: RulesData;
     approvalLimit: RulesData;
+    cashierSessionRule: RulesData;
     targets: TargetOptions;
     onlinePayments: OnlinePayments;
 };
@@ -96,7 +97,14 @@ const rupiah = new Intl.NumberFormat('id-ID');
 
 const TYPES_URL = '/keuangan/jenis-biaya';
 
-const TABS = ['jenis', 'tarif', 'jatuh-tempo', 'batas', 'online'] as const;
+const TABS = [
+    'jenis',
+    'tarif',
+    'jatuh-tempo',
+    'batas',
+    'sesi-kasir',
+    'online',
+] as const;
 
 /**
  * Pengaturan keuangan (PRD-003 §6, FN-1a): jenis biaya yayasan dan tarifnya per lembaga × tahun ajaran
@@ -114,6 +122,7 @@ export default function FinanceSettings({
     schoolOptions,
     dueDay,
     approvalLimit,
+    cashierSessionRule,
     targets,
     onlinePayments,
 }: Props) {
@@ -137,6 +146,7 @@ export default function FinanceSettings({
                         { value: 'tarif', label: 'Tarif' },
                         { value: 'jatuh-tempo', label: 'Jatuh tempo' },
                         { value: 'batas', label: 'Batas persetujuan' },
+                        { value: 'sesi-kasir', label: 'Sesi kasir' },
                         { value: 'online', label: 'Pembayaran online' },
                     ]}
                     value={tab}
@@ -209,6 +219,13 @@ export default function FinanceSettings({
                 {tab === 'batas' && (
                     <ApprovalLimitSection
                         data={approvalLimit}
+                        targets={targets}
+                    />
+                )}
+
+                {tab === 'sesi-kasir' && (
+                    <CashierSessionSection
+                        data={cashierSessionRule}
                         targets={targets}
                     />
                 )}
@@ -359,6 +376,78 @@ function ApprovalLimitSection({
                 data={data}
                 emptyText="Belum ada pengaturan. Semua lembaga: tanpa batas (cukup Kepala Lembaga)."
                 usageTitle="Batas yang berlaku di tiap lembaga"
+            />
+        </section>
+    );
+}
+
+/**
+ * Kewajiban membuka sesi kasir (PRD-017 §6, TK-1): dinyalakan per lembaga. Bawaan: tidak wajib.
+ */
+function CashierSessionSection({
+    data,
+    targets,
+}: {
+    data: RulesData;
+    targets: TargetOptions;
+}) {
+    return (
+        <section aria-label="Sesi kasir" className="space-y-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <Heading
+                    variant="small"
+                    title="Sesi kasir"
+                    description="Bila wajib, petugas dengan role Kasir harus membuka sesi dan mengisi saldo awal sebelum mencatat uang tunai. Bendahara dan Admin tidak terikat aturan ini."
+                />
+                <RuleDialog label="Atur sesi kasir">
+                    {(close) => (
+                        <Form
+                            action="/keuangan/aturan-sesi-kasir"
+                            method="post"
+                            errorBag="cashierSessionRule"
+                            options={{ preserveScroll: true }}
+                            onSuccess={close}
+                            className="space-y-3"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <TargetFields
+                                        idPrefix="cashier-session"
+                                        options={targets}
+                                        errors={errors}
+                                    />
+                                    <div className="grid gap-1.5 sm:max-w-64">
+                                        <Label htmlFor="cashier-session-required">
+                                            Buka sesi
+                                        </Label>
+                                        <select
+                                            id="cashier-session-required"
+                                            name="required"
+                                            className={selectClass}
+                                            defaultValue="1"
+                                        >
+                                            <option value="1">Wajib</option>
+                                            <option value="0">
+                                                Tidak wajib
+                                            </option>
+                                        </select>
+                                        <InputError message={errors.required} />
+                                    </div>
+                                    <InputError message={errors.form} />
+                                    <EnforcedCheckbox text="Kunci: lembaga di bawahnya tidak bisa memakai aturan lain." />
+                                    <Button type="submit" disabled={processing}>
+                                        Simpan aturan
+                                    </Button>
+                                </>
+                            )}
+                        </Form>
+                    )}
+                </RuleDialog>
+            </div>
+            <RulesPanel
+                data={data}
+                emptyText="Belum ada pengaturan. Semua lembaga: tidak wajib."
+                usageTitle="Aturan yang berlaku di tiap lembaga"
             />
         </section>
     );

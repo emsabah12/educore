@@ -7,6 +7,7 @@ use Modules\Finance\Http\Controllers\ArrearsController;
 use Modules\Finance\Http\Controllers\CashCategoryController;
 use Modules\Finance\Http\Controllers\CashController;
 use Modules\Finance\Http\Controllers\CashierController;
+use Modules\Finance\Http\Controllers\CashierSessionController;
 use Modules\Finance\Http\Controllers\CashReportController;
 use Modules\Finance\Http\Controllers\ChildBillingController;
 use Modules\Finance\Http\Controllers\ChildOnlinePaymentController;
@@ -49,6 +50,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('keuangan/jatuh-tempo', [FeeSettingsController::class, 'setDueDay'])->name('finance.due-day.set');
     // Batas persetujuan pengeluaran berjenjang (PRD-004 KS-5).
     Route::post('keuangan/batas-persetujuan', [FeeSettingsController::class, 'setApprovalLimit'])->name('finance.approval-limit.set');
+    // Kewajiban membuka sesi kasir (PRD-017 TK-1).
+    Route::post('keuangan/aturan-sesi-kasir', [FeeSettingsController::class, 'setCashierSession'])->name('finance.cashier-session-rule.set');
     // Pembayaran online Midtrans (PRD-006 MG-1): metode & biaya layanan.
     Route::post('keuangan/pembayaran-online/pengaturan', [FeeSettingsController::class, 'setOnlinePayments'])->name('finance.online-settings.update');
 
@@ -86,6 +89,15 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('keuangan/pembayaran/impor/pilih', [PaymentImportController::class, 'decide'])->middleware('throttle:120,1')->name('finance.payment-import.decide');
     Route::post('keuangan/pembayaran/impor/pilih-massal', [PaymentImportController::class, 'decideBulk'])->middleware('throttle:20,1')->name('finance.payment-import.decide-bulk');
     Route::delete('keuangan/pembayaran/impor/pemetaan/{alias}', [PaymentImportController::class, 'removeAlias'])->middleware('throttle:60,1')->name('finance.payment-import.alias.destroy');
+
+    // Sesi kasir (PRD-017 TK-1). Buka & bayar: finance.cashier.operate, sesi sendiri; lihat sesi lain: finance.cashier.verify.
+    Route::get('keuangan/sesi-kasir', [CashierSessionController::class, 'index'])->name('finance.cashier-sessions.index');
+    Route::post('keuangan/sesi-kasir', [CashierSessionController::class, 'store'])->name('finance.cashier-sessions.store');
+    Route::get('keuangan/sesi-kasir/{session}', [CashierSessionController::class, 'show'])->whereUuid('session')->name('finance.cashier-sessions.show');
+    Route::post('keuangan/sesi-kasir/{session}/hitung', [CashierSessionController::class, 'count'])->whereUuid('session')->name('finance.cashier-sessions.count');
+    Route::post('keuangan/sesi-kasir/{session}/tutup', [CashierSessionController::class, 'close'])->whereUuid('session')->name('finance.cashier-sessions.close');
+    Route::post('keuangan/sesi-kasir/{session}/lanjutkan', [CashierSessionController::class, 'resume'])->whereUuid('session')->name('finance.cashier-sessions.resume');
+    Route::post('keuangan/sesi-kasir/{session}/bayar/{expense}', [CashierSessionController::class, 'pay'])->whereUuid(['session', 'expense'])->name('finance.cashier-sessions.pay');
 
     // Tabungan siswa di Kasir (PRD-005 TB-1). Catat & batal: finance.savings.manage; slip: finance.savings.view.
     Route::post('keuangan/tabungan/setor', [SavingsController::class, 'deposit'])->name('finance.savings.deposit');

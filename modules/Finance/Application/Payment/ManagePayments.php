@@ -10,6 +10,7 @@ use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Cash\PaymentCashSync;
+use Modules\Finance\Application\Cashier\CashierDrawer;
 use Modules\Finance\Application\Fee\AudienceInvoices;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
@@ -54,15 +55,17 @@ final class ManagePayments
         private readonly LedgerLock $lock,
         private readonly AudienceInvoices $audienceInvoices,
         private readonly FinanceNotifications $notifications,
+        private readonly CashierDrawer $drawer,
     ) {}
 
     /**
      * @param  list<string>|null  $invoiceIds  tagihan yang dipilih; null = semua tagihan terbuka
+     * @param  bool  $cashierOnly  petugas tanpa izin kelola kas: tunai terikat sesi kasir (PRD-017 §6)
      * @return string id pembayaran
      *
      * @throws FinanceException
      */
-    public function record(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $paidOn, string $method, ?string $note, ?array $invoiceIds, ?string $membershipId, ?string $referenceNo = null, ?string $importId = null): string
+    public function record(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $paidOn, string $method, ?string $note, ?array $invoiceIds, ?string $membershipId, ?string $referenceNo = null, ?string $importId = null, bool $cashierOnly = false): string
     {
         $value = Rupiah::parse($amount, 'amount', 'jumlah bayar', 1, self::MAX_AMOUNT);
         $methodCase = PaymentMethod::tryFrom($method) ?? throw FinanceException::make('method', 'Pilih cara bayar: tunai, transfer, atau tabungan.');
@@ -83,7 +86,10 @@ final class ManagePayments
             throw FinanceException::make('enrollment_id', 'Pilih siswa lembaga ini.');
         }
 
-        return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $value, $methodCase, $date, $note, $invoiceIds, $membershipId, $referenceNo, $importId): string {
+        return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $value, $methodCase, $date, $note, $invoiceIds, $membershipId, $referenceNo, $importId, $cashierOnly): string {
+            // Impor bukan uang yang diterima kasir hari ini, jadi tidak masuk sesi.
+            $sessionId = $importId !== null ? null : $this->drawer->attach($tenantId, $organizationId, $membershipId, $methodCase === PaymentMethod::Cash, $date->toDateString(), 'paid_on', $cashierOnly);
+
             if ($referenceNo !== null) {
                 // Kunci per lembaga × nomor referensi agar dua penyimpanan bersamaan tidak lolos keduanya.
                 DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["finance-reference:{$organizationId}:{$referenceNo}"]);
@@ -144,6 +150,7 @@ final class ManagePayments
                 'recorded_by_membership_id' => $membershipId,
                 'reference_no' => $referenceNo,
                 'import_id' => $importId,
+                'cashier_session_id' => $sessionId,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
@@ -251,7 +258,7 @@ final class ManagePayments
     /**
      * @throws FinanceException
      */
-    public function void(string $tenantId, string $paymentId, string $reason, ?string $membershipId): void
+    public function void(string $tenantId, string $paymentId, string $reason, ?string $membershipId, bool $cashierOnly = false): void
     {
         $reason = trim((string) preg_replace('/\s+/u', ' ', $reason));
 
@@ -259,9 +266,9 @@ final class ManagePayments
             throw FinanceException::make('reason', 'Alasan pembatalan wajib diisi, maksimal '.self::REASON_MAX_LENGTH.' karakter.');
         }
 
-        DB::transaction(function () use ($tenantId, $paymentId, $reason, $membershipId): void {
+        DB::transaction(function () use ($tenantId, $paymentId, $reason, $membershipId, $cashierOnly): void {
             $payment = Str::isUuid($paymentId)
-                ? DB::table('fn_payments')->where('tenant_id', $tenantId)->where('id', $paymentId)->lockForUpdate()->first(['id', 'organization_id', 'receipt_number', 'amount', 'method', 'status', 'paid_on'])
+                ? DB::table('fn_payments')->where('tenant_id', $tenantId)->where('id', $paymentId)->lockForUpdate()->first(['id', 'organization_id', 'receipt_number', 'amount', 'method', 'status', 'paid_on', 'cashier_session_id'])
                 : null;
 
             if ($payment === null) {
@@ -273,6 +280,7 @@ final class ManagePayments
             }
 
             $this->lock->assertChangeable($tenantId, (string) $payment->paid_on);
+            $this->drawer->assertVoidable($tenantId, (string) $payment->organization_id, $payment->cashier_session_id === null ? null : (string) $payment->cashier_session_id, $membershipId, (string) $payment->method === PaymentMethod::Cash->value ? (int) $payment->amount : 0, $cashierOnly);
 
             $now = now();
 

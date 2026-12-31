@@ -2,7 +2,7 @@
 
 - **Versi:** 1.0 (2026-12-31: saldo mitra, daftar utang, dan penarikan §7.2 disetujui owner; MT-4 dibangun)
 - **Versi sebelumnya:** 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b), 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai dibangun 2026-12-31, menunggu uji owner.
+- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai (`49dbcbc`, diuji owner 2026-12-31).
 - **Bergantung pada:** PRD-000 (akun, akses, audit), PRD-004 (kas, pengeluaran), PRD-007 (pembukuan), ADR-001
 - **Dipakai oleh:** PRD-014 (Laundry); nanti Kantin/Edumart (PRD sendiri)
 

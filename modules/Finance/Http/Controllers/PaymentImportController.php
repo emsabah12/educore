@@ -61,7 +61,7 @@ final class PaymentImportController
     {
         $organizations = array_values(array_filter(
             $this->organizations(),
-            fn (array $option): bool => $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $option['value']),
+            fn (array $option): bool => $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $option['value']) && ! $this->cashierOnly($option['value']),
         ));
 
         if ($organizations === []) {
@@ -434,6 +434,8 @@ final class PaymentImportController
         }
 
         $this->authorizeAt($organization->id, FinanceAccess::PAYMENTS_MANAGE);
+        // Impor bisa bertanggal mundur, jadi bukan untuk role Kasir (PRD-017 §6).
+        $this->authorizeAt($organization->id, FinanceAccess::CASH_MANAGE);
 
         return $organization;
     }

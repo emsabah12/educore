@@ -122,6 +122,7 @@ test('katalog menawarkan role tingkat Yayasan dan role penugasan sesuai PRD', fu
         HrAccess::ROLE_PETUGAS_PRESENSI,
         AcademicAccess::ROLE_OPERATOR_AKADEMIK,
         FinanceAccess::ROLE_BENDAHARA,
+        FinanceAccess::ROLE_KASIR,
         DormitoryAccess::ROLE_PENGURUS_ASRAMA,
         DormitoryAccess::ROLE_KEPALA_ASRAMA,
         InventoryAccess::ROLE_ADMIN_SARPRAS,
@@ -394,7 +395,7 @@ test('ringkasan akses memuat role tingkat Yayasan, penugasan aktif, dan pilihan 
         ->and(array_column($summary['assignments'], 'label'))->toBe(['Biro Pendidikan dan Koordinator Antar Lembaga', 'Semua MDA (Seluruh Yayasan)'])
         ->and(array_column($summary['assignments'], 'functional'))->toBe([false, true])
         ->and($summary['assignments'][1]['roles'])->toBe(['Koordinator'])
-        ->and(array_column($summary['options']['assignmentRoles'], 'value'))->toBe([CoreAccess::ROLE_PIMPINAN, CoreAccess::ROLE_KEPALA_LEMBAGA, CoreAccess::ROLE_KOORDINATOR, CoreAccess::ROLE_STAF, HrAccess::ROLE_PETUGAS_PRESENSI, AcademicAccess::ROLE_OPERATOR_AKADEMIK, FinanceAccess::ROLE_BENDAHARA, DormitoryAccess::ROLE_PENGURUS_ASRAMA, DormitoryAccess::ROLE_KEPALA_ASRAMA, InventoryAccess::ROLE_ADMIN_SARPRAS, LaundryAccess::ROLE_PENGURUS_LAUNDRY]);
+        ->and(array_column($summary['options']['assignmentRoles'], 'value'))->toBe([CoreAccess::ROLE_PIMPINAN, CoreAccess::ROLE_KEPALA_LEMBAGA, CoreAccess::ROLE_KOORDINATOR, CoreAccess::ROLE_STAF, HrAccess::ROLE_PETUGAS_PRESENSI, AcademicAccess::ROLE_OPERATOR_AKADEMIK, FinanceAccess::ROLE_BENDAHARA, FinanceAccess::ROLE_KASIR, DormitoryAccess::ROLE_PENGURUS_ASRAMA, DormitoryAccess::ROLE_KEPALA_ASRAMA, InventoryAccess::ROLE_ADMIN_SARPRAS, LaundryAccess::ROLE_PENGURUS_LAUNDRY]);
 
     $diriSendiri = app(MemberAccessSummary::class)->forMembership($this->tenant->id, $adminMembership->id, $adminMembership->id);
 

@@ -14,6 +14,7 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Authorization\FinanceAccess;
+use Modules\Finance\Application\Cashier\CashierDrawer;
 use Modules\Finance\Application\Fee\FeeSettingsOverview;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Invoice\CohortResolver;
@@ -47,7 +48,7 @@ final class CashierController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function index(Request $request, CashierOverview $overview, SavingsOverview $savings, OnlinePaymentList $online, ManageOpeningInvoices $openings, CohortResolver $cohorts, FeeSettingsOverview $fees): Response
+    public function index(Request $request, CashierOverview $overview, SavingsOverview $savings, OnlinePaymentList $online, ManageOpeningInvoices $openings, CohortResolver $cohorts, FeeSettingsOverview $fees, CashierDrawer $drawer): Response
     {
         $organizations = $this->organizations();
 
@@ -80,6 +81,12 @@ final class CashierController
                 'reason' => ManageSavings::REASON_MAX_LENGTH,
             ],
             'canPay' => $organizationId !== null && $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $organizationId),
+            // Impor bisa bertanggal mundur, jadi bukan untuk role Kasir (PRD-017 §6).
+            'canImport' => $organizationId !== null && $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $organizationId) && ! $this->cashierOnly($organizationId),
+            // Sesi kasir (PRD-017 TK-1); null bagi yang tidak mencatat pembayaran.
+            'drawer' => $organizationId !== null && $this->authorization->allows(FinanceAccess::PAYMENTS_MANAGE, $organizationId)
+                ? $drawer->state($this->tenantId(), $organizationId, $this->tenantContext->require()->membershipId, $this->cashierOnly($organizationId))
+                : null,
             // Tunggakan awal (PRD-003 §23, FN-9a): bagi pemilik finance.invoices.manage di lembaga ini.
             'opening' => $student !== null && $this->authorization->allows(FinanceAccess::INVOICES_MANAGE, (string) $organizationId)
                 ? [
@@ -180,6 +187,7 @@ final class CashierController
             $request->filled('note') ? $request->string('note')->value() : null,
             $invoiceIds,
             $this->tenantContext->require()->membershipId,
+            cashierOnly: $this->cashierOnly($organizationId),
         ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pembayaran dicatat. Cetak kuitansinya di halaman ini.']);
@@ -206,8 +214,8 @@ final class CashierController
             'reason.required' => 'Alasan pembatalan wajib diisi.',
         ], ['reason' => 'alasan']);
 
-        $this->attempt(function () use ($payments, $payment, $request): bool {
-            $payments->void($this->tenantId(), $payment, $request->string('reason')->value(), $this->tenantContext->require()->membershipId);
+        $this->attempt(function () use ($payments, $payment, $request, $owner): bool {
+            $payments->void($this->tenantId(), $payment, $request->string('reason')->value(), $this->tenantContext->require()->membershipId, $this->cashierOnly($owner['organization_id']));
 
             return true;
         });

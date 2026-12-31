@@ -28,6 +28,7 @@ use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ExpenseList;
+use Modules\Finance\Application\Cashier\CashierSessionSetting;
 use Modules\Finance\Application\Expense\ExpenseLinkRegistry;
 use Modules\Finance\Application\Expense\LinkedExpenseStore;
 use Modules\Finance\Application\Fee\AudienceFeeStore;
@@ -102,7 +103,9 @@ class FinanceServiceProvider extends ModuleServiceProvider
         $this->app->make(SettingRegistry::class)
             ->define(DueDaySetting::definition())
             // Batas persetujuan pengeluaran berjenjang per jenjang/lembaga (PRD-004 §16, KS-5).
-            ->define(ExpenseApprovalLimitSetting::definition());
+            ->define(ExpenseApprovalLimitSetting::definition())
+            // Kasir wajib membuka sesi, per jenjang/lembaga (PRD-017 §6, TK-1).
+            ->define(CashierSessionSetting::definition());
 
         // Jurnal otomatis pembukuan dari antrean (PRD-007 §4, PB-1).
         if ($this->app->runningInConsole()) {

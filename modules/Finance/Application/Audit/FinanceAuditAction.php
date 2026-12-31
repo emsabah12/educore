@@ -85,6 +85,10 @@ final class FinanceAuditAction
 
     public const CASH_ENTRY_VOIDED = 'finance.cash_entry_voided';
 
+    public const CASHIER_SESSION_OPENED = 'finance.cashier_session_opened';
+
+    public const CASHIER_SESSION_CLOSED = 'finance.cashier_session_closed';
+
     public const EXPENSE_REQUESTED = 'finance.expense_requested';
 
     public const EXPENSE_CANCELLED = 'finance.expense_cancelled';
@@ -167,6 +171,8 @@ final class FinanceAuditAction
 
     public const SUBJECT_EXPENSE = 'fn_expense_request';
 
+    public const SUBJECT_CASHIER_SESSION = 'fn_cashier_session';
+
     public const SUBJECT_CASH_CATEGORY = 'fn_cash_category';
 
     public const SUBJECT_CASH_ACCOUNT = 'fn_cash_account';
@@ -228,6 +234,8 @@ final class FinanceAuditAction
             self::CASH_ACCOUNT_UPDATED => 'Rekening kas diubah',
             self::CASH_ENTRY_RECORDED => 'Transaksi kas dicatat',
             self::CASH_ENTRY_VOIDED => 'Transaksi kas dibatalkan',
+            self::CASHIER_SESSION_OPENED => 'Sesi kasir dibuka',
+            self::CASHIER_SESSION_CLOSED => 'Sesi kasir ditutup',
             self::EXPENSE_REQUESTED => 'Pengeluaran diajukan',
             self::EXPENSE_CANCELLED => 'Pengajuan pengeluaran dibatalkan',
             self::EXPENSE_APPROVED => 'Pengeluaran disetujui',

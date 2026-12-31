@@ -71,6 +71,14 @@ final class ManageCashAccounts
         ]);
     }
 
+    /** Id rekening Kas tunai lembaga; dibuat bila belum ada. */
+    public function cashAccountId(string $tenantId, string $organizationId): string
+    {
+        $this->ensureCashAccount($tenantId, $organizationId);
+
+        return (string) DB::table('fn_cash_accounts')->where('tenant_id', $tenantId)->where('organization_id', $organizationId)->where('kind', CashAccountKind::Cash->value)->value('id');
+    }
+
     /**
      * Rekening "Titipan tabungan" lembaga (PRD-005 §3.1), dibuat bila belum ada; mengembalikan id-nya. Saldo awal Rp 0
      * per 1 tahun lalu, sehingga setoran bertanggal mundur (paling lama 1 tahun) tetap masuk buku kas. Aman diulang &

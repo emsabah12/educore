@@ -1,7 +1,7 @@
 # PRD-017 — Sesi Kasir (Buka dan Tutup Kas Harian)
 
-- **Versi:** 1.0 (2026-12-31: disetujui owner), 0.1 (draf pertama)
-- **Status:** **DISETUJUI** owner 2026-12-31. Belum dibangun; TK-1 dikerjakan sesudah MT-4 (PRD-015 §10).
+- **Versi:** 1.1 (2026-12-31: TK-1 dibangun, rincian §10.1), 1.0 (2026-12-31: disetujui owner), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-31. TK-1 selesai dibangun 2026-12-31, menunggu uji owner; TK-2 belum.
 - **Bergantung pada:** PRD-003 §16 (Kasir), PRD-004 (kas, pengeluaran), PRD-005 (tabungan), PRD-007 (pembukuan)
 - **Dipakai oleh:** PRD-015 §7.2 (penarikan saldo mitra)
 - **Asal:** permintaan owner 2026-12-31: "aturan saldo awal jaga, penerimaan dan pengeluaran kasir jadi bisa diaudit setiap hari".
@@ -100,6 +100,20 @@ Audit: `finance.cashier_session_opened|closed|returned|verified`.
 | **TK-2** | Pemeriksaan bendahara, laporan harian, kartu Beranda        |
 
 Urutan gabungan dengan Mitra ada di PRD-015 §10.
+
+### 10.1 Rincian TK-1 [ASUMSI]
+
+- **Siapa yang terikat sesi**: petugas yang boleh mencatat pembayaran tetapi tidak boleh mengelola kas, yaitu role Kasir. Bendahara, Admin Keuangan, dan Admin Yayasan tidak wajib memakai sesi. Bila Admin membuka sesi, transaksi tunainya hari itu ikut masuk. Tunai yang dicatat bendahara tanpa sesi tidak tampil di sesi mana pun.
+- Kewajibannya diatur di **Pengaturan keuangan → Sesi kasir**, per yayasan, jenjang, atau lembaga. Bawaan: tidak wajib.
+- Transfer dan bayar dari tabungan tetap bisa dicatat tanpa sesi, karena tidak lewat laci. Pembayaran online tidak tampil di sesi, karena tidak dicatat kasir.
+- **Impor pembayaran tidak dibuka untuk role Kasir**, karena bisa memuat tunai bertanggal mundur.
+- Hitungan cocok → sesi langsung ditutup. Berbeda → isi alasan (5–200 karakter), atau **Lanjutkan sesi** untuk mencatat yang lupa lalu menghitung lagi. Hitungan pertama dan jumlah percobaannya tetap tersimpan dan terlihat.
+- Selama uangnya dihitung, transaksi tunai dan pembatalan di sesi itu berhenti.
+- Pesan "uang di laci tidak cukup" sengaja tidak menyebut jumlahnya.
+- Membatalkan penerimaan tunai juga butuh uang di laci, karena uangnya dikembalikan. Batal realisasi pengeluaran hanya oleh pengelola kas; bila sesinya masih terbuka, uangnya kembali ke laci.
+- Pengajuan yang siap dibayar tampil di halaman sesi kasir, jadi kasir tidak perlu membuka menu Pengeluaran. Yang menyetujui tidak bisa membayarnya dari sesi.
+- Pecahan yang dihitung: Rp100.000 sampai Rp100. Alasan selisih tidak masuk audit.
+- Pemegang izin periksa sudah bisa melihat semua sesi di lembaganya; tombol **Diperiksa** menyusul di TK-2.
 
 ## 11. Skenario uji wajib
 

@@ -12,6 +12,7 @@ use Modules\Finance\Application\Audit\FinanceAuditAction;
 use Modules\Finance\Application\Cash\ManageCashAccounts;
 use Modules\Finance\Application\Cash\ManageCashCategories;
 use Modules\Finance\Application\Cash\ManageCashEntries;
+use Modules\Finance\Application\Cashier\CashierDrawer;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Domain\Cash\CashDirection;
@@ -54,6 +55,7 @@ final class ManageSavings
         private readonly ManageCashAccounts $cashAccounts,
         private readonly ManageCashCategories $cashCategories,
         private readonly LedgerLock $lock,
+        private readonly CashierDrawer $drawer,
     ) {}
 
     /**
@@ -61,9 +63,9 @@ final class ManageSavings
      *
      * @throws FinanceException
      */
-    public function deposit(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $date, string $method, ?string $note, ?string $membershipId): string
+    public function deposit(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $date, string $method, ?string $note, ?string $membershipId, bool $cashierOnly = false): string
     {
-        return $this->record($tenantId, $organizationId, $enrollmentId, SavingsEntryKind::Deposit, $amount, $date, $method, null, $note, $membershipId);
+        return $this->record($tenantId, $organizationId, $enrollmentId, SavingsEntryKind::Deposit, $amount, $date, $method, null, $note, $membershipId, $cashierOnly);
     }
 
     /**
@@ -71,9 +73,9 @@ final class ManageSavings
      *
      * @throws FinanceException
      */
-    public function withdraw(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $date, string $method, string $takenBy, ?string $note, ?string $membershipId): string
+    public function withdraw(string $tenantId, string $organizationId, string $enrollmentId, mixed $amount, string $date, string $method, string $takenBy, ?string $note, ?string $membershipId, bool $cashierOnly = false): string
     {
-        return $this->record($tenantId, $organizationId, $enrollmentId, SavingsEntryKind::Withdrawal, $amount, $date, $method, $takenBy, $note, $membershipId);
+        return $this->record($tenantId, $organizationId, $enrollmentId, SavingsEntryKind::Withdrawal, $amount, $date, $method, $takenBy, $note, $membershipId, $cashierOnly);
     }
 
     /**
@@ -93,7 +95,7 @@ final class ManageSavings
     /**
      * @throws FinanceException
      */
-    public function void(string $tenantId, string $entryId, string $reason, ?string $membershipId): void
+    public function void(string $tenantId, string $entryId, string $reason, ?string $membershipId, bool $cashierOnly = false): void
     {
         $reason = self::clean($reason);
 
@@ -101,7 +103,7 @@ final class ManageSavings
             throw FinanceException::make('reason', 'Alasan pembatalan wajib diisi, maksimal '.self::REASON_MAX_LENGTH.' karakter.');
         }
 
-        DB::transaction(function () use ($tenantId, $entryId, $reason, $membershipId): void {
+        DB::transaction(function () use ($tenantId, $entryId, $reason, $membershipId, $cashierOnly): void {
             $entry = Str::isUuid($entryId)
                 ? DB::table('fn_savings_entries')->where('tenant_id', $tenantId)->where('id', $entryId)->lockForUpdate()->first()
                 : null;
@@ -121,6 +123,9 @@ final class ManageSavings
             }
 
             $this->lock->assertChangeable($tenantId, (string) $entry->entry_date);
+            // Setoran tunai yang dibatalkan dikembalikan dari laci; penarikan yang dibatalkan justru menambah isinya.
+            $refund = $kind === SavingsEntryKind::Deposit && (string) $entry->method === PaymentMethod::Cash->value ? (int) $entry->amount : 0;
+            $this->drawer->assertVoidable($tenantId, (string) $entry->organization_id, $entry->cashier_session_id === null ? null : (string) $entry->cashier_session_id, $membershipId, $refund, $cashierOnly);
 
             $account = $this->lockAccount((string) $entry->savings_account_id);
             $amount = (int) $entry->amount;
@@ -176,7 +181,7 @@ final class ManageSavings
     /**
      * @throws FinanceException
      */
-    private function record(string $tenantId, string $organizationId, string $enrollmentId, SavingsEntryKind $kind, mixed $amount, string $date, string $method, ?string $takenBy, ?string $note, ?string $membershipId): string
+    private function record(string $tenantId, string $organizationId, string $enrollmentId, SavingsEntryKind $kind, mixed $amount, string $date, string $method, ?string $takenBy, ?string $note, ?string $membershipId, bool $cashierOnly): string
     {
         $value = Rupiah::parse($amount, 'amount', $kind === SavingsEntryKind::Deposit ? 'jumlah setoran' : 'jumlah penarikan', 1, self::MAX_AMOUNT);
         $methodCase = PaymentMethod::tryFrom($method);
@@ -210,7 +215,16 @@ final class ManageSavings
             throw FinanceException::make('enrollment_id', 'Siswa ini sudah keluar dari lembaga, jadi tidak bisa menabung lagi. Saldonya masih bisa ditarik.');
         }
 
-        return DB::transaction(fn (): string => $this->post($tenantId, $organizationId, $enrollmentId, $student['student_id'], $student['name'], $kind, $value, $methodCase, $day, $takenBy, $note, null, $membershipId));
+        return DB::transaction(function () use ($tenantId, $organizationId, $enrollmentId, $student, $kind, $value, $methodCase, $day, $takenBy, $note, $membershipId, $cashierOnly): string {
+            $cash = $methodCase === PaymentMethod::Cash;
+            $sessionId = $this->drawer->attach($tenantId, $organizationId, $membershipId, $cash, $day->toDateString(), 'entry_date', $cashierOnly);
+
+            if ($sessionId !== null && $cash && $kind === SavingsEntryKind::Withdrawal) {
+                $this->drawer->assertEnough($sessionId, $value, 'amount');
+            }
+
+            return $this->post($tenantId, $organizationId, $enrollmentId, $student['student_id'], $student['name'], $kind, $value, $methodCase, $day, $takenBy, $note, null, $membershipId, sessionId: $sessionId);
+        });
     }
 
     /**
@@ -277,7 +291,7 @@ final class ManageSavings
      *
      * @throws FinanceException saldo tidak cukup / belum punya tabungan
      */
-    private function post(string $tenantId, string $organizationId, string $enrollmentId, string $studentId, string $studentName, SavingsEntryKind $kind, int $value, ?PaymentMethod $methodCase, CarbonImmutable $day, ?string $takenBy, ?string $note, ?string $paymentId, ?string $membershipId, ?string $onlinePaymentId = null): string
+    private function post(string $tenantId, string $organizationId, string $enrollmentId, string $studentId, string $studentName, SavingsEntryKind $kind, int $value, ?PaymentMethod $methodCase, CarbonImmutable $day, ?string $takenBy, ?string $note, ?string $paymentId, ?string $membershipId, ?string $onlinePaymentId = null, ?string $sessionId = null): string
     {
         $accountId = $this->accountId($tenantId, $organizationId, $studentId, $kind === SavingsEntryKind::Deposit);
 
@@ -323,6 +337,7 @@ final class ManageSavings
             'note' => $note,
             'payment_id' => $paymentId,
             'online_payment_id' => $onlinePaymentId,
+            'cashier_session_id' => $sessionId,
             'status' => PaymentStatus::Valid->value,
             'recorded_by_membership_id' => $membershipId,
             'created_at' => $now,

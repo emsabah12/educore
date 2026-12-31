@@ -46,6 +46,7 @@ final class SavingsController
             $request->string('method')->value(),
             $request->filled('note') ? $request->string('note')->value() : null,
             $this->tenantContext->require()->membershipId,
+            $this->cashierOnly($organizationId),
         ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Setoran tabungan dicatat. Cetak slipnya di halaman ini.']);
@@ -69,6 +70,7 @@ final class SavingsController
             $request->string('taken_by')->value(),
             $request->filled('note') ? $request->string('note')->value() : null,
             $this->tenantContext->require()->membershipId,
+            $this->cashierOnly($organizationId),
         ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Penarikan tabungan dicatat. Cetak slipnya di halaman ini.']);
@@ -90,8 +92,8 @@ final class SavingsController
             'reason.required' => 'Alasan pembatalan wajib diisi.',
         ], ['reason' => 'alasan']);
 
-        $this->attempt(function () use ($savings, $entry, $request): bool {
-            $savings->void($this->tenantId(), $entry, $request->string('reason')->value(), $this->tenantContext->require()->membershipId);
+        $this->attempt(function () use ($savings, $entry, $request, $organizationId): bool {
+            $savings->void($this->tenantId(), $entry, $request->string('reason')->value(), $this->tenantContext->require()->membershipId, $this->cashierOnly($organizationId));
 
             return true;
         });

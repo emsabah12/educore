@@ -81,6 +81,12 @@ trait WorksPerOrganization
         }
     }
 
+    /** Petugas kasir murni: mencatat uang tanpa izin kelola kas, jadi terikat sesi kasir (PRD-017 §6). */
+    private function cashierOnly(string $organizationId): bool
+    {
+        return ! $this->authorization->allows(FinanceAccess::CASH_MANAGE, $organizationId);
+    }
+
     /**
      * @param  list<string>  $allowed
      */

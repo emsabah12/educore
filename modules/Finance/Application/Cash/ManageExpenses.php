@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
 use Modules\Finance\Application\Audit\FinanceAuditAction;
+use Modules\Finance\Application\Cashier\CashierDrawer;
 use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Notification\FinanceNotifications;
@@ -50,6 +51,7 @@ final class ManageExpenses
         private readonly ExpenseApprovalLimitSetting $limits,
         private readonly LedgerLock $lock,
         private readonly FinanceNotifications $notifications,
+        private readonly CashierDrawer $drawer,
     ) {}
 
     /**
@@ -305,9 +307,11 @@ final class ManageExpenses
     }
 
     /**
+     * @param  bool  $fromDrawer  dibayar kasir dari sesinya (PRD-017 §6): sesi terbuka wajib ada
+     *
      * @throws FinanceException
      */
-    public function realize(string $tenantId, string $requestId, string $accountId, string $date, mixed $amount, ?UploadedFile $proof, ?string $membershipId): void
+    public function realize(string $tenantId, string $requestId, string $accountId, string $date, mixed $amount, ?UploadedFile $proof, ?string $membershipId, bool $fromDrawer = false): void
     {
         $day = $this->paidDate($date);
         $this->lock->assertOpen($tenantId, $day, 'entry_date');
@@ -315,7 +319,7 @@ final class ManageExpenses
         $oldProof = null;
 
         try {
-            DB::transaction(function () use ($tenantId, $requestId, $accountId, $day, $amount, $file, $membershipId, &$oldProof): void {
+            DB::transaction(function () use ($tenantId, $requestId, $accountId, $day, $amount, $file, $membershipId, $fromDrawer, &$oldProof): void {
                 $request = $this->lock($tenantId, $requestId);
 
                 if ((string) $request->status !== ExpenseStatus::Approved->value) {
@@ -324,6 +328,7 @@ final class ManageExpenses
 
                 $value = Rupiah::parse($amount, 'amount', 'jumlah realisasi', 1, (int) $request->approved_amount);
                 $this->assertFullAmount($request, $value, 'amount');
+                $sessionId = $this->drawerSession($request, $accountId, $day, $value, $membershipId, $fromDrawer);
 
                 $account = Str::isUuid($accountId)
                     ? DB::table('fn_cash_accounts')
@@ -374,6 +379,7 @@ final class ManageExpenses
                     'source_id' => $requestId,
                     'status' => PaymentStatus::Valid->value,
                     'recorded_by_membership_id' => $membershipId,
+                    'cashier_session_id' => $sessionId,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -432,10 +438,15 @@ final class ManageExpenses
                 throw FinanceException::make('reason', 'Realisasi ini masih bertaut ke penerimaan barang di Sarpras ('.implode('; ', array_map('strval', $links)).'). Minta petugas Sarpras melepas tautannya dulu.');
             }
 
-            $entry = DB::table('fn_cash_entries')->where('id', $request->realized_entry_id)->first(['id', 'account_id', 'amount', 'entry_date']);
+            $entry = DB::table('fn_cash_entries')->where('id', $request->realized_entry_id)->first(['id', 'account_id', 'amount', 'entry_date', 'cashier_session_id']);
 
             if ($entry !== null) {
                 $this->lock->assertChangeable($tenantId, (string) $entry->entry_date);
+
+                if ($entry->cashier_session_id !== null) {
+                    $this->drawer->assertVoidable($tenantId, (string) $this->org($request), (string) $entry->cashier_session_id, $membershipId, 0, false);
+                }
+
                 DB::table('fn_cash_accounts')->where('id', $entry->account_id)->lockForUpdate()->first(['id']);
                 DB::table('fn_cash_entries')->where('id', $entry->id)->update([
                     'status' => PaymentStatus::Void->value,
@@ -470,6 +481,35 @@ final class ManageExpenses
         if ($proof !== null) {
             $this->files->delete($proof);
         }
+    }
+
+    /**
+     * Sesi kasir untuk uang tunai yang keluar (PRD-017 §6), atau null bila tidak lewat laci. Dipanggil sebelum rekening
+     * dikunci, supaya urutan kuncinya sama dengan pembayaran siswa: sesi → rekening.
+     *
+     * @throws FinanceException
+     */
+    private function drawerSession(stdClass $request, string $accountId, string $day, int $value, ?string $membershipId, bool $fromDrawer): ?string
+    {
+        $organizationId = $this->org($request);
+        $cash = Str::isUuid($accountId) && DB::table('fn_cash_accounts')->where('id', $accountId)->where('kind', CashAccountKind::Cash->value)->exists();
+        $sessionId = $organizationId === null || ! $cash ? null : $this->drawer->attach((string) $request->tenant_id, $organizationId, $membershipId, true, $day, 'entry_date', $fromDrawer);
+
+        if ($sessionId === null) {
+            if ($fromDrawer) {
+                throw FinanceException::make('form', 'Buka sesi kasir dulu sebelum mengeluarkan uang tunai.');
+            }
+
+            return null;
+        }
+
+        if (in_array($membershipId, [$request->decided_by_membership_id, $request->first_decided_by_membership_id], true)) {
+            throw FinanceException::make('form', 'Anda yang menyetujui pengajuan ini, jadi uangnya harus dikeluarkan orang lain.');
+        }
+
+        $this->drawer->assertEnough($sessionId, $value, 'amount');
+
+        return $sessionId;
     }
 
     /**

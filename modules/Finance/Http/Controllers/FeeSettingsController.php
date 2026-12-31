@@ -17,6 +17,7 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Finance\Application\Authorization\FinanceAccess;
 use Modules\Finance\Application\Cash\ExpenseApprovalLimitSetting;
 use Modules\Finance\Application\Cash\ManageCashAccounts;
+use Modules\Finance\Application\Cashier\CashierSessionSetting;
 use Modules\Finance\Application\Fee\Cohort;
 use Modules\Finance\Application\Fee\FeeSettingsOverview;
 use Modules\Finance\Application\Fee\ManageCohortRates;
@@ -82,6 +83,11 @@ final class FeeSettingsController
             'approvalLimit' => [
                 'rules' => $settings->rules($tenantId, ExpenseApprovalLimitSetting::KEY, fn (mixed $value): string => ExpenseApprovalLimitSetting::label(ExpenseApprovalLimitSetting::normalize($value))),
                 'usage' => $settings->usage($tenantId, ExpenseApprovalLimitSetting::KEY, fn (mixed $value): string => ExpenseApprovalLimitSetting::label(ExpenseApprovalLimitSetting::normalize($value))),
+            ],
+            // PRD-017 §6 (TK-1): kasir wajib membuka sesi.
+            'cashierSessionRule' => [
+                'rules' => $settings->rules($tenantId, CashierSessionSetting::KEY, CashierSessionSetting::label(...)),
+                'usage' => $settings->usage($tenantId, CashierSessionSetting::KEY, CashierSessionSetting::label(...)),
             ],
             'targets' => $settings->targetOptions($tenantId),
             // PRD-006 MG-1: pembayaran online Midtrans. Kunci tidak pernah dikirim ke browser, hanya "terpasang?".
@@ -232,9 +238,38 @@ final class FeeSettingsController
         return $this->done('Tarif angkatan dihapus.');
     }
 
-    /**
-     * Jatuh tempo tagihan bulanan (FN-2a): tanggal 1–28, se-yayasan, per jenjang, atau per lembaga/unit.
-     */
+    /** Kewajiban membuka sesi kasir per jenjang/lembaga (PRD-017 §6, TK-1). */
+    public function setCashierSession(Request $request, SetScopedSetting $settings): RedirectResponse
+    {
+        $this->authorize();
+
+        $request->validate([
+            'target' => ['required', Rule::in(['yayasan', 'jenjang', 'lembaga'])],
+            'jenjang' => ['nullable', 'required_if:target,jenjang', Rule::enum(Jenjang::class)],
+            'organization_id' => ['nullable', 'required_if:target,lembaga', 'uuid'],
+            'required' => ['required', 'boolean'],
+            'enforced' => ['nullable', 'boolean'],
+        ], [
+            'jenjang.required_if' => 'Pilih jenjang.',
+            'organization_id.required_if' => 'Pilih lembaga atau unit.',
+            'required.required' => 'Pilih wajib atau tidak.',
+        ]);
+
+        [$organizationId, $jenjang] = match ($request->string('target')->value()) {
+            'jenjang' => [null, Jenjang::from($request->string('jenjang')->value())],
+            'lembaga' => [$request->string('organization_id')->value(), null],
+            default => [null, null],
+        };
+
+        try {
+            $settings->handle(CashierSessionSetting::KEY, $organizationId, $jenjang, $request->boolean('required'), $request->boolean('enforced'));
+        } catch (SettingException $exception) {
+            throw ValidationException::withMessages(['required' => $exception->getMessage()]);
+        }
+
+        return $this->done('Aturan sesi kasir disimpan. Berlaku untuk transaksi berikutnya.');
+    }
+
     /**
      * Batas persetujuan pengeluaran per Yayasan/jenjang/lembaga (KS-5). 0 = tanpa batas.
      */
@@ -300,6 +335,9 @@ final class FeeSettingsController
         return $this->done('Pengaturan pembayaran online disimpan.');
     }
 
+    /**
+     * Jatuh tempo tagihan bulanan (FN-2a): tanggal 1–28, se-yayasan, per jenjang, atau per lembaga/unit.
+     */
     public function setDueDay(Request $request, SetScopedSetting $settings): RedirectResponse
     {
         $this->authorize();
