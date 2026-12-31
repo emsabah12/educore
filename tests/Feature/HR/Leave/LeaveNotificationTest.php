@@ -125,3 +125,25 @@ test('kepala lembaga mengajukan sendiri: langsung ke tahap SDM, dirinya tidak di
     expect(lntInbox($this, $this->guru))->toBe(['hr.leave_approved'])
         ->and(DB::table('user_notifications')->where('kind', 'hr.leave_approved')->value('body'))->toBe('Cuti Anda 2 November 2026 (1 hari kerja) sudah disetujui.');
 });
+
+test('cuti yang sudah disetujui lalu dibatalkan Admin SDM: hanya pegawainya yang diberi tahu, tanpa alasannya', function () {
+    $leave = lntSubmit($this, $this->guru, 'U1-MA');
+    $cancel = fn () => $this->actingAs($this->admin)->post(route('hr.leaves.cancel', ['leave' => $leave->id]), ['reason' => 'Akreditasi mendadak']);
+
+    // Belum disetujui: ditolak sistem, jadi tidak ada kabar.
+    $cancel()->assertSessionHasErrors(['form']);
+    lntDecide($this, $this->kepala, $leave, 'setuju');
+    lntDecide($this, $this->admin, $leave, 'setuju');
+    expect(lntInbox($this, $this->guru))->toBe(['hr.leave_approved']);
+
+    $cancel()->assertSessionHasNoErrors();
+    $this->flushSession();
+    expect(lntInbox($this, $this->guru))->toBe(['hr.leave_approved', 'hr.leave_cancelled'])
+        ->and(DB::table('user_notifications')->where('kind', 'hr.leave_cancelled')->sole()->body)
+        ->toBe("Cuti Anda 26 Oktober 2026 s.d. 30 Oktober 2026 (5 hari kerja) yang sudah disetujui dibatalkan Admin SDM; jatahnya kembali.\nAlasannya ada di halaman Cuti saya.")
+        ->and(DB::table('user_notifications')->where('body', 'like', '%Akreditasi%')->exists())->toBeFalse();
+
+    // Alasannya memang terbaca di Cuti saya.
+    DevAccounts::chooseWorkspace($this, $this->guru, 'U1-MA');
+    $this->actingAs($this->guru)->get('/cuti-saya')->assertOk()->assertSee('Akreditasi mendadak');
+});

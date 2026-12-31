@@ -1651,7 +1651,12 @@
 - Perintah `notifications:push-keys` (sekali per server, README §7.10) dan `notifications:prune-inbox` (harian 02:20).
 - Tes: `tests/Feature/Core/PushNotificationTest.php` (awalan `ntf`).
 
-**NT-3 — Notifikasi Mitra & Akademik: SELESAI DIBANGUN, menunggu uji owner** — PRD-016 §7.3
+**NT-2b — Kabar cuti dibatalkan: SELESAI DIBANGUN, menunggu uji owner** — PRD-016 §7.2
+
+- Jenis `hr.leave_cancelled` di `LeaveNotifications`, dipanggil dari `ManageLeaveRequests::cancel`. Tanpa migrasi, izin, halaman, atau dependensi baru.
+- PRD-014 dan PRD-015 disalin dari Project ke `docs/prd`.
+
+**NT-3 — Notifikasi Mitra & Akademik: SELESAI (`0f55801`), diuji owner 2026-12-31** — PRD-016 §7.3
 
 - `Partner/Application/Notification/PartnerNotifications` (5 jenis) dipanggil dari `ManageComplaints` dan `ManageSettlements::onExpenseChanged`. Kabar ke mitra tidak boleh memuat pelapor atau santri.
 - `Academic/Application/Notification/AbsenceNotifications` (1 jenis) dipanggil dari `ManageAttendance::save`, **tidak** dari `kioskTap` (Alpa bawaan kios). Job `SendAbsenceNotices` ditunda 15 menit dan membaca ulang statusnya. Judul notifikasi dipakai sebagai penanda "sudah dikabarkan"; bila susunan judulnya diubah, kabar hari itu bisa terkirim dua kali.
@@ -2050,6 +2055,6 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 11. **Sarpras (PRD-013)**: IV-1 kategori, pohon lokasi, PIC ruangan (menunggu uji owner) → IV-2 aset tetap & penerimaan barang + label QR → IV-3 mutasi → IV-4 habis pakai → IV-5 peminjaman → IV-6 kerusakan & perawatan → IV-7 penghapusan → IV-8 stok opname → IV-9 laporan → IV-10 penyatuan inventaris kamar asrama (DM-12).
 12. **Impor pembayaran (PRD-003 §22)**: FN-8a impor dari template **SELESAI** (`6775ea9`) → **FN-8b-1** mutasi Bank BJB & buku besar Sitrendi **SELESAI** (`619d94d`; uji dengan file asli di server menyusul) → **FN-8b-2** saran BJB dari nama orang tua/wali **SELESAI** (`c2cd284`) → impor pemetaan Sitrendi bila tim Sitrendi menyediakan ekspor rekening (OD-FN-15). **FN-9a tunggakan awal SELESAI** (`1965a53`) → **FN-9b impor massal SELESAI** (`b91409a`) → **FN-7a** bulan mulai berlaku potongan & terapkan ke tagihan yang ada **SELESAI** (`a065db4`) → **FN-7b** batal tagihan massal **SELESAI** (`bfe6e76`) — **FN-7 SELESAI**.
 13. **Mitra & Laundry (PRD-015, PRD-014)**: MT-1a data mitra & tempat usaha SELESAI (`110b5f6`; judul commit tertulis MT-1b) → MT-1b akun mitra & Usaha saya SELESAI (`8b92c47`) → LD-1 peserta laundry SELESAI (`840018a`, `751deac`) → LD-2 tarif, tagihan, jurnal SELESAI (`f16b23b`) → MT-2 hak mitra & settlement SELESAI (`3336446`) → LD-3 Kartu Laundri & laporan SELESAI (`ac28c0b`) → MT-3 komplain SELESAI (`eaadffd`).
-14. **Push notifikasi (PRD-016, disetujui 2026-12-30)**: NT-1 push, pemasangan ke layar utama, kotak notifikasi SELESAI (`da0681a`) → NT-2 kejadian Keuangan & HR SELESAI (`42e1364`) → NT-3 kejadian Mitra & Akademik (menunggu uji owner).
+14. **Push notifikasi (PRD-016, disetujui 2026-12-30)**: NT-1 push, pemasangan ke layar utama, kotak notifikasi SELESAI (`da0681a`) → NT-2 kejadian Keuangan & HR SELESAI (`42e1364`) → NT-3 kejadian Mitra & Akademik SELESAI (`0f55801`). **PRD-016 selesai.** Tambahan NT-2b cuti dibatalkan (menunggu uji owner).
 15. **Keamanan paket**: jalankan `composer audit` sebelum setiap deploy. Fortify ≥ 1.45 memakai `AccountLoginRateLimiter` (isian login = email atau username). `npm audit` & `composer audit` dijalankan di laptop, bukan di rangkaian deploy.
 16. **PHP 8.4 (disetujui owner 2026-12-30)**: menutup 3 celah `openspout` 5.3 (file Excel/ODS buatan khusus menghabiskan memori) dengan `openspout` ^5.20.2. Urutan wajib: PHP server → PHP laptop → kode & CI. Pembaca openspout baru bisa menambah sel kosong di ujung baris; kode impor memakai indeks judul kolom sehingga tidak terpengaruh.

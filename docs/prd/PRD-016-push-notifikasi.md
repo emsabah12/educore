@@ -1,7 +1,7 @@
 # PRD-016 — Push Notifikasi
 
-- **Versi:** 1.2 (2026-12-30: NT-2 selesai, NT-3 dibangun), 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
-- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). NT-1 dan NT-2 selesai; NT-3 selesai dibangun, menunggu uji owner.
+- **Versi:** 1.3 (2026-12-31: NT-3 selesai; kabar cuti dibatalkan ditambahkan), 1.2 (2026-12-30: NT-2 selesai, NT-3 dibangun), 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
+- **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). **NT-1 s.d. NT-3 SELESAI.** Tambahan NT-2b (cuti dibatalkan, disetujui owner 2026-12-31) selesai dibangun, menunggu uji owner.
 - **Bergantung pada:** PRD-000 (akun, akses), PRD-010 §11–§13 (email DM-15, WhatsApp DM-16/17), ADR-001
 - **Asal:** catatan owner 2026-12-30: "push notifikasi aplikasi sepertinya belum ada di terkait semuanya".
 
@@ -55,14 +55,15 @@ Modul HR, Akademik, Keuangan, Mitra, dan Laundry belum mengirim pemberitahuan ap
 
 ## 6. Kejadian baru [OWNER, urutan = prioritas]
 
-| Modul    | Kejadian                                                       | Penerima                                   |
-| -------- | -------------------------------------------------------------- | ------------------------------------------ |
-| Keuangan | Pengajuan pengeluaran menunggu persetujuan; disetujui; ditolak | Penyetuju; pengaju dan bendahara           |
-| Keuangan | Tagihan baru terbit; pembayaran diterima                       | Orang tua/wali                             |
-| HR       | Cuti diajukan; disetujui; ditolak                              | Penyetuju; pegawai                         |
-| Mitra    | Komplain baru; diteruskan; ditanggapi atau ditolak             | Penangani; penanggung jawab mitra; pelapor |
-| Mitra    | Settlement dibayar                                             | Penanggung jawab mitra                     |
-| Akademik | Anak tercatat tidak hadir                                      | Orang tua/wali                             |
+| Modul    | Kejadian                                                          | Penerima                                   |
+| -------- | ----------------------------------------------------------------- | ------------------------------------------ |
+| Keuangan | Pengajuan pengeluaran menunggu persetujuan; disetujui; ditolak    | Penyetuju; pengaju dan bendahara           |
+| Keuangan | Tagihan baru terbit; pembayaran diterima                          | Orang tua/wali                             |
+| HR       | Cuti diajukan; disetujui; ditolak                                 | Penyetuju; pegawai                         |
+| HR       | Cuti yang sudah disetujui dibatalkan Admin SDM [OWNER 2026-12-31] | Pegawai                                    |
+| Mitra    | Komplain baru; diteruskan; ditanggapi atau ditolak                | Penangani; penanggung jawab mitra; pelapor |
+| Mitra    | Settlement dibayar                                                | Penanggung jawab mitra                     |
+| Akademik | Anak tercatat tidak hadir                                         | Orang tua/wali                             |
 
 Tagihan yang dibuat untuk beberapa bulan sekaligus → **satu** push per orang tua, bukan satu per tagihan. Siapa yang dikirimi email untuk kejadian baru ini mengikuti sakelar per jenis.
 
@@ -72,7 +73,7 @@ Tagihan yang dibuat untuk beberapa bulan sekaligus → **satu** push per orang t
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | **NT-1** | Pemasangan ke layar utama, aktifkan per perangkat, saluran push untuk 18 jenis yang sudah ada, tombol **Kirim uji**, kotak notifikasi | **SELESAI** 2026-12-30, diuji owner di HP       |
 | **NT-2** | Kejadian Keuangan dan HR                                                                                                              | **SELESAI** 2026-12-30 (`42e1364`), diuji owner |
-| **NT-3** | Kejadian Mitra dan Akademik                                                                                                           | Selesai dibangun 2026-12-30, menunggu uji owner |
+| **NT-3** | Kejadian Mitra dan Akademik                                                                                                           | **SELESAI** 2026-12-31 (`0f55801`), diuji owner |
 
 ### 7.1 Rincian NT-1 [ASUMSI]
 
@@ -106,7 +107,8 @@ Delapan jenis baru, masing-masing punya sakelar HP dan email sendiri:
 - Nominal, jatuh tempo, dan nomor kuitansi ada di lonceng dan email, **tidak** di push. Alasan penolakan, alasan cuti, dan jenis cuti tidak ada di saluran mana pun.
 - Pelaku aksi tidak diberi tahu tentang aksinya sendiri. Pembayaran online tetap dikabarkan ke orang tua yang membayar.
 - Kiriman ke banyak orang memakai antrean `massal`, diproses sesudah antrean biasa, supaya persetujuan tidak ikut menunggu.
-- Belum termasuk: cuti yang sudah disetujui lalu dibatalkan Admin SDM, dan setoran tabungan.
+- **Cuti saya dibatalkan** (NT-2b, 2026-12-31): cuti yang sudah disetujui lalu dibatalkan Admin SDM (PRD-001 §13.5) dikabarkan ke pegawainya, termasuk bila tanggalnya sudah lewat, karena jatahnya berubah. Alasannya hanya di halaman Cuti saya.
+- Belum termasuk: setoran tabungan.
 
 ### 7.3 Rincian NT-3 [ASUMSI]
 

@@ -193,6 +193,7 @@ final class ManageLeaveRequests
                 organizationId: $request->organization_id,
                 tenantId: $tenantId,
             );
+            $this->notifications->cancelled($request, $cancelledBy);
 
             return $request;
         });

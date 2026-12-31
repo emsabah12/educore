@@ -17,7 +17,8 @@ use Modules\HR\Domain\Leave\LeaveStatus;
  *
  * - menunggu tahap lembaga → pemegang `leave.approve` di lembaga itu; menunggu tahap SDM → pemegang `leave.manage`
  *   tingkat Yayasan. Pegawai yang mengajukan tidak ikut walau ia sendiri penyetuju;
- * - disetujui (final, atau dicatat Admin SDM atas namanya) / ditolak → pegawai itu.
+ * - disetujui (final, atau dicatat Admin SDM atas namanya) / ditolak → pegawai itu;
+ * - sudah disetujui lalu dibatalkan Admin SDM → pegawai itu, supaya ia tidak tetap libur.
  *
  * Jenis cuti, alasan, dan catatan keputusan tidak ikut, karena bisa memuat keadaan kesehatan; dibuka di aplikasi.
  */
@@ -28,6 +29,8 @@ final class LeaveNotifications
     public const APPROVED = 'hr.leave_approved';
 
     public const REJECTED = 'hr.leave_rejected';
+
+    public const CANCELLED = 'hr.leave_cancelled';
 
     public function __construct(
         private readonly SendEmailNotification $sender,
@@ -42,6 +45,7 @@ final class LeaveNotifications
         $isEmployee = fn (string $tenantId, string $membershipId): bool => app(EmployeeLookup::class)->employeeIdForMembership($tenantId, $membershipId) !== null;
         $kinds->register(self::APPROVED, 'Cuti saya disetujui', 'Saat pengajuan cuti Anda disetujui, atau cuti Anda dicatat Admin SDM.', EmailNotificationKinds::GROUP_PERSONAL, $isEmployee);
         $kinds->register(self::REJECTED, 'Cuti saya ditolak', 'Saat pengajuan cuti Anda ditolak.', EmailNotificationKinds::GROUP_PERSONAL, $isEmployee);
+        $kinds->register(self::CANCELLED, 'Cuti saya dibatalkan', 'Saat cuti Anda yang sudah disetujui dibatalkan Admin SDM.', EmailNotificationKinds::GROUP_PERSONAL, $isEmployee);
     }
 
     public function pending(LeaveRequest $request, ?string $actorId): void
@@ -68,6 +72,17 @@ final class LeaveNotifications
         $this->sender->send($request->tenant_id, $approved ? self::APPROVED : self::REJECTED, [$this->employee($request)['membership_id']], new EmailMessage(
             $approved ? 'Cuti Anda disetujui' : 'Cuti Anda ditolak',
             ['Cuti Anda '.$this->period($request).($approved ? ' sudah disetujui.' : ' ditolak. Alasannya ada di halaman Cuti saya.')],
+            'Buka Cuti saya',
+            '/cuti-saya',
+        ), $actorId);
+    }
+
+    /** Cuti yang sudah disetujui dibatalkan Admin SDM. */
+    public function cancelled(LeaveRequest $request, string $actorId): void
+    {
+        $this->sender->send($request->tenant_id, self::CANCELLED, [$this->employee($request)['membership_id']], new EmailMessage(
+            'Cuti Anda dibatalkan',
+            ['Cuti Anda '.$this->period($request).' yang sudah disetujui dibatalkan Admin SDM; jatahnya kembali.', 'Alasannya ada di halaman Cuti saya.'],
             'Buka Cuti saya',
             '/cuti-saya',
         ), $actorId);
