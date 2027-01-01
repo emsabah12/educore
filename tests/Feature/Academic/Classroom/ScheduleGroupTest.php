@@ -295,7 +295,7 @@ test('honor JP: jadwal gabungan dihitung sekali (jam mati & jam hidup)', functio
     $today = $this->current->start_date->addDays(10)->toDateString();
 
     // Jam mati: Aswaja gabungan 90 menit sekali + Matematika 45 menit.
-    expect($load->weekly($this->tenant->id, [$this->ani->id], $today)[$this->ani->id][$this->smp])->toEqualCanonicalizing([90, 45]);
+    expect(array_column($load->weekly($this->tenant->id, [$this->ani->id], $today)[$this->ani->id][$this->smp], 'minutes'))->toEqualCanonicalizing([90, 45]);
 
     // Jam hidup: tiga catatan Mengajar (satu per kelas) pada satu tanggal = satu pertemuan.
     $monday = $this->current->start_date->startOfWeek()->addWeek()->toDateString();
@@ -310,7 +310,7 @@ test('honor JP: jadwal gabungan dihitung sekali (jam mati & jam hidup)', functio
         ]);
     }
 
-    expect($load->taught($this->tenant->id, [$this->ani->id], $monday, $monday)[$this->ani->id][$this->smp])->toBe([90]);
+    expect(array_column($load->taught($this->tenant->id, [$this->ani->id], $monday, $monday)[$this->ani->id][$this->smp], 'minutes'))->toBe([90]);
 });
 
 // ── AC-12b: sisi guru ────────────────────────────────────────────────────────

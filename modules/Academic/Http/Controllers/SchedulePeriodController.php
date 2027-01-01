@@ -13,6 +13,7 @@ use Inertia\Response;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ClassDirectory;
+use Modules\Academic\Application\Classroom\LessonSlots;
 use Modules\Academic\Application\Classroom\ManageSchedulePeriods;
 use Modules\Academic\Application\Classroom\ScheduleData;
 use Modules\Academic\Application\Classroom\SchedulePeriodQuery;
@@ -72,7 +73,7 @@ final class SchedulePeriodController
         return redirect()->route('academic.schedule-periods.show', ['period' => $period->id]);
     }
 
-    public function show(string $period, SchedulePeriodQuery $query, AttendanceModeSetting $mode): Response
+    public function show(string $period, SchedulePeriodQuery $query, AttendanceModeSetting $mode, LessonSlots $slots): Response
     {
         $target = $this->find($period);
         $start = $target->start_date->toDateString();
@@ -93,6 +94,12 @@ final class SchedulePeriodController
             ],
             'times' => $draft ? $query->times($target) : [],
             'classes' => $query->classes($target),
+            // Pilihan paket jam, hanya untuk lembaga bermetode slot (AC-14b).
+            'slotSets' => $slots->forForm($target->tenant_id, $target->organization_id, $target) === null ? null : [
+                'selected' => $target->slot_set_id,
+                'options' => DB::table('ac_lesson_slot_sets')->where('organization_id', $target->organization_id)->where('is_regular', false)
+                    ->orderByRaw('lower(name)')->get(['id as value', 'name as label'])->all(),
+            ],
             'warnings' => $draft ? $query->warnings($target) : [],
             // Presensi per pertemuan dibuka dari baris jadwal periode yang sedang berlaku.
             'lessonAttendance' => $state === 'berjalan' && $mode->isLesson($target->tenant_id, $target->organization_id),
@@ -104,7 +111,7 @@ final class SchedulePeriodController
     /**
      * Jadwal satu kelas selama periode ini (AC-14c-2). Tambah/ubah/hapus lewat ScheduleController.
      */
-    public function editClass(string $period, string $class, SchedulePeriodQuery $query, ClassDirectory $directory, AttendanceModeSetting $mode): Response
+    public function editClass(string $period, string $class, SchedulePeriodQuery $query, ClassDirectory $directory, AttendanceModeSetting $mode, LessonSlots $slots): Response
     {
         $target = $this->find($period);
         $schoolClass = SchoolClass::query()
@@ -129,6 +136,7 @@ final class SchedulePeriodController
             'schedule' => $directory->schedule($schoolClass, $target->id),
             'subjects' => $directory->subjects($schoolClass),
             'joinOptions' => $canManage ? $directory->scheduleJoinOptions($schoolClass) : (object) [],
+            'lessonSlots' => $slots->forForm($target->tenant_id, $target->organization_id, $target),
             'warnings' => $target->status === SchedulePeriod::DRAFT ? $query->warnings($target, $schoolClass->name) : [],
             'canManage' => $canManage,
             'lessonAttendance' => $state === 'berjalan' && $mode->isLesson($target->tenant_id, $target->organization_id),
@@ -148,6 +156,24 @@ final class SchedulePeriodController
             $request->string('end_date')->value(),
         ));
         $this->toast($changed ? 'Periode disimpan.' : 'Tidak ada yang berubah.');
+
+        return back();
+    }
+
+    /**
+     * Paket jam yang dipakai saat mengisi jadwal periode ini (metode slot, AC-14b).
+     */
+    public function slotSet(Request $request, string $period, ManageSchedulePeriods $periods): RedirectResponse
+    {
+        $target = $this->find($period);
+        $request->validate(['slot_set_id' => ['nullable', 'uuid']], [], ['slot_set_id' => 'paket jam']);
+
+        $changed = $this->attempt(fn (): bool => $periods->useSlotSet(
+            $target->tenant_id,
+            $target->id,
+            $request->filled('slot_set_id') ? $request->string('slot_set_id')->value() : null,
+        ));
+        $this->toast($changed ? 'Paket jam periode disimpan.' : 'Tidak ada yang berubah.');
 
         return back();
     }

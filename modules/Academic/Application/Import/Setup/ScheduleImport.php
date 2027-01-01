@@ -4,6 +4,7 @@ namespace Modules\Academic\Application\Import\Setup;
 
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\Academic\Application\Classroom\LessonSlots;
 use Modules\Academic\Application\Classroom\ManageSchedule;
 use Modules\Academic\Application\Classroom\ScheduleData;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
@@ -15,6 +16,7 @@ use Modules\Core\Support\Import\ImportCell;
  * (seluruh yayasan) ditolak, jadwal gabungan (§25) hanya dengan kelas yang punya mapel & pengampu sama.
  *
  * Jadwal gabungan ditulis sekali di salah satu kelas; kelas lain di kolom gabung_dengan.
+ * Lembaga bermetode slot (§27.3, AC-14b): jam harus tepat satu blok jam pelajaran, supaya JP-nya terisi.
  * Jadwal yang persis sama (kelas, mapel, hari, jam) dilewati; jadwal yang sudah ada tidak diubah.
  */
 final class ScheduleImport implements SetupImportKind
@@ -39,6 +41,7 @@ final class ScheduleImport implements SetupImportKind
     public function __construct(
         private readonly ManageSchedule $schedule,
         private readonly SetupImportLookup $lookup,
+        private readonly LessonSlots $slots,
     ) {}
 
     public function key(): string
@@ -233,6 +236,12 @@ final class ScheduleImport implements SetupImportKind
 
         if ($exists) {
             return new SetupImportPlan($cells, skip: "Jadwal {$subject['name']} {$class['name']} hari ".ScheduleEntry::dayName($day)." {$start}–{$end} sudah ada.");
+        }
+
+        $slots = $this->slots->forForm($context->tenantId, $context->organization->id);
+
+        if ($slots !== null && LessonSlots::jpOf($slots['days'][$day] ?? [], $start, $end) === null) {
+            return new SetupImportPlan($cells, [['label' => 'Jam mulai', 'message' => "{$start}–{$end} tidak cocok dengan jam pelajaran hari ".ScheduleEntry::dayName($day).' di lembaga ini (metode slot). Sesuaikan dengan menu Jam pelajaran; pelajaran yang terpotong istirahat ditulis dua baris.']]);
         }
 
         return new SetupImportPlan($cells, apply: function () use ($context, $class, $subject, $classSubjectId, $day, $start, $end, $joined): void {

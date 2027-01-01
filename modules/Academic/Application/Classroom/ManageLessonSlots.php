@@ -120,6 +120,12 @@ final class ManageLessonSlots
                 throw ClassException::make('form', 'Paket reguler tidak bisa dihapus selama ada paket lain. Jadikan paket lain sebagai reguler dulu.');
             }
 
+            $period = DB::table('ac_schedule_periods')->where('slot_set_id', $set->id)->value('name');
+
+            if (is_string($period)) {
+                throw ClassException::make('form', "Paket ini dipakai jadwal khusus {$period}. Ganti dulu paket jam periode itu.");
+            }
+
             $set->delete();
             $this->record(AcademicAuditAction::SLOT_SET_REMOVED, $set);
 

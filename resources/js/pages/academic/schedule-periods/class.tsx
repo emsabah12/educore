@@ -15,6 +15,7 @@ import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { dateRange } from '@/lib/date-range';
+import type { LessonSlotForm } from '@/lib/lesson-slots';
 
 type Props = {
     period: {
@@ -30,6 +31,7 @@ type Props = {
     schedule: ScheduleRow[];
     subjects: ClassSubjectRow[];
     joinOptions: Record<string, JoinOption[]>;
+    lessonSlots: LessonSlotForm | null;
     warnings: string[];
     canManage: boolean;
     lessonAttendance: boolean;
@@ -46,6 +48,7 @@ export default function SchedulePeriodClass({
     schedule,
     subjects,
     joinOptions,
+    lessonSlots,
     warnings,
     canManage,
     lessonAttendance,
@@ -121,6 +124,7 @@ export default function SchedulePeriodClass({
                     subjects={subjects}
                     canManage={canManage}
                     joinOptions={joinOptions}
+                    slots={lessonSlots}
                     lessonAttendance={lessonAttendance}
                     period={{ id: period.id, draft: period.state === 'draf' }}
                 />

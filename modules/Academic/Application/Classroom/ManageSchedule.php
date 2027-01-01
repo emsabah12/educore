@@ -31,6 +31,10 @@ use Modules\Core\Support\BusinessClock;
  * guru dibiarkan (halaman periode menampilkannya sebagai peringatan, aktivasi memeriksanya); bentrok kelas tetap
  * ditolak. Di periode aktif semua bentrok ditolak. Isi periode yang sudah selesai tidak bisa diubah.
  *
+ * Metode slot (PRD-002 §27.3, AC-14b): isian bisa berupa jam ke- pertama & terakhir; yang disimpan tetap jam
+ * mulai–selesai, ditambah jumlah JP-nya. Isian jam (jam bebas, impor) di lembaga bermetode slot ikut mendapat
+ * JP bila tepat satu blok slot. Di lembaga jam bebas JP yang sudah tersimpan bertahan selama jamnya tidak diubah.
+ *
  * Hak akses (academic.classes.manage di lembaga kelas) dicek pemanggil lewat Gate.
  */
 final class ManageSchedule
@@ -38,6 +42,7 @@ final class ManageSchedule
     public function __construct(
         private readonly ScheduleConflicts $conflicts,
         private readonly ScheduleGroups $groups,
+        private readonly LessonSlots $slots,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -46,9 +51,7 @@ final class ManageSchedule
      */
     public function add(string $tenantId, string $classId, ScheduleData $data, ?string $periodId = null): ScheduleEntry
     {
-        [$start, $end] = $this->assertValidInput($data);
-
-        return DB::transaction(function () use ($tenantId, $classId, $data, $start, $end, $periodId): ScheduleEntry {
+        return DB::transaction(function () use ($tenantId, $classId, $data, $periodId): ScheduleEntry {
             $period = $this->lockPeriod($tenantId, $periodId);
             [$class, $year] = $this->lockEditableClass($tenantId, $classId);
 
@@ -56,6 +59,7 @@ final class ManageSchedule
                 throw ClassException::make('form', 'Kelas ini bukan kelas di lembaga dan tahun ajaran periode jadwal khusus itu.');
             }
 
+            [$start, $end, $jp] = $this->times($class, $period, $data);
             $classSubject = $this->classSubjectOf($class, $data->classSubjectId);
             $targets = [$class->id => [$class, $classSubject], ...$this->joinedClasses($tenantId, $class, $classSubject, $data->joinClassIds)];
             $groupId = count($targets) > 1 ? (string) Str::uuid() : null;
@@ -65,7 +69,7 @@ final class ManageSchedule
             $created = null;
 
             foreach ($targets as [$targetClass, $targetSubject]) {
-                $entry = $this->newEntry($tenantId, $targetClass, $targetSubject, $groupId, $data->day, $start, $end, $period?->id);
+                $entry = $this->newEntry($tenantId, $targetClass, $targetSubject, $groupId, $data->day, $start, $end, $jp, $period?->id);
                 $created ??= $entry;
             }
 
@@ -87,12 +91,11 @@ final class ManageSchedule
      */
     public function update(string $tenantId, string $entryId, ScheduleData $data): bool
     {
-        [$start, $end] = $this->assertValidInput($data);
-
-        return DB::transaction(function () use ($tenantId, $entryId, $data, $start, $end): bool {
+        return DB::transaction(function () use ($tenantId, $entryId, $data): bool {
             $period = $this->lockPeriodOf($tenantId, $entryId);
             $entry = $this->lockEntry($tenantId, $entryId);
             [$class, $year] = $this->lockEditableClass($tenantId, $entry->class_id);
+            [$start, $end, $jp] = $this->times($class, $period, $data, $entry);
             $groupId = $entry->schedule_group_id;
 
             if ($groupId !== null && $data->classSubjectId !== $entry->class_subject_id) {
@@ -117,7 +120,8 @@ final class ManageSchedule
                 && $entry->class_subject_id === $classSubject->id
                 && $entry->day_of_week === $data->day
                 && substr($entry->start_time, 0, 5) === $start
-                && substr($entry->end_time, 0, 5) === $end;
+                && substr($entry->end_time, 0, 5) === $end
+                && $entry->jp_count === $jp;
 
             if ($unchanged) {
                 return false;
@@ -140,14 +144,14 @@ final class ManageSchedule
             // Jam reguler asal salinan (honor "Tetap", AC-14c-1c) ikut pelajarannya: tetap walaupun hari/jam digeser,
             // dikosongkan bila mapelnya diganti.
             $source = $entry->class_subject_id === $classSubject->id
-                ? ['source_start_time' => $entry->source_start_time, 'source_end_time' => $entry->source_end_time]
-                : ['source_start_time' => null, 'source_end_time' => null];
+                ? ['source_start_time' => $entry->source_start_time, 'source_end_time' => $entry->source_end_time, 'source_jp_count' => $entry->source_jp_count]
+                : ['source_start_time' => null, 'source_end_time' => null, 'source_jp_count' => null];
 
             foreach ($targets as $targetClassId => [$targetClass, $targetSubject]) {
                 $member = $current[$targetClassId] ?? null;
 
                 if ($member === null) {
-                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end, $period?->id, $source);
+                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end, $jp, $period?->id, $source);
                     $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names, $period);
 
                     continue;
@@ -159,6 +163,7 @@ final class ManageSchedule
                     'day_of_week' => $data->day,
                     'start_time' => $start,
                     'end_time' => $end,
+                    'jp_count' => $jp,
                     ...$source,
                 ]);
                 $member->save();
@@ -205,13 +210,45 @@ final class ManageSchedule
     // ── Bantuan ───────────────────────────────────────────────────────────────
 
     /**
+     * Jam mulai, jam selesai, dan jumlah JP dari isian (jam ke- atau jam bebas).
+     *
+     * @param  ScheduleEntry|null  $entry  baris yang sedang diubah
+     * @return array{0: string, 1: string, 2: int|null}
+     */
+    private function times(SchoolClass $class, ?SchedulePeriod $period, ScheduleData $data, ?ScheduleEntry $entry = null): array
+    {
+        if ($data->slotFrom !== null && $data->slotTo !== null) {
+            $this->assertDay($data->day);
+            $block = $this->slots->resolve($class->organization_id, $period, $data->day, $data->slotFrom, $data->slotTo);
+
+            return [$block['start'], $block['end'], $block['jp']];
+        }
+
+        [$start, $end] = $this->assertValidInput($data);
+        $jp = $this->slots->match($class->tenant_id, $class->organization_id, $period, $data->day, $start, $end);
+
+        // Jam tidak diubah: JP yang sudah tersimpan tetap, mis. lembaga pindah ke jam bebas lalu pengampunya diganti.
+        if ($jp === null && $entry !== null && $entry->day_of_week === $data->day
+            && substr($entry->start_time, 0, 5) === $start && substr($entry->end_time, 0, 5) === $end) {
+            $jp = $entry->jp_count;
+        }
+
+        return [$start, $end, $jp];
+    }
+
+    private function assertDay(int $day): void
+    {
+        if ($day < 1 || $day > 7) {
+            throw ClassException::make('day_of_week', 'Pilih hari.');
+        }
+    }
+
+    /**
      * @return array{0: string, 1: string} jam mulai & selesai "HH:MM"
      */
     private function assertValidInput(ScheduleData $data): array
     {
-        if ($data->day < 1 || $data->day > 7) {
-            throw ClassException::make('day_of_week', 'Pilih hari.');
-        }
+        $this->assertDay($data->day);
 
         if ($data->start === null) {
             throw ClassException::make('start_time', 'Jam mulai wajib diisi, mis. 07:00.');
@@ -371,9 +408,9 @@ final class ManageSchedule
     }
 
     /**
-     * @param  array{source_start_time?: string|null, source_end_time?: string|null}  $source
+     * @param  array{source_start_time?: string|null, source_end_time?: string|null, source_jp_count?: int|null}  $source
      */
-    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end, ?string $periodId = null, array $source = []): ScheduleEntry
+    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end, ?int $jp, ?string $periodId = null, array $source = []): ScheduleEntry
     {
         $entry = new ScheduleEntry;
         $entry->fill([
@@ -387,6 +424,7 @@ final class ManageSchedule
             'day_of_week' => $day,
             'start_time' => $start,
             'end_time' => $end,
+            'jp_count' => $jp,
             ...$source,
         ]);
         $entry->save();

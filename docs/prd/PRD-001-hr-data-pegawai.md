@@ -1,6 +1,7 @@
 # PRD-001 — Modul HR (Kepegawaian)
 
-- **Versi:** 0.36 (2026-12-01: HR-11a SELESAI `20c0fd6`; rincian teknis & pembangunan HR-11b kios tap kartu — §22.2)
+- **Versi:** 0.37 (2027-01-01: JP dari slot jam pelajaran — §16.2, AC-14b-1)
+- **Versi sebelumnya (terbaru):** 0.36 (2026-12-01: HR-11a SELESAI `20c0fd6`; rincian teknis & pembangunan HR-11b kios tap kartu — §22.2)
 - **Versi sebelumnya (baru):** 0.35 (HR-11 presensi kartu RFID / e-KTP — §22, OD-HR-24 dibuka sebagian, OD-HR-30 s.d. OD-HR-33; HR-11a dibangun)
 - **Versi sebelumnya:** 0.34 (2026-11-14: usulan rincian HR-10c cetak formulir A05 — §21.3, OD-HR-28, OD-HR-29; HR-10b SELESAI `e8cf86a`), 0.33 (2026-11-13: rincian HR-10 rekap PTK Simpatika disetujui — §21, OD-HR-25 s.d. OD-HR-27; HR-10a dibangun; HR-4d SELESAI `bdcf694`), 0.32 (rincian HR-4d presensi lokasi HP — §14.6, OD-HR-22 s.d. OD-HR-24), 0.31 (rincian teknis HR-9b — §20.2; HR-9 SELESAI `067da96`, `75c3328`)
 - **Versi lebih lama:** 0.30 (rincian HR-9 Rekrutmen — §20, OD-HR-19 s.d. OD-HR-21; HR-9a SELESAI `067da96`)
@@ -562,7 +563,7 @@ HR menyiapkan **data input gaji** yang bisa ditelusuri dan **slip gaji**; pajak/
 
 ### 16.2 HR-5b Honor mengajar (JP) & potongan presensi
 
-- **JP** satu jadwal = durasi ÷ **menit per JP** (per jenjang/lembaga, bawaan 45), dibulatkan ke bawah; jadwal yang bukan kelipatan diberi peringatan [ASUMSI]. Data jadwal & presensi mengajar diambil lewat kontrak di `Modules\HR\Contracts` yang diisi Akademik.
+- **JP** satu jadwal = durasi ÷ **menit per JP** (per jenjang/lembaga, bawaan 45), dibulatkan ke bawah; jadwal yang bukan kelipatan diberi peringatan [ASUMSI]. Jadwal yang diisi lewat **slot jam pelajaran** (PRD-002 §27.3) memakai jumlah slotnya: **1 slot = 1 JP** [OWNER, OD-AC-42], berapa pun menitnya. Data jadwal & presensi mengajar diambil lewat kontrak di `Modules\HR\Contracts` yang diisi Akademik.
 - Dua cara hitung honor [OWNER, OD-HR-11]:
     - **Jam mati** = JP per minggu dari jadwal yang berlaku × tarif per JP (tidak dikali jumlah minggu);
     - **Jam hidup** = JP pertemuan yang **terlaksana** selama sebulan penuh (Mengajar + menggantikan; Digantikan/Kosong/Belum dicatat tidak dihitung) × tarif per JP.

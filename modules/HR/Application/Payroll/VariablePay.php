@@ -18,11 +18,14 @@ use Modules\HR\Contracts\TeachingLoad;
  * - jam mati = baris jadwal mingguan yang berlaku pada akhir rentang; jam hidup = pertemuan terlaksana;
  * - saat ada periode jadwal khusus (PRD-002 §27.2): durasi menurut jadwal reguler, atau menurut jadwal khusus
  *   bila aturan lembaga itu "Ikut jadwal khusus"; label cara hitung menyebutnya hanya bila hasilnya berbeda;
- * - JP per pertemuan/baris = durasi ÷ menit per JP dibulatkan ke bawah [ASUMSI]; yang tidak pas
+ * - jadwal yang diisi lewat slot (PRD-002 §27.3) memakai JP tersimpan (1 slot = 1 JP), tanpa peringatan;
+ * - selain itu JP per pertemuan/baris = durasi ÷ menit per JP dibulatkan ke bawah [ASUMSI]; yang tidak pas
  *   kelipatan dihitung sebagai peringatan (`irregular`).
  *
  * Potongan presensi: jumlah Alpa/Terlambat/Pulang cepat dari rekap presensi × tarif `hr.attendance_deduction`
  * di lembaga penempatan utama. Hari "Belum diisi" tidak dipotong, hanya dilaporkan.
+ *
+ * @phpstan-import-type Session from TeachingLoad
  *
  * @phpstan-type TeachingLine array{organization_id: string, organization: string, mode: string, mode_label: string, minutes_per_jp: int, sessions: int, jp: int, rate: int, amount: int, irregular: int}
  * @phpstan-type TeachingResult array{eligible: bool, lines: list<TeachingLine>, total: int}
@@ -86,7 +89,13 @@ final class VariablePay
                 $jp = 0;
                 $irregular = 0;
 
-                foreach ($sessions as $minutes) {
+                foreach ($sessions as ['minutes' => $minutes, 'jp' => $slots]) {
+                    if ($slots !== null) {
+                        $jp += $slots;
+
+                        continue;
+                    }
+
                     $jp += intdiv($minutes, $setting['minutes']);
                     $irregular += $minutes % $setting['minutes'] === 0 ? 0 : 1;
                 }
@@ -117,12 +126,14 @@ final class VariablePay
     /**
      * Keterangan dasar hitung, hanya bila jadwal khusus memang mengubah hasilnya bulan itu.
      *
-     * @param  array<string, list<int>>  $choices  menit per pertemuan untuk Tetap dan Ikut
+     * @param  array<string, list<Session>>  $choices  pertemuan untuk Tetap dan Ikut
      */
     private static function periodNote(string $period, array $choices): string
     {
-        $keep = $choices[TeachingPaySetting::PERIOD_KEEP];
-        $follow = $choices[TeachingPaySetting::PERIOD_FOLLOW];
+        // Jadwal slot dibandingkan menurut JP-nya: 2 slot Ramadan yang lebih pendek tetap 2 JP.
+        $keys = fn (array $sessions): array => array_map(fn (array $session): string => $session['jp'] === null ? $session['minutes'].' mnt' : $session['jp'].' JP', $sessions);
+        $keep = $keys($choices[TeachingPaySetting::PERIOD_KEEP]);
+        $follow = $keys($choices[TeachingPaySetting::PERIOD_FOLLOW]);
         sort($keep);
         sort($follow);
 

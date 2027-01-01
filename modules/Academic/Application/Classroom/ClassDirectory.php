@@ -15,7 +15,7 @@ use Modules\HR\Contracts\ActiveEmployees;
  * @phpstan-type YearOption array{value: string, label: string, current: bool, past: bool}
  * @phpstan-type MemberRow array{id: string, student_id: string, name: string, gender: string|null, nisn: string|null, student_number: string|null, start_date: string, end_date: string|null}
  * @phpstan-type SubjectRow array{id: string, subject_id: string, name: string, code: string|null, teacher: array{id: string, name: string, active: bool}|null}
- * @phpstan-type ScheduleRow array{id: string, class_subject_id: string, day: int, start: string, end: string, subject: string, teacher: string|null, group: list<array{class_id: string, class_name: string}>}
+ * @phpstan-type ScheduleRow array{id: string, class_subject_id: string, day: int, start: string, end: string, jp: int|null, subject: string, teacher: string|null, group: list<array{class_id: string, class_name: string}>}
  * @phpstan-type JoinOption array{value: string, label: string, teacher: string|null, disabled: bool}
  * @phpstan-type ClassRow array{id: string, name: string, grade: int, is_active: bool, homeroom: array{id: string, name: string, active: bool}|null, members: array{total: int, male: int, female: int}, has_history: bool}
  */
@@ -225,7 +225,7 @@ final class ClassDirectory
             ->orderBy('e.day_of_week')
             ->orderBy('e.start_time')
             ->orderBy('e.id')
-            ->get(['e.id', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'cs.teacher_employee_id']);
+            ->get(['e.id', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 'e.jp_count', 's.name', 'cs.teacher_employee_id']);
 
         // Jadwal gabungan (AC-12): kelas lain dalam gabungan yang sama.
         $groups = (new ScheduleGroups)->members(array_values(array_unique(array_filter(
@@ -252,6 +252,7 @@ final class ClassDirectory
                 'day' => (int) $row->day_of_week,
                 'start' => substr((string) $row->start_time, 0, 5),
                 'end' => substr((string) $row->end_time, 0, 5),
+                'jp' => $row->jp_count === null ? null : (int) $row->jp_count,
                 'subject' => (string) $row->name,
                 'teacher' => $teacherId !== null && isset($teachers[$teacherId]) ? $teachers[$teacherId]['name'] : null,
                 'group' => $row->schedule_group_id === null ? [] : array_values(array_filter(

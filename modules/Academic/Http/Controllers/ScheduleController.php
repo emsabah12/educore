@@ -11,6 +11,7 @@ use Inertia\Inertia;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ManageSchedule;
 use Modules\Academic\Application\Classroom\ScheduleData;
+use Modules\Academic\Application\Classroom\ScheduleModeSetting;
 use Modules\Academic\Domain\Classroom\Exceptions\ClassException;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
 use Modules\Academic\Domain\Classroom\SchoolClass;
@@ -28,6 +29,7 @@ final class ScheduleController
 {
     public function __construct(
         private readonly TenantContext $tenantContext,
+        private readonly ScheduleModeSetting $mode,
     ) {}
 
     public function store(Request $request, string $class, ManageSchedule $schedule): RedirectResponse
@@ -40,12 +42,13 @@ final class ScheduleController
 
         Gate::authorize(AcademicAccess::CLASSES_MANAGE, $target);
 
-        $this->validateInput($request);
+        $slots = $this->mode->isSlot($target->tenant_id, $target->organization_id);
+        $this->validateInput($request, $slots);
 
         $request->validate(['schedule_period_id' => ['nullable', 'uuid']]);
         $periodId = $request->filled('schedule_period_id') ? $request->string('schedule_period_id')->value() : null;
 
-        $this->attempt(fn (): ScheduleEntry => $schedule->add($this->tenantId(), $target->id, $this->data($request), $periodId));
+        $this->attempt(fn (): ScheduleEntry => $schedule->add($this->tenantId(), $target->id, $this->data($request, $slots), $periodId));
 
         return $this->done('Jadwal ditambahkan.');
     }
@@ -54,9 +57,18 @@ final class ScheduleController
     {
         $row = $this->findEntry($entry);
 
-        $this->validateInput($request);
+        // Metode slot: jam ke- boleh dikosongkan bila harinya tetap, artinya jam baris ini tidak diubah (mis. jadwal
+        // lama "Di luar slot" yang hanya diganti mapelnya).
+        $slots = $this->mode->isSlot($row->tenant_id, $row->organization_id);
 
-        $changed = $this->attempt(fn (): bool => $schedule->update($this->tenantId(), $row->id, $this->data($request)));
+        if ($slots && ! $request->filled('slot_from') && $request->integer('day_of_week') === $row->day_of_week) {
+            $slots = false;
+            $request->merge(['start_time' => $row->start_time, 'end_time' => $row->end_time]);
+        }
+
+        $this->validateInput($request, $slots);
+
+        $changed = $this->attempt(fn (): bool => $schedule->update($this->tenantId(), $row->id, $this->data($request, $slots)));
 
         return $this->done($changed ? 'Jadwal disimpan.' : 'Tidak ada data yang berubah.');
     }
@@ -76,13 +88,19 @@ final class ScheduleController
 
     // ── Bantuan ───────────────────────────────────────────────────────────────
 
-    private function validateInput(Request $request): void
+    private function validateInput(Request $request, bool $slots): void
     {
         $request->validate([
             'class_subject_id' => ['required', 'uuid'],
             'day_of_week' => ['required', 'integer', 'between:1,7'],
-            'start_time' => ['required', 'string', 'max:8'],
-            'end_time' => ['required', 'string', 'max:8'],
+            // Metode slot (AC-14b): pilih jam ke-; selain itu ketik jamnya.
+            ...($slots ? [
+                'slot_from' => ['required', 'integer', 'between:1,20'],
+                'slot_to' => ['required', 'integer', 'between:1,20'],
+            ] : [
+                'start_time' => ['required', 'string', 'max:8'],
+                'end_time' => ['required', 'string', 'max:8'],
+            ]),
             'join_class_ids' => ['nullable', 'array', 'max:20'],
             'join_class_ids.*' => ['uuid'],
         ], [
@@ -91,17 +109,21 @@ final class ScheduleController
             'day_of_week.between' => 'Pilih hari.',
             'start_time.required' => 'Jam mulai wajib diisi.',
             'end_time.required' => 'Jam selesai wajib diisi.',
+            'slot_from.required' => 'Pilih jam pertama.',
+            'slot_to.required' => 'Pilih jam terakhir.',
         ], [
             'class_subject_id' => 'mata pelajaran',
             'day_of_week' => 'hari',
             'start_time' => 'jam mulai',
             'end_time' => 'jam selesai',
+            'slot_from' => 'jam pertama',
+            'slot_to' => 'jam terakhir',
             'join_class_ids' => 'kelas gabungan',
             'join_class_ids.*' => 'kelas gabungan',
         ]);
     }
 
-    private function data(Request $request): ScheduleData
+    private function data(Request $request, bool $slots): ScheduleData
     {
         return new ScheduleData(
             classSubjectId: $request->string('class_subject_id')->value(),
@@ -112,6 +134,8 @@ final class ScheduleController
                 (array) $request->input('join_class_ids', []),
                 fn (mixed $id): bool => is_string($id) && $id !== '',
             )),
+            slotFrom: $slots ? $request->integer('slot_from') : null,
+            slotTo: $slots ? $request->integer('slot_to') : null,
         );
     }
 

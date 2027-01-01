@@ -13,6 +13,7 @@ use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ClassDirectory;
 use Modules\Academic\Application\Classroom\ClassRosterExport;
+use Modules\Academic\Application\Classroom\LessonSlots;
 use Modules\Academic\Application\Classroom\ManageClassMembers;
 use Modules\Academic\Application\Classroom\ManageClassSubjects;
 use Modules\Academic\Application\Classroom\SchedulePeriodQuery;
@@ -39,7 +40,7 @@ final class ClassMemberController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function show(Request $request, string $class, ClassDirectory $directory, ManageClassMembers $members, ManageClassSubjects $subjects, ActiveEmployees $employees, AttendanceModeSetting $attendanceMode, SchedulePeriodQuery $periods): Response
+    public function show(Request $request, string $class, ClassDirectory $directory, ManageClassMembers $members, ManageClassSubjects $subjects, ActiveEmployees $employees, AttendanceModeSetting $attendanceMode, SchedulePeriodQuery $periods, LessonSlots $slots): Response
     {
         $target = $this->findClass($class);
         Gate::authorize(AcademicAccess::STUDENTS_VIEW, $target);
@@ -57,6 +58,8 @@ final class ClassMemberController
             'teachers' => $canManage ? $employees->inOrganization($target->tenant_id, $target->organization_id) : [],
             // Pilihan kelas untuk jadwal gabungan (AC-12a), hanya untuk pengelola.
             'scheduleJoinOptions' => $canManage ? $directory->scheduleJoinOptions($target) : (object) [],
+            // Metode slot (AC-14b): jam pelajaran untuk form jadwal; null = jam bebas.
+            'lessonSlots' => $slots->forForm($target->tenant_id, $target->organization_id),
             // Salin mapel dari kelas lain (§18 P3); ?salin=1 (dari halaman akhir tahun) membuka formnya.
             'copySources' => $canManage ? $subjects->copySources($target) : ['options' => [], 'suggested' => null],
             'openCopy' => $canManage && $request->query('salin') === '1',

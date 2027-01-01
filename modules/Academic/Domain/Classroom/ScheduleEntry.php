@@ -28,6 +28,8 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string $end_time
  * @property string|null $source_start_time jam reguler asal salinan (periode khusus, AC-14c-1b)
  * @property string|null $source_end_time
+ * @property int|null $jp_count jumlah JP dari slot jam pelajaran (AC-14b); kosong = dihitung dari durasi
+ * @property int|null $source_jp_count JP jadwal reguler asal salinan
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -62,6 +64,8 @@ class ScheduleEntry extends Model implements OwnedByOrganization
         'end_time',
         'source_start_time',
         'source_end_time',
+        'jp_count',
+        'source_jp_count',
     ];
 
     /**
@@ -71,6 +75,8 @@ class ScheduleEntry extends Model implements OwnedByOrganization
     {
         return [
             'day_of_week' => 'integer',
+            'jp_count' => 'integer',
+            'source_jp_count' => 'integer',
         ];
     }
 

@@ -10,8 +10,11 @@ import {
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
 import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { dateRange } from '@/lib/date-range';
 
 type Time = {
@@ -48,6 +51,11 @@ type Props = {
     };
     times: Time[];
     classes: { id: string; name: string; entries: Entry[] }[];
+    /** Paket jam periode (metode slot, AC-14b); null = lembaga memakai jam bebas. */
+    slotSets: {
+        selected: string | null;
+        options: { value: string; label: string }[];
+    } | null;
     warnings: string[];
     lessonAttendance: boolean;
     nameMax: number;
@@ -165,6 +173,14 @@ export default function SchedulePeriodShow(props: Props) {
                     </div>
                 </div>
 
+                {props.slotSets && period.state !== 'selesai' && (
+                    <SlotSetForm
+                        key={props.slotSets.selected ?? ''}
+                        url={`${url}/paket-jam`}
+                        sets={props.slotSets}
+                    />
+                )}
+
                 {warnings.length > 0 && (
                     <section className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
                         <h2 className="font-medium">
@@ -257,6 +273,67 @@ export default function SchedulePeriodShow(props: Props) {
                 />
             </FormDialog>
         </>
+    );
+}
+
+/** Paket jam pelajaran yang dipakai form jadwal periode ini, mis. paket Ramadan. */
+function SlotSetForm({
+    url,
+    sets,
+}: {
+    url: string;
+    sets: NonNullable<Props['slotSets']>;
+}) {
+    return (
+        <Form
+            action={url}
+            method="put"
+            errorBag="slotSet"
+            options={{ preserveScroll: true }}
+            className="space-y-2 rounded-xl border p-4"
+        >
+            {({ processing, errors }) => (
+                <>
+                    <Label htmlFor="period-slot-set">
+                        Paket jam pelajaran periode ini
+                    </Label>
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <select
+                            id="period-slot-set"
+                            name="slot_set_id"
+                            className={`${selectClass} sm:max-w-xs`}
+                            defaultValue={sets.selected ?? ''}
+                        >
+                            <option value="">Sama dengan paket reguler</option>
+                            {sets.options.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                    {option.label}
+                                </option>
+                            ))}
+                        </select>
+                        <Button
+                            type="submit"
+                            variant="outline"
+                            disabled={processing}
+                        >
+                            {processing ? 'Menyimpan…' : 'Simpan paket'}
+                        </Button>
+                    </div>
+                    <InputError message={errors.slot_set_id ?? errors.form} />
+                    <p className="text-sm text-muted-foreground">
+                        Pilih sebelum mengisi atau menyalin jadwal. Jadwal yang
+                        sudah ada tidak berubah. Paket baru dibuat di menu{' '}
+                        <Link
+                            href="/akademik/jam-pelajaran"
+                            className="font-medium text-foreground underline underline-offset-4"
+                        >
+                            Jam pelajaran
+                        </Link>
+                        .
+                    </p>
+                </>
+            )}
+        </Form>
     );
 }
 

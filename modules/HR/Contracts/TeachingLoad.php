@@ -7,8 +7,10 @@ namespace Modules\HR\Contracts;
  * jadwal pelajaran & presensi mengajar (HR tidak bergantung pada Academic). Tanpa Academic dipakai
  * implementasi kosong: tidak ada yang mengajar.
  *
- * Hasil berupa durasi (menit) per pertemuan, dikelompokkan per pegawai → lembaga kelas; HR yang
- * mengubahnya menjadi JP dengan "menit per JP" lembaga itu.
+ * Hasil per pertemuan: durasi (menit) dan jumlah JP bila jadwalnya diisi lewat slot jam pelajaran (PRD-002 §27.3),
+ * dikelompokkan per pegawai → lembaga kelas. jp null = HR menghitungnya dari durasi dengan "menit per JP" lembaga itu.
+ *
+ * @phpstan-type Session array{minutes: int, jp: int|null}
  *
  * $followPeriod (PRD-002 §27.2, OD-AC-45): saat ada periode jadwal khusus, mis. Ramadan, false = durasi menurut
  * jadwal reguler ("Tetap"), true = durasi menurut jadwal khusus ("Ikut jadwal khusus"). Di luar periode sama.
@@ -20,7 +22,7 @@ interface TeachingLoad
      * satu durasi per baris jadwal yang diampu pegawai.
      *
      * @param  list<string>  $employeeIds
-     * @return array<string, array<string, list<int>>> pegawai → lembaga → menit per baris jadwal
+     * @return array<string, array<string, list<Session>>> pegawai → lembaga → baris jadwal
      */
     public function weekly(string $tenantId, array $employeeIds, string $date, bool $followPeriod = false): array;
 
@@ -29,7 +31,7 @@ interface TeachingLoad
      * Digantikan dengan pegawai itu sebagai pengganti. Pertemuan belum dicatat tidak dihitung.
      *
      * @param  list<string>  $employeeIds
-     * @return array<string, array<string, list<int>>> pegawai → lembaga → menit per pertemuan
+     * @return array<string, array<string, list<Session>>> pegawai → lembaga → pertemuan
      */
     public function taught(string $tenantId, array $employeeIds, string $start, string $end, bool $followPeriod = false): array;
 }

@@ -44,6 +44,7 @@ final class ManageSchedulePeriods
         private readonly ScheduleConflicts $conflicts,
         private readonly PeriodClashes $clashes,
         private readonly ScheduleGroups $groups,
+        private readonly LessonSlots $slots,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -143,6 +144,47 @@ final class ManageSchedulePeriods
     }
 
     /**
+     * Paket jam yang dipakai form jadwal periode ini (metode slot, AC-14b). Jadwal yang sudah tersimpan tidak berubah.
+     *
+     * @param  string|null  $slotSetId  null = paket reguler
+     * @return bool true bila berubah
+     *
+     * @throws ClassException
+     */
+    public function useSlotSet(string $tenantId, string $periodId, ?string $slotSetId): bool
+    {
+        return DB::transaction(function () use ($tenantId, $periodId, $slotSetId): bool {
+            $period = $this->lock($tenantId, $periodId);
+
+            if ($period->end_date->toDateString() < BusinessClock::todayString()) {
+                throw ClassException::make('slot_set_id', 'Periode ini sudah selesai, paket jamnya tidak bisa diubah.');
+            }
+
+            $name = null;
+
+            if ($slotSetId !== null) {
+                $name = Str::isUuid($slotSetId)
+                    ? DB::table('ac_lesson_slot_sets')->where('organization_id', $period->organization_id)->where('id', $slotSetId)->lockForUpdate()->value('name')
+                    : null;
+
+                if (! is_string($name)) {
+                    throw ClassException::make('slot_set_id', 'Pilih paket jam milik lembaga ini.');
+                }
+            }
+
+            if ($period->slot_set_id === $slotSetId) {
+                return false;
+            }
+
+            $period->slot_set_id = $slotSetId;
+            $period->save();
+            $this->record(AcademicAuditAction::SCHEDULE_PERIOD_UPDATED, $period, ['paket_jam' => $name ?? 'Reguler']);
+
+            return true;
+        });
+    }
+
+    /**
      * Hapus draf beserta isinya.
      *
      * @throws ClassException
@@ -182,6 +224,9 @@ final class ManageSchedulePeriods
             $this->assertMap($rows, $map);
             ScheduleEntry::query()->withoutGlobalScope('tenant')->where('schedule_period_id', $period->id)->delete();
 
+            // JP menurut paket jam periode ini (metode slot, AC-14b); jam di luar slot tanpa JP.
+            $slotDays = $this->slots->forForm($tenantId, $period->organization_id, $period)['days'] ?? [];
+
             /** @var array<string, string> $groups gabungan reguler → gabungan baru */
             $groups = [];
             $count = 0;
@@ -209,6 +254,8 @@ final class ManageSchedulePeriods
                     'end_time' => $times['end'],
                     'source_start_time' => (string) $row->start_time,
                     'source_end_time' => (string) $row->end_time,
+                    'source_jp_count' => $row->jp_count === null ? null : (int) $row->jp_count,
+                    'jp_count' => LessonSlots::jpOf($slotDays[(int) $row->day_of_week] ?? [], $times['start'], $times['end']),
                 ]);
                 $entry->save();
                 $count++;
@@ -323,7 +370,7 @@ final class ManageSchedulePeriods
             ->orderBy('e.start_time')
             ->orderBy('e.end_time')
             ->orderBy('e.id')
-            ->get(['e.class_id', 'c.name as class_name', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time'])
+            ->get(['e.class_id', 'c.name as class_name', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 'e.jp_count'])
             ->all());
     }
 

@@ -32,6 +32,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { dateRange } from '@/lib/date-range';
+import type { LessonSlotForm } from '@/lib/lesson-slots';
 
 type Member = {
     id: string;
@@ -88,6 +89,8 @@ type Props = {
     schedule: ScheduleRow[];
     /** Pilihan kelas jadwal gabungan per mapel kelas (AC-12a), hanya pengelola. */
     scheduleJoinOptions: Record<string, JoinOption[]>;
+    /** Jam pelajaran lembaga bermetode slot (AC-14b); null = jam bebas. */
+    lessonSlots: LessonSlotForm | null;
     subjectOptions: Option[];
     teachers: { id: string; name: string }[];
     copySources: CopySources;
@@ -291,6 +294,7 @@ export default function ClassDetail(props: Props) {
                         subjects={props.subjects}
                         canManage={canManage}
                         joinOptions={props.scheduleJoinOptions}
+                        slots={props.lessonSlots}
                         lessonAttendance={canManage && props.lessonAttendance}
                     />
                 )}

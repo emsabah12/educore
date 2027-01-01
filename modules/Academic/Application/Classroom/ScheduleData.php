@@ -18,6 +18,9 @@ final readonly class ScheduleData
         public ?string $end,
         /** Kelas lain yang digabung dengan baris ini (AC-12, PRD-002 §25); kosong = jadwal biasa. */
         public array $joinClassIds = [],
+        /** Metode slot (AC-14b, PRD-002 §27.3): jam ke- pertama & terakhir; diisi = $start/$end dihitung dari slotnya. */
+        public ?int $slotFrom = null,
+        public ?int $slotTo = null,
     ) {}
 
     /**

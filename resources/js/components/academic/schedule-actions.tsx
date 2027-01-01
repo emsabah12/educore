@@ -15,13 +15,20 @@ import {
     Field,
     SelectOptions,
 } from '@/components/academic/student-actions';
+import { selectClass } from '@/components/native-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import {
+    matchSlots,
+    slotsUntilBreak,
+    type LessonSlotForm,
+} from '@/lib/lesson-slots';
 
 /*
  * Jadwal pelajaran mingguan di detail kelas (PRD-002 §16 AC-3c). Bentrok kelas & bentrok guru
  * diperiksa server; form di sini hanya membantu. Jadwal gabungan (§25 AC-12a): satu baris bisa
- * digabung dengan kelas lain yang punya mapel & pengampu yang sama.
+ * digabung dengan kelas lain yang punya mapel & pengampu yang sama. Metode slot (§27.3 AC-14b): jam
+ * dipilih lewat nomor jam pelajaran, yang disimpan tetap jam mulai–selesai.
  */
 
 export type ScheduleRow = {
@@ -30,6 +37,8 @@ export type ScheduleRow = {
     day: number;
     start: string;
     end: string;
+    /** Jumlah JP dari slot (AC-14b); null = dihitung dari durasi. */
+    jp: number | null;
     subject: string;
     teacher: string | null;
     /** Kelas lain dalam jadwal gabungan yang sama (AC-12); kosong = jadwal biasa. */
@@ -73,6 +82,7 @@ export function ScheduleSection({
     joinOptions = {},
     lessonAttendance = false,
     period,
+    slots = null,
 }: {
     classId: string;
     schedule: ScheduleRow[];
@@ -84,6 +94,8 @@ export function ScheduleSection({
     lessonAttendance?: boolean;
     /** Jadwal milik periode jadwal khusus (AC-14c-2); tanpa ini = jadwal reguler. */
     period?: { id: string; draft: boolean };
+    /** Metode slot: jam pelajaran lembaga; null = jam bebas. */
+    slots?: LessonSlotForm | null;
 }) {
     const [action, setAction] = useState<OpenAction | null>(null);
     const close = () => setAction(null);
@@ -147,6 +159,7 @@ export function ScheduleSection({
                     subjectOptions={subjectOptions}
                     joinOptions={joinOptions}
                     period={period}
+                    slots={slots}
                     onDone={close}
                 />
             )}
@@ -193,6 +206,12 @@ export function ScheduleSection({
                                                         {entry.teacher ??
                                                             'Pengampu belum ada'}
                                                     </p>
+                                                    {slots && (
+                                                        <SlotLabel
+                                                            entry={entry}
+                                                            slots={slots}
+                                                        />
+                                                    )}
                                                     {entry.group.length > 0 && (
                                                         <GroupBadge
                                                             group={entry.group}
@@ -268,6 +287,7 @@ export function ScheduleSection({
                                                             joinOptions
                                                         }
                                                         period={period}
+                                                        slots={slots}
                                                         onDone={close}
                                                     />
                                                 )}
@@ -302,6 +322,34 @@ export function ScheduleSection({
     );
 }
 
+/** "Jam ke-1–2 · 2 JP", atau penanda bila jamnya tidak cocok dengan jam pelajaran lembaga. */
+function SlotLabel({
+    entry,
+    slots,
+}: {
+    entry: ScheduleRow;
+    slots: LessonSlotForm;
+}) {
+    const match = matchSlots(
+        slots.days[entry.day] ?? [],
+        entry.start,
+        entry.end,
+    );
+    const jp = entry.jp === null ? '' : ` · ${entry.jp} JP`;
+
+    return match ? (
+        <p className="text-xs text-muted-foreground">
+            Jam ke-{match.from}
+            {match.to > match.from && `–${match.to}`}
+            {jp}
+        </p>
+    ) : (
+        <p className="mt-1 inline-flex rounded-full border border-amber-500/40 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+            Di luar slot{jp}
+        </p>
+    );
+}
+
 /** Penanda jadwal gabungan: "Gabungan: 9B, 9C". */
 export function GroupBadge({
     group,
@@ -324,6 +372,7 @@ function EntryForm({
     subjectOptions,
     joinOptions,
     period,
+    slots,
     onDone,
 }: {
     entry?: ScheduleRow;
@@ -332,10 +381,12 @@ function EntryForm({
     subjectOptions: Option[];
     joinOptions: Record<string, JoinOption[]>;
     period?: { id: string; draft: boolean };
+    slots: LessonSlotForm | null;
     onDone: () => void;
 }) {
     const key = entry?.id ?? 'new';
     const grouped = (entry?.group.length ?? 0) > 0;
+    const [day, setDay] = useState(entry ? String(entry.day) : '');
     const [subjectId, setSubjectId] = useState(entry?.class_subject_id ?? '');
     const options = joinOptions[subjectId] ?? [];
     const memberIds = new Set(
@@ -378,7 +429,8 @@ function EntryForm({
                             name="day_of_week"
                             options={DAYS}
                             placeholder="Pilih hari"
-                            defaultValue={entry ? String(entry.day) : ''}
+                            defaultValue={day}
+                            onChange={setDay}
                             required
                         />
                     </Field>
@@ -420,34 +472,47 @@ function EntryForm({
                             />
                         )}
                     </Field>
-                    <Field
-                        id={`sch-start-${key}`}
-                        label="Jam mulai"
-                        required
-                        error={errors.start_time}
-                    >
-                        <Input
-                            id={`sch-start-${key}`}
-                            name="start_time"
-                            type="time"
-                            defaultValue={entry?.start ?? ''}
-                            required
+                    {slots ? (
+                        <SlotFields
+                            key={`slot-${day}`}
+                            id={key}
+                            slots={slots}
+                            day={day}
+                            entry={entry}
+                            errors={errors}
                         />
-                    </Field>
-                    <Field
-                        id={`sch-end-${key}`}
-                        label="Jam selesai"
-                        required
-                        error={errors.end_time}
-                    >
-                        <Input
-                            id={`sch-end-${key}`}
-                            name="end_time"
-                            type="time"
-                            defaultValue={entry?.end ?? ''}
-                            required
-                        />
-                    </Field>
+                    ) : (
+                        <>
+                            <Field
+                                id={`sch-start-${key}`}
+                                label="Jam mulai"
+                                required
+                                error={errors.start_time}
+                            >
+                                <Input
+                                    id={`sch-start-${key}`}
+                                    name="start_time"
+                                    type="time"
+                                    defaultValue={entry?.start ?? ''}
+                                    required
+                                />
+                            </Field>
+                            <Field
+                                id={`sch-end-${key}`}
+                                label="Jam selesai"
+                                required
+                                error={errors.end_time}
+                            >
+                                <Input
+                                    id={`sch-end-${key}`}
+                                    name="end_time"
+                                    type="time"
+                                    defaultValue={entry?.end ?? ''}
+                                    required
+                                />
+                            </Field>
+                        </>
+                    )}
                     <JoinField
                         key={subjectId}
                         id={`sch-join-${key}`}
@@ -464,6 +529,147 @@ function EntryForm({
                 </>
             )}
         </ActionForm>
+    );
+}
+
+/**
+ * Isian metode slot (AC-14b): "Dari jam ke" – "Sampai jam ke". Pilihan terakhir berhenti di istirahat;
+ * pelajaran yang terpotong istirahat dibuat sebagai dua jadwal (OD-AC-43).
+ */
+function SlotFields({
+    id,
+    slots,
+    day,
+    entry,
+    errors,
+}: {
+    id: string;
+    slots: LessonSlotForm;
+    day: string;
+    entry?: ScheduleRow;
+    errors: Record<string, string | undefined>;
+}) {
+    const list = slots.days[Number(day)] ?? [];
+    const current =
+        entry && String(entry.day) === day
+            ? matchSlots(list, entry.start, entry.end)
+            : null;
+    const [from, setFrom] = useState(current ? String(current.from) : '');
+    const [to, setTo] = useState(current ? String(current.to) : '');
+    const ends = slotsUntilBreak(list, Number(from));
+    // Jadwal lama di luar slot: jamnya boleh dibiarkan selama harinya tidak diganti.
+    const keepable = entry && String(entry.day) === day && !current;
+    const last = ends.find((slot) => String(slot.no) === to);
+    const nextAfterBreak = list.find(
+        (slot) => slot.no === (ends.at(-1)?.no ?? 0) + 1,
+    );
+
+    if (day === '') {
+        return (
+            <p className="text-sm text-muted-foreground sm:col-span-2">
+                Pilih hari dulu untuk melihat jam pelajarannya.
+            </p>
+        );
+    }
+
+    if (list.length === 0) {
+        return (
+            <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2 dark:bg-amber-950/40 dark:text-amber-100">
+                <p>
+                    {slots.set === null
+                        ? 'Lembaga ini memakai metode slot, tetapi jam pelajarannya belum diisi.'
+                        : `${DAYS.find((item) => item.value === day)?.label} belum punya jam pelajaran di paket ${slots.set}.`}
+                </p>
+                <Link
+                    href={`/akademik/jam-pelajaran?lembaga=${slots.organization_id}`}
+                    className="font-medium underline underline-offset-4"
+                >
+                    Isi jam pelajaran
+                </Link>
+                {errors.slot_from && <p>{errors.slot_from}</p>}
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <Field
+                id={`sch-from-${id}`}
+                label="Dari jam ke"
+                required
+                error={errors.slot_from ?? errors.start_time}
+            >
+                <select
+                    id={`sch-from-${id}`}
+                    name="slot_from"
+                    className={selectClass}
+                    value={from}
+                    onChange={(event) => {
+                        setFrom(event.target.value);
+                        setTo(event.target.value);
+                    }}
+                    required={!keepable}
+                >
+                    <option value="" disabled={!keepable}>
+                        {keepable
+                            ? `Tetap ${displayTime(entry.start)}–${displayTime(entry.end)}`
+                            : 'Pilih jam'}
+                    </option>
+                    {list.map((slot) => (
+                        <option key={slot.no} value={slot.no}>
+                            {slot.no} ({displayTime(slot.start)}–
+                            {displayTime(slot.end)})
+                        </option>
+                    ))}
+                </select>
+            </Field>
+            <Field
+                id={`sch-to-${id}`}
+                label="Sampai jam ke"
+                required
+                error={errors.slot_to}
+            >
+                <select
+                    id={`sch-to-${id}`}
+                    name="slot_to"
+                    className={selectClass}
+                    value={to}
+                    onChange={(event) => setTo(event.target.value)}
+                    disabled={from === ''}
+                    required
+                >
+                    <option value="" disabled>
+                        Pilih jam
+                    </option>
+                    {ends.map((slot) => (
+                        <option key={slot.no} value={slot.no}>
+                            {slot.no} (selesai {displayTime(slot.end)})
+                        </option>
+                    ))}
+                </select>
+            </Field>
+            <div className="space-y-1 text-sm text-muted-foreground sm:col-span-2">
+                {last ? (
+                    <p>
+                        <span className="font-medium text-foreground">
+                            {displayTime(ends[0].start)}–{displayTime(last.end)}
+                        </span>
+                        , {last.no - ends[0].no + 1} JP.
+                        {nextAfterBreak &&
+                            ` Istirahat sesudah jam ke-${nextAfterBreak.no - 1}: pelajaran yang berlanjut dibuat sebagai jadwal terpisah.`}
+                    </p>
+                ) : (
+                    keepable && (
+                        <p>
+                            Jadwal ini sekarang {displayTime(entry.start)}–
+                            {displayTime(entry.end)}, di luar jam pelajaran
+                            lembaga. Pilih jam pelajaran supaya JP-nya terisi,
+                            atau biarkan.
+                        </p>
+                    )
+                )}
+            </div>
+        </>
     );
 }
 

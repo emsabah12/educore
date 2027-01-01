@@ -244,11 +244,18 @@
 
 ## Modul Academic
 
-**AC-14a — Metode jadwal & jam pelajaran (paket jam, slot per hari): DIBANGUN, menunggu uji owner** — PRD-002 §27.3, §27.4
+**AC-14b-1 — Isi jadwal lewat slot, JP tersimpan & honor: DIBANGUN, menunggu uji owner** — PRD-002 §27.3, §27.4; PRD-001 §16.2
+
+- Migrasi `2027_01_02_200026`: `jp_count` & `source_jp_count` di `ac_schedule_entries` dan `ac_teaching_records`; `slot_set_id` di `ac_schedule_periods`.
+- `LessonSlots` (nomor slot ↔ jam & JP), `ScheduleData::slotFrom/slotTo`, `ManageSchedulePeriods::useSlotSet` (route `academic.schedule-periods.slot-set`). Kontrak `TeachingLoad` mengembalikan menit **dan** JP per pertemuan.
+- Tampilan: `lib/lesson-slots.ts`, `SlotFields` & `SlotLabel` di `schedule-actions.tsx`. Uji: `SlotScheduleTest` (8 tes); helper bersama di `tests/Support/schedule_helpers.php`.
+- Berikutnya AC-14b-2: Cocokkan jadwal lama, salin jadwal khusus menurut nomor jam.
+
+**AC-14a — Metode jadwal & jam pelajaran (paket jam, slot per hari): SELESAI (`f47faaa`)** — PRD-002 §27.3, §27.4
 
 - Aturan `academic.schedule_mode` (`BEBAS` | `SLOT`, `ScheduleModeSetting`). `Calendar/ModeOverview` & komponen `mode-section.tsx` dipakai bersama Mode presensi (menggantikan `AttendanceModeOverview` & `attendance-mode-section.tsx`).
 - Migrasi `2027_01_02_200025`: `ac_lesson_slot_sets`, `ac_lesson_slots`. `ManageLessonSlots`, `LessonSlotController`, halaman `pages/academic/lesson-slots.tsx`, menu Akademik → **Jam pelajaran**.
-- Form jadwal belum memakai slot (AC-14b); jangan pilih metode Slot di produksi sebelum itu. Uji: `LessonSlotTest` (5 tes).
+- Uji: `LessonSlotTest` (5 tes).
 
 **AC-14c-2 — Jadwal khusus diisi per kelas: SELESAI (`cf85562`)** — PRD-002 §27.2, §27.4
 

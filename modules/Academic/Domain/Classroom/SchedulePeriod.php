@@ -21,6 +21,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property CarbonImmutable $start_date
  * @property CarbonImmutable $end_date
  * @property string $status
+ * @property string|null $slot_set_id paket jam periode ini (AC-14b); kosong = paket reguler
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -43,6 +44,7 @@ class SchedulePeriod extends Model implements OwnedByOrganization
         'start_date',
         'end_date',
         'status',
+        'slot_set_id',
     ];
 
     /**
