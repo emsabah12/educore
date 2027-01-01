@@ -13,12 +13,14 @@ use Modules\HR\Contracts\TeachingSchedule;
  *
  * Guru pada sebuah tanggal = pengampu mapel yang punya jadwal di kelas aktif pada tahun ajaran yang
  * memuat tanggal itu. Jam hari itu = pelajaran pertama s.d. terakhir di semua lembaga; hari libur
- * kalender akademik lembaga itu tidak dihitung. Hanya membaca.
+ * kalender akademik lembaga itu tidak dihitung. Saat periode jadwal khusus (AC-14c) dipakai jam periode itu.
+ * Hanya membaca.
  */
 final class AcademicTeachingSchedule implements TeachingSchedule
 {
     public function __construct(
         private readonly SchoolDays $schoolDays,
+        private readonly EffectiveSchedule $effective,
     ) {}
 
     public function windows(string $tenantId, array $employeeIds, string $start, string $end): array
@@ -26,6 +28,8 @@ final class AcademicTeachingSchedule implements TeachingSchedule
         if ($employeeIds === [] || $end < $start) {
             return [];
         }
+
+        $periods = $this->effective->periods($tenantId);
 
         $entries = DB::table('ac_schedule_entries as e')
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
@@ -36,7 +40,8 @@ final class AcademicTeachingSchedule implements TeachingSchedule
             ->where('c.is_active', true)
             ->where('y.start_date', '<=', $end)
             ->where('y.end_date', '>=', $start)
-            ->get(['cs.teacher_employee_id', 'e.academic_year_id', 'e.day_of_week', 'e.start_time', 'e.end_time']);
+            ->where(fn ($query) => $query->whereNull('e.schedule_period_id')->orWhereIn('e.schedule_period_id', array_column($periods, 'id')))
+            ->get(['cs.teacher_employee_id', 'e.organization_id', 'e.schedule_period_id', 'e.academic_year_id', 'e.day_of_week', 'e.start_time', 'e.end_time']);
 
         if ($entries->isEmpty()) {
             return [];
@@ -66,6 +71,12 @@ final class AcademicTeachingSchedule implements TeachingSchedule
                 $windows[$employeeId][$date] ??= null;
 
                 if ((int) $entry->day_of_week !== $day->dayOfWeekIso || $this->schoolDays->holidayOn($year, $date) !== null) {
+                    continue;
+                }
+
+                $periodId = $entry->schedule_period_id === null ? null : (string) $entry->schedule_period_id;
+
+                if (! EffectiveSchedule::appliesOn($periods, (string) $entry->organization_id, $year->id, $periodId, $date)) {
                     continue;
                 }
 

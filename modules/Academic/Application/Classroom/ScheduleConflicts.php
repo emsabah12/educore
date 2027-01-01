@@ -16,6 +16,9 @@ use stdClass;
  *
  * - Jadwal gabungan (AC-12, PRD-002 §25): baris dalam gabungan yang sama tidak saling bentrok guru.
  *
+ * - Periode jadwal khusus (AC-14c): dua baris hanya bentrok bila ada tanggal ketika keduanya sama-sama
+ *   berlaku. Jadwal reguler lembaga yang sedang Ramadan tidak bentrok dengan jadwal Ramadan-nya.
+ *
  * Jam "beririsan" = mulai A < selesai B dan mulai B < selesai A (07.00–08.00 lalu 08.00–09.00 tidak bentrok).
  * Pemanggil wajib di dalam transaksi dan sudah mengunci kelas (bentrok kelas) serta memanggil
  * lockTeacher() (bentrok guru) agar dua penyimpanan bersamaan tidak lolos.
@@ -24,6 +27,7 @@ final class ScheduleConflicts
 {
     public function __construct(
         private readonly ActiveEmployees $employees,
+        private readonly EffectiveSchedule $effective,
     ) {}
 
     /**
@@ -35,9 +39,12 @@ final class ScheduleConflicts
     }
 
     /**
+     * Satu kelas hanya dibandingkan di dalam jadwal yang sama: reguler ($periodId null) atau periode itu,
+     * karena keduanya tidak pernah berlaku bersamaan.
+     *
      * @return string|null pesan bentrok, atau null bila aman
      */
-    public function classClash(string $classId, int $day, string $start, string $end, ?string $exceptEntryId): ?string
+    public function classClash(string $classId, int $day, string $start, string $end, ?string $exceptEntryId, ?string $periodId = null): ?string
     {
         $query = DB::table('ac_schedule_entries as e')
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
@@ -52,6 +59,8 @@ final class ScheduleConflicts
             $query->where('e.id', '<>', $exceptEntryId);
         }
 
+        $periodId === null ? EffectiveSchedule::regular($query) : $query->where('e.schedule_period_id', $periodId);
+
         $clash = $query->first(['e.day_of_week', 'e.start_time', 'e.end_time', 's.name']);
 
         if ($clash === null) {
@@ -64,10 +73,13 @@ final class ScheduleConflicts
     /**
      * @param  list<string>  $exceptClassSubjectIds  mapel kelas yang sedang diganti pengampunya (jadwalnya sendiri tidak dihitung)
      * @param  string|null  $exceptGroupId  gabungan yang sedang disimpan (baris anggotanya tidak dihitung)
+     * @param  string|null  $periodId  periode milik baris yang diperiksa (null = reguler)
+     * @param  list<string>  $assumeActive  periode draf yang diperiksa seolah-olah sudah aktif
      * @return string|null pesan bentrok, atau null bila aman
      */
     public function teacherClash(
         string $tenantId,
+        string $organizationId,
         string $teacherEmployeeId,
         AcademicYear $year,
         int $day,
@@ -76,7 +88,10 @@ final class ScheduleConflicts
         ?string $exceptEntryId,
         array $exceptClassSubjectIds = [],
         ?string $exceptGroupId = null,
+        ?string $periodId = null,
+        array $assumeActive = [],
     ): ?string {
+        $periods = $this->effective->periods($tenantId, $assumeActive);
         $query = DB::table('ac_schedule_entries as e')
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
@@ -90,6 +105,7 @@ final class ScheduleConflicts
             ->where('e.end_time', '>', $start)
             ->where('y.start_date', '<=', $year->end_date->toDateString())
             ->where('y.end_date', '>=', $year->start_date->toDateString())
+            ->where(fn ($inner) => $inner->whereNull('e.schedule_period_id')->orWhereIn('e.schedule_period_id', array_column($periods, 'id')))
             ->orderBy('e.start_time');
 
         if ($exceptEntryId !== null) {
@@ -104,7 +120,29 @@ final class ScheduleConflicts
             $query->where(fn ($inner) => $inner->whereNull('e.schedule_group_id')->orWhere('e.schedule_group_id', '<>', $exceptGroupId));
         }
 
-        $clash = $query->first(['e.day_of_week', 'e.start_time', 'e.end_time', 's.name', 'c.name as class_name', 'o.name as organization_name']);
+        $own = ['organization_id' => $organizationId, 'academic_year_id' => $year->id, 'schedule_period_id' => $periodId];
+        $clash = null;
+
+        $rows = $query->get([
+            'e.day_of_week', 'e.start_time', 'e.end_time', 'e.organization_id', 'e.academic_year_id', 'e.schedule_period_id',
+            'y.start_date as year_start', 'y.end_date as year_end', 's.name', 'c.name as class_name', 'o.name as organization_name',
+        ]);
+
+        foreach ($rows as $row) {
+            $other = [
+                'organization_id' => (string) $row->organization_id,
+                'academic_year_id' => (string) $row->academic_year_id,
+                'schedule_period_id' => $row->schedule_period_id === null ? null : (string) $row->schedule_period_id,
+            ];
+            $from = max($year->start_date->toDateString(), substr((string) $row->year_start, 0, 10));
+            $until = min($year->end_date->toDateString(), substr((string) $row->year_end, 0, 10));
+
+            if (EffectiveSchedule::meet($periods, $own, $other, $day, $from, $until)) {
+                $clash = $row;
+
+                break;
+            }
+        }
 
         if ($clash === null) {
             return null;

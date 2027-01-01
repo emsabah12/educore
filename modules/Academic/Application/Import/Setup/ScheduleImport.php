@@ -221,6 +221,7 @@ final class ScheduleImport implements SetupImportKind
         $exists = DB::table('ac_schedule_entries')
             ->where('class_id', $class['id'])
             ->where('class_subject_id', $classSubjectId)
+            ->whereNull('schedule_period_id')
             ->where('day_of_week', $day)
             ->where('start_time', $start.':00')
             ->where('end_time', $end.':00')

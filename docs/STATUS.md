@@ -88,6 +88,7 @@
 | 2026-12-20 | **IV-3 mutasi aset** (owner): pindah ruangan saja, pemilik tetap (OD-IV-19); dicatat langsung oleh pemegang izin kelola tanpa persetujuan (OD-IV-20); kolektif boleh dipindah sebagian dan bagian itu jadi aset baru berkode sendiri (OD-IV-21)                                                                                                                                                                                                                                                                              | PRD-013 §2, §7                                           |
 | 2026-12-20 | **IV-4 barang habis pakai** (owner): stok per lembaga pemilik per gudang = ruangan berjenis Gudang (OD-IV-22); permintaan barang langsung ke petugas tanpa persetujuan atasan (OD-IV-23); stok per jumlah saja, harga di penerimaan hanya catatan (OD-IV-24)                                                                                                                                                                                                                                                                 | PRD-013 §2, §8                                           |
 | 2026-12-13 | **FN-8 Impor pembayaran** (owner, OD-FN-09 s.d. 12): FN-8a impor dari template (migrasi data lama + transfer rutin), satu baris = satu kuitansi lewat jalur Kasir; kelebihan bayar ditolak; tanggal maks. 1 tahun ke belakang; nomor kuitansi baru, nomor lama di `no_referensi`. FN-8b mutasi Bank BJB & buku besar Sitrendi (OD-FN-13: belum ada VA per santri → pencocokan nama + pemetaan diingat; OD-FN-14: uang masuk Rekening SPP Sitrendi = SPP lunas; OD-FN-15 data induk Sitrendi ditanyakan ke tim pengembangnya) | PRD-003 §22                                              |
+| 2027-01-01 | **AC-14 Metode jadwal & periode jadwal khusus** (owner, OD-AC-41 s.d. 46): metode Jam bebas atau Slot per jenjang/lembaga, 1 slot = 1 JP; periode jadwal khusus (Ramadan) bertanggal dengan draf → aktif; honor saat periode Tetap atau Ikut jadwal khusus; periode dibangun lebih dulu                                                                                                                                                                                                                                      | PRD-002 §27                                              |
 
 ## Fitur yang sudah ada
 
@@ -242,6 +243,13 @@
 - Pelajaran: (1) data bergantung konteks kerja → jangan pakai prefetch/cache halaman; (2) menu adalah petunjuk, tetapi harus memakai aturan yang sama dengan server (izin **dan** tingkat lembaga kerja); (3) di test, cari baris audit berdasarkan isi/ID, bukan urutan waktu.
 
 ## Modul Academic
+
+**AC-14c-1a — Fondasi periode jadwal khusus: DIBANGUN, menunggu uji owner** — PRD-002 §27.2, §27.4
+
+- Migrasi `2027_01_01_200022`: `ac_schedule_periods` (lembaga, tahun ajaran, nama, tanggal, DRAF/AKTIF) dan `ac_schedule_entries.schedule_period_id` (kosong = reguler).
+- `Application/Classroom/EffectiveSchedule`: satu-satunya penentu jadwal yang berlaku pada sebuah tanggal. **Setiap pembaca baru `ac_schedule_entries` wajib memakai `on()` atau `regular()`.**
+- Disambungkan ke: Presensi mengajar, Perlu pengganti, Rekap, Dashboard (lewat `Lessons`), calon pengganti, Kelas saya, portal orang tua, presensi pertemuan, jam wajib guru, honor jam mati, bentrok kelas/guru, ganti pengampu, impor.
+- Belum ada halaman; tanpa periode, perilaku aplikasi tidak berubah. Uji: `SchedulePeriodTest` (11 tes).
 
 **AC-1 Data Siswa & Kelas: SELESAI (2026-10-20)** — AC-1a s.d. AC-1e, commit terakhir `1938694`.
 

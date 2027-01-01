@@ -11,6 +11,7 @@ use Modules\Academic\Application\Audit\AcademicAuditAction;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\ClassSubject;
 use Modules\Academic\Domain\Classroom\Exceptions\ClassException;
+use Modules\Academic\Domain\Classroom\SchedulePeriod;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Academic\Domain\Subject\Subject;
 use Modules\Core\Application\Audit\AuditLogger;
@@ -423,11 +424,14 @@ final class ManageClassSubjects
      */
     private function assertTeacherFree(string $tenantId, array $classSubjectIds, SchoolClass $class, string $employeeId): void
     {
-        $entries = DB::table('ac_schedule_entries')
-            ->whereIn('class_subject_id', $classSubjectIds)
-            ->orderBy('day_of_week')
-            ->orderBy('start_time')
-            ->get(['day_of_week', 'start_time', 'end_time']);
+        // Baris periode yang masih draf diperiksa saat periodenya diaktifkan (AC-14c).
+        $entries = DB::table('ac_schedule_entries as e')
+            ->leftJoin('ac_schedule_periods as sp', 'sp.id', '=', 'e.schedule_period_id')
+            ->whereIn('e.class_subject_id', $classSubjectIds)
+            ->where(fn ($query) => $query->whereNull('e.schedule_period_id')->orWhere('sp.status', SchedulePeriod::ACTIVE))
+            ->orderBy('e.day_of_week')
+            ->orderBy('e.start_time')
+            ->get(['e.day_of_week', 'e.start_time', 'e.end_time', 'e.schedule_period_id']);
 
         if ($entries->isEmpty()) {
             return;
@@ -439,6 +443,7 @@ final class ManageClassSubjects
         foreach ($entries as $entry) {
             $clash = $this->conflicts->teacherClash(
                 $tenantId,
+                $class->organization_id,
                 $employeeId,
                 $year,
                 (int) $entry->day_of_week,
@@ -446,6 +451,7 @@ final class ManageClassSubjects
                 substr((string) $entry->end_time, 0, 5),
                 null,
                 $classSubjectIds,
+                periodId: $entry->schedule_period_id === null ? null : (string) $entry->schedule_period_id,
             );
 
             if ($clash !== null) {

@@ -8,6 +8,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Application\Audit\AcademicAuditAction;
+use Modules\Academic\Application\Classroom\EffectiveSchedule;
 use Modules\Academic\Application\Classroom\ManageClasses;
 use Modules\Academic\Application\Notification\AbsenceNotifications;
 use Modules\Academic\Application\Student\StudentInput;
@@ -50,10 +51,13 @@ final class ManageAttendance
     /** Wali kelas boleh mengisi/mengoreksi hari ini dan 6 hari sebelumnya. */
     public const HOMEROOM_DAYS = 7;
 
+    public const NOT_EFFECTIVE = 'Jadwal ini tidak berlaku pada tanggal tersebut karena ada periode jadwal khusus. Buka presensi dari jadwal yang berlaku.';
+
     public function __construct(
         private readonly AuditLogger $audit,
         private readonly AttendanceModeSetting $mode,
         private readonly AbsenceNotifications $absences,
+        private readonly EffectiveSchedule $effective,
     ) {}
 
     /**
@@ -127,6 +131,39 @@ final class ManageAttendance
         }
 
         return $window['max'];
+    }
+
+    /**
+     * Tanggal pertemuan yang bisa dibuka: $date bila jadwal ini berlaku pada tanggal itu, selain itu tanggal
+     * terakhir di rentang yang berlaku (AC-14c). null = tidak ada satu pun.
+     *
+     * @param  Window  $window
+     */
+    public function lessonDate(ScheduleEntry $lesson, ?string $date, ?array $window): ?string
+    {
+        if ($date === null || $window === null) {
+            return null;
+        }
+
+        if ($this->lessonApplies($lesson, $date)) {
+            return $date;
+        }
+
+        for ($day = CarbonImmutable::parse($window['max']); $day->toDateString() >= $window['min']; $day = $day->subWeek()) {
+            if ($this->lessonApplies($lesson, $day->toDateString())) {
+                return $day->toDateString();
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Jadwal ini berlaku pada tanggal itu, atau presensinya sudah pernah disimpan (tetap boleh dikoreksi).
+     */
+    private function lessonApplies(ScheduleEntry $lesson, string $date): bool
+    {
+        return $this->effective->isEffective($lesson, $date) || $this->session($lesson->class_id, $date, $lesson) !== null;
     }
 
     /**
@@ -456,6 +493,10 @@ final class ManageAttendance
 
         if ($lesson !== null && CarbonImmutable::parse($date)->dayOfWeekIso !== $lesson->day_of_week) {
             throw AttendanceException::make('date', 'Tanggal harus hari '.ScheduleEntry::dayName($lesson->day_of_week).', sesuai jadwal pelajaran ini.');
+        }
+
+        if ($lesson !== null && ! $this->lessonApplies($lesson, $date)) {
+            throw AttendanceException::make('date', self::NOT_EFFECTIVE);
         }
 
         $window = $this->window($class, $asHomeroom);

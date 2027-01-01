@@ -4,6 +4,7 @@ namespace Modules\Academic\Application\Teaching;
 
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\Academic\Application\Classroom\EffectiveSchedule;
 use Modules\Academic\Domain\Teaching\TeachingStatus;
 use Modules\HR\Contracts\TeachingLoad;
 use stdClass;
@@ -13,6 +14,8 @@ use stdClass;
  *
  * - weekly: baris jadwal kelas aktif di tahun ajaran yang memuat tanggal itu; pengampu = guru mapel kelas.
  * - taught: catatan presensi mengajar — Mengajar (pengampu) atau Digantikan (pengganti) — di rentang tanggal.
+ *
+ * Jam mati memakai jadwal reguler walaupun sedang periode jadwal khusus (AC-14c, OD-AC-45: bawaan "Tetap").
  *
  * Jadwal gabungan (PRD-002 §25, OD-AC-38): beberapa kelas dalam satu gabungan dihitung **sekali** per guru
  * (jam mati: satu baris per gabungan; jam hidup: satu pertemuan per gabungan per tanggal).
@@ -25,7 +28,7 @@ final class AcademicTeachingLoad implements TeachingLoad
             return [];
         }
 
-        $rows = DB::table('ac_schedule_entries as e')
+        $rows = EffectiveSchedule::regular(DB::table('ac_schedule_entries as e'))
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_classes as c', 'c.id', '=', 'e.class_id')
             ->join('ac_academic_years as y', 'y.id', '=', 'e.academic_year_id')

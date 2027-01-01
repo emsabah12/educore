@@ -211,13 +211,13 @@ final class ClassDirectory
     }
 
     /**
-     * Jadwal mingguan kelas (AC-3c), urut hari lalu jam mulai. Jam "HH:MM".
+     * Jadwal reguler mingguan kelas (AC-3c; periode khusus AC-14c tidak ikut), urut hari lalu jam mulai. Jam "HH:MM".
      *
      * @return list<ScheduleRow>
      */
     public function schedule(SchoolClass $class): array
     {
-        $rows = DB::table('ac_schedule_entries as e')
+        $rows = EffectiveSchedule::regular(DB::table('ac_schedule_entries as e'))
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
             ->where('e.class_id', $class->id)

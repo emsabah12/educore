@@ -4,6 +4,7 @@ namespace Modules\Academic\Application\Teaching;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Modules\Academic\Application\Classroom\EffectiveSchedule;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
 use Modules\Academic\Domain\Teaching\TeachingStatus;
 use Modules\HR\Contracts\ActiveEmployees;
@@ -95,7 +96,7 @@ final class SubstituteFinder
         $except = $exceptEntryId === null ? [] : (array) $exceptEntryId;
 
         // Jadwal mengajarnya sendiri yang beririsan.
-        $teaching = DB::table('ac_schedule_entries as e')
+        $teaching = EffectiveSchedule::on(DB::table('ac_schedule_entries as e'), $date)
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_classes as c', 'c.id', '=', 'e.class_id')
             ->join('ac_academic_years as y', 'y.id', '=', 'c.academic_year_id')

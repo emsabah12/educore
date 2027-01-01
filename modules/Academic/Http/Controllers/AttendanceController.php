@@ -263,6 +263,16 @@ final class AttendanceController
         $window = $blocked === null ? ($fixedWindow ?? $attendance->window($class, $limited, $lesson?->day_of_week)) : null;
         $date = ManageAttendance::pickDate($request->query('tanggal'), $window, $lesson?->day_of_week);
 
+        // Periode jadwal khusus (AC-14c): lewati tanggal ketika jadwal ini tidak berlaku.
+        if ($lesson !== null && $date !== null) {
+            $date = $attendance->lessonDate($lesson, $date, $window);
+
+            if ($date === null) {
+                $blocked = ManageAttendance::NOT_EFFECTIVE;
+                $window = null;
+            }
+        }
+
         return Inertia::render('academic/attendance/sheet', [
             'class' => $this->classInfo($class),
             'lesson' => $lesson === null ? null : $this->lessonInfo($lesson),

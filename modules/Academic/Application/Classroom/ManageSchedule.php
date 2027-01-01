@@ -48,7 +48,7 @@ final class ManageSchedule
             $targets = [$class->id => [$class, $classSubject], ...$this->joinedClasses($tenantId, $class, $classSubject, $data->joinClassIds)];
             $groupId = count($targets) > 1 ? (string) Str::uuid() : null;
 
-            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, [], $data->day, $start, $end, null, null);
+            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, [], $data->day, $start, $end, null, null, null);
 
             $created = null;
 
@@ -110,7 +110,7 @@ final class ManageSchedule
                 return false;
             }
 
-            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, $current, $data->day, $start, $end, $groupId === null ? $entry->id : null, $groupId);
+            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, $current, $data->day, $start, $end, $groupId === null ? $entry->id : null, $groupId, $entry->schedule_period_id);
 
             $newGroupId = count($targets) > 1 ? ($groupId ?? (string) Str::uuid()) : null;
             $names = $this->classNames($targets);
@@ -128,7 +128,7 @@ final class ManageSchedule
                 $member = $current[$targetClassId] ?? null;
 
                 if ($member === null) {
-                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end);
+                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end, $entry->schedule_period_id);
                     $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
 
                     continue;
@@ -288,9 +288,10 @@ final class ManageSchedule
         string $end,
         ?string $exceptEntryId,
         ?string $exceptGroupId,
+        ?string $periodId,
     ): void {
         foreach ($targets as $targetClassId => [$targetClass]) {
-            $classClash = $this->conflicts->classClash($targetClassId, $day, $start, $end, ($current[$targetClassId] ?? null)?->id);
+            $classClash = $this->conflicts->classClash($targetClassId, $day, $start, $end, ($current[$targetClassId] ?? null)?->id, $periodId);
 
             if ($classClash !== null) {
                 throw ClassException::make('start_time', $targetClassId === $class->id ? $classClash : "Kelas {$targetClass->name}: ".lcfirst($classClash));
@@ -302,14 +303,17 @@ final class ManageSchedule
         }
 
         $this->conflicts->lockTeacher($classSubject->teacher_employee_id);
-        $teacherClash = $this->conflicts->teacherClash($tenantId, $classSubject->teacher_employee_id, $year, $day, $start, $end, $exceptEntryId, [], $exceptGroupId);
+        $teacherClash = $this->conflicts->teacherClash(
+            $tenantId, $class->organization_id, $classSubject->teacher_employee_id, $year, $day, $start, $end, $exceptEntryId, [], $exceptGroupId,
+            $periodId, $periodId === null ? [] : [$periodId],
+        );
 
         if ($teacherClash !== null) {
             throw ClassException::make('start_time', $teacherClash);
         }
     }
 
-    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end): ScheduleEntry
+    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end, ?string $periodId = null): ScheduleEntry
     {
         $entry = new ScheduleEntry;
         $entry->fill([
@@ -319,6 +323,7 @@ final class ManageSchedule
             'class_id' => $class->id,
             'class_subject_id' => $classSubject->id,
             'schedule_group_id' => $groupId,
+            'schedule_period_id' => $periodId,
             'day_of_week' => $day,
             'start_time' => $start,
             'end_time' => $end,

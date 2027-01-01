@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
 use Modules\Academic\Domain\Student\GuardianRelation;
+use Modules\Core\Support\BusinessClock;
 use Modules\HR\Contracts\ActiveEmployees;
 use Modules\HR\Contracts\EmployeeLookup;
 
@@ -189,7 +190,8 @@ final class MyClasses
             return [];
         }
 
-        $rows = DB::table('ac_schedule_entries as e')
+        // Jadwal yang berlaku hari ini: reguler, atau periode khusus yang sedang berjalan (AC-14c).
+        $rows = EffectiveSchedule::on(DB::table('ac_schedule_entries as e'), BusinessClock::todayString())
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
             ->join('ac_classes as c', 'c.id', '=', 'e.class_id')

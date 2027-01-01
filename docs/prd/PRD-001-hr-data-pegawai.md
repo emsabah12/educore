@@ -464,7 +464,7 @@ Satuan jam/setengah hari, lampiran, carry-over, delegasi tugas selama cuti, guru
 - **Satu catatan per pegawai per hari** (`hr_attendances`): status, jam masuk, jam pulang, terlambat (menit), pulang cepat (menit), jam wajib saat dicatat, sumber jam (mandiri/petugas), keterangan (maks. 300), pengubah terakhir. Lembaga = penempatan utama saat dicatat.
 - **Status**: Hadir, Sakit, Izin, Alpa, Dinas luar. **Cuti** yang disetujui tampil otomatis dari data cuti (tidak disimpan di presensi) sehingga pembatalan cuti langsung tercermin [ASUMSI].
 - **Jam wajib per hari** [OWNER]:
-    - **Guru** = pegawai yang punya jadwal mengajar (AC-3) di tahun ajaran yang memuat tanggal itu: jam masuk = jam pelajaran pertama, jam pulang = jam pelajaran terakhir hari itu, gabungan semua lembaga. Hari tanpa pelajaran (termasuk libur kalender akademik) = tidak wajib hadir.
+    - **Guru** = pegawai yang punya jadwal mengajar (AC-3) di tahun ajaran yang memuat tanggal itu: jam masuk = jam pelajaran pertama, jam pulang = jam pelajaran terakhir hari itu, gabungan semua lembaga, menurut jadwal yang berlaku pada tanggal itu termasuk periode jadwal khusus (PRD-002 §27). Hari tanpa pelajaran (termasuk libur kalender akademik) = tidak wajib hadir.
     - **Staf**: aturan berjenjang **`hr.work_hours`** (jam masuk, jam pulang, toleransi terlambat dalam menit; bawaan 07.00–14.00, toleransi 15) di lembaga penempatan utama, pada hari kerja kalender kerja HR (§13.2).
     - Toleransi terlambat guru memakai toleransi `hr.work_hours` lembaga penempatan utamanya [ASUMSI].
 - **Terlambat** = jam masuk lewat dari jam wajib + toleransi (menit dihitung dari jam wajib). **Pulang cepat** = jam pulang sebelum jam wajib selesai.

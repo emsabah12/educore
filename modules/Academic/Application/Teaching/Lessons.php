@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Application\Calendar\SchoolDays;
+use Modules\Academic\Application\Classroom\EffectiveSchedule;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Teaching\AbsenceReason;
 use Modules\Academic\Domain\Teaching\TeachingStatus;
@@ -19,6 +20,8 @@ use stdClass;
  * Pertemuan = baris jadwal kelas aktif pada tanggal di dalam tahun ajaran kelas, hari jadwal = hari
  * tanggal itu, dan bukan libur kalender akademik. `leave` = jenis cuti disetujui pengampu pada tanggal
  * itu (kontrak HR ApprovedLeaves, AC-6b), tanda pertemuan perlu guru pengganti.
+ *
+ * Periode jadwal khusus (AC-14c): hanya baris yang berlaku pada tanggal itu (EffectiveSchedule).
  *
  * Jadwal gabungan (PRD-002 §25, AC-12b): baris-baris satu gabungan pada tanggal yang sama tampil sebagai
  * **satu pertemuan** — `class_name` berisi semua kelas ("IX-A, IX-B, IX-C"), `entry_ids` semua baris
@@ -69,7 +72,8 @@ final class Lessons
             $scheduled[] = $entry;
         }
 
-        // Catatan yang baris jadwalnya sudah dihapus tetap tampil sebagai riwayat.
+        // Catatan yang baris jadwalnya sudah dihapus, atau tidak berlaku lagi pada tanggal itu karena periode
+        // khusus (AC-14c), tetap tampil sebagai riwayat.
         $orphans = $this->recordQuery()
             ->join('ac_classes as c', 'c.id', '=', 'r.class_id')
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'r.class_subject_id')
@@ -78,7 +82,10 @@ final class Lessons
             ->where('r.tenant_id', $tenantId)
             ->where('r.organization_id', $organizationId)
             ->where('r.date', $date)
-            ->whereNull('r.schedule_entry_id')
+            ->whereNotExists(fn (Builder $query) => EffectiveSchedule::on(
+                $query->from('ac_schedule_entries as e')->selectRaw('1')->whereColumn('e.id', 'r.schedule_entry_id'),
+                $date,
+            ))
             ->get(['r.*', 'p.name as recorded_by', 'c.name as class_name', 'o.name as organization', 's.name as subject'])
             ->all();
 
@@ -159,7 +166,7 @@ final class Lessons
      */
     private function entries(string $tenantId, string $date, callable $filter): array
     {
-        $query = DB::table('ac_schedule_entries as e')
+        $query = EffectiveSchedule::on(DB::table('ac_schedule_entries as e'), $date)
             ->join('ac_classes as c', 'c.id', '=', 'e.class_id')
             ->join('ac_academic_years as y', 'y.id', '=', 'c.academic_year_id')
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')

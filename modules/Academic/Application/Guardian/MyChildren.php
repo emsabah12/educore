@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Application\Calendar\AcademicCalendarResolver;
 use Modules\Academic\Application\Calendar\ManageHolidays;
+use Modules\Academic\Application\Classroom\EffectiveSchedule;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Core\Domain\Person\Gender;
@@ -247,7 +248,8 @@ final class MyChildren
             return;
         }
 
-        $rows = DB::table('ac_schedule_entries as e')
+        // Jadwal yang berlaku hari ini: reguler, atau periode khusus yang sedang berjalan (AC-14c).
+        $rows = EffectiveSchedule::on(DB::table('ac_schedule_entries as e'), BusinessClock::todayString())
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
             ->where('e.tenant_id', $tenantId)
