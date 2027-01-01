@@ -244,7 +244,7 @@
 
 ## Modul Academic
 
-**AC-14d — Impor jadwal dengan nomor jam pelajaran: DIBANGUN, menunggu uji owner** — PRD-002 §27.3, §27.4. Tahap terakhir AC-14.
+**AC-14d — Impor jadwal dengan nomor jam pelajaran: SELESAI (`ba54bf3`) — AC-14 selesai** — PRD-002 §27.3, §27.4. Tahap terakhir AC-14.
 
 - `SetupImportKind::columns()` menerima lembaga tujuan; `ScheduleImport` memakai `jam_ke_mulai` & `jam_ke_selesai` di lembaga Slot. Halaman impor menerima `columnVariants`. Tanpa migrasi.
 
@@ -2150,3 +2150,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 14. **Push notifikasi (PRD-016, disetujui 2026-12-30)**: NT-1 push, pemasangan ke layar utama, kotak notifikasi SELESAI (`da0681a`) → NT-2 kejadian Keuangan & HR SELESAI (`42e1364`) → NT-3 kejadian Mitra & Akademik SELESAI (`0f55801`). **PRD-016 selesai.** Tambahan NT-2b cuti dibatalkan SELESAI (`0c59bd2`).
 15. **Keamanan paket**: jalankan `composer audit` sebelum setiap deploy. Fortify ≥ 1.45 memakai `AccountLoginRateLimiter` (isian login = email atau username). `npm audit` & `composer audit` dijalankan di laptop, bukan di rangkaian deploy.
 16. **PHP 8.4 (disetujui owner 2026-12-30)**: menutup 3 celah `openspout` 5.3 (file Excel/ODS buatan khusus menghabiskan memori) dengan `openspout` ^5.20.2. Urutan wajib: PHP server → PHP laptop → kode & CI. Pembaca openspout baru bisa menambah sel kosong di ujung baris; kode impor memakai indeks judul kolom sehingga tidak terpengaruh.
+17. **AC-14 Metode jadwal & jadwal khusus (PRD-002 §27)**: SELESAI (`769293f` s.d. `ba54bf3`). Sebelum dipakai di server: jalankan migrasi Academic `200022` s.d. `200026`. Menunggu bagian keuangan: aturan akhir bulan untuk honor jam mati pilihan Ikut (selama itu pakai Tetap).
