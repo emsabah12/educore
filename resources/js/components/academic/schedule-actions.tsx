@@ -1,14 +1,14 @@
 import { Link } from '@inertiajs/react';
-import {
-    CalendarClock,
-    ClipboardCheck,
-    Pencil,
-    Plus,
-    Trash2,
-    Users,
-} from 'lucide-react';
+import { CalendarClock, Plus, TableProperties, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { ClassSubjectRow } from '@/components/academic/class-subject-actions';
+import {
+    DAYS,
+    ScheduleGrid,
+    dayName,
+    displayTime,
+    type ScheduleRow,
+} from '@/components/academic/schedule-grid';
 import type { Option } from '@/components/academic/student-actions';
 import {
     ActionForm,
@@ -25,25 +25,14 @@ import {
 } from '@/lib/lesson-slots';
 
 /*
- * Jadwal pelajaran mingguan di detail kelas (PRD-002 §16 AC-3c). Bentrok kelas & bentrok guru
+ * Jadwal pelajaran mingguan satu kelas: detail kelas, menu Jadwal pelajaran (PRD-002 §28 AC-15a), dan jadwal
+ * khusus. Tampilannya di schedule-grid.tsx; berkas ini berisi form & aksinya (§16 AC-3c). Bentrok kelas & bentrok guru
  * diperiksa server; form di sini hanya membantu. Jadwal gabungan (§25 AC-12a): satu baris bisa
  * digabung dengan kelas lain yang punya mapel & pengampu yang sama. Metode slot (§27.3 AC-14b): jam
  * dipilih lewat nomor jam pelajaran, yang disimpan tetap jam mulai–selesai.
  */
 
-export type ScheduleRow = {
-    id: string;
-    class_subject_id: string;
-    day: number;
-    start: string;
-    end: string;
-    /** Jumlah JP dari slot (AC-14b); null = dihitung dari durasi. */
-    jp: number | null;
-    subject: string;
-    teacher: string | null;
-    /** Kelas lain dalam jadwal gabungan yang sama (AC-12); kosong = jadwal biasa. */
-    group: { class_id: string; class_name: string }[];
-};
+export type { ScheduleRow };
 
 /** Kelas yang bisa digabung untuk satu mapel kelas (AC-12a). */
 export type JoinOption = {
@@ -54,25 +43,13 @@ export type JoinOption = {
     disabled: boolean;
 };
 
-const DAYS: Option[] = [
-    { value: '1', label: 'Senin' },
-    { value: '2', label: 'Selasa' },
-    { value: '3', label: 'Rabu' },
-    { value: '4', label: 'Kamis' },
-    { value: '5', label: 'Jumat' },
-    { value: '6', label: 'Sabtu' },
-    { value: '7', label: 'Ahad' },
-];
-
-/** "07:00" → "07.00" (penulisan jam di Indonesia). */
-function displayTime(value: string): string {
-    return value.replace(':', '.');
-}
+/** Hari & jam dari sel kosong yang ditekan. */
+type Prefill = { day: number; slotNo?: number };
 
 type OpenAction =
-    | { kind: 'add' }
-    | { kind: 'edit'; id: string }
-    | { kind: 'remove'; id: string };
+    | { kind: 'add'; at?: Prefill }
+    | { kind: 'edit'; entry: ScheduleRow }
+    | { kind: 'remove'; entry: ScheduleRow };
 
 export function ScheduleSection({
     classId,
@@ -83,6 +60,7 @@ export function ScheduleSection({
     lessonAttendance = false,
     period,
     slots = null,
+    boardLink = false,
 }: {
     classId: string;
     schedule: ScheduleRow[];
@@ -96,23 +74,12 @@ export function ScheduleSection({
     period?: { id: string; draft: boolean };
     /** Metode slot: jam pelajaran lembaga; null = jam bebas. */
     slots?: LessonSlotForm | null;
+    /** Tautan ke menu Jadwal pelajaran (dari detail kelas, AC-15a). */
+    boardLink?: boolean;
 }) {
     const [action, setAction] = useState<OpenAction | null>(null);
     const close = () => setAction(null);
-    const toggle = (next: OpenAction) =>
-        setAction((current) =>
-            current &&
-            current.kind === next.kind &&
-            ('id' in current ? current.id : '') ===
-                ('id' in next ? next.id : '')
-                ? null
-                : next,
-        );
-    const isOpen = (kind: OpenAction['kind'], id: string) =>
-        action !== null &&
-        action.kind === kind &&
-        'id' in action &&
-        action.id === id;
+    const editable = canManage && subjects.length > 0;
 
     const subjectOptions: Option[] = subjects.map((subject) => ({
         value: subject.id,
@@ -120,29 +87,38 @@ export function ScheduleSection({
             ? `${subject.name} — ${subject.teacher.name}`
             : subject.name,
     }));
-    const days = DAYS.filter((day) =>
-        schedule.some((entry) => String(entry.day) === day.value),
-    );
+    const form = { subjectOptions, joinOptions, period, slots, onDone: close };
 
     return (
-        <section className="space-y-3 rounded-xl border p-4">
+        <section className="@container space-y-3 rounded-xl border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-medium">
                     <CalendarClock className="size-4" />
                     {period ? 'Jadwal selama periode ini' : 'Jadwal pelajaran'}
                 </h2>
-                {canManage && subjects.length > 0 && (
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant={action?.kind === 'add' ? 'default' : 'outline'}
-                        onClick={() => toggle({ kind: 'add' })}
-                        className="w-full sm:w-auto"
-                    >
-                        <Plus />
-                        Tambah jadwal
-                    </Button>
-                )}
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                    {boardLink && (
+                        <Button asChild size="sm" variant="outline">
+                            <Link
+                                href={`/akademik/jadwal-pelajaran?kelas=${classId}`}
+                            >
+                                <TableProperties />
+                                Buka di Jadwal pelajaran
+                            </Link>
+                        </Button>
+                    )}
+                    {editable && (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setAction({ kind: 'add' })}
+                        >
+                            <Plus />
+                            Tambah jadwal
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {canManage && subjects.length === 0 && (
@@ -152,221 +128,75 @@ export function ScheduleSection({
                 </p>
             )}
 
-            {canManage && action?.kind === 'add' && (
-                <EntryForm
-                    action={`/kelas/${classId}/jadwal`}
-                    method="post"
-                    subjectOptions={subjectOptions}
-                    joinOptions={joinOptions}
-                    period={period}
-                    slots={slots}
-                    onDone={close}
-                />
-            )}
-
-            {schedule.length === 0 ? (
+            {schedule.length === 0 && (
                 <p className="text-sm text-muted-foreground">
                     {period
                         ? 'Belum ada jadwal. Kelas ini tanpa pelajaran selama periode ini.'
                         : 'Belum ada jadwal untuk kelas ini.'}
                 </p>
-            ) : (
-                <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
-                    {days.map((day) => (
-                        <div key={day.value} className="rounded-lg border">
-                            <h3 className="border-b bg-muted/40 px-3 py-1.5 text-sm font-medium">
-                                {day.label}
-                            </h3>
-                            <ul className="divide-y">
-                                {schedule
-                                    .filter(
-                                        (entry) =>
-                                            String(entry.day) === day.value,
-                                    )
-                                    .map((entry) => (
-                                        <li
-                                            key={entry.id}
-                                            className="space-y-2 px-3 py-2"
-                                        >
-                                            <div className="flex flex-wrap items-start justify-between gap-2 text-sm">
-                                                <div className="min-w-0">
-                                                    <p>
-                                                        <span className="font-medium tabular-nums">
-                                                            {displayTime(
-                                                                entry.start,
-                                                            )}
-                                                            –
-                                                            {displayTime(
-                                                                entry.end,
-                                                            )}
-                                                        </span>{' '}
-                                                        {entry.subject}
-                                                    </p>
-                                                    <p className="text-muted-foreground">
-                                                        {entry.teacher ??
-                                                            'Pengampu belum ada'}
-                                                    </p>
-                                                    {slots && (
-                                                        <SlotLabel
-                                                            entry={entry}
-                                                            slots={slots}
-                                                        />
-                                                    )}
-                                                    {entry.group.length > 0 && (
-                                                        <GroupBadge
-                                                            group={entry.group}
-                                                        />
-                                                    )}
-                                                    {lessonAttendance && (
-                                                        <Link
-                                                            href={`/kelas/jadwal/${entry.id}/presensi`}
-                                                            className="mt-1 inline-flex items-center gap-1 font-medium text-foreground underline underline-offset-4 hover:text-muted-foreground"
-                                                        >
-                                                            <ClipboardCheck className="size-3.5" />
-                                                            Presensi
-                                                        </Link>
-                                                    )}
-                                                </div>
-                                                {canManage && (
-                                                    <div className="flex flex-wrap gap-1">
-                                                        <Button
-                                                            type="button"
-                                                            size="icon"
-                                                            variant={
-                                                                isOpen(
-                                                                    'edit',
-                                                                    entry.id,
-                                                                )
-                                                                    ? 'default'
-                                                                    : 'ghost'
-                                                            }
-                                                            aria-label={`Ubah jadwal ${entry.subject}`}
-                                                            onClick={() =>
-                                                                toggle({
-                                                                    kind: 'edit',
-                                                                    id: entry.id,
-                                                                })
-                                                            }
-                                                        >
-                                                            <Pencil />
-                                                        </Button>
-                                                        <Button
-                                                            type="button"
-                                                            size="icon"
-                                                            variant={
-                                                                isOpen(
-                                                                    'remove',
-                                                                    entry.id,
-                                                                )
-                                                                    ? 'destructive'
-                                                                    : 'ghost'
-                                                            }
-                                                            aria-label={`Hapus jadwal ${entry.subject}`}
-                                                            onClick={() =>
-                                                                toggle({
-                                                                    kind: 'remove',
-                                                                    id: entry.id,
-                                                                })
-                                                            }
-                                                        >
-                                                            <Trash2 />
-                                                        </Button>
-                                                    </div>
-                                                )}
-                                            </div>
-                                            {canManage &&
-                                                isOpen('edit', entry.id) && (
-                                                    <EntryForm
-                                                        entry={entry}
-                                                        action={`/kelas/jadwal/${entry.id}`}
-                                                        method="patch"
-                                                        subjectOptions={
-                                                            subjectOptions
-                                                        }
-                                                        joinOptions={
-                                                            joinOptions
-                                                        }
-                                                        period={period}
-                                                        slots={slots}
-                                                        onDone={close}
-                                                    />
-                                                )}
-                                            {canManage &&
-                                                isOpen('remove', entry.id) && (
-                                                    <ActionForm
-                                                        title="Hapus jadwal"
-                                                        action={`/kelas/jadwal/${entry.id}`}
-                                                        method="delete"
-                                                        errorBag="removeSchedule"
-                                                        submitLabel="Hapus jadwal"
-                                                        destructive
-                                                        onDone={close}
-                                                        note={
-                                                            entry.group.length >
-                                                            0
-                                                                ? `${day.label} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}. Hanya kelas ini yang keluar dari jadwal gabungan; kelas ${entry.group.map((member) => member.class_name).join(', ')} tetap.`
-                                                                : `${day.label} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}.`
-                                                        }
-                                                    >
-                                                        {() => null}
-                                                    </ActionForm>
-                                                )}
-                                        </li>
-                                    ))}
-                            </ul>
-                        </div>
-                    ))}
-                </div>
+            )}
+
+            <ScheduleGrid
+                schedule={schedule}
+                slots={slots}
+                lessonAttendance={lessonAttendance}
+                canManage={canManage}
+                onAdd={
+                    editable
+                        ? (day, slotNo) =>
+                              setAction({ kind: 'add', at: { day, slotNo } })
+                        : undefined
+                }
+                onEdit={(entry) => setAction({ kind: 'edit', entry })}
+                onRemove={(entry) => setAction({ kind: 'remove', entry })}
+            />
+
+            {canManage && action?.kind === 'add' && (
+                <EntryForm
+                    {...form}
+                    at={action.at}
+                    action={`/kelas/${classId}/jadwal`}
+                    method="post"
+                />
+            )}
+            {canManage && action?.kind === 'edit' && (
+                <EntryForm
+                    {...form}
+                    entry={action.entry}
+                    action={`/kelas/jadwal/${action.entry.id}`}
+                    method="patch"
+                />
+            )}
+            {canManage && action?.kind === 'remove' && (
+                <ActionForm
+                    title="Hapus jadwal"
+                    action={`/kelas/jadwal/${action.entry.id}`}
+                    method="delete"
+                    errorBag="removeSchedule"
+                    submitLabel="Hapus jadwal"
+                    destructive
+                    onDone={close}
+                    note={removeNote(action.entry)}
+                >
+                    {() => null}
+                </ActionForm>
             )}
         </section>
     );
 }
 
-/** "Jam ke-1–2 · 2 JP", atau penanda bila jamnya tidak cocok dengan jam pelajaran lembaga. */
-function SlotLabel({
-    entry,
-    slots,
-}: {
-    entry: ScheduleRow;
-    slots: LessonSlotForm;
-}) {
-    const match = matchSlots(
-        slots.days[entry.day] ?? [],
-        entry.start,
-        entry.end,
-    );
-    const jp = entry.jp === null ? '' : ` · ${entry.jp} JP`;
+function removeNote(entry: ScheduleRow): string {
+    const label = `${dayName(entry.day)} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}.`;
 
-    return match ? (
-        <p className="text-xs text-muted-foreground">
-            Jam ke-{match.from}
-            {match.to > match.from && `–${match.to}`}
-            {jp}
-        </p>
-    ) : (
-        <p className="mt-1 inline-flex rounded-full border border-amber-500/40 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-            Di luar slot{jp}
-        </p>
-    );
-}
-
-/** Penanda jadwal gabungan: "Gabungan: 9B, 9C". */
-export function GroupBadge({
-    group,
-}: {
-    group: { class_id: string; class_name: string }[];
-}) {
-    return (
-        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-            <Users className="size-3" />
-            Gabungan: {group.map((member) => member.class_name).join(', ')}
-        </p>
-    );
+    return entry.group.length > 0
+        ? `${label} Hanya kelas ini yang keluar dari jadwal gabungan; kelas ${entry.group.map((member) => member.class_name).join(', ')} tetap.`
+        : label;
 }
 
 /** Tambah (tanpa `entry`) atau ubah satu baris jadwal. */
 function EntryForm({
     entry,
+    at,
     action,
     method,
     subjectOptions,
@@ -376,6 +206,7 @@ function EntryForm({
     onDone,
 }: {
     entry?: ScheduleRow;
+    at?: Prefill;
     action: string;
     method: 'post' | 'patch';
     subjectOptions: Option[];
@@ -386,7 +217,7 @@ function EntryForm({
 }) {
     const key = entry?.id ?? 'new';
     const grouped = (entry?.group.length ?? 0) > 0;
-    const [day, setDay] = useState(entry ? String(entry.day) : '');
+    const [day, setDay] = useState(String(entry?.day ?? at?.day ?? ''));
     const [subjectId, setSubjectId] = useState(entry?.class_subject_id ?? '');
     const options = joinOptions[subjectId] ?? [];
     const memberIds = new Set(
@@ -479,6 +310,9 @@ function EntryForm({
                             slots={slots}
                             day={day}
                             entry={entry}
+                            initial={
+                                String(at?.day) === day ? at?.slotNo : undefined
+                            }
                             errors={errors}
                         />
                     ) : (
@@ -541,12 +375,15 @@ function SlotFields({
     slots,
     day,
     entry,
+    initial,
     errors,
 }: {
     id: string;
     slots: LessonSlotForm;
     day: string;
     entry?: ScheduleRow;
+    /** Jam ke- dari sel kosong yang ditekan. */
+    initial?: number;
     errors: Record<string, string | undefined>;
 }) {
     const list = slots.days[Number(day)] ?? [];
@@ -554,8 +391,8 @@ function SlotFields({
         entry && String(entry.day) === day
             ? matchSlots(list, entry.start, entry.end)
             : null;
-    const [from, setFrom] = useState(current ? String(current.from) : '');
-    const [to, setTo] = useState(current ? String(current.to) : '');
+    const [from, setFrom] = useState(String(current?.from ?? initial ?? ''));
+    const [to, setTo] = useState(String(current?.to ?? initial ?? ''));
     const ends = slotsUntilBreak(list, Number(from));
     // Jadwal lama di luar slot: jamnya boleh dibiarkan selama harinya tidak diganti.
     const keepable = entry && String(entry.day) === day && !current;
@@ -578,7 +415,7 @@ function SlotFields({
                 <p>
                     {slots.set === null
                         ? 'Lembaga ini memakai metode slot, tetapi jam pelajarannya belum diisi.'
-                        : `${DAYS.find((item) => item.value === day)?.label} belum punya jam pelajaran di paket ${slots.set}.`}
+                        : `${dayName(Number(day))} belum punya jam pelajaran di paket ${slots.set}.`}
                 </p>
                 <Link
                     href={`/akademik/jam-pelajaran?lembaga=${slots.organization_id}`}

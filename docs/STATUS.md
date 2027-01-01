@@ -89,6 +89,7 @@
 | 2026-12-20 | **IV-4 barang habis pakai** (owner): stok per lembaga pemilik per gudang = ruangan berjenis Gudang (OD-IV-22); permintaan barang langsung ke petugas tanpa persetujuan atasan (OD-IV-23); stok per jumlah saja, harga di penerimaan hanya catatan (OD-IV-24)                                                                                                                                                                                                                                                                 | PRD-013 §2, §8                                           |
 | 2026-12-13 | **FN-8 Impor pembayaran** (owner, OD-FN-09 s.d. 12): FN-8a impor dari template (migrasi data lama + transfer rutin), satu baris = satu kuitansi lewat jalur Kasir; kelebihan bayar ditolak; tanggal maks. 1 tahun ke belakang; nomor kuitansi baru, nomor lama di `no_referensi`. FN-8b mutasi Bank BJB & buku besar Sitrendi (OD-FN-13: belum ada VA per santri → pencocokan nama + pemetaan diingat; OD-FN-14: uang masuk Rekening SPP Sitrendi = SPP lunas; OD-FN-15 data induk Sitrendi ditanyakan ke tim pengembangnya) | PRD-003 §22                                              |
 | 2027-01-01 | **AC-14 Metode jadwal & periode jadwal khusus** (owner, OD-AC-41 s.d. 46): metode Jam bebas atau Slot per jenjang/lembaga, 1 slot = 1 JP; periode jadwal khusus (Ramadan) bertanggal dengan draf → aktif; honor saat periode Tetap atau Ikut jadwal khusus; periode dibangun lebih dulu                                                                                                                                                                                                                                      | PRD-002 §27                                              |
+| 2027-01-02 | **AC-15 Penyusun jadwal & rekap jam** (owner, OD-AC-47 s.d. 49): menu Jadwal pelajaran berbentuk tabel per kelas & per guru, tabel yang sama di detail kelas, rekap jam; tanpa jenis Asistensi/Tambahan — PRD-002 §28                                                                                                                                                                                                                                                                                                        |
 
 ## Fitur yang sudah ada
 
@@ -243,6 +244,12 @@
 - Pelajaran: (1) data bergantung konteks kerja → jangan pakai prefetch/cache halaman; (2) menu adalah petunjuk, tetapi harus memakai aturan yang sama dengan server (izin **dan** tingkat lembaga kerja); (3) di test, cari baris audit berdasarkan isi/ID, bukan urutan waktu.
 
 ## Modul Academic
+
+**AC-15a — Menu Jadwal pelajaran (tabel per kelas): DIBANGUN, menunggu uji owner** — PRD-002 §28
+
+- `ScheduleBoardController` (`/akademik/jadwal-pelajaran`, route `academic.schedule-board`), hanya membaca; simpan tetap lewat `ScheduleController`. Tanpa migrasi.
+- Tampilan: `schedule-grid.tsx` (tabel & kartu, dipakai detail kelas, jadwal khusus per kelas, dan menu baru), form tetap di `schedule-actions.tsx`, hitungan tabel `gridRows`/`gridCells`/`entriesOffSlot` di `lib/lesson-slots.ts`. Uji: `ScheduleBoardTest` (3 tes).
+- Berikutnya AC-15b: tampilan per guru.
 
 **AC-14d — Impor jadwal dengan nomor jam pelajaran: SELESAI (`ba54bf3`) — AC-14 selesai** — PRD-002 §27.3, §27.4. Tahap terakhir AC-14.
 
@@ -2151,3 +2158,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 15. **Keamanan paket**: jalankan `composer audit` sebelum setiap deploy. Fortify ≥ 1.45 memakai `AccountLoginRateLimiter` (isian login = email atau username). `npm audit` & `composer audit` dijalankan di laptop, bukan di rangkaian deploy.
 16. **PHP 8.4 (disetujui owner 2026-12-30)**: menutup 3 celah `openspout` 5.3 (file Excel/ODS buatan khusus menghabiskan memori) dengan `openspout` ^5.20.2. Urutan wajib: PHP server → PHP laptop → kode & CI. Pembaca openspout baru bisa menambah sel kosong di ujung baris; kode impor memakai indeks judul kolom sehingga tidak terpengaruh.
 17. **AC-14 Metode jadwal & jadwal khusus (PRD-002 §27)**: SELESAI (`769293f` s.d. `ba54bf3`). Sebelum dipakai di server: jalankan migrasi Academic `200022` s.d. `200026`. Menunggu bagian keuangan: aturan akhir bulan untuk honor jam mati pilihan Ikut (selama itu pakai Tetap).
+18. **AC-15 Penyusun jadwal & rekap jam (PRD-002 §28)**: AC-15a per kelas (menunggu uji owner) → AC-15b per guru → AC-15c rekap jam & cetak.

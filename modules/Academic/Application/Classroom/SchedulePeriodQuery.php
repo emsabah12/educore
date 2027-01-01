@@ -159,17 +159,26 @@ final class SchedulePeriodQuery
      */
     public function classOptions(SchedulePeriod $period): array
     {
+        return ClassDirectory::activeOptions($period->tenant_id, $period->organization_id, $period->academic_year_id);
+    }
+
+    /**
+     * Pilihan periode jadwal khusus di menu Jadwal pelajaran (AC-15a), terbaru dulu.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function options(string $organizationId, string $yearId, bool $withDrafts): array
+    {
         $options = [];
 
-        foreach (DB::table('ac_classes')
-            ->where('tenant_id', $period->tenant_id)
-            ->where('organization_id', $period->organization_id)
-            ->where('academic_year_id', $period->academic_year_id)
-            ->where('is_active', true)
-            ->orderBy('grade')
-            ->orderByRaw('lower(name)')
-            ->get(['id', 'name']) as $class) {
-            $options[] = ['value' => (string) $class->id, 'label' => (string) $class->name];
+        foreach (DB::table('ac_schedule_periods')
+            ->where('organization_id', $organizationId)
+            ->where('academic_year_id', $yearId)
+            ->when(! $withDrafts, fn ($query) => $query->where('status', SchedulePeriod::ACTIVE))
+            ->orderByDesc('start_date')
+            ->get(['id', 'name', 'status', 'start_date', 'end_date']) as $row) {
+            [, $label] = self::state((string) $row->status, substr((string) $row->start_date, 0, 10), substr((string) $row->end_date, 0, 10));
+            $options[] = ['value' => (string) $row->id, 'label' => "{$row->name} ({$label})"];
         }
 
         return $options;

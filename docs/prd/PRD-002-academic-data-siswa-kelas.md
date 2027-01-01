@@ -1,6 +1,7 @@
 # PRD-002 — Modul Academic (Akademik)
 
-- **Versi:** 3.18 (2027-01-02: **AC-14 metode jadwal & periode jadwal khusus SELESAI** — §27)
+- **Versi:** 3.19 (2027-01-02: AC-15 penyusun jadwal & rekap jam disetujui — §28; AC-15a dibangun)
+- **Versi sebelumnya (terbaru):** 3.18 (2027-01-02: **AC-14 metode jadwal & periode jadwal khusus SELESAI** — §27)
 - **Versi sebelumnya:** 3.17 (2026-12-11: AC-13b SELESAI; AC-13c impor jadwal pelajaran dibangun — §26), 3.16 (2026-12-11: AC-13a SELESAI; AC-13b dibangun — §26), 3.15 (2026-12-11: AC-13a impor kelas & mata pelajaran dibangun — §26), 3.14 (2026-12-11: AC-12 SELESAI; AC-13 disetujui — §26), 3.13 (AC-12c — §25.5, SELESAI `ef2b20b`), 3.12 (AC-12b — §25.4, SELESAI `125907c`), 3.11 (2026-12-10: AC-12 Jadwal gabungan disetujui — §25; AC-12a), 3.10 (menu Kalender akademik → Pengaturan akademik — §6, SELESAI `c0a6799`), 3.9 (2026-12-08: AC-11a SELESAI `8f87e2a`, AC-11b agenda di Dashboard/Kelas saya/portal SELESAI `95d3b43` — §24; AC-11 selesai), 3.8 (AC-11 disetujui, AC-11a dibangun), 3.7 (usulan rincian AC-11), 3.6 (AC-10 Dashboard Akademik SELESAI — AC-10a `8d5486e`, AC-10b `b002fef`), 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
 - **Status:** **AC-1 SELESAI (2026-10-20)** — AC-1a `ccc183b`, AC-1b & AC-1c-a `759ac3d`, AC-1c-b1 `1b572e8`, AC-1c-b2 `dd5744d`, AC-1d-a `0fb2643`, AC-1d-b `c7f7dd8`, AC-1e `e09a3f3` + `1938694`; **AC-2 SELESAI (2026-10-21, commit `ece7aa6`)**; **AC-3 SELESAI (2026-10-21)** — AC-3a `9a0b128`, AC-3b `26d3594`, AC-3c `2e58909`, AC-3d `6878d84` (§16); **AC-4 SELESAI (2026-10-21)** — AC-4a `5fceb18`, AC-4b `887a384`, AC-4c `98a3aac` (§17); **Penyempurnaan P1–P4 SELESAI (2026-10-22, §18)** — P1 `3027bb4`, P2 `1d076ba`, P3 `84a5053`, P4a `b7683df`, P4b `e00cad0`; **AC-5 SELESAI (2026-10-22, §19)** — AC-5a `eb9a8a8`, AC-5b `1842b9a`, AC-5c `8f7c63e`, AC-5d `d233839`; **AC-6 dirinci & disetujui (§20, 2026-10-23)**: AC-6a SELESAI (`a69c50a`), AC-6b-1 SELESAI (`443a98d`), AC-6b-2 & AC-6c dibangun 2026-10-24; **AC-1g SELESAI (2026-10-24, commit `6360f6a`)**; **AC-7 dirinci & disetujui (§21, 2026-10-28)**: **AC-7 SELESAI (2026-10-28)** — AC-7a `db7f755` + `1e17de5`, AC-7b `b51efe5`; **AC-8 dirinci (§22, 2026-11-10)**: AC-8a–AC-8c selesai (2026-11-11), rincian AC-8d menunggu persetujuan; ekspor Dapodik/EMIS, PPDB, asrama hanya digariskan
 - **Bergantung pada:** PRD-000 (pondasi, F5 Kelola akses SELESAI), PRD-001 (HR-1 SELESAI — sumber data wali kelas), ADR-001
@@ -1154,3 +1155,46 @@ Kasus: sebagian lembaga memakai jam pelajaran baku (jam ke-1, ke-2, …), sebagi
 ### 27.5 Di luar AC-14
 
 Penyusunan jadwal otomatis, ruang kelas, dua guru dalam satu pertemuan, periode khusus untuk sebagian kelas, riwayat perubahan jadwal reguler dengan tanggal berlaku.
+
+## 28. AC-15 Penyusun jadwal & rekap jam [OWNER, 2027-01-02 — disetujui, rincian ASUMSI]
+
+Kasus: menyusun jadwal dari daftar sulit karena jam kosong tidak terlihat; jam mengajar tiap guru belum bisa direkap dari jadwal.
+
+### 28.1 Keputusan owner
+
+| No       | Keputusan                                                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| OD-AC-47 | Ada menu **Jadwal pelajaran** berbentuk tabel, per kelas dan per guru, ditambah **rekap jam** [OWNER, 2027-01-02]                        |
+| OD-AC-48 | Tab Jadwal di detail kelas memakai tabel yang sama [OWNER, 2027-01-02]                                                                   |
+| OD-AC-49 | Jenis mengajar Asistensi/Tambahan **tidak dibuat**: penggantian sudah diatur lewat guru pengganti & guru piket (§20) [OWNER, 2027-01-02] |
+
+### 28.2 Per kelas (AC-15a)
+
+- Menu Akademik → **Jadwal pelajaran**: pilih lembaga, tahun ajaran, jadwal (Reguler atau periode jadwal khusus), dan kelas. `?kelas=` cukup untuk membuka kelas tertentu.
+- Lembaga **Slot**: tabel jam ke- × hari. Blok beberapa jam menyatu, jam ditulis di tiap sel karena bisa berbeda per hari, istirahat ditandai, hari tanpa jam pelajaran tidak tampil. Jadwal **Di luar slot** didaftar di bawah tabel; jam yang dipakainya ditandai terpakai.
+- Lembaga **Jam bebas**: kartu per hari dengan tombol Tambah di tiap hari.
+- Menekan jam kosong membuka form tambah dengan hari & jam terisi. Semua aturan (bentrok, istirahat, gabungan) tetap di `ManageSchedule`.
+- Ruang sempit (HP): satu hari sekali lihat.
+- Melihat: `academic.students.view`. Mengubah: `academic.classes.manage`. Periode draf hanya terlihat pengelola; periode selesai dan tahun ajaran lewat hanya dibaca.
+- Tabel yang sama dipakai di detail kelas dan jadwal khusus per kelas.
+
+### 28.3 Per guru (AC-15b)
+
+- Pilih guru → jadwalnya di lembaga itu. Jamnya di lembaga lain ditandai sibuk dan tidak bisa diubah dari sini.
+- Tambah hanya untuk kelas & mapel yang sudah ia ampu di lembaga itu.
+
+### 28.4 Rekap jam & cetak (AC-15c)
+
+- Per guru per minggu: mapel, kelas, hari, pertemuan, JP; rincian per kelas & mapel; JP di lembaga lain; unduh .xlsx. Gabungan dihitung sekali; tanpa nominal honor.
+- JP = JP tersimpan (Slot) atau durasi ÷ menit per JP (Jam bebas), sama dengan honor (PRD-001 §16.2).
+- Rekap ini dari **jadwal**; rekap Presensi mengajar (§20) tetap menghitung pertemuan terlaksana.
+- Cetak jadwal per kelas dan per guru.
+
+### 28.5 Tahapan
+
+- **AC-15a**: DIBANGUN, menunggu uji owner. Tanpa migrasi.
+- **AC-15b** per guru → **AC-15c** rekap jam & cetak.
+
+### 28.6 Di luar AC-15
+
+Hapus seluruh jadwal satu kelas/guru sekaligus, jadwal per semester (satu jadwal reguler per tahun ajaran), seret-lepas, penyusunan otomatis, target JP per mapel atau per guru.

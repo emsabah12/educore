@@ -121,6 +121,29 @@ final class ClassDirectory
     }
 
     /**
+     * Pilihan kelas aktif di satu lembaga & tahun ajaran, urut tingkat lalu nama.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public static function activeOptions(string $tenantId, string $organizationId, string $academicYearId): array
+    {
+        $options = [];
+
+        foreach (DB::table('ac_classes')
+            ->where('tenant_id', $tenantId)
+            ->where('organization_id', $organizationId)
+            ->where('academic_year_id', $academicYearId)
+            ->where('is_active', true)
+            ->orderBy('grade')
+            ->orderByRaw('lower(name)')
+            ->get(['id', 'name']) as $class) {
+            $options[] = ['value' => (string) $class->id, 'label' => (string) $class->name];
+        }
+
+        return $options;
+    }
+
+    /**
      * Isi halaman detail kelas (AC-1d-b): data kelas, anggota yang masih di kelas, yang pernah di
      * kelas ini, dan kelas tujuan pindah (kelas aktif lain di lembaga & tahun ajaran yang sama).
      *

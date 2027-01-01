@@ -295,6 +295,7 @@ export default function ClassDetail(props: Props) {
                         canManage={canManage}
                         joinOptions={props.scheduleJoinOptions}
                         slots={props.lessonSlots}
+                        boardLink={item.is_active}
                         lessonAttendance={canManage && props.lessonAttendance}
                     />
                 )}

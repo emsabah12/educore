@@ -20,6 +20,7 @@ use Modules\Academic\Http\Controllers\MyChildrenController;
 use Modules\Academic\Http\Controllers\MyClassesController;
 use Modules\Academic\Http\Controllers\ReportCardController;
 use Modules\Academic\Http\Controllers\ReportFormatController;
+use Modules\Academic\Http\Controllers\ScheduleBoardController;
 use Modules\Academic\Http\Controllers\ScheduleController;
 use Modules\Academic\Http\Controllers\SchedulePeriodController;
 use Modules\Academic\Http\Controllers\SetupImportController;
@@ -194,6 +195,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::delete('kelas/jadwal/{entry}', [ScheduleController::class, 'destroy'])->whereUuid('entry')->name('academic.schedule.destroy');
 
     // Jadwal khusus / periode Ramadan (AC-14c-1b, PRD-002 §27.2). Kelola: academic.classes.manage di lembaga periode.
+    // Menu Jadwal pelajaran: tabel jadwal per kelas (PRD-002 §28, AC-15a).
+    Route::get('akademik/jadwal-pelajaran', [ScheduleBoardController::class, 'show'])->name('academic.schedule-board');
+
     Route::get('akademik/jadwal-khusus', [SchedulePeriodController::class, 'index'])->name('academic.schedule-periods.index');
     Route::post('akademik/jadwal-khusus', [SchedulePeriodController::class, 'store'])->name('academic.schedule-periods.store');
     Route::post('akademik/jadwal-khusus/aktifkan', [SchedulePeriodController::class, 'activate'])->name('academic.schedule-periods.activate');

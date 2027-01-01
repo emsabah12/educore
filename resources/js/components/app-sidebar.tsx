@@ -13,6 +13,7 @@ import {
     CalendarCheck,
     CalendarCog,
     CalendarDays,
+    CalendarClock,
     CalendarRange,
     ChartColumn,
     ChartPie,
@@ -348,6 +349,13 @@ const subjectsNavItem: NavItem = {
     title: 'Mata pelajaran',
     href: '/akademik/mapel',
     icon: BookOpen,
+};
+
+// Tabel jadwal mingguan per kelas (PRD-002 §28).
+const scheduleBoardNavItem: NavItem = {
+    title: 'Jadwal pelajaran',
+    href: '/akademik/jadwal-pelajaran',
+    icon: CalendarClock,
 };
 
 // Paket jam & slot per hari (PRD-002 §27.3).
@@ -868,6 +876,7 @@ export function useNavGroups(): NavGroup[] {
                     agendaNavItem,
                     classesNavItem,
                     subjectsNavItem,
+                    scheduleBoardNavItem,
                 ]),
                 ...when(permissions.includes('academic.classes.manage'), [
                     lessonSlotsNavItem,
