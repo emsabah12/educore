@@ -296,6 +296,9 @@ final class ManageTeachingRecords
                 'date' => $date,
                 'start_time' => (string) $lesson->start_time,
                 'end_time' => (string) $lesson->end_time,
+                // Jam reguler asal salinan (periode jadwal khusus), untuk honor pilihan "Tetap" (AC-14c-1c).
+                'source_start_time' => $lesson->source_start_time,
+                'source_end_time' => $lesson->source_end_time,
                 'teacher_employee_id' => $lesson->teacher_employee_id === null ? null : (string) $lesson->teacher_employee_id,
                 'created_at' => CarbonImmutable::now(),
             ]);

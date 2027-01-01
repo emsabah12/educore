@@ -695,6 +695,33 @@ function TeachingPaySection({
                                             <InputError message={errors.rate} />
                                         </div>
                                     </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="tp-period">
+                                            Honor saat jadwal khusus (mis.
+                                            Ramadan)
+                                        </Label>
+                                        <select
+                                            id="tp-period"
+                                            name="period"
+                                            className={selectClass}
+                                            defaultValue="TETAP"
+                                        >
+                                            <option value="TETAP">
+                                                Tetap, menurut jadwal reguler
+                                            </option>
+                                            <option value="IKUT">
+                                                Ikut jadwal khusus
+                                            </option>
+                                        </select>
+                                        <p className="text-xs text-muted-foreground">
+                                            Tetap: jam yang dipendekkan tidak
+                                            mengurangi JP. Ikut: JP dihitung
+                                            dari jadwal khusus, jadi honor bisa
+                                            turun. Jam mati memakai jadwal yang
+                                            berlaku di akhir bulan.
+                                        </p>
+                                        <InputError message={errors.period} />
+                                    </div>
                                     <InputError message={errors.form} />
                                     <EnforcedCheckbox text="Kunci: lembaga di bawahnya tidak bisa memakai aturan lain." />
                                     <Button type="submit" disabled={processing}>

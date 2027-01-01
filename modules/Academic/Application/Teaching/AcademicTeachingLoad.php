@@ -15,20 +15,23 @@ use stdClass;
  * - weekly: baris jadwal kelas aktif di tahun ajaran yang memuat tanggal itu; pengampu = guru mapel kelas.
  * - taught: catatan presensi mengajar — Mengajar (pengampu) atau Digantikan (pengganti) — di rentang tanggal.
  *
- * Jam mati memakai jadwal reguler walaupun sedang periode jadwal khusus (AC-14c, OD-AC-45: bawaan "Tetap").
+ * Periode jadwal khusus (AC-14c, OD-AC-45):
+ * - "Tetap" ($followPeriod false): jam mati dari jadwal reguler; jam hidup memakai durasi reguler asal salinan.
+ * - "Ikut jadwal khusus" (true): jam mati dari jadwal yang berlaku pada $date; jam hidup memakai durasi sebenarnya.
  *
  * Jadwal gabungan (PRD-002 §25, OD-AC-38): beberapa kelas dalam satu gabungan dihitung **sekali** per guru
  * (jam mati: satu baris per gabungan; jam hidup: satu pertemuan per gabungan per tanggal).
  */
 final class AcademicTeachingLoad implements TeachingLoad
 {
-    public function weekly(string $tenantId, array $employeeIds, string $date): array
+    public function weekly(string $tenantId, array $employeeIds, string $date, bool $followPeriod = false): array
     {
         if ($employeeIds === []) {
             return [];
         }
 
-        $rows = EffectiveSchedule::regular(DB::table('ac_schedule_entries as e'))
+        $entries = DB::table('ac_schedule_entries as e');
+        $rows = ($followPeriod ? EffectiveSchedule::on($entries, $date) : EffectiveSchedule::regular($entries))
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_classes as c', 'c.id', '=', 'e.class_id')
             ->join('ac_academic_years as y', 'y.id', '=', 'e.academic_year_id')
@@ -42,7 +45,7 @@ final class AcademicTeachingLoad implements TeachingLoad
         return $this->group($this->oncePerGroup($rows->all(), fn (stdClass $row): ?string => $row->schedule_group_id === null ? null : (string) $row->schedule_group_id));
     }
 
-    public function taught(string $tenantId, array $employeeIds, string $start, string $end): array
+    public function taught(string $tenantId, array $employeeIds, string $start, string $end, bool $followPeriod = false): array
     {
         if ($employeeIds === [] || $end < $start) {
             return [];
@@ -53,7 +56,10 @@ final class AcademicTeachingLoad implements TeachingLoad
             ->leftJoin('ac_schedule_entries as e', 'e.id', '=', 'r.schedule_entry_id')
             ->where('r.tenant_id', $tenantId)
             ->whereBetween('r.date', [$start, $end]);
-        $columns = ['r.organization_id', 'r.start_time', 'r.end_time', 'r.date', DB::raw('coalesce(r.schedule_group_id, e.schedule_group_id) as group_id')];
+        $times = $followPeriod
+            ? ['r.start_time', 'r.end_time']
+            : [DB::raw('coalesce(r.source_start_time, r.start_time) as start_time'), DB::raw('coalesce(r.source_end_time, r.end_time) as end_time')];
+        $columns = ['r.organization_id', ...$times, 'r.date', DB::raw('coalesce(r.schedule_group_id, e.schedule_group_id) as group_id')];
 
         $taught = $base()
             ->where('r.status', TeachingStatus::Taught->value)

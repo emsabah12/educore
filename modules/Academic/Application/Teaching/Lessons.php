@@ -185,7 +185,7 @@ final class Lessons
             ->orderBy('c.grade')
             ->orderByRaw('lower(c.name)')
             ->get([
-                'e.id', 'e.class_id', 'e.class_subject_id', 'e.schedule_group_id', 'e.start_time', 'e.end_time', 'c.name as class_name', 'c.organization_id',
+                'e.id', 'e.class_id', 'e.class_subject_id', 'e.schedule_group_id', 'e.start_time', 'e.end_time', 'e.source_start_time', 'e.source_end_time', 'c.name as class_name', 'c.organization_id',
                 'c.academic_year_id', 'y.end_date as year_end', 'o.name as organization', 's.name as subject', 'cs.teacher_employee_id',
             ])
             ->all());

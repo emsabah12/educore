@@ -9,12 +9,12 @@ use Modules\HR\Contracts\TeachingLoad;
  */
 final class NoTeachingLoad implements TeachingLoad
 {
-    public function weekly(string $tenantId, array $employeeIds, string $date): array
+    public function weekly(string $tenantId, array $employeeIds, string $date, bool $followPeriod = false): array
     {
         return [];
     }
 
-    public function taught(string $tenantId, array $employeeIds, string $start, string $end): array
+    public function taught(string $tenantId, array $employeeIds, string $start, string $end, bool $followPeriod = false): array
     {
         return [];
     }

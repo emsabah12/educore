@@ -6,6 +6,7 @@ use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
+use Modules\Academic\Domain\Classroom\SchedulePeriod;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
@@ -17,6 +18,7 @@ use Modules\HR\Application\Employee\CreateEmployee;
 use Modules\HR\Application\Employee\ManagePlacements;
 use Modules\HR\Application\Employee\NewEmployeeData;
 use Modules\HR\Application\Payroll\EmployeePay;
+use Modules\HR\Application\Payroll\TeachingPaySetting;
 use Modules\HR\Database\Seeders\HrCatalogSeeder;
 use Modules\HR\Database\Seeders\HrPayComponentSeeder;
 use Modules\HR\Domain\Catalog\CatalogKind;
@@ -209,4 +211,106 @@ test('Admin SDM (Biro SDM dan Keuangan) boleh mengubah tarif tanpa izin pengatur
 
     expect(DB::table('scoped_settings')->where('key', 'hr.teaching_pay')->value('value'))->toContain('12500')
         ->and(DB::table('scoped_settings')->where('key', 'hr.attendance_deduction')->count())->toBe(1);
+});
+
+/** Periode jadwal khusus aktif untuk SMP & MA: Kamis 09.00–10.30 → 09.00–09.45, Senin 07.00–08.30 → 07.00–07.45. */
+function hjpPeriods(mixed $test, string $start, string $end): void
+{
+    foreach ([$test->smp, $test->ma] as $organizationId) {
+        $period = SchedulePeriod::query()->create([
+            'tenant_id' => $test->tenant->id, 'organization_id' => $organizationId, 'academic_year_id' => $test->year->id,
+            'name' => 'Ramadan', 'start_date' => $start, 'end_date' => $end, 'status' => SchedulePeriod::ACTIVE,
+        ]);
+
+        foreach (DB::table('ac_schedule_entries')->where('organization_id', $organizationId)->whereNull('schedule_period_id')->get() as $row) {
+            DB::table('ac_schedule_entries')->insert([
+                'id' => (string) Str::uuid7(), 'schedule_period_id' => $period->id,
+                'end_time' => CarbonImmutable::parse((string) $row->start_time)->addMinutes(45)->format('H:i'),
+                'source_start_time' => $row->start_time, 'source_end_time' => $row->end_time,
+            ] + (array) $row);
+        }
+    }
+}
+
+/** @return list<array{0: string, 1: string, 2: int, 3: int}> lembaga, label, JP, honor */
+function hjpLines(mixed $test, string $month): array
+{
+    $lines = [];
+    $test->actingAs($test->admin)->get(route('hr.payroll-employees.show', ['employee' => $test->hana, 'bulan' => $month]))
+        ->assertOk()
+        ->assertInertia(function (Assert $page) use (&$lines) {
+            $page->where('preview.teaching.lines', function ($items) use (&$lines): bool {
+                $lines = collect($items)->map(fn ($line): array => [$line['organization'], $line['mode_label'], $line['jp'], $line['amount']])->sort()->values()->all();
+
+                return true;
+            });
+        });
+
+    return $lines;
+}
+
+function hjpRule(mixed $test, string $organizationId, string $mode, ?string $period): void
+{
+    $test->actingAs($test->admin)->post(route('hr.payroll.teaching-pay'), array_filter([
+        'target' => 'lembaga', 'organization_id' => $organizationId, 'mode' => $mode, 'minutes' => 45, 'rate' => '10.000', 'period' => $period,
+    ]))->assertSessionHasNoErrors();
+}
+
+test('honor saat jadwal khusus: Tetap memakai JP reguler, Ikut memakai JP jadwal khusus (jam mati & jam hidup)', function () {
+    hjpPeriods($this, '2026-10-19', '2026-11-10');
+    $this->travelTo(CarbonImmutable::parse('2026-10-29 13:00:00', BusinessClock::timezone()));
+
+    // Pertemuan Ramadan 22 & 29 Okt (45 mnt, reguler 90 mnt) tercatat Mengajar.
+    $entry = (string) DB::table('ac_schedule_entries as e')->join('ac_classes as c', 'c.id', '=', 'e.class_id')
+        ->where('c.name', 'VII-A')->whereNotNull('e.schedule_period_id')->value('e.id');
+
+    foreach (['2026-10-22', '2026-10-29'] as $date) {
+        $this->flushSession();
+        $this->actingAs($this->operator)->post(route('academic.teaching.store', ['entry' => $entry]), ['date' => $date, 'status' => 'MENGAJAR'])->assertSessionHasNoErrors();
+    }
+
+    $this->flushSession();
+    expect(DB::table('ac_teaching_records')->whereNotNull('source_start_time')->count())->toBe(2);
+
+    // Reguler: 2 pertemuan × 2 JP + menggantikan 1 JP = 5 JP. Ramadan: 2 × 2 JP (Tetap) atau 2 × 1 JP (Ikut).
+    hjpRule($this, $this->ma, 'JAM_MATI', null);
+    hjpRule($this, $this->smp, 'JAM_HIDUP', 'TETAP');
+    expect(hjpLines($this, '2026-10'))->toBe([
+        ['MA Unit 1', 'Jam mati (menurut jadwal reguler)', 2, 20000],
+        ['SMP Unit 3', 'Jam hidup (menurut jadwal reguler)', 9, 90000],
+    ]);
+
+    hjpRule($this, $this->ma, 'JAM_MATI', 'IKUT');
+    hjpRule($this, $this->smp, 'JAM_HIDUP', 'IKUT');
+    expect(hjpLines($this, '2026-10'))->toBe([
+        ['MA Unit 1', 'Jam mati (jadwal khusus)', 1, 10000],
+        ['SMP Unit 3', 'Jam hidup (jadwal khusus)', 7, 70000],
+    ]);
+
+    // Jadwal khusus yang dihapus sesudahnya tidak mengubah honor pertemuan yang sudah tercatat.
+    DB::table('ac_schedule_entries')->where('id', $entry)->delete();
+    hjpRule($this, $this->smp, 'JAM_HIDUP', 'TETAP');
+    expect(hjpLines($this, '2026-10')[1])->toBe(['SMP Unit 3', 'Jam hidup (menurut jadwal reguler)', 9, 90000]);
+});
+
+test('jam mati Ikut: bulan dihitung dari jadwal yang berlaku di akhir bulan', function () {
+    hjpPeriods($this, '2026-10-19', '2026-11-10');
+    hjpRule($this, $this->ma, 'JAM_MATI', 'IKUT');
+    $this->travelTo(CarbonImmutable::parse('2026-12-02 13:00:00', BusinessClock::timezone()));
+
+    expect(hjpLines($this, '2026-10')[0])->toBe(['MA Unit 1', 'Jam mati (jadwal khusus)', 1, 10000])
+        ->and(hjpLines($this, '2026-11')[0])->toBe(['MA Unit 1', 'Jam mati', 2, 20000]);
+});
+
+test('aturan honor lama tanpa isian jadwal khusus tetap sah dan dibaca Tetap; pilihan lain ditolak', function () {
+    $old = ['mode' => 'JAM_HIDUP', 'minutes' => 40, 'rate' => 12500];
+
+    expect(TeachingPaySetting::problem($old))->toBeNull()
+        ->and(TeachingPaySetting::normalize($old))->toBe($old + ['period' => 'TETAP'])
+        ->and(TeachingPaySetting::problem($old + ['lain' => 1]))->not->toBeNull()
+        ->and(TeachingPaySetting::label(TeachingPaySetting::normalize($old + ['period' => 'IKUT'])))->toEndWith('ikut jadwal khusus');
+
+    $this->actingAs($this->admin)
+        ->post(route('hr.payroll.teaching-pay'), ['target' => 'yayasan', 'mode' => 'JAM_MATI', 'minutes' => 45, 'rate' => '1', 'period' => 'ENTAH'])
+        ->assertSessionHasErrors('period');
 });

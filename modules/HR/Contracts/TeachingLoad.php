@@ -9,6 +9,9 @@ namespace Modules\HR\Contracts;
  *
  * Hasil berupa durasi (menit) per pertemuan, dikelompokkan per pegawai → lembaga kelas; HR yang
  * mengubahnya menjadi JP dengan "menit per JP" lembaga itu.
+ *
+ * $followPeriod (PRD-002 §27.2, OD-AC-45): saat ada periode jadwal khusus, mis. Ramadan, false = durasi menurut
+ * jadwal reguler ("Tetap"), true = durasi menurut jadwal khusus ("Ikut jadwal khusus"). Di luar periode sama.
  */
 interface TeachingLoad
 {
@@ -19,7 +22,7 @@ interface TeachingLoad
      * @param  list<string>  $employeeIds
      * @return array<string, array<string, list<int>>> pegawai → lembaga → menit per baris jadwal
      */
-    public function weekly(string $tenantId, array $employeeIds, string $date): array;
+    public function weekly(string $tenantId, array $employeeIds, string $date, bool $followPeriod = false): array;
 
     /**
      * Jam hidup: pertemuan yang terlaksana pada $start..$end — tercatat Mengajar sebagai pengampu, atau
@@ -28,5 +31,5 @@ interface TeachingLoad
      * @param  list<string>  $employeeIds
      * @return array<string, array<string, list<int>>> pegawai → lembaga → menit per pertemuan
      */
-    public function taught(string $tenantId, array $employeeIds, string $start, string $end): array;
+    public function taught(string $tenantId, array $employeeIds, string $start, string $end, bool $followPeriod = false): array;
 }

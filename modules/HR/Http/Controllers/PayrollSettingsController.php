@@ -131,7 +131,8 @@ final class PayrollSettingsController
             'mode' => ['required', Rule::in([TeachingPaySetting::MODE_FIXED, TeachingPaySetting::MODE_ACTUAL])],
             'minutes' => ['required', 'integer', 'between:10,120'],
             'rate' => ['required', 'string', 'max:30'],
-        ], $this->targetMessages(), ['mode' => 'cara hitung', 'minutes' => 'menit per JP', 'rate' => 'tarif per JP']);
+            'period' => ['nullable', Rule::in([TeachingPaySetting::PERIOD_KEEP, TeachingPaySetting::PERIOD_FOLLOW])],
+        ], $this->targetMessages(), ['period' => 'honor saat jadwal khusus', 'mode' => 'cara hitung', 'minutes' => 'menit per JP', 'rate' => 'tarif per JP']);
 
         $rate = $this->amount($request->input('rate'), 'rate', 'tarif per JP');
         [$organizationId, $jenjang] = $this->target($request);
@@ -140,6 +141,7 @@ final class PayrollSettingsController
             'mode' => $request->string('mode')->value(),
             'minutes' => $request->integer('minutes'),
             'rate' => $rate,
+            'period' => $request->filled('period') ? $request->string('period')->value() : TeachingPaySetting::PERIOD_KEEP,
         ], $request->boolean('enforced')), 'rate');
 
         return $this->done('Honor mengajar disimpan. Rekap bulan yang sudah dikunci tidak berubah.');

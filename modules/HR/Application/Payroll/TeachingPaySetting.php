@@ -10,15 +10,17 @@ use Modules\HR\Application\Authorization\HrAccess;
 /**
  * Aturan berjenjang `hr.teaching_pay` (PRD-001 §16.2, OD-HR-11): honor mengajar per jenjang/lembaga.
  *
- * Nilai = {mode, minutes, rate}:
+ * Nilai = {mode, minutes, rate, period}:
  * - mode `JAM_MATI` = JP per minggu dari jadwal × tarif (tidak dikali jumlah minggu);
  *   `JAM_HIDUP` = JP pertemuan yang terlaksana sebulan penuh × tarif [OWNER, 2026-10-27: dipilih per jenjang/lembaga];
  * - minutes = menit per JP (10–120);
- * - rate = tarif rupiah per JP (0 s.d. 10.000.000).
+ * - rate = tarif rupiah per JP (0 s.d. 10.000.000);
+ * - period = honor saat periode jadwal khusus, mis. Ramadan (PRD-002 §27.2, OD-AC-45): `TETAP` menurut jadwal
+ *   reguler, `IKUT` menurut jadwal khusus. Aturan lama tanpa isian ini dibaca `TETAP`.
  *
- * Bawaan: jam mati, 45 menit, Rp 0 (belum diatur). Bisa diatur se-yayasan lalu ditimpa per jenjang/lembaga.
+ * Bawaan: jam mati, 45 menit, Rp 0 (belum diatur), Tetap. Bisa diatur se-yayasan lalu ditimpa per jenjang/lembaga.
  *
- * @phpstan-type TeachingPay array{mode: string, minutes: int, rate: int}
+ * @phpstan-type TeachingPay array{mode: string, minutes: int, rate: int, period: string}
  */
 final class TeachingPaySetting
 {
@@ -28,7 +30,11 @@ final class TeachingPaySetting
 
     public const MODE_ACTUAL = 'JAM_HIDUP';
 
-    public const DEFAULT = ['mode' => self::MODE_FIXED, 'minutes' => 45, 'rate' => 0];
+    public const PERIOD_KEEP = 'TETAP';
+
+    public const PERIOD_FOLLOW = 'IKUT';
+
+    public const DEFAULT = ['mode' => self::MODE_FIXED, 'minutes' => 45, 'rate' => 0, 'period' => self::PERIOD_KEEP];
 
     public const MAX_RATE = 10_000_000;
 
@@ -56,7 +62,9 @@ final class TeachingPaySetting
 
     public static function problem(mixed $value): ?string
     {
-        if (! is_array($value) || count($value) !== 3 || array_diff(array_keys(self::DEFAULT), array_keys($value)) !== []) {
+        if (! is_array($value)
+            || array_diff(['mode', 'minutes', 'rate'], array_keys($value)) !== []
+            || array_diff(array_keys($value), array_keys(self::DEFAULT)) !== []) {
             return 'isi cara hitung, menit per JP, dan tarif per JP.';
         }
 
@@ -76,6 +84,10 @@ final class TeachingPaySetting
             return 'tarif per JP Rp 0 s.d. 10.000.000.';
         }
 
+        if (! in_array($value['period'] ?? self::PERIOD_KEEP, [self::PERIOD_KEEP, self::PERIOD_FOLLOW], true)) {
+            return 'pilih honor saat jadwal khusus: tetap atau ikut jadwal khusus.';
+        }
+
         return null;
     }
 
@@ -88,7 +100,7 @@ final class TeachingPaySetting
             return self::DEFAULT;
         }
 
-        return ['mode' => (string) $value['mode'], 'minutes' => (int) $value['minutes'], 'rate' => (int) $value['rate']];
+        return ['mode' => (string) $value['mode'], 'minutes' => (int) $value['minutes'], 'rate' => (int) $value['rate'], 'period' => (string) ($value['period'] ?? self::PERIOD_KEEP)];
     }
 
     public static function modeLabel(string $mode): string
@@ -101,7 +113,8 @@ final class TeachingPaySetting
      */
     public static function label(array $value): string
     {
-        return self::modeLabel($value['mode']).' · '.$value['minutes'].' mnt/JP · Rp '.number_format($value['rate'], 0, ',', '.').'/JP';
+        return self::modeLabel($value['mode']).' · '.$value['minutes'].' mnt/JP · Rp '.number_format($value['rate'], 0, ',', '.').'/JP'
+            .($value['period'] === self::PERIOD_FOLLOW ? ' · ikut jadwal khusus' : '');
     }
 
     /**

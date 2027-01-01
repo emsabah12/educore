@@ -16,6 +16,8 @@ use Modules\HR\Contracts\TeachingLoad;
  *   "menerima honor per JP" (Katalog SDM);
  * - per lembaga kelas: cara hitung, menit per JP, tarif dari aturan `hr.teaching_pay` lembaga itu;
  * - jam mati = baris jadwal mingguan yang berlaku pada akhir rentang; jam hidup = pertemuan terlaksana;
+ * - saat ada periode jadwal khusus (PRD-002 §27.2): durasi menurut jadwal reguler, atau menurut jadwal khusus
+ *   bila aturan lembaga itu "Ikut jadwal khusus"; label cara hitung menyebutnya hanya bila hasilnya berbeda;
  * - JP per pertemuan/baris = durasi ÷ menit per JP dibulatkan ke bawah [ASUMSI]; yang tidak pas
  *   kelipatan dihitung sebagai peringatan (`irregular`).
  *
@@ -43,12 +45,22 @@ final class VariablePay
     {
         [$start, $until] = AttendanceRecap::range($month);
         $eligible = $this->eligible($tenantId, $employeeIds);
-        $weekly = $this->load->weekly($tenantId, $employeeIds, $until);
-        $taught = $this->load->taught($tenantId, $employeeIds, $start, $until);
+        // [cara hitung][ikut jadwal khusus?]
+        $loads = [
+            TeachingPaySetting::MODE_FIXED => [
+                TeachingPaySetting::PERIOD_KEEP => $this->load->weekly($tenantId, $employeeIds, $until),
+                TeachingPaySetting::PERIOD_FOLLOW => $this->load->weekly($tenantId, $employeeIds, $until, true),
+            ],
+            TeachingPaySetting::MODE_ACTUAL => [
+                TeachingPaySetting::PERIOD_KEEP => $this->load->taught($tenantId, $employeeIds, $start, $until),
+                TeachingPaySetting::PERIOD_FOLLOW => $this->load->taught($tenantId, $employeeIds, $start, $until, true),
+            ],
+        ];
+        $sources = [...array_values($loads[TeachingPaySetting::MODE_FIXED]), ...array_values($loads[TeachingPaySetting::MODE_ACTUAL])];
 
         $organizationIds = [];
 
-        foreach ([$weekly, $taught] as $source) {
+        foreach ($sources as $source) {
             foreach ($source as $byOrganization) {
                 foreach (array_keys($byOrganization) as $organizationId) {
                     $organizationIds[$organizationId] = true;
@@ -63,14 +75,13 @@ final class VariablePay
         foreach ($employeeIds as $employeeId) {
             $lines = [];
             $total = 0;
-            $organizations = array_unique([...array_keys($weekly[$employeeId] ?? []), ...array_keys($taught[$employeeId] ?? [])]);
+            $organizations = array_unique(array_merge(...array_map(fn (array $source): array => array_keys($source[$employeeId] ?? []), $sources)));
             sort($organizations);
 
             foreach ($organizations as $organizationId) {
                 $setting = $settings[$organizationId] ??= $this->teachingPay->for($tenantId, $organizationId);
-                $sessions = $setting['mode'] === TeachingPaySetting::MODE_ACTUAL
-                    ? ($taught[$employeeId][$organizationId] ?? [])
-                    : ($weekly[$employeeId][$organizationId] ?? []);
+                $choices = array_map(fn (array $load): array => $load[$employeeId][$organizationId] ?? [], $loads[$setting['mode']]);
+                $sessions = $choices[$setting['period']];
 
                 $jp = 0;
                 $irregular = 0;
@@ -87,7 +98,7 @@ final class VariablePay
                     'organization_id' => $organizationId,
                     'organization' => (string) ($names[$organizationId] ?? '–'),
                     'mode' => $setting['mode'],
-                    'mode_label' => TeachingPaySetting::modeLabel($setting['mode']),
+                    'mode_label' => TeachingPaySetting::modeLabel($setting['mode']).self::periodNote($setting['period'], $choices),
                     'minutes_per_jp' => $setting['minutes'],
                     'sessions' => count($sessions),
                     'jp' => $jp,
@@ -101,6 +112,25 @@ final class VariablePay
         }
 
         return $result;
+    }
+
+    /**
+     * Keterangan dasar hitung, hanya bila jadwal khusus memang mengubah hasilnya bulan itu.
+     *
+     * @param  array<string, list<int>>  $choices  menit per pertemuan untuk Tetap dan Ikut
+     */
+    private static function periodNote(string $period, array $choices): string
+    {
+        $keep = $choices[TeachingPaySetting::PERIOD_KEEP];
+        $follow = $choices[TeachingPaySetting::PERIOD_FOLLOW];
+        sort($keep);
+        sort($follow);
+
+        if ($keep === $follow) {
+            return '';
+        }
+
+        return $period === TeachingPaySetting::PERIOD_FOLLOW ? ' (jadwal khusus)' : ' (menurut jadwal reguler)';
     }
 
     /**
