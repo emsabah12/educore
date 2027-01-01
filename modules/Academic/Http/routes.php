@@ -20,6 +20,7 @@ use Modules\Academic\Http\Controllers\MyClassesController;
 use Modules\Academic\Http\Controllers\ReportCardController;
 use Modules\Academic\Http\Controllers\ReportFormatController;
 use Modules\Academic\Http\Controllers\ScheduleController;
+use Modules\Academic\Http\Controllers\SchedulePeriodController;
 use Modules\Academic\Http\Controllers\SetupImportController;
 use Modules\Academic\Http\Controllers\StudentActionController;
 use Modules\Academic\Http\Controllers\StudentCardController;
@@ -189,6 +190,16 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('kelas/{class}/jadwal', [ScheduleController::class, 'store'])->whereUuid('class')->name('academic.schedule.store');
     Route::patch('kelas/jadwal/{entry}', [ScheduleController::class, 'update'])->whereUuid('entry')->name('academic.schedule.update');
     Route::delete('kelas/jadwal/{entry}', [ScheduleController::class, 'destroy'])->whereUuid('entry')->name('academic.schedule.destroy');
+
+    // Jadwal khusus / periode Ramadan (AC-14c-1b, PRD-002 §27.2). Kelola: academic.classes.manage di lembaga periode.
+    Route::get('akademik/jadwal-khusus', [SchedulePeriodController::class, 'index'])->name('academic.schedule-periods.index');
+    Route::post('akademik/jadwal-khusus', [SchedulePeriodController::class, 'store'])->name('academic.schedule-periods.store');
+    Route::post('akademik/jadwal-khusus/aktifkan', [SchedulePeriodController::class, 'activate'])->name('academic.schedule-periods.activate');
+    Route::get('akademik/jadwal-khusus/{period}', [SchedulePeriodController::class, 'show'])->whereUuid('period')->name('academic.schedule-periods.show');
+    Route::patch('akademik/jadwal-khusus/{period}', [SchedulePeriodController::class, 'update'])->whereUuid('period')->name('academic.schedule-periods.update');
+    Route::delete('akademik/jadwal-khusus/{period}', [SchedulePeriodController::class, 'destroy'])->whereUuid('period')->name('academic.schedule-periods.destroy');
+    Route::post('akademik/jadwal-khusus/{period}/salin', [SchedulePeriodController::class, 'copy'])->whereUuid('period')->name('academic.schedule-periods.copy');
+    Route::post('akademik/jadwal-khusus/{period}/draf', [SchedulePeriodController::class, 'draft'])->whereUuid('period')->name('academic.schedule-periods.draft');
 
     // Kelas saya (AC-3d): wali kelas & guru pengampu yang sedang login. Akses dari data penugasan mengajar.
     Route::get('kelas-saya', [MyClassesController::class, 'index'])->name('academic.my-classes.index');

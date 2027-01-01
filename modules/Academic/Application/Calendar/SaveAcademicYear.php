@@ -12,6 +12,7 @@ use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Calendar\Exceptions\CalendarException;
 use Modules\Academic\Domain\Calendar\Holiday;
 use Modules\Academic\Domain\Calendar\Term;
+use Modules\Academic\Domain\Classroom\SchedulePeriod;
 use Modules\Core\Application\Audit\AuditLogger;
 use Throwable;
 
@@ -280,6 +281,20 @@ final class SaveAcademicYear
 
         if ($outside instanceof Holiday) {
             throw new CalendarException("Hari libur {$outside->name} berada di luar tanggal tahun ajaran yang baru. Ubah atau hapus hari liburnya dulu.", 'start_date');
+        }
+
+        // Periode jadwal khusus (PRD-002 §27.2) juga harus tetap di dalam tahun ajarannya.
+        $period = SchedulePeriod::query()
+            ->withoutGlobalScope('tenant')
+            ->where('academic_year_id', $year->id)
+            ->where(fn ($query) => $query
+                ->where('start_date', '<', $checked['start']->toDateString())
+                ->orWhere('end_date', '>', $checked['end']->toDateString()))
+            ->orderBy('start_date')
+            ->first(['name']);
+
+        if ($period instanceof SchedulePeriod) {
+            throw new CalendarException("Periode jadwal khusus {$period->name} berada di luar tanggal tahun ajaran yang baru. Ubah tanggal periodenya dulu.", 'start_date');
         }
     }
 

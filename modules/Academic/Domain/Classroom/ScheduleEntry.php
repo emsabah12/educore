@@ -26,6 +26,8 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property int $day_of_week
  * @property string $start_time
  * @property string $end_time
+ * @property string|null $source_start_time jam reguler asal salinan (periode khusus, AC-14c-1b)
+ * @property string|null $source_end_time
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -58,6 +60,8 @@ class ScheduleEntry extends Model implements OwnedByOrganization
         'day_of_week',
         'start_time',
         'end_time',
+        'source_start_time',
+        'source_end_time',
     ];
 
     /**

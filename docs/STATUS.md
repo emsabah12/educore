@@ -244,7 +244,14 @@
 
 ## Modul Academic
 
-**AC-14c-1a — Fondasi periode jadwal khusus: DIBANGUN, menunggu uji owner** — PRD-002 §27.2, §27.4
+**AC-14c-1b — Halaman Jadwal khusus (periode, cara Dipendekkan, aktifkan): DIBANGUN, menunggu uji owner** — PRD-002 §27.2, §27.4
+
+- Migrasi `2027_01_01_200023`: `source_start_time` & `source_end_time` di `ac_schedule_entries` (jam reguler asal salinan; dipakai lagi untuk honor "Tetap" di AC-14c-1c).
+- `Application/Classroom/{ManageSchedulePeriods, SchedulePeriodQuery, PeriodClashes}`; `SchedulePeriodController` (8 route `academic.schedule-periods.*`); halaman `pages/academic/schedule-periods/{index,show}.tsx`; menu Akademik → **Jadwal khusus**; pemberitahuan di tab Jadwal detail kelas.
+- Audit `academic.schedule_period_added|updated|removed|filled|activated|deactivated`.
+- Uji: `SchedulePeriodPageTest` (9 tes); alur dicoba di browser (layar lebar & HP).
+
+**AC-14c-1a — Fondasi periode jadwal khusus: SELESAI (`769293f`)** — PRD-002 §27.2, §27.4
 
 - Migrasi `2027_01_01_200022`: `ac_schedule_periods` (lembaga, tahun ajaran, nama, tanggal, DRAF/AKTIF) dan `ac_schedule_entries.schedule_period_id` (kosong = reguler).
 - `Application/Classroom/EffectiveSchedule`: satu-satunya penentu jadwal yang berlaku pada sebuah tanggal. **Setiap pembaca baru `ac_schedule_entries` wajib memakai `on()` atau `regular()`.**

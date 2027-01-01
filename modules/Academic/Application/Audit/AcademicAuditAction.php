@@ -86,6 +86,18 @@ final class AcademicAuditAction
 
     public const SCHEDULE_ENTRY_REMOVED = 'academic.schedule_entry_removed';
 
+    public const SCHEDULE_PERIOD_ADDED = 'academic.schedule_period_added';
+
+    public const SCHEDULE_PERIOD_UPDATED = 'academic.schedule_period_updated';
+
+    public const SCHEDULE_PERIOD_REMOVED = 'academic.schedule_period_removed';
+
+    public const SCHEDULE_PERIOD_FILLED = 'academic.schedule_period_filled';
+
+    public const SCHEDULE_PERIOD_ACTIVATED = 'academic.schedule_period_activated';
+
+    public const SCHEDULE_PERIOD_DEACTIVATED = 'academic.schedule_period_deactivated';
+
     public const ATTENDANCE_RECORDED = 'academic.attendance_recorded';
 
     public const ENROLLMENT_REOPENED = 'academic.enrollment_reopened';
@@ -131,6 +143,8 @@ final class AcademicAuditAction
     public const SUBJECT_YEAR = 'ac_academic_year';
 
     public const SUBJECT_AGENDA = 'ac_agenda_event';
+
+    public const SUBJECT_SCHEDULE_PERIOD = 'ac_schedule_period';
 
     public const SUBJECT_STUDENT = 'ac_student';
 
@@ -188,6 +202,12 @@ final class AcademicAuditAction
             self::SCHEDULE_ENTRY_ADDED => 'Jadwal pelajaran ditambahkan',
             self::SCHEDULE_ENTRY_UPDATED => 'Jadwal pelajaran diubah',
             self::SCHEDULE_ENTRY_REMOVED => 'Jadwal pelajaran dihapus',
+            self::SCHEDULE_PERIOD_ADDED => 'Periode jadwal khusus dibuat',
+            self::SCHEDULE_PERIOD_UPDATED => 'Periode jadwal khusus diubah',
+            self::SCHEDULE_PERIOD_REMOVED => 'Periode jadwal khusus dihapus',
+            self::SCHEDULE_PERIOD_FILLED => 'Jadwal periode khusus disalin dari jadwal reguler',
+            self::SCHEDULE_PERIOD_ACTIVATED => 'Periode jadwal khusus diaktifkan',
+            self::SCHEDULE_PERIOD_DEACTIVATED => 'Periode jadwal khusus dikembalikan ke draf',
             self::ATTENDANCE_RECORDED => 'Presensi siswa disimpan',
             self::ENROLLMENT_REOPENED => 'Pendaftaran siswa dibuka kembali',
             self::WEEKLY_OFF_DAYS_CHANGED => 'Hari libur mingguan diubah',

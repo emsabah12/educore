@@ -31,6 +31,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { dateRange } from '@/lib/date-range';
 
 type Member = {
     id: string;
@@ -75,6 +76,14 @@ type Props = {
     moveTargets: Option[];
     canManage: boolean;
     lessonAttendance: boolean;
+    /** Periode jadwal khusus yang sedang/akan berlaku di lembaga ini (AC-14c-1b). */
+    schedulePeriod: {
+        id: string;
+        name: string;
+        start: string;
+        end: string;
+        running: boolean;
+    } | null;
     subjects: ClassSubjectRow[];
     schedule: ScheduleRow[];
     /** Pilihan kelas jadwal gabungan per mapel kelas (AC-12a), hanya pengelola. */
@@ -247,6 +256,32 @@ export default function ClassDetail(props: Props) {
                         openCopy={props.openCopy}
                         canManage={canManage}
                     />
+                )}
+
+                {tab === 'jadwal' && props.schedulePeriod && (
+                    <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-50 p-4 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between dark:bg-amber-950/40 dark:text-amber-100">
+                        <p>
+                            {props.schedulePeriod.running
+                                ? 'Sedang berlaku jadwal khusus '
+                                : 'Akan berlaku jadwal khusus '}
+                            <strong>{props.schedulePeriod.name}</strong> (
+                            {dateRange(
+                                props.schedulePeriod.start,
+                                props.schedulePeriod.end,
+                            )}
+                            ). Di bawah ini jadwal reguler, yang tidak dipakai
+                            selama periode itu.
+                        </p>
+                        {canManage && (
+                            <Button asChild size="sm" variant="outline">
+                                <Link
+                                    href={`/akademik/jadwal-khusus/${props.schedulePeriod.id}`}
+                                >
+                                    Lihat jadwal khusus
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 )}
 
                 {tab === 'jadwal' && (

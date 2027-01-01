@@ -349,6 +349,13 @@ const subjectsNavItem: NavItem = {
     icon: BookOpen,
 };
 
+// Periode jadwal khusus, mis. Ramadan (PRD-002 §27.2).
+const schedulePeriodsNavItem: NavItem = {
+    title: 'Jadwal khusus',
+    href: '/akademik/jadwal-khusus',
+    icon: CalendarRange,
+};
+
 // Menu "pilih kelas" (UX-10, PRD-000 §16): daftar kelas → halaman per kelas.
 const classAttendanceNavItem: NavItem = {
     title: 'Presensi kelas',
@@ -855,6 +862,7 @@ export function useNavGroups(): NavGroup[] {
                     subjectsNavItem,
                 ]),
                 ...when(permissions.includes('academic.classes.manage'), [
+                    schedulePeriodsNavItem,
                     classAttendanceNavItem,
                 ]),
                 ...when(permissions.includes('academic.students.view'), [

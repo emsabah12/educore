@@ -15,6 +15,7 @@ use Modules\Academic\Application\Classroom\ClassDirectory;
 use Modules\Academic\Application\Classroom\ClassRosterExport;
 use Modules\Academic\Application\Classroom\ManageClassMembers;
 use Modules\Academic\Application\Classroom\ManageClassSubjects;
+use Modules\Academic\Application\Classroom\SchedulePeriodQuery;
 use Modules\Academic\Domain\Classroom\ClassMember;
 use Modules\Academic\Domain\Classroom\Exceptions\ClassException;
 use Modules\Academic\Domain\Classroom\SchoolClass;
@@ -38,7 +39,7 @@ final class ClassMemberController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function show(Request $request, string $class, ClassDirectory $directory, ManageClassMembers $members, ManageClassSubjects $subjects, ActiveEmployees $employees, AttendanceModeSetting $attendanceMode): Response
+    public function show(Request $request, string $class, ClassDirectory $directory, ManageClassMembers $members, ManageClassSubjects $subjects, ActiveEmployees $employees, AttendanceModeSetting $attendanceMode, SchedulePeriodQuery $periods): Response
     {
         $target = $this->findClass($class);
         Gate::authorize(AcademicAccess::STUDENTS_VIEW, $target);
@@ -59,6 +60,8 @@ final class ClassMemberController
             // Salin mapel dari kelas lain (§18 P3); ?salin=1 (dari halaman akhir tahun) membuka formnya.
             'copySources' => $canManage ? $subjects->copySources($target) : ['options' => [], 'suggested' => null],
             'openCopy' => $canManage && $request->query('salin') === '1',
+            // Pemberitahuan di tab Jadwal: jadwal reguler ini digantikan periode khusus (AC-14c-1b).
+            'schedulePeriod' => $periods->upcoming($target->organization_id, $target->academic_year_id),
             // Mode presensi lembaga (AC-4c): menentukan tombol presensi harian atau per baris jadwal.
             'lessonAttendance' => $attendanceMode->isLesson($target->tenant_id, $target->organization_id),
             'today' => BusinessClock::todayString(),
