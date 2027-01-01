@@ -64,7 +64,11 @@ export function PrintReport({
     return (
         <>
             <Head title={title} />
-            <style>{'@page { size: A4; margin: 15mm; }'}</style>
+            <style>
+                {
+                    '@page { size: A4; margin: 15mm; } @media print { [data-sonner-toaster] { display: none; } }'
+                }
+            </style>
 
             <div className="mx-auto max-w-[210mm] space-y-4 p-4 print:max-w-none print:p-0">
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-300 p-4 text-sm print:hidden">

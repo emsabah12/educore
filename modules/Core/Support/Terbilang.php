@@ -1,9 +1,9 @@
 <?php
 
-namespace Modules\Finance\Application\Payment;
+namespace Modules\Core\Support;
 
 /**
- * Angka rupiah → kata dalam Bahasa Indonesia untuk kuitansi, mis. 150000 → "seratus lima puluh ribu rupiah".
+ * Angka rupiah → kata dalam Bahasa Indonesia untuk kuitansi dan tanda terima, mis. 150000 → "seratus lima puluh ribu rupiah".
  */
 final class Terbilang
 {

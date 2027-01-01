@@ -5,7 +5,7 @@ namespace Modules\Finance\Application\Savings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\EnrolledStudents;
-use Modules\Finance\Application\Payment\Terbilang;
+use Modules\Core\Support\Terbilang;
 use Modules\Finance\Application\Verification\DocumentVerification;
 use Modules\Finance\Domain\Payment\PaymentMethod;
 use Modules\Finance\Domain\Savings\SavingsEntryKind;

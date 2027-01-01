@@ -16,6 +16,7 @@ use Modules\Partner\Application\Notification\PartnerNotifications;
 use Modules\Partner\Domain\Partner\BusinessKind;
 use Modules\Partner\Domain\Partner\Partner;
 use Modules\Partner\Domain\PartnerException;
+use Modules\Partner\Domain\Settlement\ReceiptStatus;
 use Modules\Partner\Domain\Settlement\Settlement;
 use Modules\Partner\Domain\Settlement\SettlementOrigin;
 use Modules\Partner\Domain\Settlement\SettlementStatus;
@@ -35,6 +36,9 @@ final class ManageSettlements
     public const REASON_MIN_LENGTH = 5;
 
     public const REASON_MAX_LENGTH = 200;
+
+    /** Mitra diingatkan bila belum menjawab sekian hari sesudah dibayar (§7.2 butir 6). */
+    public const RECEIPT_REMIND_DAYS = 3;
 
     public function __construct(
         private readonly LinkedExpenses $expenses,
@@ -240,6 +244,66 @@ final class ManageSettlements
     }
 
     /**
+     * Jawaban penanggung jawab mitra sesudah dibayar (§7.2 butir 6): diterima, atau belum beserta alasannya. Tidak
+     * membuat jurnal. "Belum" bisa berubah menjadi "diterima"; "diterima" tidak bisa ditarik lagi.
+     *
+     * @throws PartnerException
+     */
+    public function answerReceipt(string $settlementId, ReceiptStatus $answer, ?string $reason, string $actorId): void
+    {
+        $reason = $answer === ReceiptStatus::Received ? null : self::squish((string) $reason);
+
+        if ($reason !== null && (mb_strlen($reason) < self::REASON_MIN_LENGTH || mb_strlen($reason) > self::REASON_MAX_LENGTH)) {
+            throw PartnerException::make('reason', 'Alasan wajib diisi, '.self::REASON_MIN_LENGTH.'–'.self::REASON_MAX_LENGTH.' karakter.');
+        }
+
+        DB::transaction(function () use ($settlementId, $answer, $reason, $actorId): void {
+            $settlement = Settlement::query()->withoutGlobalScope('tenant')->whereKey($settlementId)->lockForUpdate()->firstOrFail();
+
+            if ($settlement->status !== SettlementStatus::Paid) {
+                throw PartnerException::make('form', 'Penarikan ini belum dibayar atau pembayarannya dibatalkan. Muat ulang halaman.');
+            }
+
+            if ($settlement->receipt_status === ReceiptStatus::Received) {
+                throw PartnerException::make('form', 'Uang penarikan ini sudah dikonfirmasi diterima.');
+            }
+
+            if ($settlement->receipt_status === $answer) {
+                throw PartnerException::make('form', 'Laporan belum diterima sudah dikirim. Pesantren sedang memeriksanya.');
+            }
+
+            $settlement->forceFill(['receipt_status' => $answer, 'receipt_note' => $reason, 'receipt_at' => now(), 'receipt_by' => $actorId, 'receipt_remind_on' => null])->save();
+            $this->record($answer === ReceiptStatus::Received ? PartnerAuditAction::RECEIPT_CONFIRMED : PartnerAuditAction::RECEIPT_DISPUTED, $settlement, ['total' => $settlement->total]);
+
+            if ($answer === ReceiptStatus::NotReceived) {
+                $this->notifications->receiptDisputed($settlement, $actorId);
+            }
+        });
+    }
+
+    /**
+     * Ingatkan mitra yang belum menjawab, sekali per pembayaran; tidak pernah dianggap diterima otomatis.
+     *
+     * @return int jumlah penarikan yang diingatkan
+     */
+    public function remindReceipts(string $today): int
+    {
+        $count = 0;
+
+        foreach (DB::table('pt_settlements')->where('receipt_remind_on', '<=', $today)->orderBy('receipt_remind_on')->orderBy('id')->limit(200)->pluck('id') as $id) {
+            // Ditandai dulu, supaya dua proses bersamaan tidak mengingatkan dua kali.
+            if (DB::table('pt_settlements')->where('id', $id)->whereNotNull('receipt_remind_on')->update(['receipt_remind_on' => null]) === 0) {
+                continue;
+            }
+
+            $this->notifications->receiptReminder(Settlement::query()->withoutGlobalScope('tenant')->whereKey($id)->firstOrFail());
+            $count++;
+        }
+
+        return $count;
+    }
+
+    /**
      * Pengajuan pengeluarannya disetujui, dibayar, ditutup, atau realisasinya dibatalkan (di transaksi Finance).
      */
     public function onExpenseChanged(LinkedExpenseChanged $event): void
@@ -250,6 +314,12 @@ final class ManageSettlements
 
         $settlement = Settlement::query()->withoutGlobalScope('tenant')->where('tenant_id', $event->tenantId)->whereKey($event->sourceId)->lockForUpdate()->firstOrFail();
         $previous = $settlement->status;
+
+        // Sudah dikonfirmasi mitra → pembayarannya tidak bisa dibatalkan (§7.2 butir 8).
+        if ($previous === SettlementStatus::Paid && $settlement->receipt_status === ReceiptStatus::Received) {
+            throw new ExpenseRejected("Mitra sudah mengonfirmasi uang {$settlement->number} diterima, jadi pembayarannya tidak bisa dibatalkan.");
+        }
+
         [$settlement->status, $action] = match ($event->status) {
             LinkedExpenseChanged::PAID => [SettlementStatus::Paid, PartnerAuditAction::SETTLEMENT_PAID],
             LinkedExpenseChanged::CLOSED => [SettlementStatus::Cancelled, PartnerAuditAction::SETTLEMENT_CANCELLED],
@@ -258,6 +328,9 @@ final class ManageSettlements
         $settlement->forceFill([
             'paid_on' => $event->status === LinkedExpenseChanged::PAID ? $event->date : null,
             'cancel_reason' => $event->status === LinkedExpenseChanged::CLOSED ? mb_substr((string) $event->note, 0, 220) : null,
+            // Pembayaran baru = jawaban baru; laporan "belum diterima" ikut hilang saat pembayarannya dibatalkan.
+            'receipt_status' => null, 'receipt_note' => null, 'receipt_at' => null, 'receipt_by' => null,
+            'receipt_remind_on' => $event->status === LinkedExpenseChanged::PAID ? BusinessClock::today()->addDays(self::RECEIPT_REMIND_DAYS)->toDateString() : null,
         ])->save();
 
         // Haknya bebas lagi dan bisa masuk settlement berikutnya (MT-U8).

@@ -7,13 +7,18 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Finance\Contracts\LinkedExpenses;
 use Modules\Partner\Application\Balance\PartnerBalances;
 use Modules\Partner\Application\Settlement\ManageSettlements;
 use Modules\Partner\Application\Settlement\SettlementDirectory;
 use Modules\Partner\Contracts\CurrentPartner;
 use Modules\Partner\Domain\Partner\Partner;
+use Modules\Partner\Domain\Settlement\ReceiptStatus;
 use Modules\Partner\Domain\Settlement\Settlement;
+use Modules\Partner\Domain\Settlement\SettlementStatus;
 use Modules\Partner\Http\Controllers\Concerns\HandlesPartnerActions;
+use Modules\Partner\Http\Controllers\Concerns\SendsPaymentProof;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Usaha saya → Saldo & penarikan (PRD-015 §6.3, §7.2; MT-2, MT-5): hanya penanggung jawab. Mitranya selalu dari akun
@@ -22,12 +27,14 @@ use Modules\Partner\Http\Controllers\Concerns\HandlesPartnerActions;
 final class MySettlementController
 {
     use HandlesPartnerActions;
+    use SendsPaymentProof;
 
     public function __construct(
         private readonly CurrentPartner $current,
         private readonly SettlementDirectory $directory,
         private readonly PartnerBalances $balances,
         private readonly ManageSettlements $settlements,
+        private readonly LinkedExpenses $expenses,
     ) {}
 
     public function index(Request $request): Response
@@ -56,18 +63,32 @@ final class MySettlementController
 
     public function show(string $settlement): Response
     {
-        $partnerId = $this->managedPartnerId();
-        $target = $this->directory->find($this->tenantId(), $settlement);
-
-        if ($target === null || $target->partner_id !== $partnerId) {
-            abort(404);
-        }
+        $target = $this->own($settlement);
+        $payment = $target->status === SettlementStatus::Paid ? $this->expenses->payment($target->tenant_id, LinkedExpenses::SOURCE_PARTNER, $target->id) : null;
 
         return Inertia::render('partner/my-settlement-show', [
             // Alasan pembatalan adalah catatan internal pesantren, jadi tidak dikirim.
             'settlement' => array_diff_key($this->directory->describe($target), ['checked_by' => true]),
             'items' => $this->directory->items($target),
+            'payment' => $payment === null ? null : ['method' => $payment['method'], 'has_proof' => $payment['has_proof']],
+            'reasonMax' => ManageSettlements::REASON_MAX_LENGTH,
         ]);
+    }
+
+    /** Bukti bayar penarikannya sendiri (§7.2 butir 5, MT-6). */
+    public function proof(string $settlement): BinaryFileResponse
+    {
+        return $this->proofResponse($this->expenses, $this->own($settlement));
+    }
+
+    /** Uang sudah diterima, atau belum beserta alasannya (§7.2 butir 6, MT-6). */
+    public function answer(Request $request, string $settlement): RedirectResponse
+    {
+        $target = $this->own($settlement);
+        $answer = ReceiptStatus::tryFrom($this->text($request, 'answer')) ?? abort(422);
+        $this->attempt(fn () => $this->settlements->answerReceipt($target->id, $answer, $this->text($request, 'reason'), $this->actorId()), 'receipt');
+
+        return $this->done($answer === ReceiptStatus::Received ? 'Terima kasih. Uang tercatat sudah diterima.' : 'Laporan dikirim ke bendahara pesantren.');
     }
 
     /**
@@ -87,6 +108,14 @@ final class MySettlementController
         }
 
         return $rows;
+    }
+
+    private function own(string $id): Settlement
+    {
+        $partnerId = $this->managedPartnerId();
+        $settlement = $this->directory->find($this->tenantId(), $id);
+
+        return $settlement === null || $settlement->partner_id !== $partnerId ? abort(404) : $settlement;
     }
 
     private function managedPartnerId(): string

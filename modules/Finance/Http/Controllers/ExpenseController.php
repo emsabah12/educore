@@ -78,7 +78,8 @@ final class ExpenseController
             $own = $row['requested_by_id'] !== null && $row['requested_by_id'] === $membershipId;
             $firstApprover = $row['first_decision'] !== null && $row['first_decision']['by_id'] === $membershipId;
             // Penyetuju pengajuan modul lain tidak boleh membayarnya (§17).
-            $ownDecision = $this->approvers->permission($row['source']) !== null && in_array($membershipId, [$row['decided_by_id'], $row['first_decision']['by_id'] ?? null], true);
+            $registered = $this->approvers->permission($row['source']) !== null;
+            $ownDecision = $registered && in_array($membershipId, [$row['decided_by_id'], $row['first_decision']['by_id'] ?? null], true);
             unset($row['requested_by_id'], $row['decided_by_id'], $row['source']);
 
             if ($row['first_decision'] !== null) {
@@ -99,6 +100,7 @@ final class ExpenseController
                 'can_cancel' => $permissions[$key] && in_array($row['status'], [ExpenseStatus::Requested->value, ExpenseStatus::AwaitingFoundation->value], true),
                 'can_decide' => $canDecide,
                 'can_realize' => $permissions[$key] && ! $ownDecision && $row['status'] === ExpenseStatus::Approved->value,
+                'proof_required' => $registered,
                 'payer_must_differ' => $permissions[$key] && $ownDecision && $row['status'] === ExpenseStatus::Approved->value,
                 'can_void' => $permissions[$key] && $row['status'] === ExpenseStatus::Realized->value,
             ];

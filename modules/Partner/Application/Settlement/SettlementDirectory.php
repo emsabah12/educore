@@ -17,7 +17,7 @@ use Modules\Partner\Domain\Settlement\SettlementStatus;
  * (petugas) atau id mitra dari akun yang login (Usaha saya).
  *
  * @phpstan-type ReadyRow array{partner_id: string, partner: string, organization_id: string, organization: string, ready_count: int, ready: int, later: int}
- * @phpstan-type SettlementRow array{id: string, number: string, partner_id: string, partner: string, organization_id: string, organization: string, cutoff_on: string, total: int, item_count: int, status: string, status_label: string, paid_on: string|null, created_on: string, origin: string, requested_total: int|null, requested_count: int|null, checked_on: string|null, checked_by: string|null}
+ * @phpstan-type SettlementRow array{id: string, number: string, partner_id: string, partner: string, organization_id: string, organization: string, cutoff_on: string, total: int, item_count: int, status: string, status_label: string, paid_on: string|null, created_on: string, origin: string, requested_total: int|null, requested_count: int|null, checked_on: string|null, checked_by: string|null, receipt: string|null, receipt_on: string|null, receipt_note: string|null}
  */
 final class SettlementDirectory
 {
@@ -176,6 +176,9 @@ final class SettlementDirectory
             'requested_count' => $row->requested_count === null ? null : (int) $row->requested_count,
             'checked_on' => $row->checked_at === null ? null : self::day((string) $row->checked_at),
             'checked_by' => $row->checked_by_name === null ? null : (string) $row->checked_by_name,
+            'receipt' => $row->receipt_status === null ? null : (string) $row->receipt_status,
+            'receipt_on' => $row->receipt_at === null ? null : self::day((string) $row->receipt_at),
+            'receipt_note' => $row->receipt_note === null ? null : (string) $row->receipt_note,
         ];
     }
 }

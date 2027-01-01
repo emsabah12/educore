@@ -7,7 +7,7 @@ namespace Modules\Finance\Contracts;
  * saat boot; pengajuan dari sumber itu lalu hanya disetujui pemegang izin tersebut, bukan pemegang izin persetujuan
  * pengeluaran umum. Sumber yang tidak didaftarkan memakai aturan umum.
  *
- * Pengajuan sumber terdaftar juga tidak boleh dibayar oleh orang yang menyetujuinya.
+ * Pengajuan sumber terdaftar juga tidak boleh dibayar oleh orang yang menyetujuinya, dan bukti bayarnya wajib (MT-6).
  */
 final class LinkedExpenseApprovers
 {

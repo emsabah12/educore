@@ -43,4 +43,14 @@ final class LinkedExpenseStore implements LinkedExpenses
             throw new ExpenseRejected($exception->getMessage());
         }
     }
+
+    public function payment(string $tenantId, string $source, string $sourceId): ?array
+    {
+        return $this->expenses->linkedPayment($tenantId, $source, $sourceId);
+    }
+
+    public function proof(string $tenantId, string $source, string $sourceId): ?array
+    {
+        return $this->expenses->linkedProof($tenantId, $source, $sourceId);
+    }
 }

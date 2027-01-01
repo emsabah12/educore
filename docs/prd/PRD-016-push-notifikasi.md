@@ -1,6 +1,6 @@
 # PRD-016 — Push Notifikasi
 
-- **Versi:** 1.3 (2026-12-31: NT-3 selesai; kabar cuti dibatalkan ditambahkan), 1.2 (2026-12-30: NT-2 selesai, NT-3 dibangun), 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
+- **Versi:** 1.4 (2027-01-01: dua kabar penarikan mitra, PRD-015 MT-6), 1.3 (2026-12-31: NT-3 selesai; kabar cuti dibatalkan ditambahkan), 1.2 (2026-12-30: NT-2 selesai, NT-3 dibangun), 1.1 (2026-12-30: NT-1 selesai, NT-2 dibangun), 1.0 (disetujui owner, NT-1 dibangun), 0.1 (draf pertama)
 - **Status:** **DISETUJUI** owner 2026-12-30 (OD-NT-01 s.d. OD-NT-03 sesuai usulan). **NT-1 s.d. NT-3 SELESAI.** Tambahan NT-2b (cuti dibatalkan, disetujui owner 2026-12-31) selesai dibangun, menunggu uji owner.
 - **Bergantung pada:** PRD-000 (akun, akses), PRD-010 §11–§13 (email DM-15, WhatsApp DM-16/17), ADR-001
 - **Asal:** catatan owner 2026-12-30: "push notifikasi aplikasi sepertinya belum ada di terkait semuanya".
@@ -119,7 +119,9 @@ Enam jenis baru, masing-masing punya sakelar HP dan email sendiri:
 | Komplain mitra perlu diperiksa                  | Pemegang izin menangani komplain di lembaga itu, selain pelapornya                                                             |
 | Komplain untuk usaha saya                       | Penanggung jawab mitra yang masih aktif. Pegawai mitra tidak, karena halaman komplain tidak dibuka untuk mereka (PRD-015 §6.3) |
 | Komplain saya ditanggapi; Komplain saya ditolak | Pelapor: orang tua/wali atau petugas yang mencatatnya                                                                          |
-| Settlement dibayar                              | Penanggung jawab mitra, saat uangnya keluar dari kas                                                                           |
+| Penarikan dibayar                               | Penanggung jawab mitra, saat uangnya keluar dari kas                                                                           |
+| Pengingat konfirmasi uang diterima              | Penanggung jawab mitra, sekali, 3 hari setelah dibayar bila belum dijawab (PRD-015 §7.4)                                       |
+| Uang penarikan belum diterima mitra             | Pengelola penarikan di lembaga itu, tanpa alasannya (PRD-015 §7.4)                                                             |
 | Anak tidak hadir                                | Orang tua/wali tercatat                                                                                                        |
 
 **Mitra**

@@ -1,14 +1,22 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
+import { ProofLink } from '@/components/partner/proof-link';
+import { ReceiptAnswer } from '@/components/partner/receipt-answer';
 import { RejectedItems } from '@/components/partner/rejected-items';
 import { SettlementItems } from '@/components/partner/settlement-parts';
 import type {
     SettlementItem,
+    SettlementPayment,
     SettlementRow,
 } from '@/components/partner/settlement-parts';
 import { SettlementSummary } from '@/components/partner/settlement-summary';
 
-type Props = { settlement: SettlementRow; items: SettlementItem[] };
+type Props = {
+    settlement: SettlementRow;
+    items: SettlementItem[];
+    payment: SettlementPayment;
+    reasonMax: number;
+};
 
 const nextStep = {
     DIAJUKAN: 'Menunggu diperiksa kasir pesantren, per santri.',
@@ -18,8 +26,13 @@ const nextStep = {
     DIBATALKAN: 'Dibatalkan pesantren. Haknya kembali ke saldo Anda.',
 };
 
-/** Detail penarikan untuk penanggung jawab mitra (PRD-015 §6.3, §7.2; MT-2, MT-5). */
-export default function MySettlementShow({ settlement, items }: Props) {
+/** Detail penarikan untuk penanggung jawab mitra (PRD-015 §6.3, §7.2; MT-2, MT-5, MT-6). */
+export default function MySettlementShow({
+    settlement,
+    items,
+    payment,
+    reasonMax,
+}: Props) {
     const accepted = items.filter((item) => !item.reject_reason);
 
     return (
@@ -40,7 +53,12 @@ export default function MySettlementShow({ settlement, items }: Props) {
                             {nextStep[settlement.status]}
                         </p>
                     )}
+                    <ProofLink
+                        payment={payment}
+                        href={`/usaha-saya/settlement/${settlement.id}/bukti`}
+                    />
                 </SettlementSummary>
+                <ReceiptAnswer settlement={settlement} reasonMax={reasonMax} />
                 {accepted.length > 0 && (
                     <SettlementItems
                         items={accepted}

@@ -28,6 +28,11 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property CarbonImmutable|null $checked_at
  * @property CarbonImmutable|null $paid_on
  * @property string|null $cancel_reason
+ * @property ReceiptStatus|null $receipt_status
+ * @property string|null $receipt_note
+ * @property CarbonImmutable|null $receipt_at
+ * @property string|null $receipt_by
+ * @property CarbonImmutable|null $receipt_remind_on
  * @property string|null $created_by
  * @property CarbonImmutable|null $created_at
  */
@@ -53,6 +58,7 @@ class Settlement extends Model
             'cutoff_on' => 'immutable_date', 'paid_on' => 'immutable_date', 'total' => 'integer', 'item_count' => 'integer',
             'status' => SettlementStatus::class, 'origin' => SettlementOrigin::class, 'requested_total' => 'integer', 'requested_count' => 'integer',
             'checked_at' => 'immutable_datetime',
+            'receipt_status' => ReceiptStatus::class, 'receipt_at' => 'immutable_datetime', 'receipt_remind_on' => 'immutable_date',
         ];
     }
 

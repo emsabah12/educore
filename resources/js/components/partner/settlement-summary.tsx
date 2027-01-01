@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
     formatDate,
     formatRupiah,
+    ReceiptBadge,
     SettlementBadge,
 } from '@/components/partner/settlement-parts';
 import type { SettlementRow } from '@/components/partner/settlement-parts';
@@ -42,6 +43,12 @@ export function SettlementSummary({
                   string,
               ][])
             : []),
+        ...(settlement.receipt === 'DITERIMA' && settlement.receipt_on
+            ? ([['Diterima mitra', formatDate(settlement.receipt_on)]] as [
+                  string,
+                  string,
+              ][])
+            : []),
         ...extra,
     ];
 
@@ -52,10 +59,13 @@ export function SettlementSummary({
                     <h1 className="text-xl font-semibold">
                         {settlement.number}
                     </h1>
-                    <SettlementBadge
-                        status={settlement.status}
-                        label={settlement.status_label}
-                    />
+                    <div className="flex flex-wrap gap-2">
+                        <SettlementBadge
+                            status={settlement.status}
+                            label={settlement.status_label}
+                        />
+                        <ReceiptBadge row={settlement} />
+                    </div>
                     <p className="text-2xl font-semibold tabular-nums">
                         {formatRupiah(settlement.total)}
                     </p>

@@ -2,6 +2,7 @@
 
 namespace Modules\Partner;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Inertia\Inertia;
@@ -12,6 +13,7 @@ use Modules\Core\Application\Dashboard\DashboardCards;
 use Modules\Core\Application\Membership\MembershipUses;
 use Modules\Core\Application\Notification\EmailNotificationKinds;
 use Modules\Core\Domain\Tenancy\TenantContext;
+use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
 use Modules\Finance\Contracts\LinkedExpenseApprovers;
@@ -27,6 +29,7 @@ use Modules\Partner\Application\Partner\PartnerUnitLookup;
 use Modules\Partner\Application\Settlement\EntitlementLedger;
 use Modules\Partner\Application\Settlement\ManageSettlements;
 use Modules\Partner\Application\Settlement\SettlementDirectory;
+use Modules\Partner\Console\RemindReceiptsCommand;
 use Modules\Partner\Contracts\CurrentPartner;
 use Modules\Partner\Contracts\GuardianComplaints;
 use Modules\Partner\Contracts\PartnerBillingRegistry;
@@ -71,6 +74,15 @@ class PartnerServiceProvider extends ModuleServiceProvider
 
         // Penarikan mitra disetujui Bendahara/Admin Keuangan, bukan Kepala Lembaga/Pimpinan (OD-MT-14, MT-5).
         $this->app->make(LinkedExpenseApprovers::class)->register(LinkedExpenses::SOURCE_PARTNER, PartnerAccess::WITHDRAWALS_APPROVE);
+
+        // Pengingat konfirmasi uang diterima (§7.2 butir 6, MT-6).
+        if ($this->app->runningInConsole()) {
+            $this->commands([RemindReceiptsCommand::class]);
+        }
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command('partner:remind-receipts')->dailyAt('07:00')->timezone(BusinessClock::timezone())->withoutOverlapping();
+        });
 
         PartnerAccess::register($this->app->make(AccessCatalog::class));
         AuditAction::registerLabels(PartnerAuditAction::labels());

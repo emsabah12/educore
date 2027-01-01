@@ -35,6 +35,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('mitra/settlement/{settlement}', [SettlementController::class, 'show'])->whereUuid('settlement')->name('partner.settlements.show');
     Route::post('mitra/settlement/{settlement}/batalkan', [SettlementController::class, 'cancel'])->whereUuid('settlement')->name('partner.settlements.cancel');
 
+    Route::get('mitra/settlement/{settlement}/bukti', [SettlementController::class, 'proof'])->whereUuid('settlement')->name('partner.settlements.proof');
+    Route::get('mitra/settlement/{settlement}/tanda-terima', [SettlementController::class, 'receipt'])->whereUuid('settlement')->name('partner.settlements.receipt');
+
     // Penarikan yang diajukan mitra (MT-5): partner.withdrawals.check di lembaganya.
     Route::get('mitra/penarikan', [SettlementController::class, 'requested'])->name('partner.withdrawals.index');
     Route::post('mitra/settlement/{settlement}/periksa', [SettlementController::class, 'check'])->whereUuid('settlement')->name('partner.withdrawals.check');
@@ -59,6 +62,8 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::get('usaha-saya/settlement', [MySettlementController::class, 'index'])->name('partner.my-settlements.index');
     Route::post('usaha-saya/settlement', [MySettlementController::class, 'store'])->middleware('throttle:20,1')->name('partner.my-settlements.store');
     Route::get('usaha-saya/settlement/{settlement}', [MySettlementController::class, 'show'])->whereUuid('settlement')->name('partner.my-settlements.show');
+    Route::get('usaha-saya/settlement/{settlement}/bukti', [MySettlementController::class, 'proof'])->whereUuid('settlement')->name('partner.my-settlements.proof');
+    Route::post('usaha-saya/settlement/{settlement}/konfirmasi', [MySettlementController::class, 'answer'])->whereUuid('settlement')->middleware('throttle:20,1')->name('partner.my-settlements.answer');
     Route::get('usaha-saya', [MyBusinessController::class, 'show'])->name('partner.my-business.show');
     Route::post('usaha-saya/pegawai', [MyBusinessController::class, 'storeEmployee'])->middleware('throttle:20,1')->name('partner.my-business.employees.store');
     Route::post('usaha-saya/pegawai/{member}/akhiri', [MyBusinessController::class, 'endEmployee'])->whereUuid('member')->name('partner.my-business.employees.end');

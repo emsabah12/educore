@@ -1,8 +1,8 @@
 # PRD-015 — Modul Mitra (Pengelola Usaha di Pesantren)
 
-- **Versi:** 1.1 (2026-12-31: MT-5 dibangun, rincian §7.3)
-- **Versi sebelumnya:** 1.0 (2026-12-31: saldo mitra, daftar utang, dan penarikan §7.2 disetujui owner; MT-4 dibangun), 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b), 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
-- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai (`49dbcbc`, diuji owner 2026-12-31). MT-5 selesai dibangun 2026-12-31, menunggu uji owner.
+- **Versi:** 1.2 (2027-01-01: MT-5 selesai; MT-6 dibangun, rincian §7.4)
+- **Versi sebelumnya:** 1.1 (2026-12-31: MT-5 dibangun, rincian §7.3), 1.0 (2026-12-31: saldo mitra, daftar utang, dan penarikan §7.2 disetujui owner; MT-4 dibangun), 0.8 (2026-12-29: MT-2 selesai; MT-3 dibangun, rincian §8b), 0.7 (OD-MT-10 diputuskan; rincian MT-2 §7.1), 0.6 (MT-1b dibangun; rincian akun §6.2), 0.5 (MT-1a dibangun; nama izin disesuaikan format katalog, §9; rincian data §5), 0.4 (OD-MT-09 kedudukan mitra di tingkat yayasan; aturan lihat per lembaga, §9), 0.3 (OD-MT-08 diputuskan; disetujui owner), 0.2 (OD-MT-06 diputuskan; komplain kinerja mitra, §8a), 0.1 (draf pertama)
+- **Status:** **DISETUJUI (2026-12-27)**. Pembangunan dimulai 2026-12-28 [OWNER]. MT-1a (`110b5f6`) dan MT-1b (`8b92c47`) selesai, terpasang di server 2026-12-29. MT-2 selesai (`3336446`), terpasang di server 2026-12-29. MT-3 selesai (`eaadffd`, diuji owner 2026-12-30). MT-4 selesai (`49dbcbc`, diuji owner 2026-12-31). MT-5 selesai (`9c7cc18`, diuji owner 2027-01-01). MT-6 selesai dibangun 2027-01-01, menunggu uji owner.
 - **Bergantung pada:** PRD-000 (akun, akses, audit), PRD-004 (kas, pengeluaran), PRD-007 (pembukuan), ADR-001
 - **Dipakai oleh:** PRD-014 (Laundry); nanti Kantin/Edumart (PRD sendiri)
 
@@ -198,6 +198,18 @@ DIAJUKAN (mitra) → DIPERIKSA (kasir, per santri) → DISETUJUI (Bendahara/Admi
 - Kasir mendapat kartu Beranda **Penarikan mitra perlu diperiksa** (hanya bila ada) dan kabar saat penarikan yang ia periksa disetujui atau ditolak.
 - Alamat halaman lama (`/mitra/settlement`, `/usaha-saya/settlement`) tidak berubah supaya tautan di notifikasi lama tetap jalan.
 
+### 7.4 Rincian MT-6 [ASUMSI]
+
+- **Bukti wajib** untuk setiap pembayaran mitra yang dicatat sejak MT-6, tunai maupun transfer: PDF atau foto, maks. 2 MB. Foto diperkecil di HP sebelum dikirim. Pengeluaran lain tetap tidak wajib berbukti.
+- **Tanda terima** (A4) sudah bisa dicetak sejak penarikan disetujui: dicetak, ditandatangani saat uang diserahkan, difoto, lalu fotonya menjadi buktinya. Pembayaran transfer tidak punya tanda terima; buktinya bukti transfer.
+- Bukti diunduh penanggung jawab mitra dan petugas yang boleh membuka penarikan itu. Nama file aslinya tidak ikut. Pegawai mitra tidak bisa membukanya.
+- **Uang sudah diterima** tidak bisa diubah lagi. **Belum diterima** wajib beralasan 5–200 karakter dan bisa berubah menjadi diterima.
+- Laporan belum diterima dikabarkan ke pemegang `partner.settlements.manage` di lembaga itu. Alasannya hanya dibaca di aplikasi, tidak masuk notifikasi maupun audit.
+- Bila memang belum dibayar, realisasinya dibatalkan di Pengeluaran lalu dibayar ulang; jawaban mitra sebelumnya dihapus. Setelah mitra mengonfirmasi diterima, pembatalan ditolak.
+- **Pengingat** dikirim sekali per pembayaran, pukul 07.00 pada hari ketiga setelah tanggal pembayarannya dicatat.
+- Penarikan yang sudah dibayar sebelum MT-6 tetap bisa dikonfirmasi, tetapi tidak diingatkan dan mungkin tidak punya bukti.
+- Tanpa izin baru.
+
 ## 8. Pembukuan [ASUMSI rincian]
 
 - Akun baru **Utang mitra** (liabilitas), dipakai semua jenis usaha; rincian per mitra dibaca dari modul Mitra.
@@ -301,6 +313,9 @@ Audit: `partner.partner_*`, `partner.unit_*`, `partner.member_*`, `partner.settl
 | MT-U20 | Kasir menyetujui penarikan yang ia periksa                                   | Ditolak                                                       |
 | MT-U21 | Penarikan dibayar                                                            | Kartu Laundri menampilkan tanggalnya; Sudah diambil bertambah |
 | MT-U22 | Mitra melapor belum diterima                                                 | Bendahara diberi tahu; jurnal tidak berubah                   |
+| MT-U23 | Pembayaran mitra dicatat tanpa bukti                                         | Ditolak                                                       |
+| MT-U24 | Realisasi dibatalkan setelah mitra mengonfirmasi diterima                    | Ditolak                                                       |
+| MT-U25 | Mitra tidak menjawab 3 hari                                                  | Diingatkan sekali; tetap belum dikonfirmasi                   |
 
 ## 12. Keputusan terbuka
 

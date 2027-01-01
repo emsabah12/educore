@@ -2,7 +2,9 @@
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -34,6 +36,7 @@ use Tests\Support\NoticeFixtures;
  */
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->travelTo(CarbonImmutable::parse('2026-12-30 09:00:00', BusinessClock::timezone()));
     $this->seed(FirstTenantSeeder::class);
     $this->seed(DevAccountsSeeder::class);
@@ -162,7 +165,12 @@ function pstApprove(mixed $test, Settlement $settlement, string $amount): TestRe
 
 function pstRealize(mixed $test, Settlement $settlement, string $amount): TestResponse
 {
-    return $test->post(route('finance.expenses.realize', ['expense' => $settlement->expense_request_id]), ['account_id' => $test->cash, 'entry_date' => '2026-12-30', 'amount' => $amount]);
+    return $test->post(route('finance.expenses.realize', ['expense' => $settlement->expense_request_id]), ['account_id' => $test->cash, 'entry_date' => '2026-12-30', 'amount' => $amount, 'proof' => pstProof()]);
+}
+
+function pstProof(string $name = 'IMG_kasir_pribadi.jpg'): UploadedFile
+{
+    return UploadedFile::fake()->image($name, 40, 40);
 }
 
 /** @return array<string, int> kode akun → saldo (debit − kredit) jurnal sah */
@@ -799,7 +807,7 @@ test('alur lengkap: kasir membayar dari sesinya; penyetuju dan kasir dikabari ke
     $as($kasir);
     $this->post(route('finance.cashier-sessions.store'), ['organization_id' => $this->smp->id, 'opening_amount' => '500.000'])->assertSessionHasNoErrors();
     $session = (string) DB::table('fn_cashier_sessions')->value('id');
-    $this->post(route('finance.cashier-sessions.pay', ['session' => $session, 'expense' => $settlement->expense_request_id]), ['amount' => '240000'])->assertSessionHasNoErrors();
+    $this->post(route('finance.cashier-sessions.pay', ['session' => $session, 'expense' => $settlement->expense_request_id]), ['amount' => '240000', 'proof' => pstProof()])->assertSessionHasNoErrors();
     expect($settlement->refresh()->status->value)->toBe('DIBAYAR')
         ->and(DB::table('fn_cash_entries')->where('cashier_session_id', $session)->where('direction', 'KELUAR')->value('amount'))->toBe(240000);
 });
@@ -852,4 +860,168 @@ test('database menjaga penarikan: tidak bisa dibayar tanpa pemeriksaan dan penga
         ->and($try(fn () => DB::table('pt_settlements')->update(['origin' => 'PESANTREN'])))->toThrow(QueryException::class);
     $migration = require base_path('modules/Partner/Database/Migrations/2027_01_05_600005_add_withdrawals_to_pt_settlements.php');
     expect(fn () => $migration->down())->toThrow(RuntimeException::class);
+});
+
+/** Settlement Rp 120.000 Laundry A di SMP, sudah disetujui; belum dibayar. */
+function pstApproved(mixed $test): Settlement
+{
+    pstBill($test);
+    pstPay($test, 'Ahmad', '130.000');
+    $settlement = pstSettle($test, $test->a, 120000);
+    pstApprove($test, $settlement, '120000')->assertSessionHasNoErrors();
+
+    return $settlement->refresh();
+}
+
+function pstAnswer(mixed $test, Settlement $settlement, string $answer, ?string $reason = null): TestResponse
+{
+    $response = $test->post(route('partner.my-settlements.answer', ['settlement' => $settlement->id]), ['answer' => $answer, 'reason' => $reason]);
+    expect($response->status())->toBeLessThan(500);
+
+    return $response;
+}
+
+test('bukti bayar wajib untuk penarikan mitra; mitra & petugas bisa mengunduhnya, mitra lain dan pegawai tidak (§7.2 butir 5)', function () {
+    $settlement = pstApproved($this);
+    $realize = fn (array $extra): TestResponse => $this->post(route('finance.expenses.realize', ['expense' => $settlement->expense_request_id]), ['account_id' => $this->cash, 'entry_date' => '2026-12-30', 'amount' => '120000'] + $extra);
+    $realize([])->assertSessionHasErrors('proof');
+    $realize(['proof' => UploadedFile::fake()->create('virus.exe', 10)])->assertSessionHasErrors('proof');
+    expect($settlement->refresh()->status->value)->toBe('DISETUJUI')->and(DB::table('fn_cash_entries')->where('direction', 'KELUAR')->count())->toBe(0);
+    $this->get(route('partner.settlements.proof', ['settlement' => $settlement->id]))->assertNotFound();
+
+    $realize(['proof' => pstProof()])->assertSessionHasNoErrors();
+    expect($settlement->refresh()->status->value)->toBe('DIBAYAR');
+    $this->get(route('partner.settlements.proof', ['settlement' => $settlement->id]))->assertOk();
+
+    pstAsManager($this, $this->a, 'pj.a');
+    // Nama file asli petugas tidak ikut keluar.
+    $this->get(route('partner.my-settlements.proof', ['settlement' => $settlement->id]))->assertOk()->assertDownload("Bukti {$settlement->number}.jpg");
+    $this->get(route('partner.my-settlements.show', ['settlement' => $settlement->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('payment', ['method' => 'TUNAI', 'has_proof' => true])->where('settlement.receipt', null));
+    $this->get(route('partner.settlements.proof', ['settlement' => $settlement->id]))->assertNotFound();
+    $this->post(route('partner.my-business.employees.store'), ['name' => 'Pegawai A', 'username' => 'pegawai.a'])->assertSessionHasNoErrors();
+    $employee = User::query()->where('username', 'pegawai.a')->sole();
+    $employee->forceFill(['must_change_password' => false])->save();
+    $this->flushSession();
+    $this->actingAs($employee);
+    $this->get(route('partner.my-settlements.proof', ['settlement' => $settlement->id]))->assertForbidden();
+    pstAnswer($this, $settlement, 'DITERIMA')->assertForbidden();
+
+    pstAsManager($this, $this->b, 'pj.b');
+    $this->get(route('partner.my-settlements.proof', ['settlement' => $settlement->id]))->assertNotFound();
+    pstAnswer($this, $settlement, 'DITERIMA')->assertNotFound();
+});
+
+test('kasir tidak bisa membayar penarikan dari laci tanpa bukti', function () {
+    $settlement = pstApproved($this);
+    pstAs($this, 'kasir', $this->smp);
+    $this->post(route('finance.cashier-sessions.store'), ['organization_id' => $this->smp->id, 'opening_amount' => '500.000'])->assertSessionHasNoErrors();
+    $session = (string) DB::table('fn_cashier_sessions')->value('id');
+    $this->get(route('finance.cashier-sessions.show', ['session' => $session]))->assertInertia(fn (Assert $page) => $page
+        ->where('payable.0.proof_required', true)->where('payable.0.source_url', "/mitra/settlement/{$settlement->id}"));
+    $pay = fn (array $extra): TestResponse => $this->post(route('finance.cashier-sessions.pay', ['session' => $session, 'expense' => $settlement->expense_request_id]), ['amount' => '120000'] + $extra);
+    $pay([])->assertSessionHasErrors('proof');
+    $pay(['proof' => pstProof()])->assertSessionHasNoErrors();
+    expect($settlement->refresh()->status->value)->toBe('DIBAYAR');
+});
+
+test('tanda terima: bisa dicetak sejak disetujui dan sesudah dibayar tunai, tidak sebelum disetujui', function () {
+    pstBill($this);
+    pstPay($this, 'Ahmad', '130.000');
+    $settlement = pstSettle($this, $this->a, 120000);
+    $receipt = fn (): TestResponse => $this->get(route('partner.settlements.receipt', ['settlement' => $settlement->id]));
+    $receipt()->assertNotFound();
+    pstApprove($this, $settlement, '120000')->assertSessionHasNoErrors();
+    pstAs($this, 'kasir', $this->smp);
+    $receipt()->assertOk()->assertInertia(fn (Assert $page) => $page->component('print/partner-receipt')
+        ->where('words', 'seratus dua puluh ribu rupiah')->where('receiver', 'PJ')->where('date', '2026-12-30')->where('kinds.0.count', 1)->has('payer'));
+    pstAs($this, 'kasir', $this->mts);
+    $receipt()->assertNotFound();
+    pstAsAdmin($this);
+    pstRealize($this, $settlement, '120000')->assertSessionHasNoErrors();
+    $receipt()->assertOk();
+
+    // Transfer: buktinya bukti transfer, jadi tidak ada tanda terima tunai.
+    DB::table('fn_cash_accounts')->where('id', $this->cash)->update(['kind' => 'BANK', 'bank_name' => 'BJB', 'account_number' => '123']);
+    $receipt()->assertNotFound();
+});
+
+test('mitra mengonfirmasi diterima: tanpa jurnal baru, tidak bisa diubah, dan realisasinya tidak bisa dibatalkan (§7.2 butir 6–8)', function () {
+    $settlement = pstApproved($this);
+    pstAsManager($this, $this->a, 'pj.a');
+    pstAnswer($this, $settlement, 'DITERIMA')->assertSessionHasErrors('form', null, 'receipt');
+    pstAsAdmin($this);
+    pstRealize($this, $settlement, '120000')->assertSessionHasNoErrors();
+    $entries = DB::table('fn_cash_entries')->count();
+
+    pstAsManager($this, $this->a, 'pj.a');
+    $this->post(route('partner.my-settlements.answer', ['settlement' => $settlement->id]), ['answer' => 'ENTAH'])->assertStatus(422);
+    pstAnswer($this, $settlement, 'DITERIMA')->assertSessionHasNoErrors();
+    expect($settlement->refresh()->receipt_status?->value)->toBe('DITERIMA')->and($settlement->receipt_remind_on)->toBeNull()
+        ->and(DB::table('fn_cash_entries')->count())->toBe($entries);
+    pstAnswer($this, $settlement, 'BELUM', 'Ternyata kurang')->assertSessionHasErrors('form', null, 'receipt');
+
+    pstAsAdmin($this);
+    $this->post(route('finance.expenses.void-realization', ['expense' => $settlement->expense_request_id]), ['reason' => 'Salah bayar'])->assertSessionHasErrors('reason');
+    expect($settlement->refresh()->status->value)->toBe('DIBAYAR')
+        ->and(DB::table('fn_expense_requests')->where('id', $settlement->expense_request_id)->value('status'))->toBe('DIREALISASI')
+        ->and(DB::table('fn_cash_entries')->where('direction', 'KELUAR')->where('status', 'SAH')->count())->toBe(1);
+    $this->get(route('finance.expenses.file', ['expense' => $settlement->expense_request_id, 'kind' => 'bukti']))->assertOk();
+});
+
+test('mitra melapor belum diterima: bendahara dikabari tanpa alasannya, jurnal tidak berubah; bisa dibayar ulang lalu diterima (MT-U22)', function () {
+    $bendahara = User::factory()->create();
+    CoreFixtures::assignmentRole(CoreFixtures::assign(CoreFixtures::member($bendahara, $this->tenant), $this->smp), 'bendahara');
+    $lain = User::factory()->create();
+    CoreFixtures::assignmentRole(CoreFixtures::assign(CoreFixtures::member($lain, $this->tenant), $this->mts), 'bendahara');
+    pstActivateLedger($this, '2026-12-01');
+    $settlement = pstApproved($this);
+    pstRealize($this, $settlement, '120000')->assertSessionHasNoErrors();
+    $before = pstBalances($this);
+
+    pstAsManager($this, $this->a, 'pj.a');
+    pstAnswer($this, $settlement, 'BELUM', 'x')->assertSessionHasErrors('reason', null, 'receipt');
+    pstAnswer($this, $settlement, 'BELUM', 'Uangnya belum sampai ke saya')->assertSessionHasNoErrors();
+    pstAnswer($this, $settlement, 'BELUM', 'Uangnya belum sampai ke saya')->assertSessionHasErrors('form', null, 'receipt');
+    $notices = NoticeFixtures::inbox($bendahara, 'partner.receipt_disputed');
+    expect($notices)->toHaveCount(1)->and($notices[0]->path)->toBe("/mitra/settlement/{$settlement->id}")
+        ->and(json_encode($notices))->not->toContain('belum sampai')
+        ->and(NoticeFixtures::inbox($lain, 'partner.receipt_disputed'))->toBe([])
+        ->and(DB::table('audit_logs')->where('action', 'partner.settlement_receipt_disputed')->value('changes'))->not->toContain('belum sampai');
+
+    pstAsAdmin($this);
+    expect(pstBalances($this))->toBe($before);
+    $this->get(route('partner.settlements.show', ['settlement' => $settlement->id]))->assertInertia(fn (Assert $page) => $page
+        ->where('settlement.receipt', 'BELUM')->where('settlement.receipt_note', 'Uangnya belum sampai ke saya'));
+    // Memang belum dibayar: realisasinya dibatalkan, laporannya selesai, lalu dibayar ulang.
+    $this->post(route('finance.expenses.void-realization', ['expense' => $settlement->expense_request_id]), ['reason' => 'Belum diserahkan'])->assertSessionHasNoErrors();
+    expect($settlement->refresh()->receipt_status)->toBeNull()->and($settlement->receipt_note)->toBeNull();
+    pstRealize($this, $settlement, '120000')->assertSessionHasNoErrors();
+    pstAsManager($this, $this->a, 'pj.a');
+    pstAnswer($this, $settlement, 'BELUM', 'Masih belum sampai')->assertSessionHasNoErrors();
+    pstAnswer($this, $settlement, 'DITERIMA')->assertSessionHasNoErrors();
+    expect($settlement->refresh()->receipt_status?->value)->toBe('DITERIMA')->and($settlement->receipt_note)->toBeNull();
+});
+
+test('pengingat konfirmasi: sekali, 3 hari sesudah dibayar; tidak untuk yang sudah menjawab atau pembayaran lama', function () {
+    $settlement = pstApproved($this);
+    pstRealize($this, $settlement, '120000')->assertSessionHasNoErrors();
+    pstAsManager($this, $this->a, 'pj.a');
+    $manager = User::query()->where('username', 'pj.a')->sole();
+    $reminders = fn (): int => count(NoticeFixtures::inbox($manager, 'partner.receipt_reminder'));
+    $this->travelTo(CarbonImmutable::parse('2027-01-01 07:00:00', BusinessClock::timezone()));
+    $this->artisan('partner:remind-receipts')->assertSuccessful();
+    expect($reminders())->toBe(0);
+    $this->travelTo(CarbonImmutable::parse('2027-01-02 07:00:00', BusinessClock::timezone()));
+    $this->artisan('partner:remind-receipts')->assertSuccessful();
+    $this->artisan('partner:remind-receipts')->assertSuccessful();
+    // Tidak pernah dianggap diterima otomatis.
+    expect($reminders())->toBe(1)->and($settlement->refresh()->receipt_status)->toBeNull()->and($settlement->status->value)->toBe('DIBAYAR');
+
+    // Dibayar sebelum MT-6: tanpa tanggal pengingat, tetapi tetap bisa dikonfirmasi.
+    $this->travelTo(CarbonImmutable::parse('2027-03-01 07:00:00', BusinessClock::timezone()));
+    $this->artisan('partner:remind-receipts')->assertSuccessful();
+    expect($reminders())->toBe(1);
+    pstAsManager($this, $this->a, 'pj.a');
+    pstAnswer($this, $settlement, 'DITERIMA')->assertSessionHasNoErrors();
 });

@@ -23,6 +23,7 @@ import type {
 import { VerifySession } from '@/components/finance/verify-cashier-session';
 import { FormDialog } from '@/components/form-dialog';
 import Heading from '@/components/heading';
+import { ProofInput } from '@/components/finance/proof-input';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,9 @@ type Payable = {
     requested_by: string | null;
     own_decision: boolean;
     linked: boolean;
+    /** Halaman asalnya, mis. rincian penarikan mitra. */
+    source_url: string | null;
+    proof_required: boolean;
 };
 
 type Props = {
@@ -269,6 +273,17 @@ export default function CashierSession({
                                         <span className="font-semibold whitespace-nowrap tabular-nums">
                                             {formatRupiah(expense.amount)}
                                         </span>
+                                        {expense.source_url && (
+                                            <Button
+                                                asChild
+                                                size="sm"
+                                                variant="outline"
+                                            >
+                                                <Link href={expense.source_url}>
+                                                    Rincian
+                                                </Link>
+                                            </Button>
+                                        )}
                                         {!expense.own_decision && (
                                             <Button
                                                 type="button"
@@ -385,18 +400,22 @@ export default function CashierSession({
                                     />
                                     <InputError message={errors.amount} />
                                 </div>
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="pay-expense-proof">
-                                        {`Bukti atau nota (disarankan, maks. ${limits.fileKb / 1024} MB)`}
-                                    </Label>
-                                    <Input
-                                        id="pay-expense-proof"
-                                        name="proof"
-                                        type="file"
-                                        accept=".pdf,.jpg,.jpeg,.png"
-                                    />
-                                    <InputError message={errors.proof} />
-                                </div>
+                                <ProofInput
+                                    id="pay-expense-proof"
+                                    label={
+                                        paying.proof_required
+                                            ? 'Bukti bayar (wajib)'
+                                            : 'Bukti atau nota (disarankan)'
+                                    }
+                                    hint={
+                                        paying.proof_required
+                                            ? 'Foto tanda terima yang sudah ditandatangani mitra. Cetak dulu dari halaman Rincian. Bukti ini bisa dilihat mitra.'
+                                            : `Foto atau PDF, maks. ${limits.fileKb / 1024} MB.`
+                                    }
+                                    fileKb={limits.fileKb}
+                                    required={paying.proof_required}
+                                    error={errors.proof}
+                                />
                                 <InputError
                                     message={
                                         errors.form ??

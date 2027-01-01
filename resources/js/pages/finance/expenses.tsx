@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
 import Heading from '@/components/heading';
+import { ProofInput } from '@/components/finance/proof-input';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -56,6 +57,8 @@ type Expense = {
     can_cancel: boolean;
     can_decide: boolean;
     can_realize: boolean;
+    /** Pembayaran mitra: bukti bayarnya wajib (PRD-015 §7.2). */
+    proof_required: boolean;
     /** Pengguna ini yang menyetujui, jadi uangnya harus dikeluarkan orang lain. */
     payer_must_differ: boolean;
     can_void: boolean;
@@ -783,19 +786,22 @@ function ExpenseCard({
                                 />
                                 <InputError message={errors.amount} />
                             </div>
-                            <div className="grid gap-1.5">
-                                <Label htmlFor={`real-proof-${expense.id}`}>
-                                    Bukti/nota (disarankan, PDF/JPG/PNG maks.{' '}
-                                    {limits.fileKb / 1024} MB)
-                                </Label>
-                                <Input
-                                    id={`real-proof-${expense.id}`}
-                                    name="proof"
-                                    type="file"
-                                    accept=".pdf,.jpg,.jpeg,.png"
-                                />
-                                <InputError message={errors.proof} />
-                            </div>
+                            <ProofInput
+                                id={`real-proof-${expense.id}`}
+                                label={
+                                    expense.proof_required
+                                        ? 'Bukti bayar (wajib)'
+                                        : 'Bukti atau nota (disarankan)'
+                                }
+                                hint={
+                                    expense.proof_required
+                                        ? 'Bukti transfer, atau foto tanda terima yang sudah ditandatangani. Bukti ini bisa dilihat mitra.'
+                                        : `Foto atau PDF, maks. ${limits.fileKb / 1024} MB.`
+                                }
+                                fileKb={limits.fileKb}
+                                required={expense.proof_required}
+                                error={errors.proof}
+                            />
                         </>
                     )}
                 </ActionForm>

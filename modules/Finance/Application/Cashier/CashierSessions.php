@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Core\Support\BusinessClock;
+use Modules\Finance\Contracts\LinkedExpenseApprovers;
 use Modules\Finance\Domain\Cash\CashEntrySource;
 use Modules\Finance\Domain\Cash\ExpenseStatus;
 use Modules\Finance\Domain\Cashier\CashierSessionStatus;
@@ -33,6 +34,7 @@ final class CashierSessions
     public function __construct(
         private readonly EnrolledStudents $students,
         private readonly CashierDrawer $drawer,
+        private readonly LinkedExpenseApprovers $approvers,
     ) {}
 
     /**
@@ -192,7 +194,7 @@ final class CashierSessions
     /**
      * Pengajuan lembaga ini yang sudah disetujui dan belum dibayar, yang menunggu terlama dulu.
      *
-     * @return list<array{id: string, description: string, amount: int, requested_by: string|null, own_decision: bool, linked: bool}>
+     * @return list<array{id: string, description: string, amount: int, requested_by: string|null, own_decision: bool, linked: bool, source_url: string|null, proof_required: bool}>
      */
     public function payable(string $tenantId, string $organizationId, string $membershipId): array
     {
@@ -201,13 +203,15 @@ final class CashierSessions
         foreach (DB::table('fn_expense_requests as r')->leftJoin('memberships as m', 'm.id', '=', 'r.requested_by_membership_id')->leftJoin('persons as p', 'p.id', '=', 'm.person_id')
             ->where('r.tenant_id', $tenantId)->where('r.organization_id', $organizationId)->where('r.status', ExpenseStatus::Approved->value)
             ->orderBy('r.decided_at')->orderBy('r.id')->limit(100)
-            ->get(['r.id', 'r.description', 'r.approved_amount', 'r.source', 'r.decided_by_membership_id', 'r.first_decided_by_membership_id', 'p.name']) as $row) {
+            ->get(['r.id', 'r.description', 'r.approved_amount', 'r.source', 'r.source_url', 'r.decided_by_membership_id', 'r.first_decided_by_membership_id', 'p.name']) as $row) {
             $rows[] = [
                 'id' => (string) $row->id, 'description' => (string) $row->description, 'amount' => (int) $row->approved_amount,
                 'requested_by' => $row->name === null ? null : (string) $row->name,
                 // Yang menyetujui tidak boleh membayarnya (§6).
                 'own_decision' => in_array($membershipId, [$row->decided_by_membership_id, $row->first_decided_by_membership_id], true),
                 'linked' => $row->source !== null,
+                'source_url' => $row->source_url === null ? null : (string) $row->source_url,
+                'proof_required' => $this->approvers->permission($row->source === null ? null : (string) $row->source) !== null,
             ];
         }
 

@@ -42,6 +42,12 @@ final class PartnerAuditAction
 
     public const SETTLEMENT_CANCELLED = 'partner.settlement_cancelled';
 
+    /** Mitra menyatakan uangnya sudah diterima (MT-6). */
+    public const RECEIPT_CONFIRMED = 'partner.settlement_receipt_confirmed';
+
+    /** Mitra melapor uangnya belum diterima (MT-6). */
+    public const RECEIPT_DISPUTED = 'partner.settlement_receipt_disputed';
+
     public const COMPLAINT_CREATED = 'partner.complaint_created';
 
     public const COMPLAINT_FORWARDED = 'partner.complaint_forwarded';
@@ -74,6 +80,8 @@ final class PartnerAuditAction
             self::SETTLEMENT_PAID => 'Penarikan mitra dibayar',
             self::SETTLEMENT_REOPENED => 'Pembayaran penarikan mitra dibatalkan',
             self::SETTLEMENT_CANCELLED => 'Penarikan mitra dibatalkan',
+            self::RECEIPT_CONFIRMED => 'Uang penarikan diterima mitra',
+            self::RECEIPT_DISPUTED => 'Uang penarikan belum diterima mitra',
             self::COMPLAINT_CREATED => 'Komplain mitra dicatat',
             self::COMPLAINT_FORWARDED => 'Komplain diteruskan ke mitra',
             self::COMPLAINT_REJECTED => 'Komplain mitra ditolak',

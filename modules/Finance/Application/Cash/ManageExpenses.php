@@ -15,7 +15,9 @@ use Modules\Finance\Application\Fee\Rupiah;
 use Modules\Finance\Application\Ledger\LedgerLock;
 use Modules\Finance\Application\Notification\FinanceNotifications;
 use Modules\Finance\Contracts\Events\LinkedExpenseChanged;
+use Modules\Finance\Contracts\ExpenseRejected;
 use Modules\Finance\Contracts\LinkedExpenseApprovers;
+use Modules\Finance\Contracts\LinkedExpenses;
 use Modules\Finance\Domain\Cash\CashAccountKind;
 use Modules\Finance\Domain\Cash\CashDirection;
 use Modules\Finance\Domain\Cash\CashEntrySource;
@@ -333,6 +335,10 @@ final class ManageExpenses
 
                 if ($this->approvers->permission($request->source === null ? null : (string) $request->source) !== null) {
                     $this->assertNotDecidedBy($request, $membershipId);
+
+                    if ($file === null) {
+                        throw FinanceException::make('proof', 'Unggah bukti pembayarannya dulu: foto tanda terima yang sudah ditandatangani, atau bukti transfer.');
+                    }
                 }
 
                 $sessionId = $this->drawerSession($request, $accountId, $day, $value, $membershipId, $fromDrawer);
@@ -482,7 +488,13 @@ final class ManageExpenses
                 organizationId: $this->org($request),
                 tenantId: $tenantId,
             );
-            $this->notify($request, LinkedExpenseChanged::APPROVED);
+
+            try {
+                $this->notify($request, LinkedExpenseChanged::APPROVED);
+            } catch (ExpenseRejected $exception) {
+                // Modul pemiliknya menolak, mis. mitra sudah mengonfirmasi uangnya diterima (PRD-015 §7.2 butir 8).
+                throw FinanceException::make('reason', $exception->getMessage());
+            }
         });
 
         if ($proof !== null) {
@@ -544,6 +556,41 @@ final class ManageExpenses
             'requested_by' => $request->requested_by_membership_id === null ? null : (string) $request->requested_by_membership_id,
             'source' => $request->source === null ? null : (string) $request->source,
         ];
+    }
+
+    /**
+     * Pembayaran pengajuan modul lain yang sudah dibayar (isi kontrak LinkedExpenses::payment), atau null.
+     *
+     * @return array{method: string, paid_by: string|null, has_proof: bool}|null
+     */
+    public function linkedPayment(string $tenantId, string $source, string $sourceId): ?array
+    {
+        $row = DB::table('fn_expense_requests as r')
+            ->join('fn_cash_entries as e', 'e.id', '=', 'r.realized_entry_id')
+            ->join('fn_cash_accounts as a', 'a.id', '=', 'e.account_id')
+            ->leftJoin('memberships as m', 'm.id', '=', 'e.recorded_by_membership_id')
+            ->leftJoin('persons as p', 'p.id', '=', 'm.person_id')
+            ->where('r.tenant_id', $tenantId)->where('r.source', $source)->where('r.source_id', $sourceId)->where('r.status', ExpenseStatus::Realized->value)
+            ->first(['a.kind', 'p.name', 'r.proof_path']);
+
+        return $row === null ? null : [
+            'method' => (string) $row->kind === CashAccountKind::Cash->value ? LinkedExpenses::METHOD_CASH : LinkedExpenses::METHOD_TRANSFER,
+            'paid_by' => $row->name === null ? null : (string) $row->name,
+            'has_proof' => $row->proof_path !== null,
+        ];
+    }
+
+    /**
+     * File bukti pembayaran pengajuan modul lain, atau null bila tidak ada.
+     *
+     * @return array{path: string, name: string}|null
+     */
+    public function linkedProof(string $tenantId, string $source, string $sourceId): ?array
+    {
+        $id = DB::table('fn_expense_requests')->where('tenant_id', $tenantId)->where('source', $source)->where('source_id', $sourceId)
+            ->where('status', ExpenseStatus::Realized->value)->value('id');
+
+        return is_string($id) ? $this->file($tenantId, $id, 'bukti') : null;
     }
 
     /**

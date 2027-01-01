@@ -1,7 +1,9 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
@@ -32,6 +34,7 @@ use Tests\Support\DevAccounts;
  */
 
 beforeEach(function () {
+    Storage::fake('local');
     $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00:00', BusinessClock::timezone()));
     $this->seed(FirstTenantSeeder::class);
     $this->seed(DevAccountsSeeder::class);
@@ -228,7 +231,7 @@ test('kartu menampilkan penarikan mitra per bulan lunas: belum, diproses, atau t
     $this->actingAs($approver)->post(route('finance.expenses.approve', ['expense' => $expense]), ['approved_amount' => '120000'])->assertSessionHasNoErrors();
     $this->flushSession();
     $this->actingAs($this->admin)->post(route('finance.expenses.realize', ['expense' => $expense]), [
-        'account_id' => (string) DB::table('fn_cash_accounts')->where('organization_id', $this->smp->id)->where('kind', 'TUNAI')->value('id'), 'entry_date' => '2026-12-30', 'amount' => '120000',
+        'account_id' => (string) DB::table('fn_cash_accounts')->where('organization_id', $this->smp->id)->where('kind', 'TUNAI')->value('id'), 'entry_date' => '2026-12-30', 'amount' => '120000', 'proof' => UploadedFile::fake()->image('bukti.jpg'),
     ])->assertSessionHasNoErrors();
     expect(DB::table('pt_settlements')->value('status'))->toBe('DIBAYAR');
     $paid = ['status' => 'DITARIK', 'paid_on' => '2026-12-30'];

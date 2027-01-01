@@ -30,7 +30,19 @@ export type SettlementRow = {
     checked_on: string | null;
     /** Tidak dikirim ke halaman mitra. */
     checked_by?: string | null;
+    /** Jawaban mitra sesudah dibayar; null = belum menjawab (MT-6). */
+    receipt: 'DITERIMA' | 'BELUM' | null;
+    receipt_on: string | null;
+    receipt_note: string | null;
 };
+
+/** Pembayaran yang sudah tercatat; null bila belum dibayar. */
+export type SettlementPayment = {
+    method: 'TUNAI' | 'TRANSFER';
+    has_proof: boolean;
+    /** Tidak dikirim ke halaman mitra. */
+    paid_by?: string | null;
+} | null;
 
 export type SettlementItem = {
     id: string;
@@ -77,6 +89,34 @@ export function SettlementBadge({
     label: string;
 }) {
     return <Badge variant={variants[status]}>{label}</Badge>;
+}
+
+const receiptLabels = {
+    DITERIMA: 'Diterima mitra',
+    BELUM: 'Dilaporkan belum diterima',
+} as const;
+
+/** Jawaban mitra di samping status Dibayar; tidak tampil sebelum dibayar. */
+export function ReceiptBadge({ row }: { row: SettlementRow }) {
+    if (row.status !== 'DIBAYAR') {
+        return null;
+    }
+
+    return (
+        <Badge
+            variant={
+                row.receipt === 'BELUM'
+                    ? 'destructive'
+                    : row.receipt === null
+                      ? 'secondary'
+                      : 'outline'
+            }
+        >
+            {row.receipt === null
+                ? 'Belum dikonfirmasi'
+                : receiptLabels[row.receipt]}
+        </Badge>
+    );
 }
 
 /** Tombol Sebelumnya/Berikutnya; tidak tampil bila hanya satu halaman. */
@@ -182,6 +222,7 @@ export function SettlementList({
                                         : row.status_label
                                 }
                             />
+                            <ReceiptBadge row={row} />
                             <span className="font-semibold tabular-nums">
                                 {formatRupiah(row.total)}
                             </span>
