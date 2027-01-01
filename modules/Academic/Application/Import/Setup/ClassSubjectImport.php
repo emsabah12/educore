@@ -59,7 +59,7 @@ final class ClassSubjectImport implements SetupImportKind
         return '/kelas?lembaga='.$context->organization->id;
     }
 
-    public function columns(): array
+    public function columns(?SetupImportContext $context = null): array
     {
         return [
             ['key' => self::CLASS_NAME, 'label' => 'Kelas', 'required' => true, 'hint' => 'Nama kelas di tahun ajaran berjalan, mis. VII-A (lihat daftar di bawah).', 'text' => true],

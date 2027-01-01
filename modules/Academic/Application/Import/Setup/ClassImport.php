@@ -54,7 +54,7 @@ final class ClassImport implements SetupImportKind
         return '/kelas?lembaga='.$context->organization->id;
     }
 
-    public function columns(): array
+    public function columns(?SetupImportContext $context = null): array
     {
         return [
             ['key' => self::NAME, 'label' => 'Nama kelas', 'required' => true, 'hint' => 'Mis. VII-A. Maks. 50 karakter, unik di lembaga & tahun ajaran ini.', 'text' => true],

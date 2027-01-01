@@ -2,6 +2,7 @@
 
 namespace Modules\Academic\Http\Controllers;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -74,6 +75,8 @@ final class SetupImportController
         $kind = $this->kind($jenis);
         $pending = $this->store->current($request->session(), $kind->key(), $this->tenantId());
         $pendingProps = null;
+        $default = $kind->columns();
+        $variants = [];
         $preview = null;
 
         if ($pending !== null) {
@@ -99,12 +102,22 @@ final class SetupImportController
             }
         }
 
+        // Lembaga yang kolomnya berbeda (jadwal metode slot, AC-14d): daftar kolom mengikuti pilihan lembaga.
+        foreach ($this->organizations() as $option) {
+            $columns = $kind->columns(new SetupImportContext($this->tenantId(), $option, null));
+
+            if ($columns !== $default) {
+                $variants[$option->id] = $columns;
+            }
+        }
+
         return Inertia::render('academic/setup-import', [
             'kind' => ['key' => $kind->key(), 'title' => $kind->title(), 'noun' => $kind->noun(), 'sheet' => $kind->sheetName(), 'needsYear' => $kind->needsYear()],
             'pending' => $pendingProps,
             'preview' => $preview,
             'organizations' => $this->organizationOptions(),
-            'columns' => $kind->columns(),
+            'columns' => $default,
+            'columnVariants' => (object) $variants,
             'limits' => ['rows' => SetupImportRunner::MAX_ROWS, 'kilobytes' => self::MAX_KILOBYTES],
         ]);
     }
@@ -259,18 +272,28 @@ final class SetupImportController
     }
 
     /**
+     * Lembaga aktif yang kelasnya boleh dikelola, urut nama.
+     *
+     * @return Collection<int, Organization>
+     */
+    private function organizations(): Collection
+    {
+        return Organization::query()
+            ->whereIn('id', $this->authorization->visibleNodeIds(AcademicAccess::CLASSES_MANAGE))
+            ->where('type', OrganizationType::Lembaga->value)
+            ->where('status', OrganizationStatus::Active->value)
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
      * @return list<array{value: string, label: string}>
      */
     private function organizationOptions(): array
     {
         $options = [];
 
-        foreach (Organization::query()
-            ->whereIn('id', $this->authorization->visibleNodeIds(AcademicAccess::CLASSES_MANAGE))
-            ->where('type', OrganizationType::Lembaga->value)
-            ->where('status', OrganizationStatus::Active->value)
-            ->orderBy('name')
-            ->get() as $organization) {
+        foreach ($this->organizations() as $organization) {
             $options[] = ['value' => (string) $organization->id, 'label' => (string) $organization->name];
         }
 

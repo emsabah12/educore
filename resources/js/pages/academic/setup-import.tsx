@@ -63,6 +63,8 @@ type Props = {
     preview: Preview | null;
     organizations: Option[];
     columns: Column[];
+    /** Lembaga yang kolomnya berbeda, mis. jadwal metode slot (AC-14d). */
+    columnVariants: Record<string, Column[]>;
     limits: { rows: number; kilobytes: number };
 };
 
@@ -94,6 +96,7 @@ export default function SetupImport({
     preview,
     organizations,
     columns,
+    columnVariants,
     limits,
 }: Props) {
     const base = `/akademik/impor/${kind.key}`;
@@ -102,6 +105,8 @@ export default function SetupImport({
         pending?.organization.value ??
             (organizations.length === 1 ? organizations[0].value : ''),
     );
+
+    const columnsOf = (id: string) => columnVariants[id] ?? columns;
 
     return (
         <>
@@ -183,7 +188,7 @@ export default function SetupImport({
                                 Daftar kolom
                             </summary>
                             <ul className="mt-2 space-y-1">
-                                {columns.map((column) => (
+                                {columnsOf(organizationId).map((column) => (
                                     <li key={column.key}>
                                         <span className="font-mono">
                                             {column.key}
@@ -264,7 +269,7 @@ export default function SetupImport({
                         noun={kind.noun}
                         pending={pending}
                         preview={preview}
-                        columns={columns}
+                        columns={columnsOf(pending.organization.value)}
                     />
                 )}
             </div>

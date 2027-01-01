@@ -57,7 +57,7 @@ final class SubjectImport implements SetupImportKind
         return '/akademik/mapel?lembaga='.$context->organization->id;
     }
 
-    public function columns(): array
+    public function columns(?SetupImportContext $context = null): array
     {
         return [
             ['key' => self::NAME, 'label' => 'Nama mata pelajaran', 'required' => true, 'hint' => 'Mis. Fiqih. Maks. 100 karakter, unik di lembaga ini.', 'text' => true],

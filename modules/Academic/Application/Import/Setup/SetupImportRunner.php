@@ -32,7 +32,7 @@ final class SetupImportRunner
      */
     public function run(SetupImportKind $kind, SetupImportContext $context, string $path, string $extension, bool $commit): SetupImportResult
     {
-        $columns = $kind->columns();
+        $columns = $kind->columns($context);
         $raw = $this->reader->read(
             $path,
             $extension === 'xlsx' ? 'xlsx' : 'csv',

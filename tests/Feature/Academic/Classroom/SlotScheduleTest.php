@@ -1,6 +1,7 @@
 <?php
 
 use Carbon\CarbonImmutable;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -10,7 +11,6 @@ use Modules\Academic\Application\Classroom\ManageLessonSlots;
 use Modules\Academic\Application\Classroom\ManageSchedulePeriods;
 use Modules\Academic\Application\Import\Setup\ScheduleImport;
 use Modules\Academic\Application\Import\Setup\SetupImportContext;
-use Modules\Academic\Application\Import\Setup\SetupImportPlan;
 use Modules\Academic\Application\Teaching\AcademicTeachingLoad;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
@@ -205,15 +205,6 @@ test('jadwal di luar slot: mapel boleh diganti tanpa mengubah jam; pindah hari w
     $save(3)->assertSessionHasErrors('slot_from');
 });
 
-test('impor jadwal di lembaga slot hanya menerima jam yang tepat satu blok slot', function () {
-    $context = new SetupImportContext($this->tenant->id, Organization::query()->withoutGlobalScope('tenant')->findOrFail($this->smp), $this->year);
-    $plan = fn (string $start, string $end): SetupImportPlan => app(ScheduleImport::class)->prepare(['kelas' => 'VII-A', 'mapel' => 'Matematika', 'hari' => 'Senin', 'jam_mulai' => $start, 'jam_selesai' => $end], $context);
-
-    expect($plan('07:00', '08:20')->errors)->toBe([])
-        ->and($plan('07:00', '09:15')->errors[0]['message'])->toContain('tidak cocok dengan jam pelajaran hari Senin')
-        ->and($plan('07:10', '08:20')->errors)->toHaveCount(1);
-});
-
 /** @return array<string, mixed>|null pratinjau Cocokkan jadwal lama di halaman Jam pelajaran */
 function slotMatch(TestCase $test): ?array
 {
@@ -311,4 +302,64 @@ test('salin jadwal khusus menurut nomor jam: gabungan & JP ikut; yang bermasalah
 
     $period->update(['status' => SchedulePeriod::ACTIVE]);
     $copy()->assertSessionHasErrors('form');
+});
+
+test('impor jadwal metode slot: kolom jam ke-, template & daftar jam, JP tersimpan, kesalahan dijelaskan', function () {
+    $upload = fn (array $lines, string $kind = 'jadwal'): TestResponse => $this->post(route('academic.setup-import.upload', ['jenis' => $kind]), [
+        'organization_id' => $this->smp, 'file' => UploadedFile::fake()->createWithContent('jadwal.csv', implode("\r\n", $lines)."\r\n"),
+    ]);
+    $page = function (): array {
+        $props = [];
+        $this->get(route('academic.setup-import.show', ['jenis' => 'jadwal']))->assertOk()->assertInertia(function (Assert $page) use (&$props): void {
+            $props = $page->toArray()['props'];
+        });
+
+        return $props;
+    };
+    $keys = fn (array $columns): array => array_column($columns, 'key');
+
+    $props = $page();
+    expect($keys($props['columns']))->toBe(['kelas', 'mapel', 'hari', 'jam_mulai', 'jam_selesai', 'gabung_dengan'])
+        ->and(array_keys((array) $props['columnVariants']))->toBe([$this->smp])
+        ->and($keys($props['columnVariants'][$this->smp]))->toBe(['kelas', 'mapel', 'hari', 'jam_ke_mulai', 'jam_ke_selesai', 'gabung_dengan']);
+
+    $import = app(ScheduleImport::class);
+    $context = new SetupImportContext($this->tenant->id, Organization::query()->withoutGlobalScope('tenant')->findOrFail($this->smp), $this->year);
+    expect($import->reference($context)[3])->toBe(['title' => 'Jam pelajaran paket Reguler (untuk kolom jam_ke_mulai & jam_ke_selesai)', 'header' => ['Hari', 'Jam ke', 'Waktu'], 'rows' => [['Senin', '1', '07.00–07.40'], ['Senin', '2', '07.40–08.20'], ['Senin', '3', '08.35–09.15']]]);
+    $this->get(route('academic.setup-import.template', ['jenis' => 'jadwal', 'lembaga' => $this->smp]))->assertOk();
+
+    // File format jam bebas ditolak dengan menyebut kolom yang kurang.
+    $upload(['kelas,mapel,hari,jam_mulai,jam_selesai', 'VII-A,Matematika,Senin,07:00,08:20'])->assertSessionHasErrors('file');
+    expect(session('errors')->first('file'))->toContain('jam_ke_mulai');
+
+    $upload([
+        'kelas,mapel,hari,jam_ke_mulai,jam_ke_selesai,gabung_dengan',
+        'VII-A,Matematika,Senin,1,2,VII-B',
+        'VII-A,Matematika,Senin,2,3,',
+        'VII-A,Matematika,Senin,3,4,',
+        'VII-A,Matematika,Senin,2,1,',
+        'VII-A,Matematika,Selasa,1,1,',
+        'VII-A,Matematika,Senin,07:00,,',
+        'VII-A,Matematika,Funday,1,1,',
+        'VII-B,Matematika,Senin,2,2,',
+    ])->assertSessionHasNoErrors();
+    $rows = collect($page()['preview']['rows'])->keyBy('line');
+    $message = fn (int $line): string => implode(' | ', array_column($rows[$line]['errors'], 'message'));
+    expect($rows[2]['note'])->toBe('07.00–08.20, 2 JP. Jadwal gabungan: VII-A, VII-B.')
+        ->and($message(3))->toContain('Ada istirahat antara jam ke-2 dan ke-3')
+        ->and($message(4))->toBe('Jam ke-4 tidak ada pada hari Senin (terakhir jam ke-3).')
+        ->and($message(5))->toContain('tidak boleh sebelum jam pertama')
+        ->and($message(6))->toContain('Selasa belum punya jam pelajaran')
+        ->and($message(7))->toContain('bukan jam seperti 07:00')->toContain('Wajib diisi')
+        ->and($message(8))->toBe('Isi Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, atau Ahad.')
+        ->and($message(9))->toContain('Bentrok')
+        ->and(slotRows())->toBe([]);
+
+    $upload(['kelas,mapel,hari,jam_ke_mulai,jam_ke_selesai,gabung_dengan', 'VII-A,Matematika,Senin,1,2,VII-B', 'VII-A,Matematika,Senin,3,3,'])->assertSessionHasNoErrors();
+    $this->post(route('academic.setup-import.save', ['jenis' => 'jadwal']))->assertSessionHasNoErrors();
+    expect(slotRows())->toBe(['1 07:00-08:20 2/-', '1 07:00-08:20 2/-', '1 08:35-09:15 1/-']);
+
+    // Unggah ulang: sudah ada, dilewati.
+    $upload(['kelas,mapel,hari,jam_ke_mulai,jam_ke_selesai', 'VII-A,Matematika,Senin,3,3'])->assertSessionHasNoErrors();
+    expect($page()['preview']['rows'][0]['status'])->toBe('LEWATI');
 });

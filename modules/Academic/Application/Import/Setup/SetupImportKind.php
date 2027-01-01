@@ -29,8 +29,11 @@ interface SetupImportKind
     /** Halaman asal (tautan kembali & tujuan setelah simpan). */
     public function backUrl(SetupImportContext $context): string;
 
-    /** @return list<Column> */
-    public function columns(): array;
+    /**
+     * @param  SetupImportContext|null  $context  lembaga tujuan; kolom bisa berbeda per lembaga (jadwal: metode slot)
+     * @return list<Column>
+     */
+    public function columns(?SetupImportContext $context = null): array;
 
     /**
      * Catatan di lembar Petunjuk.

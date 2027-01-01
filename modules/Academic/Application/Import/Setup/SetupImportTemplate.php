@@ -27,7 +27,7 @@ final class SetupImportTemplate
         $writer->openToFile($path);
 
         try {
-            $this->dataSheet($writer, $kind);
+            $this->dataSheet($writer, $kind, $context);
             $this->guideSheet($writer, $kind, $context);
             $writer->setCurrentSheet($writer->getSheets()[0]);
         } finally {
@@ -35,7 +35,7 @@ final class SetupImportTemplate
         }
     }
 
-    private function dataSheet(Writer $writer, SetupImportKind $kind): void
+    private function dataSheet(Writer $writer, SetupImportKind $kind, SetupImportContext $context): void
     {
         $sheet = $writer->getCurrentSheet();
         $sheet->setName($kind->sheetName());
@@ -47,7 +47,7 @@ final class SetupImportTemplate
         $headerCells = [];
         $emptyCells = [];
 
-        foreach ($kind->columns() as $index => $column) {
+        foreach ($kind->columns($context) as $index => $column) {
             $headerCells[] = Cell::fromValue($column['key'].($column['required'] ? ' *' : ''), $header);
             $emptyCells[] = Cell::fromValue(null, $column['text'] ? $text : $plain);
             $sheet->setColumnWidth(20, $index + 1);
@@ -80,7 +80,7 @@ final class SetupImportTemplate
         $writer->addRow(Row::fromValues([]));
         $writer->addRow(Row::fromValuesWithStyle(['Kolom', 'Wajib', 'Keterangan'], $bold));
 
-        foreach ($kind->columns() as $column) {
+        foreach ($kind->columns($context) as $column) {
             $writer->addRow(Row::fromValues([$column['key'], $column['required'] ? 'Ya' : '', $column['label'].'. '.$column['hint']]));
         }
 
