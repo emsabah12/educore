@@ -43,6 +43,7 @@ use Modules\HR\Contracts\EmployeeLookup;
 use Modules\HR\Contracts\SchoolWeeklyOff;
 use Modules\HR\Contracts\TeachingDuties;
 use Modules\HR\Contracts\TeachingLoad;
+use Modules\HR\Contracts\TeachingPayRules;
 use Modules\HR\Contracts\TeachingSchedule;
 use Modules\HR\Http\Controllers\EmployeeIdCardController;
 
@@ -65,6 +66,7 @@ class HRServiceProvider extends ModuleServiceProvider
         $this->app->singleton(EmployeeLookup::class, EloquentEmployeeLookup::class);
         $this->app->singleton(ActiveEmployees::class, EloquentActiveEmployees::class);
         $this->app->singleton(ApprovedLeaves::class, EloquentApprovedLeaves::class);
+        $this->app->bind(TeachingPayRules::class, TeachingPaySetting::class);
 
         // Jadwal mengajar untuk presensi (PRD-001 §14.1): bawaan kosong; modul Academic menggantinya.
         $this->app->singletonIf(TeachingSchedule::class, NoTeachingSchedule::class);

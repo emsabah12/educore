@@ -51,6 +51,17 @@ type Props = {
     };
     times: Time[];
     classes: { id: string; name: string; entries: Entry[] }[];
+    /** Salin menurut nomor jam (metode slot, AC-14b-2); null = jam bebas atau sudah aktif. */
+    slotCopy: {
+        ready: number;
+        problems: {
+            class: string;
+            subject: string;
+            day: number;
+            time: string;
+            reason: string;
+        }[];
+    } | null;
     /** Paket jam periode (metode slot, AC-14b); null = lembaga memakai jam bebas. */
     slotSets: {
         selected: string | null;
@@ -261,16 +272,33 @@ export default function SchedulePeriodShow(props: Props) {
             <FormDialog
                 open={copying}
                 onOpenChange={setCopying}
-                title="Salin jadwal reguler dengan jam baru"
-                description="Satu baris berlaku untuk semua kelas dan hari yang memakai jam itu. Centang Lewati bila pelajarannya ditiadakan."
+                title={
+                    props.slotCopy
+                        ? 'Salin jadwal reguler menurut nomor jam'
+                        : 'Salin jadwal reguler dengan jam baru'
+                }
+                description={
+                    props.slotCopy
+                        ? 'Jam ke-1 reguler menjadi jam ke-1 di paket jam periode ini, pada hari yang sama. Jumlah JP tidak berubah.'
+                        : 'Satu baris berlaku untuk semua kelas dan hari yang memakai jam itu. Centang Lewati bila pelajarannya ditiadakan.'
+                }
                 wide
             >
-                <CopyForm
-                    url={`${url}/salin`}
-                    times={times}
-                    replacing={total > 0}
-                    onDone={() => setCopying(false)}
-                />
+                {props.slotCopy ? (
+                    <SlotCopyForm
+                        url={`${url}/salin-slot`}
+                        plan={props.slotCopy}
+                        replacing={total > 0}
+                        onDone={() => setCopying(false)}
+                    />
+                ) : (
+                    <CopyForm
+                        url={`${url}/salin`}
+                        times={times}
+                        replacing={total > 0}
+                        onDone={() => setCopying(false)}
+                    />
+                )}
             </FormDialog>
         </>
     );
@@ -475,6 +503,88 @@ function ClassCard({
                 </div>
             ))}
         </section>
+    );
+}
+
+function SlotCopyForm({
+    url,
+    plan,
+    replacing,
+    onDone,
+}: {
+    url: string;
+    plan: NonNullable<Props['slotCopy']>;
+    replacing: boolean;
+    onDone: () => void;
+}) {
+    return (
+        <Form
+            action={url}
+            method="post"
+            errorBag="copySlots"
+            options={{ preserveScroll: true }}
+            onSuccess={onDone}
+            className="space-y-4"
+        >
+            {({ processing, errors }) => (
+                <>
+                    {replacing && (
+                        <p className="rounded-md border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                            Isi periode yang sekarang akan diganti seluruhnya,
+                            termasuk jadwal yang Anda ubah per kelas.
+                        </p>
+                    )}
+                    <p className="text-sm">{plan.ready} jadwal siap disalin.</p>
+                    {plan.problems.length > 0 && (
+                        <div className="space-y-2">
+                            <h3 className="text-sm font-medium">
+                                {plan.problems.length} jadwal tidak bisa disalin
+                            </h3>
+                            <ul className="max-h-60 divide-y overflow-y-auto rounded-md border text-sm">
+                                {plan.problems.map((item) => (
+                                    <li
+                                        key={`${item.class}-${item.day}-${item.time}`}
+                                        className="px-3 py-2"
+                                    >
+                                        {item.class}, {DAYS[item.day - 1]}{' '}
+                                        {clock(item.time)} {item.subject}
+                                        <span className="block text-xs text-muted-foreground">
+                                            {item.reason}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <label className="flex cursor-pointer items-start gap-2 text-sm">
+                                <input
+                                    type="checkbox"
+                                    name="skip_problems"
+                                    value="1"
+                                    className="mt-0.5 size-4 accent-primary"
+                                />
+                                Lewati jadwal ini. Saya isi sendiri lewat Atur
+                                jadwal bila masih diperlukan.
+                            </label>
+                        </div>
+                    )}
+                    <ErrorBox message={errors.skip_problems ?? errors.form} />
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={onDone}
+                        >
+                            Batal
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={processing || plan.ready === 0}
+                        >
+                            {processing ? 'Menyalin…' : 'Salin jadwal'}
+                        </Button>
+                    </div>
+                </>
+            )}
+        </Form>
     );
 }
 

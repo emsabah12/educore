@@ -106,6 +106,8 @@ final class AcademicAuditAction
 
     public const SLOTS_SAVED = 'academic.slots_saved';
 
+    public const SCHEDULE_SLOTS_MATCHED = 'academic.schedule_slots_matched';
+
     public const ATTENDANCE_RECORDED = 'academic.attendance_recorded';
 
     public const ENROLLMENT_REOPENED = 'academic.enrollment_reopened';
@@ -222,6 +224,7 @@ final class AcademicAuditAction
             self::SLOT_SET_UPDATED => 'Paket jam pelajaran diubah',
             self::SLOT_SET_REMOVED => 'Paket jam pelajaran dihapus',
             self::SLOTS_SAVED => 'Jam pelajaran disimpan',
+            self::SCHEDULE_SLOTS_MATCHED => 'Jadwal lama dicocokkan dengan jam pelajaran',
             self::ATTENDANCE_RECORDED => 'Presensi siswa disimpan',
             self::ENROLLMENT_REOPENED => 'Pendaftaran siswa dibuka kembali',
             self::WEEKLY_OFF_DAYS_CHANGED => 'Hari libur mingguan diubah',

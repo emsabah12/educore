@@ -14,6 +14,7 @@ use Modules\Academic\Domain\Classroom\ScheduleEntry;
 use Modules\Academic\Domain\Classroom\SchedulePeriod;
 use Modules\Core\Application\Audit\AuditLogger;
 use Modules\Core\Support\BusinessClock;
+use stdClass;
 
 /**
  * Periode jadwal khusus sebuah lembaga, mis. "Ramadan 1448" (PRD-002 §27.2, AC-14c-1b).
@@ -29,6 +30,7 @@ use Modules\Core\Support\BusinessClock;
  *
  * @phpstan-import-type Period from EffectiveSchedule
  *
+ * @phpstan-type Copied array{start: string, end: string, jp: int|null}
  * @phpstan-type TimeMap array<string, array{start: string, end: string}|null>
  */
 final class ManageSchedulePeriods
@@ -222,55 +224,109 @@ final class ManageSchedulePeriods
             }
 
             $this->assertMap($rows, $map);
-            ScheduleEntry::query()->withoutGlobalScope('tenant')->where('schedule_period_id', $period->id)->delete();
 
             // JP menurut paket jam periode ini (metode slot, AC-14b); jam di luar slot tanpa JP.
             $slotDays = $this->slots->forForm($tenantId, $period->organization_id, $period)['days'] ?? [];
-
-            /** @var array<string, string> $groups gabungan reguler → gabungan baru */
-            $groups = [];
-            $count = 0;
+            $copies = [];
 
             foreach ($rows as $row) {
                 $times = $map[self::timeKey((string) $row->start_time, (string) $row->end_time)] ?? null;
 
-                if ($times === null) {
-                    continue;
+                if ($times !== null) {
+                    $copies[] = [$row, $times + ['jp' => LessonSlots::jpOf($slotDays[(int) $row->day_of_week] ?? [], $times['start'], $times['end'])]];
                 }
-
-                $groupId = $row->schedule_group_id === null ? null : ($groups[(string) $row->schedule_group_id] ??= (string) Str::uuid());
-
-                $entry = new ScheduleEntry;
-                $entry->fill([
-                    'tenant_id' => $tenantId,
-                    'organization_id' => $period->organization_id,
-                    'academic_year_id' => $period->academic_year_id,
-                    'class_id' => (string) $row->class_id,
-                    'class_subject_id' => (string) $row->class_subject_id,
-                    'schedule_group_id' => $groupId,
-                    'schedule_period_id' => $period->id,
-                    'day_of_week' => (int) $row->day_of_week,
-                    'start_time' => $times['start'],
-                    'end_time' => $times['end'],
-                    'source_start_time' => (string) $row->start_time,
-                    'source_end_time' => (string) $row->end_time,
-                    'source_jp_count' => $row->jp_count === null ? null : (int) $row->jp_count,
-                    'jp_count' => LessonSlots::jpOf($slotDays[(int) $row->day_of_week] ?? [], $times['start'], $times['end']),
-                ]);
-                $entry->save();
-                $count++;
             }
 
-            if ($count === 0) {
+            if ($copies === []) {
                 throw ClassException::make('times', 'Semua jam dilewati, jadi tidak ada jadwal yang disalin.');
             }
 
-            // Gabungan yang anggotanya tinggal satu kelas aktif menjadi jadwal biasa (AC-12).
-            $this->groups->dissolveSingles($tenantId);
-            $this->record(AcademicAuditAction::SCHEDULE_PERIOD_FILLED, $period, ['jumlah_jadwal' => $count]);
-
-            return $count;
+            return $this->fill($period, $copies);
         });
+    }
+
+    /**
+     * Isi periode dari jadwal reguler menurut nomor jam pelajaran (metode slot, AC-14b-2): jam ke-1–2 reguler menjadi
+     * jam ke-1–2 di paket jam periode pada hari yang sama. Isi lama diganti seluruhnya.
+     *
+     * @param  bool  $skipProblems  true = jadwal bermasalah (lihat slotPlan) sengaja dilewati
+     * @return int jumlah baris jadwal
+     *
+     * @throws ClassException
+     */
+    public function copyBySlot(string $tenantId, string $periodId, bool $skipProblems): int
+    {
+        return DB::transaction(function () use ($tenantId, $periodId, $skipProblems): int {
+            $period = $this->lock($tenantId, $periodId);
+            $this->assertDraft($period);
+            $plan = $this->slotPlan($period);
+
+            if ($plan === null) {
+                throw ClassException::make('form', 'Lembaga ini tidak memakai metode slot.');
+            }
+
+            if ($plan['problems'] !== [] && ! $skipProblems) {
+                throw ClassException::make('skip_problems', count($plan['problems']).' jadwal tidak bisa disalin. Perbaiki dulu, atau centang untuk melewatinya.');
+            }
+
+            if ($plan['copies'] === []) {
+                throw ClassException::make('form', 'Tidak ada jadwal reguler yang bisa disalin menurut nomor jam.');
+            }
+
+            return $this->fill($period, $plan['copies']);
+        });
+    }
+
+    /**
+     * Rencana salin menurut nomor jam: yang siap disalin dan yang bermasalah beserta alasannya.
+     *
+     * @return array{copies: list<array{0: stdClass, 1: Copied}>, problems: list<array{class: string, subject: string, day: int, time: string, reason: string}>}|null
+     *                                                                                                                                                                null = lembaga ini tidak memakai metode slot
+     */
+    public function slotPlan(SchedulePeriod $period): ?array
+    {
+        $regular = $this->slots->forForm($period->tenant_id, $period->organization_id);
+        $target = $this->slots->forForm($period->tenant_id, $period->organization_id, $period);
+
+        if ($regular === null || $target === null) {
+            return null;
+        }
+
+        $copies = [];
+        $problems = [];
+
+        foreach ($this->regularRows($period) as $row) {
+            $day = (int) $row->day_of_week;
+            $slots = $target['days'][$day] ?? [];
+            $block = LessonSlots::blockOf($regular['days'][$day] ?? [], substr((string) $row->start_time, 0, 5), substr((string) $row->end_time, 0, 5));
+            $reason = match (true) {
+                $block === null => 'Di luar slot',
+                ($slots === [] ? 0 : $slots[count($slots) - 1]['no']) < $block['to'] => self::slotLabel($block)." tidak ada di paket {$target['set']}",
+                default => null,
+            };
+
+            if ($block !== null && $reason === null) {
+                try {
+                    $copies[] = [$row, LessonSlots::pick($slots, $day, $block['from'], $block['to'])];
+                } catch (ClassException) {
+                    $reason = self::slotLabel($block)." terpotong istirahat di paket {$target['set']}";
+                }
+            }
+
+            if ($reason !== null) {
+                $problems[] = [
+                    'class' => (string) $row->class_name,
+                    'subject' => (string) $row->subject,
+                    'day' => $day,
+                    'time' => self::timeKey((string) $row->start_time, (string) $row->end_time),
+                    'reason' => $reason,
+                ];
+            }
+        }
+
+        usort($problems, fn (array $a, array $b): int => strnatcasecmp($a['class'], $b['class']) ?: [$a['day'], $a['time']] <=> [$b['day'], $b['time']]);
+
+        return ['copies' => $copies, 'problems' => $problems];
     }
 
     /**
@@ -357,12 +413,14 @@ final class ManageSchedulePeriods
     /**
      * Baris reguler yang disalin: kelas aktif di lembaga & tahun ajaran periode.
      *
-     * @return list<\stdClass>
+     * @return list<stdClass>
      */
     public function regularRows(SchedulePeriod $period): array
     {
         return array_values(EffectiveSchedule::regular(DB::table('ac_schedule_entries as e'))
             ->join('ac_classes as c', 'c.id', '=', 'e.class_id')
+            ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
+            ->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
             ->where('e.tenant_id', $period->tenant_id)
             ->where('e.organization_id', $period->organization_id)
             ->where('e.academic_year_id', $period->academic_year_id)
@@ -370,7 +428,7 @@ final class ManageSchedulePeriods
             ->orderBy('e.start_time')
             ->orderBy('e.end_time')
             ->orderBy('e.id')
-            ->get(['e.class_id', 'c.name as class_name', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 'e.jp_count'])
+            ->get(['e.class_id', 'c.name as class_name', 's.name as subject', 'e.class_subject_id', 'e.schedule_group_id', 'e.day_of_week', 'e.start_time', 'e.end_time', 'e.jp_count'])
             ->all());
     }
 
@@ -383,9 +441,58 @@ final class ManageSchedulePeriods
     // ── Bantuan ───────────────────────────────────────────────────────────────
 
     /**
+     * Ganti seluruh isi draf dengan salinan jadwal reguler.
+     *
+     * @param  non-empty-list<array{0: stdClass, 1: Copied}>  $copies  baris reguler + jam barunya
+     * @return int jumlah baris jadwal
+     */
+    private function fill(SchedulePeriod $period, array $copies): int
+    {
+        ScheduleEntry::query()->withoutGlobalScope('tenant')->where('schedule_period_id', $period->id)->delete();
+
+        /** @var array<string, string> $groups gabungan reguler → gabungan baru */
+        $groups = [];
+
+        foreach ($copies as [$row, $times]) {
+            $entry = new ScheduleEntry;
+            $entry->fill([
+                'tenant_id' => $period->tenant_id,
+                'organization_id' => $period->organization_id,
+                'academic_year_id' => $period->academic_year_id,
+                'class_id' => (string) $row->class_id,
+                'class_subject_id' => (string) $row->class_subject_id,
+                'schedule_group_id' => $row->schedule_group_id === null ? null : ($groups[(string) $row->schedule_group_id] ??= (string) Str::uuid()),
+                'schedule_period_id' => $period->id,
+                'day_of_week' => (int) $row->day_of_week,
+                'start_time' => $times['start'],
+                'end_time' => $times['end'],
+                'source_start_time' => (string) $row->start_time,
+                'source_end_time' => (string) $row->end_time,
+                'source_jp_count' => $row->jp_count === null ? null : (int) $row->jp_count,
+                'jp_count' => $times['jp'],
+            ]);
+            $entry->save();
+        }
+
+        // Gabungan yang anggotanya tinggal satu kelas aktif menjadi jadwal biasa (AC-12).
+        $this->groups->dissolveSingles($period->tenant_id);
+        $this->record(AcademicAuditAction::SCHEDULE_PERIOD_FILLED, $period, ['jumlah_jadwal' => count($copies)]);
+
+        return count($copies);
+    }
+
+    /**
+     * @param  array{from: int, to: int}  $block
+     */
+    private static function slotLabel(array $block): string
+    {
+        return 'Jam ke-'.$block['from'].($block['to'] > $block['from'] ? '–'.$block['to'] : '');
+    }
+
+    /**
      * Semua jam reguler punya pasangan sah, dan tidak ada kelas yang jamnya jadi beririsan.
      *
-     * @param  list<\stdClass>  $rows
+     * @param  list<stdClass>  $rows
      * @param  TimeMap  $map
      */
     private function assertMap(array $rows, array $map): void

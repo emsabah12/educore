@@ -202,12 +202,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::delete('akademik/jadwal-khusus/{period}', [SchedulePeriodController::class, 'destroy'])->whereUuid('period')->name('academic.schedule-periods.destroy');
     Route::post('akademik/jadwal-khusus/{period}/salin', [SchedulePeriodController::class, 'copy'])->whereUuid('period')->name('academic.schedule-periods.copy');
     Route::put('akademik/jadwal-khusus/{period}/paket-jam', [SchedulePeriodController::class, 'slotSet'])->whereUuid('period')->name('academic.schedule-periods.slot-set');
+    Route::post('akademik/jadwal-khusus/{period}/salin-slot', [SchedulePeriodController::class, 'copyBySlot'])->whereUuid('period')->name('academic.schedule-periods.copy-slots');
     Route::get('akademik/jadwal-khusus/{period}/kelas/{class}', [SchedulePeriodController::class, 'editClass'])->whereUuid(['period', 'class'])->name('academic.schedule-periods.class');
     Route::post('akademik/jadwal-khusus/{period}/draf', [SchedulePeriodController::class, 'draft'])->whereUuid('period')->name('academic.schedule-periods.draft');
 
     // Jam pelajaran: paket jam & slot per hari (AC-14a, PRD-002 §27.3). Kelola: academic.classes.manage di lembaganya.
     Route::get('akademik/jam-pelajaran', [LessonSlotController::class, 'index'])->name('academic.lesson-slots.index');
     Route::post('akademik/jam-pelajaran', [LessonSlotController::class, 'store'])->name('academic.lesson-slots.store');
+    Route::post('akademik/jam-pelajaran/cocokkan', [LessonSlotController::class, 'matchSchedules'])->name('academic.lesson-slots.match');
     Route::patch('akademik/jam-pelajaran/{set}', [LessonSlotController::class, 'update'])->whereUuid('set')->name('academic.lesson-slots.update');
     Route::delete('akademik/jam-pelajaran/{set}', [LessonSlotController::class, 'destroy'])->whereUuid('set')->name('academic.lesson-slots.destroy');
     Route::put('akademik/jam-pelajaran/{set}/slot', [LessonSlotController::class, 'saveSlots'])->whereUuid('set')->name('academic.lesson-slots.slots');

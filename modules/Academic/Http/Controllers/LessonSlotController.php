@@ -11,6 +11,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ManageLessonSlots;
+use Modules\Academic\Application\Classroom\MatchScheduleSlots;
 use Modules\Academic\Application\Classroom\ScheduleData;
 use Modules\Academic\Application\Classroom\ScheduleModeSetting;
 use Modules\Academic\Domain\Classroom\Exceptions\ClassException;
@@ -32,7 +33,7 @@ final class LessonSlotController
         private readonly AuthorizationService $authorization,
     ) {}
 
-    public function index(Request $request, ManageLessonSlots $slots, ScheduleModeSetting $mode): Response
+    public function index(Request $request, ManageLessonSlots $slots, ScheduleModeSetting $mode, MatchScheduleSlots $matcher): Response
     {
         Gate::authorize(AcademicAccess::CLASSES_MANAGE);
         $organizations = $this->organizations();
@@ -50,6 +51,8 @@ final class LessonSlotController
             'selected' => $selected,
             'sets' => $selected === null ? [] : $slots->list($selected),
             'usesSlots' => $selected !== null && $mode->isSlot($this->tenantId(), $selected),
+            // Cocokkan jadwal lama (AC-14b-2); null = metode jam bebas.
+            'match' => $selected === null ? null : $matcher->preview($this->tenantId(), $selected),
             'limits' => ['name' => ManageLessonSlots::NAME_MAX_LENGTH, 'slots' => ManageLessonSlots::MAX_PER_DAY],
         ]);
     }
@@ -134,6 +137,24 @@ final class LessonSlotController
         });
 
         return $this->done('Jam pelajaran disimpan.');
+    }
+
+    /**
+     * Isi JP jadwal lama yang jamnya tepat satu blok slot, sesudah pratinjau (AC-14b-2).
+     */
+    public function matchSchedules(Request $request, MatchScheduleSlots $matcher): RedirectResponse
+    {
+        Gate::authorize(AcademicAccess::CLASSES_MANAGE);
+        $request->validate(['organization_id' => ['required', 'uuid'], 'signature' => ['required', 'string', 'size:64']]);
+        $organizationId = $request->string('organization_id')->value();
+
+        if (! in_array($organizationId, array_column($this->organizations(), 'value'), true)) {
+            abort(404);
+        }
+
+        $count = $this->attempt(fn (): int => $matcher->apply($this->tenantId(), $organizationId, $request->string('signature')->value()));
+
+        return $this->done("JP {$count} jadwal diisi.");
     }
 
     // ── Bantuan ───────────────────────────────────────────────────────────────

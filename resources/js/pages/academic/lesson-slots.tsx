@@ -1,5 +1,5 @@
 import { Form, Head, router } from '@inertiajs/react';
-import { Pencil, Plus, Star, Trash2, X } from 'lucide-react';
+import { ListChecks, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmAction } from '@/components/confirm-action';
 import { FormDialog } from '@/components/form-dialog';
@@ -21,11 +21,27 @@ type SlotSet = {
     days: Record<number, Slot[]>;
 };
 
+type Match = {
+    signature: string;
+    filled: number;
+    off_slot: number;
+    off_classes: string[];
+    minutes_per_jp: number;
+    sections: {
+        name: string;
+        filled: number;
+        off_slot: number;
+        teachers: { name: string; before: number; after: number }[];
+    }[];
+};
+
 type Props = {
     organizations: { value: string; label: string }[];
     selected: string | null;
     sets: SlotSet[];
     usesSlots: boolean;
+    /** Cocokkan jadwal lama (AC-14b-2); null = metode jam bebas. */
+    match: Match | null;
     limits: { name: number; slots: number };
 };
 
@@ -47,6 +63,7 @@ export default function LessonSlots({
     selected,
     sets,
     usesSlots,
+    match,
     limits,
 }: Props) {
     const [adding, setAdding] = useState(false);
@@ -107,6 +124,14 @@ export default function LessonSlots({
                                 Admin Yayasan memilih metode Slot di Pengaturan
                                 akademik.
                             </p>
+                        )}
+
+                        {match && sets.length > 0 && (
+                            <MatchSection
+                                key={selected}
+                                match={match}
+                                organizationId={selected}
+                            />
                         )}
 
                         {sets.length === 0 && (
@@ -324,6 +349,166 @@ export default function LessonSlots({
                 )}
             </FormDialog>
         </>
+    );
+}
+
+/**
+ * Cocokkan jadwal lama (AC-14b-2): jadwal yang jamnya tepat satu blok slot diisi jumlah JP-nya. Karena bisa
+ * mengubah honor, JP per guru sebelum/sesudah ditampilkan dulu.
+ */
+function MatchSection({
+    match,
+    organizationId,
+}: {
+    match: Match;
+    organizationId: string;
+}) {
+    const [open, setOpen] = useState(false);
+
+    if (match.filled === 0 && match.off_slot === 0) {
+        return null;
+    }
+
+    return (
+        <section className="flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1 text-sm">
+                <h2 className="text-base font-medium">Jadwal yang sudah ada</h2>
+                {match.filled > 0 && (
+                    <p>
+                        {match.filled} jadwal cocok dengan jam pelajaran, tetapi
+                        jumlah JP-nya belum diisi atau berbeda.
+                    </p>
+                )}
+                {match.off_slot > 0 && (
+                    <p className="text-muted-foreground">
+                        {match.off_slot} jadwal di luar slot:{' '}
+                        {match.off_classes.join(', ')}. Ubah jamnya di detail
+                        kelas.
+                    </p>
+                )}
+            </div>
+            {match.filled > 0 && (
+                <Button
+                    type="button"
+                    className="shrink-0"
+                    onClick={() => setOpen(true)}
+                >
+                    <ListChecks />
+                    Cocokkan jadwal
+                </Button>
+            )}
+            <FormDialog
+                open={open}
+                onOpenChange={setOpen}
+                title="Cocokkan jadwal lama"
+                description="Hari dan jam tidak berubah. Yang diisi hanya jumlah JP: 1 jam pelajaran = 1 JP."
+                wide
+            >
+                <Form
+                    action={`${BASE_URL}/cocokkan`}
+                    method="post"
+                    errorBag="matchSlots"
+                    options={{ preserveScroll: true }}
+                    onSuccess={() => setOpen(false)}
+                    className="space-y-4"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <input
+                                type="hidden"
+                                name="organization_id"
+                                value={organizationId}
+                            />
+                            <input
+                                type="hidden"
+                                name="signature"
+                                value={match.signature}
+                            />
+                            <p className="text-sm text-muted-foreground">
+                                Honor mengajar memakai JP ini. Sebelumnya JP
+                                dihitung dari durasi, {match.minutes_per_jp}{' '}
+                                menit per JP. Presensi mengajar yang sudah
+                                tercatat tidak berubah.
+                            </p>
+                            {match.sections
+                                .filter((section) => section.filled > 0)
+                                .map((section) => (
+                                    <div
+                                        key={section.name}
+                                        className="space-y-2"
+                                    >
+                                        <h3 className="text-sm font-medium">
+                                            {section.name}: {section.filled}{' '}
+                                            jadwal diisi
+                                        </h3>
+                                        {section.teachers.length > 0 && (
+                                            <TeacherTable
+                                                rows={section.teachers}
+                                            />
+                                        )}
+                                    </div>
+                                ))}
+                            <InputError message={errors.form} />
+                            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => setOpen(false)}
+                                >
+                                    Batal
+                                </Button>
+                                <Button type="submit" disabled={processing}>
+                                    {processing
+                                        ? 'Menyimpan…'
+                                        : `Isi JP ${match.filled} jadwal`}
+                                </Button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </FormDialog>
+        </section>
+    );
+}
+
+function TeacherTable({ rows }: { rows: Match['sections'][0]['teachers'] }) {
+    return (
+        <div className="max-h-72 overflow-y-auto rounded-md border">
+            <table className="w-full text-sm">
+                <thead className="bg-muted/40 text-left text-xs">
+                    <tr>
+                        <th className="px-3 py-2 font-medium">Guru</th>
+                        <th className="px-3 py-2 text-right font-medium">
+                            JP/minggu sekarang
+                        </th>
+                        <th className="px-3 py-2 text-right font-medium">
+                            Sesudah
+                        </th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y">
+                    {rows.map((row, index) => (
+                        <tr key={`${row.name}-${index}`}>
+                            <td className="px-3 py-2">{row.name}</td>
+                            <td className="px-3 py-2 text-right tabular-nums">
+                                {row.before}
+                            </td>
+                            <td
+                                className={
+                                    row.before === row.after
+                                        ? 'px-3 py-2 text-right tabular-nums'
+                                        : 'px-3 py-2 text-right font-semibold tabular-nums'
+                                }
+                            >
+                                {row.after}
+                                {row.before !== row.after &&
+                                    ` (${row.after > row.before ? '+' : '−'}${Math.abs(row.after - row.before)})`}
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
     );
 }
 

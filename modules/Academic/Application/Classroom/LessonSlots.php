@@ -13,6 +13,7 @@ use Modules\Academic\Domain\Classroom\SchedulePeriod;
  *
  * - resolve: "jam ke 1 – jam ke 2" → jam mulai–selesai + jumlah JP (1 slot = 1 JP, OD-AC-42). Blok yang melewati
  *   istirahat (jeda antar-slot) ditolak (OD-AC-43).
+ * - blockOf/pick: nomor slot ↔ jam pada satu hari, dipakai menyalin jadwal ke paket lain (AC-14b-2).
  * - match: kebalikannya, jam mulai–selesai → jumlah JP; null bila tidak tepat satu blok slot ("Di luar slot").
  *
  * @phpstan-type Slot array{no: int, start: string, end: string}
@@ -52,8 +53,18 @@ final class LessonSlots
     public function resolve(string $organizationId, ?SchedulePeriod $period, int $day, int $from, int $to): array
     {
         $set = $this->set($organizationId, $period);
-        $slots = $set === null ? [] : ($this->days($set['id'])[$day] ?? []);
 
+        return self::pick($set === null ? [] : ($this->days($set['id'])[$day] ?? []), $day, $from, $to);
+    }
+
+    /**
+     * @param  list<Slot>  $slots  slot hari itu, urut nomor
+     * @return array{start: string, end: string, jp: int}
+     *
+     * @throws ClassException
+     */
+    public static function pick(array $slots, int $day, int $from, int $to): array
+    {
         if ($slots === []) {
             throw ClassException::make('slot_from', 'Hari '.ScheduleEntry::dayName($day).' belum punya jam pelajaran. Isi dulu di menu Akademik → Jam pelajaran.');
         }
@@ -96,11 +107,22 @@ final class LessonSlots
      */
     public static function jpOf(array $slots, string $start, string $end): ?int
     {
-        $jp = 0;
+        $block = self::blockOf($slots, $start, $end);
+
+        return $block === null ? null : $block['to'] - $block['from'] + 1;
+    }
+
+    /**
+     * @param  list<Slot>  $slots  slot satu hari, urut nomor
+     * @return array{from: int, to: int}|null null bila jam ini bukan tepat satu blok slot
+     */
+    public static function blockOf(array $slots, string $start, string $end): ?array
+    {
+        $from = null;
         $expected = $start;
 
         foreach ($slots as $slot) {
-            if ($jp === 0 && $slot['start'] !== $start) {
+            if ($from === null && $slot['start'] !== $start) {
                 continue;
             }
 
@@ -108,11 +130,11 @@ final class LessonSlots
                 return null;
             }
 
-            $jp++;
+            $from ??= $slot['no'];
             $expected = $slot['end'];
 
             if ($slot['end'] === $end) {
-                return $jp;
+                return ['from' => $from, 'to' => $slot['no']];
             }
         }
 

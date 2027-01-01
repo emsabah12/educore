@@ -73,13 +73,14 @@ final class SchedulePeriodController
         return redirect()->route('academic.schedule-periods.show', ['period' => $period->id]);
     }
 
-    public function show(string $period, SchedulePeriodQuery $query, AttendanceModeSetting $mode, LessonSlots $slots): Response
+    public function show(string $period, SchedulePeriodQuery $query, ManageSchedulePeriods $periods, AttendanceModeSetting $mode, LessonSlots $slots): Response
     {
         $target = $this->find($period);
         $start = $target->start_date->toDateString();
         $end = $target->end_date->toDateString();
         [$state, $label] = SchedulePeriodQuery::state($target->status, $start, $end);
         $draft = $target->status === SchedulePeriod::DRAFT;
+        $plan = $draft ? $periods->slotPlan($target) : null;
 
         return Inertia::render('academic/schedule-periods/show', [
             'period' => [
@@ -93,6 +94,7 @@ final class SchedulePeriodController
                 'state_label' => $label,
             ],
             'times' => $draft ? $query->times($target) : [],
+            'slotCopy' => $plan === null ? null : ['ready' => count($plan['copies']), 'problems' => $plan['problems']],
             'classes' => $query->classes($target),
             // Pilihan paket jam, hanya untuk lembaga bermetode slot (AC-14b).
             'slotSets' => $slots->forForm($target->tenant_id, $target->organization_id, $target) === null ? null : [
@@ -221,6 +223,20 @@ final class SchedulePeriodController
 
         $count = $this->attempt(fn (): int => $periods->copyRegular($target->tenant_id, $target->id, $map));
         $this->toast("{$count} jadwal disalin dengan jam baru. Periksa hasilnya sebelum mengaktifkan.");
+
+        return back();
+    }
+
+    /**
+     * Salin jadwal reguler menurut nomor jam pelajaran (metode slot, AC-14b-2).
+     */
+    public function copyBySlot(Request $request, string $period, ManageSchedulePeriods $periods): RedirectResponse
+    {
+        $target = $this->find($period);
+        $request->validate(['skip_problems' => ['nullable', 'boolean']]);
+
+        $count = $this->attempt(fn (): int => $periods->copyBySlot($target->tenant_id, $target->id, $request->boolean('skip_problems')));
+        $this->toast("{$count} jadwal disalin menurut nomor jam. Periksa hasilnya sebelum mengaktifkan.");
 
         return back();
     }

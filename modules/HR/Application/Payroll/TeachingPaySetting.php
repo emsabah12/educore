@@ -6,6 +6,7 @@ use Closure;
 use Modules\Core\Application\Settings\ScopedSettingResolver;
 use Modules\Core\Application\Settings\SettingDefinition;
 use Modules\HR\Application\Authorization\HrAccess;
+use Modules\HR\Contracts\TeachingPayRules;
 
 /**
  * Aturan berjenjang `hr.teaching_pay` (PRD-001 §16.2, OD-HR-11): honor mengajar per jenjang/lembaga.
@@ -22,7 +23,7 @@ use Modules\HR\Application\Authorization\HrAccess;
  *
  * @phpstan-type TeachingPay array{mode: string, minutes: int, rate: int, period: string}
  */
-final class TeachingPaySetting
+final class TeachingPaySetting implements TeachingPayRules
 {
     public const KEY = 'hr.teaching_pay';
 
@@ -101,6 +102,11 @@ final class TeachingPaySetting
         }
 
         return ['mode' => (string) $value['mode'], 'minutes' => (int) $value['minutes'], 'rate' => (int) $value['rate'], 'period' => (string) ($value['period'] ?? self::PERIOD_KEEP)];
+    }
+
+    public function minutesPerJp(string $tenantId, string $organizationId): int
+    {
+        return $this->for($tenantId, $organizationId)['minutes'];
     }
 
     public static function modeLabel(string $mode): string

@@ -213,3 +213,102 @@ test('impor jadwal di lembaga slot hanya menerima jam yang tepat satu blok slot'
         ->and($plan('07:00', '09:15')->errors[0]['message'])->toContain('tidak cocok dengan jam pelajaran hari Senin')
         ->and($plan('07:10', '08:20')->errors)->toHaveCount(1);
 });
+
+/** @return array<string, mixed>|null pratinjau Cocokkan jadwal lama di halaman Jam pelajaran */
+function slotMatch(TestCase $test): ?array
+{
+    $match = null;
+    $test->get(route('academic.lesson-slots.index', ['lembaga' => $test->smp]))->assertInertia(function (Assert $page) use (&$match): void {
+        $match = $page->toArray()['props']['match'];
+    });
+
+    return $match;
+}
+
+test('cocokkan jadwal lama: pratinjau JP per guru, isi yang tepat cocok saja, gabungan sekali, pratinjau usang ditolak', function () {
+    $joined = (string) Str::uuid();
+    prdRow('VII-A', 'Matematika', 1, '07:00', '08:20')->update(['schedule_group_id' => $joined]);
+    prdRow('VII-B', 'Matematika', 1, '07:00', '08:20')->update(['schedule_group_id' => $joined]);
+    prdRow('VII-A', 'Matematika', 1, '08:35', '09:10');
+    $this->post(route('hr.payroll.teaching-pay'), ['target' => 'lembaga', 'organization_id' => $this->smp, 'mode' => 'JAM_MATI', 'minutes' => 30, 'rate' => '10.000'])->assertSessionHasNoErrors();
+    $apply = fn (string $signature): TestResponse => $this->post(route('academic.lesson-slots.match'), ['organization_id' => $this->smp, 'signature' => $signature]);
+
+    // Per 30 menit: 80 menit = 2 JP, 35 menit = 1 JP.
+    $match = slotMatch($this);
+    expect($match)->toMatchArray(['filled' => 2, 'off_slot' => 1, 'off_classes' => ['VII-A (1)'], 'minutes_per_jp' => 30])
+        ->and($match['sections'])->toBe([['name' => 'Jadwal reguler', 'filled' => 2, 'off_slot' => 1, 'teachers' => [['name' => 'Ani Guru', 'before' => 3, 'after' => 3]]]]);
+
+    $apply(str_repeat('0', 64))->assertSessionHasErrors('form');
+    expect(slotRows())->toBe(['1 07:00-08:20 -/-', '1 07:00-08:20 -/-', '1 08:35-09:10 -/-']);
+
+    $apply($match['signature'])->assertSessionHasNoErrors();
+    expect(slotRows())->toBe(['1 07:00-08:20 2/-', '1 07:00-08:20 2/-', '1 08:35-09:10 -/-'])
+        ->and(slotMatch($this))->toMatchArray(['filled' => 0, 'off_slot' => 1])
+        ->and(DB::table('audit_logs')->where('action', 'academic.schedule_slots_matched')->count())->toBe(1);
+    $apply($match['signature'])->assertSessionHasErrors('form');
+
+    // Paket diubah menjadi slot 20 menit: jadwal yang sama kini 4 JP, tampil sebagai perubahan.
+    app(ManageLessonSlots::class)->saveDays($this->tenant->id, $this->regularSet->id, [1], [['start' => '07:00', 'end' => '07:20'], ['start' => '07:20', 'end' => '07:40'], ['start' => '07:40', 'end' => '08:00'], ['start' => '08:00', 'end' => '08:20']]);
+    expect(slotMatch($this)['sections'][0]['teachers'])->toBe([['name' => 'Ani Guru', 'before' => 3, 'after' => 5]]);
+
+    slotMode($this, 'BEBAS');
+    expect(slotMatch($this))->toBeNull();
+    $apply($match['signature'])->assertSessionHasErrors('form');
+});
+
+test('cocokkan jadwal lama: periode khusus memakai paketnya dan JP asal; periode selesai & lembaga lain tidak disentuh', function () {
+    $period = prdPeriod($this->tenant, $this->smp, $this->year->id);
+    $period->update(['slot_set_id' => $this->ramadanSet->id]);
+    $past = prdPeriod($this->tenant, $this->smp, $this->year->id, '2027-01-04', '2027-01-08');
+    prdRow('VII-A', 'Matematika', 1, '07:00', '07:40', $past->id);
+    prdRow('VII-A', 'Matematika', 1, '08:00', '09:00', $period->id)->update(['source_start_time' => '07:00', 'source_end_time' => '08:20']);
+
+    $match = slotMatch($this);
+    expect($match['filled'])->toBe(1)->and($match['sections'][0]['name'])->toBe('Ramadan');
+    $this->post(route('academic.lesson-slots.match'), ['organization_id' => $this->smp, 'signature' => $match['signature']])->assertSessionHasNoErrors();
+    expect(slotRows())->toBe(['1 07:00-07:40 -/-', '1 08:00-09:00 2/2']);
+
+    $this->flushSession();
+    $mts = CoreFixtures::node($this->tenant, 'U1-MTS')->id;
+    $this->actingAs(DevAccounts::user(AcademicDevSeeder::OPERATOR_USERNAME))
+        ->post(route('academic.lesson-slots.match'), ['organization_id' => $mts, 'signature' => $match['signature']])->assertNotFound();
+});
+
+test('salin jadwal khusus menurut nomor jam: gabungan & JP ikut; yang bermasalah wajib dilewati dengan sengaja', function () {
+    slotAdd($this, ['slot_from' => 1, 'slot_to' => 2, 'join_class_ids' => [prdClass('VII-B')->id]])->assertSessionHasNoErrors();
+    slotAdd($this, ['slot_from' => 3, 'slot_to' => 3])->assertSessionHasNoErrors();
+    $period = prdPeriod($this->tenant, $this->smp, $this->year->id, status: SchedulePeriod::DRAFT);
+    $period->update(['slot_set_id' => $this->ramadanSet->id]);
+    $copy = fn (array $input = []): TestResponse => $this->post(route('academic.schedule-periods.copy-slots', ['period' => $period->id]), $input);
+    $copied = fn (): array => ScheduleEntry::query()->withoutGlobalScope('tenant')->where('schedule_period_id', $period->id)->orderBy('start_time')->orderBy('id')->get()
+        ->map(fn (ScheduleEntry $row): string => substr($row->start_time, 0, 5).'-'.substr($row->end_time, 0, 5)." {$row->jp_count}/{$row->source_jp_count}".($row->schedule_group_id === null ? '' : ' gabungan'))->all();
+    $problems = function () use ($period): array {
+        $plan = [];
+        $this->get(route('academic.schedule-periods.show', ['period' => $period->id]))->assertInertia(function (Assert $page) use (&$plan): void {
+            $plan = $page->toArray()['props']['slotCopy'];
+        });
+
+        return array_column($plan['problems'], 'reason');
+    };
+
+    expect($problems())->toBe([]);
+    $copy()->assertSessionHasNoErrors();
+    expect($copied())->toBe(['08:00-09:00 2/2 gabungan', '08:00-09:00 2/2 gabungan', '09:00-09:30 1/1'])
+        ->and(slotRows())->toHaveCount(6);
+
+    // Paket Ramadan: istirahat sesudah jam ke-1, hanya dua jam; ditambah satu jadwal reguler di luar slot.
+    app(ManageLessonSlots::class)->saveDays($this->tenant->id, $this->ramadanSet->id, [1], [['start' => '08:00', 'end' => '08:30'], ['start' => '08:40', 'end' => '09:10']]);
+    prdRow('VII-B', 'Matematika', 2, '10:00', '10:30');
+    expect($problems())->toBe(['Jam ke-1–2 terpotong istirahat di paket Ramadan', 'Jam ke-3 tidak ada di paket Ramadan', 'Jam ke-1–2 terpotong istirahat di paket Ramadan', 'Di luar slot']);
+    $copy()->assertSessionHasErrors('skip_problems');
+    $copy(['skip_problems' => '1'])->assertSessionHasErrors('form');
+    expect($copied())->toHaveCount(3);
+
+    slotAdd($this, ['slot_from' => 1, 'slot_to' => 1, 'day_of_week' => 1], 'VII-B')->assertSessionHasErrors();
+    $period->update(['slot_set_id' => null]);
+    $copy(['skip_problems' => '1'])->assertSessionHasNoErrors();
+    expect($copied())->toBe(['07:00-08:20 2/2 gabungan', '07:00-08:20 2/2 gabungan', '08:35-09:15 1/1']);
+
+    $period->update(['status' => SchedulePeriod::ACTIVE]);
+    $copy()->assertSessionHasErrors('form');
+});

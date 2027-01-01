@@ -244,12 +244,17 @@
 
 ## Modul Academic
 
-**AC-14b-1 — Isi jadwal lewat slot, JP tersimpan & honor: DIBANGUN, menunggu uji owner** — PRD-002 §27.3, §27.4; PRD-001 §16.2
+**AC-14b-2 — Cocokkan jadwal lama & salin jadwal khusus menurut nomor jam: DIBANGUN, menunggu uji owner** — PRD-002 §27.3, §27.4
+
+- `MatchScheduleSlots` (pratinjau bertanda `signature`, route `academic.lesson-slots.match`); `ManageSchedulePeriods::slotPlan/copyBySlot` (route `academic.schedule-periods.copy-slots`). Kontrak baru `Modules\HR\Contracts\TeachingPayRules` (menit per JP saja). Tanpa migrasi.
+- Test memakai mode pemeliharaan di memori (`phpunit.xml`, `4a795f3`), jadi tidak terganggu `php artisan down` lokal.
+- Berikutnya AC-14d: impor jadwal dengan `jam_ke_mulai` & `jam_ke_selesai`.
+
+**AC-14b-1 — Isi jadwal lewat slot, JP tersimpan & honor: SELESAI (`13e004a`)** — PRD-002 §27.3, §27.4; PRD-001 §16.2
 
 - Migrasi `2027_01_02_200026`: `jp_count` & `source_jp_count` di `ac_schedule_entries` dan `ac_teaching_records`; `slot_set_id` di `ac_schedule_periods`.
 - `LessonSlots` (nomor slot ↔ jam & JP), `ScheduleData::slotFrom/slotTo`, `ManageSchedulePeriods::useSlotSet` (route `academic.schedule-periods.slot-set`). Kontrak `TeachingLoad` mengembalikan menit **dan** JP per pertemuan.
-- Tampilan: `lib/lesson-slots.ts`, `SlotFields` & `SlotLabel` di `schedule-actions.tsx`. Uji: `SlotScheduleTest` (8 tes); helper bersama di `tests/Support/schedule_helpers.php`.
-- Berikutnya AC-14b-2: Cocokkan jadwal lama, salin jadwal khusus menurut nomor jam.
+- Tampilan: `lib/lesson-slots.ts`, `SlotFields` & `SlotLabel` di `schedule-actions.tsx`. Uji: `SlotScheduleTest` (11 tes, termasuk AC-14b-2); helper bersama di `tests/Support/schedule_helpers.php`.
 
 **AC-14a — Metode jadwal & jam pelajaran (paket jam, slot per hari): SELESAI (`f47faaa`)** — PRD-002 §27.3, §27.4
 
