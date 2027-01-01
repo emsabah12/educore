@@ -244,7 +244,13 @@
 
 ## Modul Academic
 
-**AC-14c-2 — Jadwal khusus diisi per kelas: DIBANGUN, menunggu uji owner** — PRD-002 §27.2, §27.4
+**AC-14a — Metode jadwal & jam pelajaran (paket jam, slot per hari): DIBANGUN, menunggu uji owner** — PRD-002 §27.3, §27.4
+
+- Aturan `academic.schedule_mode` (`BEBAS` | `SLOT`, `ScheduleModeSetting`). `Calendar/ModeOverview` & komponen `mode-section.tsx` dipakai bersama Mode presensi (menggantikan `AttendanceModeOverview` & `attendance-mode-section.tsx`).
+- Migrasi `2027_01_02_200025`: `ac_lesson_slot_sets`, `ac_lesson_slots`. `ManageLessonSlots`, `LessonSlotController`, halaman `pages/academic/lesson-slots.tsx`, menu Akademik → **Jam pelajaran**.
+- Form jadwal belum memakai slot (AC-14b); jangan pilih metode Slot di produksi sebelum itu. Uji: `LessonSlotTest` (5 tes).
+
+**AC-14c-2 — Jadwal khusus diisi per kelas: SELESAI (`cf85562`)** — PRD-002 §27.2, §27.4
 
 - `ManageSchedule::add` menerima periode; `update`/`remove` mengenali baris milik periode (draf: bentrok guru tidak menolak). Tanpa migrasi.
 - Halaman `pages/academic/schedule-periods/class.tsx` memakai `ScheduleSection` dari detail kelas; route `academic.schedule-periods.class`. Uji: 4 tes baru di `SchedulePeriodPageTest`.

@@ -14,6 +14,7 @@ use Modules\Academic\Application\Calendar\CalendarAcademicYears;
 use Modules\Academic\Application\Calendar\CalendarSetting;
 use Modules\Academic\Application\Classroom\AcademicTeachingSchedule;
 use Modules\Academic\Application\Classroom\MyClasses;
+use Modules\Academic\Application\Classroom\ScheduleModeSetting;
 use Modules\Academic\Application\Grading\GradingSetting;
 use Modules\Academic\Application\Guardian\AcademicGuardianChildren;
 use Modules\Academic\Application\Guardian\GuardianAccounts;
@@ -99,6 +100,8 @@ class AcademicServiceProvider extends ModuleServiceProvider
             ->define(CalendarSetting::definition())
             // Mode presensi per lembaga (AC-4c).
             ->define(AttendanceModeSetting::definition())
+            // Metode jadwal per lembaga: jam bebas atau slot (AC-14a).
+            ->define(ScheduleModeSetting::definition())
             // Aturan penilaian per lembaga (AC-5a).
             ->define(GradingSetting::definition());
 

@@ -1,5 +1,6 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    AlarmClock,
     ArrowRightLeft,
     Award,
     Banknote,
@@ -347,6 +348,13 @@ const subjectsNavItem: NavItem = {
     title: 'Mata pelajaran',
     href: '/akademik/mapel',
     icon: BookOpen,
+};
+
+// Paket jam & slot per hari (PRD-002 §27.3).
+const lessonSlotsNavItem: NavItem = {
+    title: 'Jam pelajaran',
+    href: '/akademik/jam-pelajaran',
+    icon: AlarmClock,
 };
 
 // Periode jadwal khusus, mis. Ramadan (PRD-002 §27.2).
@@ -862,6 +870,7 @@ export function useNavGroups(): NavGroup[] {
                     subjectsNavItem,
                 ]),
                 ...when(permissions.includes('academic.classes.manage'), [
+                    lessonSlotsNavItem,
                     schedulePeriodsNavItem,
                     classAttendanceNavItem,
                 ]),

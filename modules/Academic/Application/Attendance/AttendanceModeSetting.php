@@ -33,9 +33,12 @@ final class AttendanceModeSetting
         );
     }
 
-    public static function label(string $mode): string
+    /**
+     * @return non-empty-array<string, string> nilai => label, bawaan dulu
+     */
+    public static function modes(): array
     {
-        return $mode === self::LESSON ? 'Per pertemuan' : 'Harian';
+        return [self::DAILY => 'Harian', self::LESSON => 'Per pertemuan'];
     }
 
     /**

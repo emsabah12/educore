@@ -1,6 +1,6 @@
 <?php
 
-namespace Modules\Academic\Application\Attendance;
+namespace Modules\Academic\Application\Calendar;
 
 use Illuminate\Auth\Access\AuthorizationException;
 use Modules\Core\Application\Settings\ScopedSettingResolver;
@@ -14,14 +14,15 @@ use Modules\Core\Domain\Settings\Exceptions\SettingException;
 use Modules\Core\Domain\Settings\ScopedSetting;
 
 /**
- * Bagian "Mode presensi" di halaman Kalender akademik (PRD-002 §17 AC-4c): aturan tersimpan, mode
- * yang berlaku di tiap lembaga aktif, dan penyimpanannya. Hanya Admin Yayasan [OWNER, 2026-10-21]
- * (dicek pemanggil); hak akses, kunci dari atas, dan audit nilai lama & baru tetap lewat Core.
+ * Bagian "pilih satu mode per jenjang/lembaga" di halaman Pengaturan akademik: Mode presensi (PRD-002 §17
+ * AC-4c) dan Metode jadwal (§27.3 AC-14a). Berisi aturan tersimpan, mode yang berlaku di tiap lembaga aktif,
+ * dan penyimpanannya. Hanya Admin Yayasan (dicek pemanggil); hak akses, kunci dari atas, dan audit nilai lama
+ * & baru tetap lewat Core.
  *
  * @phpstan-type ModeRule array{id: string, target: string, mode: string, enforced: bool}
  * @phpstan-type ModeUsage array{id: string, name: string, mode: string, source: string}
  */
-final class AttendanceModeOverview
+final class ModeOverview
 {
     public function __construct(
         private readonly ScopedSettingResolver $settings,
@@ -29,17 +30,15 @@ final class AttendanceModeOverview
     ) {}
 
     /**
+     * @param  non-empty-array<string, string>  $modes  nilai => label; yang pertama adalah bawaan
      * @return array{rules: list<ModeRule>, usage: list<ModeUsage>, modes: list<array{value: string, label: string}>}
      */
-    public function build(string $tenantId): array
+    public function build(string $tenantId, string $key, array $modes): array
     {
         return [
-            'rules' => $this->rules($tenantId),
-            'usage' => $this->usage($tenantId),
-            'modes' => [
-                ['value' => AttendanceModeSetting::DAILY, 'label' => AttendanceModeSetting::label(AttendanceModeSetting::DAILY)],
-                ['value' => AttendanceModeSetting::LESSON, 'label' => AttendanceModeSetting::label(AttendanceModeSetting::LESSON)],
-            ],
+            'rules' => $this->rules($tenantId, $key, $modes),
+            'usage' => $this->usage($tenantId, $key, $modes),
+            'modes' => array_map(fn (string $value, string $label): array => ['value' => $value, 'label' => $label], array_keys($modes), array_values($modes)),
         ];
     }
 
@@ -49,20 +48,21 @@ final class AttendanceModeOverview
      * @throws AuthorizationException
      * @throws SettingException
      */
-    public function assign(?string $organizationId, ?Jenjang $jenjang, string $mode, bool $enforced): ScopedSetting
+    public function assign(string $key, ?string $organizationId, ?Jenjang $jenjang, string $mode, bool $enforced): ScopedSetting
     {
-        return $this->setScopedSetting->handle(AttendanceModeSetting::KEY, $organizationId, $jenjang, $mode, $enforced);
+        return $this->setScopedSetting->handle($key, $organizationId, $jenjang, $mode, $enforced);
     }
 
     /**
+     * @param  non-empty-array<string, string>  $modes
      * @return list<ModeRule>
      */
-    private function rules(string $tenantId): array
+    private function rules(string $tenantId, string $key, array $modes): array
     {
         $settings = ScopedSetting::query()
             ->withoutGlobalScope('tenant')
             ->where('tenant_id', $tenantId)
-            ->where('key', AttendanceModeSetting::KEY)
+            ->where('key', $key)
             ->get();
 
         if ($settings->isEmpty()) {
@@ -90,7 +90,7 @@ final class AttendanceModeOverview
             $rows[] = [
                 'id' => $setting->id,
                 'target' => $target,
-                'mode' => AttendanceModeSetting::label(is_string($setting->value) ? $setting->value : AttendanceModeSetting::DAILY),
+                'mode' => self::label($modes, $setting->value),
                 'enforced' => $setting->is_enforced,
             ];
         }
@@ -101,9 +101,10 @@ final class AttendanceModeOverview
     }
 
     /**
+     * @param  non-empty-array<string, string>  $modes
      * @return list<ModeUsage>
      */
-    private function usage(string $tenantId): array
+    private function usage(string $tenantId, string $key, array $modes): array
     {
         $lembaga = Organization::query()
             ->withoutGlobalScope('tenant')
@@ -116,7 +117,7 @@ final class AttendanceModeOverview
         $rows = [];
 
         foreach ($lembaga as $organization) {
-            $resolved = $this->settings->resolve($tenantId, AttendanceModeSetting::KEY, $organization->id);
+            $resolved = $this->settings->resolve($tenantId, $key, $organization->id);
 
             $source = match ($resolved->source) {
                 SettingPrecedence::SOURCE_ENFORCED => 'Dikunci',
@@ -127,11 +128,21 @@ final class AttendanceModeOverview
             $rows[] = [
                 'id' => $organization->id,
                 'name' => $organization->name,
-                'mode' => AttendanceModeSetting::label($resolved->value === AttendanceModeSetting::LESSON ? AttendanceModeSetting::LESSON : AttendanceModeSetting::DAILY),
+                'mode' => self::label($modes, $resolved->value),
                 'source' => $source,
             ];
         }
 
         return $rows;
+    }
+
+    /**
+     * Nilai yang tidak dikenal dibaca sebagai bawaan.
+     *
+     * @param  non-empty-array<string, string>  $modes
+     */
+    private static function label(array $modes, mixed $value): string
+    {
+        return is_string($value) && isset($modes[$value]) ? $modes[$value] : $modes[array_key_first($modes)];
     }
 }

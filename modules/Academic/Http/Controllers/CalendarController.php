@@ -9,7 +9,6 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use Modules\Academic\Application\Attendance\AttendanceModeOverview;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Calendar\AcademicYearData;
@@ -17,8 +16,10 @@ use Modules\Academic\Application\Calendar\AssignCalendar;
 use Modules\Academic\Application\Calendar\CalendarOverview;
 use Modules\Academic\Application\Calendar\ManageCalendars;
 use Modules\Academic\Application\Calendar\ManageHolidays;
+use Modules\Academic\Application\Calendar\ModeOverview;
 use Modules\Academic\Application\Calendar\SaveAcademicYear;
 use Modules\Academic\Application\Calendar\SetCurrentYear;
+use Modules\Academic\Application\Classroom\ScheduleModeSetting;
 use Modules\Academic\Application\Grading\GradingOverview;
 use Modules\Academic\Application\Grading\GradingRules;
 use Modules\Academic\Domain\Calendar\AcademicCalendar;
@@ -47,7 +48,7 @@ final class CalendarController
         private readonly TenantContext $tenantContext,
     ) {}
 
-    public function index(Request $request, CalendarOverview $overview, AttendanceModeOverview $attendanceModes, GradingOverview $grading): Response
+    public function index(Request $request, CalendarOverview $overview, ModeOverview $modes, GradingOverview $grading): Response
     {
         $this->authorize();
 
@@ -56,7 +57,9 @@ final class CalendarController
         return Inertia::render('academic/calendar', [
             ...$overview->build($this->tenantId(), Str::isUuid($selected) ? $selected : null),
             // Mode presensi per lembaga (AC-4c).
-            'attendanceModes' => $attendanceModes->build($this->tenantId()),
+            'attendanceModes' => $modes->build($this->tenantId(), AttendanceModeSetting::KEY, AttendanceModeSetting::modes()),
+            // Metode jadwal per lembaga (AC-14a).
+            'scheduleModes' => $modes->build($this->tenantId(), ScheduleModeSetting::KEY, ScheduleModeSetting::modes()),
             // Aturan penilaian per lembaga (AC-5a).
             'grading' => $grading->build($this->tenantId()),
             'today' => BusinessClock::todayString(),
@@ -169,7 +172,23 @@ final class CalendarController
     /**
      * Mode presensi (PRD-002 §17 AC-4c) untuk satu jenjang atau lembaga/unit; hanya Admin Yayasan.
      */
-    public function assignAttendanceMode(Request $request, AttendanceModeOverview $attendanceModes): RedirectResponse
+    public function assignAttendanceMode(Request $request, ModeOverview $modes): RedirectResponse
+    {
+        return $this->assignMode($request, $modes, AttendanceModeSetting::KEY, AttendanceModeSetting::modes(), 'mode presensi');
+    }
+
+    /**
+     * Metode jadwal: jam bebas atau slot (PRD-002 §27.3, AC-14a). Hanya Admin Yayasan.
+     */
+    public function assignScheduleMode(Request $request, ModeOverview $modes): RedirectResponse
+    {
+        return $this->assignMode($request, $modes, ScheduleModeSetting::KEY, ScheduleModeSetting::modes(), 'metode jadwal');
+    }
+
+    /**
+     * @param  non-empty-array<string, string>  $options
+     */
+    private function assignMode(Request $request, ModeOverview $modes, string $key, array $options, string $label): RedirectResponse
     {
         $this->authorize();
 
@@ -177,22 +196,23 @@ final class CalendarController
             'target' => ['required', Rule::in(['jenjang', 'lembaga'])],
             'jenjang' => ['nullable', 'required_if:target,jenjang', Rule::enum(Jenjang::class)],
             'organization_id' => ['nullable', 'required_if:target,lembaga', 'uuid'],
-            'mode' => ['required', Rule::in([AttendanceModeSetting::DAILY, AttendanceModeSetting::LESSON])],
+            'mode' => ['required', Rule::in(array_keys($options))],
             'enforced' => ['nullable', 'boolean'],
         ], [
             'jenjang.required_if' => 'Pilih jenjang.',
             'organization_id.required_if' => 'Pilih lembaga atau unit.',
-            'mode.required' => 'Pilih mode presensi.',
+            'mode.required' => "Pilih {$label}.",
         ], [
             'jenjang' => 'jenjang',
             'organization_id' => 'lembaga',
-            'mode' => 'mode presensi',
+            'mode' => $label,
         ]);
 
         $byJenjang = $validated['target'] === 'jenjang';
 
         try {
-            $attendanceModes->assign(
+            $modes->assign(
+                $key,
                 $byJenjang ? null : (string) $validated['organization_id'],
                 $byJenjang ? Jenjang::from((string) $validated['jenjang']) : null,
                 (string) $validated['mode'],
@@ -202,7 +222,7 @@ final class CalendarController
             throw ValidationException::withMessages(['mode' => $exception->getMessage()]);
         }
 
-        return $this->done('Mode presensi disimpan.');
+        return $this->done(ucfirst($label).' disimpan.');
     }
 
     /**

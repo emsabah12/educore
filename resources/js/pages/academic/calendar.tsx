@@ -8,10 +8,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import {
-    AttendanceModeSection,
-    type AttendanceModes,
-} from '@/components/academic/attendance-mode-section';
+import { ModeSection, type ModeData } from '@/components/academic/mode-section';
 import {
     GradingSection,
     type Grading,
@@ -88,7 +85,8 @@ type Props = {
     rules: RuleRow[];
     usage: UsageRow[];
     options: { jenjang: Option[]; organizations: Option[] };
-    attendanceModes: AttendanceModes;
+    attendanceModes: ModeData;
+    scheduleModes: ModeData;
     grading: Grading;
     today: string;
     limits: { maxTerms: number; maxMonths: number };
@@ -184,7 +182,7 @@ function draftOf(year: YearRow): YearDraft {
     };
 }
 
-const TABS = ['tahun', 'pemakaian', 'presensi', 'penilaian'] as const;
+const TABS = ['tahun', 'pemakaian', 'presensi', 'jadwal', 'penilaian'] as const;
 
 /**
  * Halaman Pengaturan akademik (semula "Kalender akademik", PRD-002 §4.4, §6). Hak akses & semua aturan tanggal tetap dicek server;
@@ -198,6 +196,7 @@ export default function AcademicCalendar({
     usage,
     options,
     attendanceModes,
+    scheduleModes,
     grading,
     today,
     limits,
@@ -230,6 +229,7 @@ export default function AcademicCalendar({
                         { value: 'tahun', label: 'Tahun ajaran' },
                         { value: 'pemakaian', label: 'Pemakaian kalender' },
                         { value: 'presensi', label: 'Mode presensi' },
+                        { value: 'jadwal', label: 'Metode jadwal' },
                         { value: 'penilaian', label: 'Penilaian' },
                     ]}
                     value={tab}
@@ -445,8 +445,23 @@ export default function AcademicCalendar({
                 )}
 
                 {tab === 'presensi' && (
-                    <AttendanceModeSection
+                    <ModeSection
+                        title="Mode presensi"
+                        description="Harian: wali kelas mengisi sekali sehari. Per pertemuan: guru pengampu mengisi tiap baris jadwal; presensi harian ditutup. Bawaan: harian."
+                        action="/akademik/kalender/mode-presensi"
+                        empty="Belum ada pengaturan. Semua lembaga memakai presensi harian."
                         data={attendanceModes}
+                        options={options}
+                    />
+                )}
+
+                {tab === 'jadwal' && (
+                    <ModeSection
+                        title="Metode jadwal"
+                        description="Jam bebas: jam mulai dan selesai diketik. Slot jam pelajaran: jadwal diisi dengan nomor jam (jam ke-1, ke-2, …) dari menu Jam pelajaran, dan 1 slot = 1 JP. Jadwal yang sudah ada tidak berubah. Bawaan: jam bebas."
+                        action="/akademik/kalender/metode-jadwal"
+                        empty="Belum ada pengaturan. Semua lembaga memakai jam bebas."
+                        data={scheduleModes}
                         options={options}
                     />
                 )}

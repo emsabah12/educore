@@ -98,6 +98,14 @@ final class AcademicAuditAction
 
     public const SCHEDULE_PERIOD_DEACTIVATED = 'academic.schedule_period_deactivated';
 
+    public const SLOT_SET_ADDED = 'academic.slot_set_added';
+
+    public const SLOT_SET_UPDATED = 'academic.slot_set_updated';
+
+    public const SLOT_SET_REMOVED = 'academic.slot_set_removed';
+
+    public const SLOTS_SAVED = 'academic.slots_saved';
+
     public const ATTENDANCE_RECORDED = 'academic.attendance_recorded';
 
     public const ENROLLMENT_REOPENED = 'academic.enrollment_reopened';
@@ -145,6 +153,8 @@ final class AcademicAuditAction
     public const SUBJECT_AGENDA = 'ac_agenda_event';
 
     public const SUBJECT_SCHEDULE_PERIOD = 'ac_schedule_period';
+
+    public const SUBJECT_SLOT_SET = 'ac_lesson_slot_set';
 
     public const SUBJECT_STUDENT = 'ac_student';
 
@@ -208,6 +218,10 @@ final class AcademicAuditAction
             self::SCHEDULE_PERIOD_FILLED => 'Jadwal periode khusus disalin dari jadwal reguler',
             self::SCHEDULE_PERIOD_ACTIVATED => 'Periode jadwal khusus diaktifkan',
             self::SCHEDULE_PERIOD_DEACTIVATED => 'Periode jadwal khusus dikembalikan ke draf',
+            self::SLOT_SET_ADDED => 'Paket jam pelajaran dibuat',
+            self::SLOT_SET_UPDATED => 'Paket jam pelajaran diubah',
+            self::SLOT_SET_REMOVED => 'Paket jam pelajaran dihapus',
+            self::SLOTS_SAVED => 'Jam pelajaran disimpan',
             self::ATTENDANCE_RECORDED => 'Presensi siswa disimpan',
             self::ENROLLMENT_REOPENED => 'Pendaftaran siswa dibuka kembali',
             self::WEEKLY_OFF_DAYS_CHANGED => 'Hari libur mingguan diubah',

@@ -11,34 +11,49 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 
 /*
- * Bagian "Mode presensi" di halaman Kalender akademik (PRD-002 §17 AC-4c). Hanya Admin Yayasan;
- * pola sama dengan Pemakaian kalender. Semua aturan dicek server.
+ * Bagian "pilih satu mode per jenjang/lembaga" di Pengaturan akademik: Mode presensi (PRD-002 §17 AC-4c) dan
+ * Metode jadwal (§27.3 AC-14a). Hanya Admin Yayasan. Semua aturan dicek server.
  */
 
-export type AttendanceModes = {
+export type ModeData = {
     rules: { id: string; target: string; mode: string; enforced: boolean }[];
     usage: { id: string; name: string; mode: string; source: string }[];
     modes: Option[];
 };
 
-export function AttendanceModeSection({
+type ModeText = {
+    /** Mis. "Mode presensi". */
+    title: string;
+    description: string;
+    /** Alamat penyimpanan. */
+    action: string;
+    /** Isi kotak bila belum ada aturan. */
+    empty: string;
+};
+
+export function ModeSection({
     data,
     options,
+    ...text
 }: {
-    data: AttendanceModes;
+    data: ModeData;
     options: { jenjang: Option[]; organizations: Option[] };
-}) {
+} & ModeText) {
+    const name = text.title.toLowerCase();
+
     return (
-        <section aria-label="Mode presensi" className="space-y-4">
+        <section aria-label={text.title} className="space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <Heading
                     variant="small"
-                    title="Mode presensi"
-                    description="Harian: wali kelas mengisi sekali sehari. Per pertemuan: guru pengampu mengisi tiap baris jadwal; presensi harian ditutup. Bawaan: harian."
+                    title={text.title}
+                    description={text.description}
                 />
-                <RuleDialog label="Atur mode presensi">
+                <RuleDialog label={`Atur ${name}`}>
                     {(close) => (
                         <ModeForm
+                            action={text.action}
+                            name={name}
                             modes={data.modes}
                             options={options}
                             onDone={close}
@@ -52,8 +67,7 @@ export function AttendanceModeSection({
                     <div className="rounded-xl border">
                         {data.rules.length === 0 ? (
                             <p className="p-4 text-sm text-muted-foreground">
-                                Belum ada pengaturan. Semua lembaga memakai
-                                presensi harian.
+                                {text.empty}
                             </p>
                         ) : (
                             <ul className="divide-y">
@@ -83,7 +97,7 @@ export function AttendanceModeSection({
                     {data.usage.length > 0 && (
                         <details className="rounded-xl border">
                             <summary className="cursor-pointer p-4 text-sm font-medium">
-                                Mode yang berlaku di tiap lembaga (
+                                Yang berlaku di tiap lembaga (
                                 {data.usage.length})
                             </summary>
                             <ul className="divide-y border-t">
@@ -113,10 +127,14 @@ export function AttendanceModeSection({
 }
 
 function ModeForm({
+    action,
+    name,
     modes,
     options,
     onDone,
 }: {
+    action: string;
+    name: string;
     modes: Option[];
     options: { jenjang: Option[]; organizations: Option[] };
     onDone: () => void;
@@ -125,9 +143,9 @@ function ModeForm({
 
     return (
         <Form
-            action="/akademik/kalender/mode-presensi"
+            action={action}
             method="post"
-            errorBag="attendanceMode"
+            errorBag="mode"
             options={{ preserveScroll: true }}
             onSuccess={onDone}
             className="space-y-3"
@@ -252,7 +270,7 @@ function ModeForm({
                     </label>
 
                     <Button type="submit" disabled={processing}>
-                        Simpan mode presensi
+                        Simpan {name}
                     </Button>
                 </>
             )}

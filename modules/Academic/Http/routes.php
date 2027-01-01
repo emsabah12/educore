@@ -15,6 +15,7 @@ use Modules\Academic\Http\Controllers\GradeController;
 use Modules\Academic\Http\Controllers\GradeLedgerController;
 use Modules\Academic\Http\Controllers\GuardianAccountController;
 use Modules\Academic\Http\Controllers\GuardianLookupController;
+use Modules\Academic\Http\Controllers\LessonSlotController;
 use Modules\Academic\Http\Controllers\MyChildrenController;
 use Modules\Academic\Http\Controllers\MyClassesController;
 use Modules\Academic\Http\Controllers\ReportCardController;
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // `pemakaian` didaftarkan sebelum `{calendar}`.
     Route::post('akademik/kalender/pemakaian', [CalendarController::class, 'assign'])->name('academic.calendar.assign');
     Route::post('akademik/kalender/mode-presensi', [CalendarController::class, 'assignAttendanceMode'])->name('academic.attendance-mode.assign');
+    Route::post('akademik/kalender/metode-jadwal', [CalendarController::class, 'assignScheduleMode'])->name('academic.schedule-mode.assign');
     Route::post('akademik/kalender/aturan-penilaian', [CalendarController::class, 'assignGrading'])->name('academic.grading.assign');
     Route::patch('akademik/kalender/{calendar}', [CalendarController::class, 'renameCalendar'])->whereUuid('calendar')->name('academic.calendar.update');
     Route::post('akademik/kalender/{calendar}/tahun-ajaran', [CalendarController::class, 'storeYear'])->whereUuid('calendar')->name('academic.years.store');
@@ -201,6 +203,13 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::post('akademik/jadwal-khusus/{period}/salin', [SchedulePeriodController::class, 'copy'])->whereUuid('period')->name('academic.schedule-periods.copy');
     Route::get('akademik/jadwal-khusus/{period}/kelas/{class}', [SchedulePeriodController::class, 'editClass'])->whereUuid(['period', 'class'])->name('academic.schedule-periods.class');
     Route::post('akademik/jadwal-khusus/{period}/draf', [SchedulePeriodController::class, 'draft'])->whereUuid('period')->name('academic.schedule-periods.draft');
+
+    // Jam pelajaran: paket jam & slot per hari (AC-14a, PRD-002 §27.3). Kelola: academic.classes.manage di lembaganya.
+    Route::get('akademik/jam-pelajaran', [LessonSlotController::class, 'index'])->name('academic.lesson-slots.index');
+    Route::post('akademik/jam-pelajaran', [LessonSlotController::class, 'store'])->name('academic.lesson-slots.store');
+    Route::patch('akademik/jam-pelajaran/{set}', [LessonSlotController::class, 'update'])->whereUuid('set')->name('academic.lesson-slots.update');
+    Route::delete('akademik/jam-pelajaran/{set}', [LessonSlotController::class, 'destroy'])->whereUuid('set')->name('academic.lesson-slots.destroy');
+    Route::put('akademik/jam-pelajaran/{set}/slot', [LessonSlotController::class, 'saveSlots'])->whereUuid('set')->name('academic.lesson-slots.slots');
 
     // Kelas saya (AC-3d): wali kelas & guru pengampu yang sedang login. Akses dari data penugasan mengajar.
     Route::get('kelas-saya', [MyClassesController::class, 'index'])->name('academic.my-classes.index');
