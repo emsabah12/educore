@@ -26,7 +26,8 @@
              Laragon/php.ini bawaan 512 MB → "Allowed memory size exhausted". -->
         <ini name="memory_limit" value="1536M"/>
         <env name="APP_ENV" value="testing"/>
-        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <!-- Di memori, bukan berkas storage/framework/down: test tidak terganggu (atau mengganggu) `artisan down` lokal. -->
+        <env name="APP_MAINTENANCE_DRIVER" value="array"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
