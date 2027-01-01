@@ -9,8 +9,10 @@ use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\ClassSubject;
 use Modules\Academic\Domain\Classroom\Exceptions\ClassException;
 use Modules\Academic\Domain\Classroom\ScheduleEntry;
+use Modules\Academic\Domain\Classroom\SchedulePeriod;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Application\Audit\AuditLogger;
+use Modules\Core\Support\BusinessClock;
 
 /**
  * Jadwal pelajaran mingguan per kelas (PRD-002 §16 AC-3c): tambah, ubah, hapus baris jadwal.
@@ -25,6 +27,10 @@ use Modules\Core\Application\Audit\AuditLogger;
  * (satu baris per kelas, `schedule_group_id` sama); ubah hari/jam berlaku untuk seluruh gabungan; kelas
  * yang dilepas dari gabungan kehilangan baris itu; gabungan yang tinggal satu kelas jadi jadwal biasa.
  *
+ * Periode jadwal khusus (PRD-002 §27.2, AC-14c-2): baris bisa milik periode, mis. Ramadan. Di periode draf bentrok
+ * guru dibiarkan (halaman periode menampilkannya sebagai peringatan, aktivasi memeriksanya); bentrok kelas tetap
+ * ditolak. Di periode aktif semua bentrok ditolak. Isi periode yang sudah selesai tidak bisa diubah.
+ *
  * Hak akses (academic.classes.manage di lembaga kelas) dicek pemanggil lewat Gate.
  */
 final class ManageSchedule
@@ -38,29 +44,35 @@ final class ManageSchedule
     /**
      * @throws ClassException
      */
-    public function add(string $tenantId, string $classId, ScheduleData $data): ScheduleEntry
+    public function add(string $tenantId, string $classId, ScheduleData $data, ?string $periodId = null): ScheduleEntry
     {
         [$start, $end] = $this->assertValidInput($data);
 
-        return DB::transaction(function () use ($tenantId, $classId, $data, $start, $end): ScheduleEntry {
+        return DB::transaction(function () use ($tenantId, $classId, $data, $start, $end, $periodId): ScheduleEntry {
+            $period = $this->lockPeriod($tenantId, $periodId);
             [$class, $year] = $this->lockEditableClass($tenantId, $classId);
+
+            if ($period !== null && ($period->organization_id !== $class->organization_id || $period->academic_year_id !== $class->academic_year_id)) {
+                throw ClassException::make('form', 'Kelas ini bukan kelas di lembaga dan tahun ajaran periode jadwal khusus itu.');
+            }
+
             $classSubject = $this->classSubjectOf($class, $data->classSubjectId);
             $targets = [$class->id => [$class, $classSubject], ...$this->joinedClasses($tenantId, $class, $classSubject, $data->joinClassIds)];
             $groupId = count($targets) > 1 ? (string) Str::uuid() : null;
 
-            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, [], $data->day, $start, $end, null, null, null);
+            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, [], $data->day, $start, $end, null, null, $period);
 
             $created = null;
 
             foreach ($targets as [$targetClass, $targetSubject]) {
-                $entry = $this->newEntry($tenantId, $targetClass, $targetSubject, $groupId, $data->day, $start, $end);
+                $entry = $this->newEntry($tenantId, $targetClass, $targetSubject, $groupId, $data->day, $start, $end, $period?->id);
                 $created ??= $entry;
             }
 
             $names = $this->classNames($targets);
 
             foreach ($targets as [$targetClass, $targetSubject]) {
-                $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
+                $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names, $period);
             }
 
             /** @var ScheduleEntry $created */
@@ -78,6 +90,7 @@ final class ManageSchedule
         [$start, $end] = $this->assertValidInput($data);
 
         return DB::transaction(function () use ($tenantId, $entryId, $data, $start, $end): bool {
+            $period = $this->lockPeriodOf($tenantId, $entryId);
             $entry = $this->lockEntry($tenantId, $entryId);
             [$class, $year] = $this->lockEditableClass($tenantId, $entry->class_id);
             $groupId = $entry->schedule_group_id;
@@ -110,7 +123,7 @@ final class ManageSchedule
                 return false;
             }
 
-            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, $current, $data->day, $start, $end, $groupId === null ? $entry->id : null, $groupId, $entry->schedule_period_id);
+            $this->assertTargetsFree($tenantId, $class, $year, $classSubject, $targets, $current, $data->day, $start, $end, $groupId === null ? $entry->id : null, $groupId, $period);
 
             $newGroupId = count($targets) > 1 ? ($groupId ?? (string) Str::uuid()) : null;
             $names = $this->classNames($targets);
@@ -120,16 +133,22 @@ final class ManageSchedule
                 if (! isset($targets[$memberClassId])) {
                     [$memberClass, $memberSubject] = $this->classAndSubjectOf($member);
                     $member->delete();
-                    $this->record(AcademicAuditAction::SCHEDULE_ENTRY_REMOVED, $memberClass, $memberSubject, $member->day_of_week, substr($member->start_time, 0, 5), substr($member->end_time, 0, 5), []);
+                    $this->record(AcademicAuditAction::SCHEDULE_ENTRY_REMOVED, $memberClass, $memberSubject, $member->day_of_week, substr($member->start_time, 0, 5), substr($member->end_time, 0, 5), [], $period);
                 }
             }
+
+            // Jam reguler asal salinan (honor "Tetap", AC-14c-1c) ikut pelajarannya: tetap walaupun hari/jam digeser,
+            // dikosongkan bila mapelnya diganti.
+            $source = $entry->class_subject_id === $classSubject->id
+                ? ['source_start_time' => $entry->source_start_time, 'source_end_time' => $entry->source_end_time]
+                : ['source_start_time' => null, 'source_end_time' => null];
 
             foreach ($targets as $targetClassId => [$targetClass, $targetSubject]) {
                 $member = $current[$targetClassId] ?? null;
 
                 if ($member === null) {
-                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end, $entry->schedule_period_id);
-                    $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
+                    $this->newEntry($tenantId, $targetClass, $targetSubject, $newGroupId, $data->day, $start, $end, $period?->id, $source);
+                    $this->record(AcademicAuditAction::SCHEDULE_ENTRY_ADDED, $targetClass, $targetSubject, $data->day, $start, $end, $names, $period);
 
                     continue;
                 }
@@ -140,9 +159,10 @@ final class ManageSchedule
                     'day_of_week' => $data->day,
                     'start_time' => $start,
                     'end_time' => $end,
+                    ...$source,
                 ]);
                 $member->save();
-                $this->record(AcademicAuditAction::SCHEDULE_ENTRY_UPDATED, $targetClass, $targetSubject, $data->day, $start, $end, $names);
+                $this->record(AcademicAuditAction::SCHEDULE_ENTRY_UPDATED, $targetClass, $targetSubject, $data->day, $start, $end, $names, $period);
             }
 
             return true;
@@ -158,6 +178,7 @@ final class ManageSchedule
     public function remove(string $tenantId, string $entryId): void
     {
         DB::transaction(function () use ($tenantId, $entryId): void {
+            $period = $this->lockPeriodOf($tenantId, $entryId);
             $entry = $this->lockEntry($tenantId, $entryId);
             [$class] = $this->lockEditableClass($tenantId, $entry->class_id);
             $classSubject = ClassSubject::query()->withoutGlobalScope('tenant')->whereKey($entry->class_subject_id)->firstOrFail();
@@ -176,6 +197,7 @@ final class ManageSchedule
                 substr($entry->start_time, 0, 5),
                 substr($entry->end_time, 0, 5),
                 $names,
+                $period,
             );
         });
     }
@@ -288,24 +310,25 @@ final class ManageSchedule
         string $end,
         ?string $exceptEntryId,
         ?string $exceptGroupId,
-        ?string $periodId,
+        ?SchedulePeriod $period,
     ): void {
         foreach ($targets as $targetClassId => [$targetClass]) {
-            $classClash = $this->conflicts->classClash($targetClassId, $day, $start, $end, ($current[$targetClassId] ?? null)?->id, $periodId);
+            $classClash = $this->conflicts->classClash($targetClassId, $day, $start, $end, ($current[$targetClassId] ?? null)?->id, $period?->id);
 
             if ($classClash !== null) {
                 throw ClassException::make('start_time', $targetClassId === $class->id ? $classClash : "Kelas {$targetClass->name}: ".lcfirst($classClash));
             }
         }
 
-        if ($classSubject->teacher_employee_id === null) {
+        // Draf: bentrok guru hanya peringatan (PeriodClashes), diperiksa penuh saat periodenya diaktifkan.
+        if ($classSubject->teacher_employee_id === null || $period?->status === SchedulePeriod::DRAFT) {
             return;
         }
 
         $this->conflicts->lockTeacher($classSubject->teacher_employee_id);
         $teacherClash = $this->conflicts->teacherClash(
             $tenantId, $class->organization_id, $classSubject->teacher_employee_id, $year, $day, $start, $end, $exceptEntryId, [], $exceptGroupId,
-            $periodId, $periodId === null ? [] : [$periodId],
+            $period?->id,
         );
 
         if ($teacherClash !== null) {
@@ -313,7 +336,44 @@ final class ManageSchedule
         }
     }
 
-    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end, ?string $periodId = null): ScheduleEntry
+    /**
+     * Periode milik baris jadwal ini, dikunci lebih dulu daripada barisnya (urutan yang sama dengan
+     * ManageSchedulePeriods, supaya tidak saling menunggu).
+     */
+    private function lockPeriodOf(string $tenantId, string $entryId): ?SchedulePeriod
+    {
+        $periodId = Str::isUuid($entryId)
+            ? DB::table('ac_schedule_entries')->where('tenant_id', $tenantId)->where('id', $entryId)->value('schedule_period_id')
+            : null;
+
+        return $this->lockPeriod($tenantId, $periodId === null ? null : (string) $periodId);
+    }
+
+    private function lockPeriod(string $tenantId, ?string $periodId): ?SchedulePeriod
+    {
+        if ($periodId === null) {
+            return null;
+        }
+
+        $period = Str::isUuid($periodId)
+            ? SchedulePeriod::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($periodId)->lockForUpdate()->first()
+            : null;
+
+        if (! $period instanceof SchedulePeriod) {
+            throw ClassException::make('form', 'Periode jadwal khusus ini sudah tidak ada. Muat ulang halaman.');
+        }
+
+        if ($period->end_date->toDateString() < BusinessClock::todayString()) {
+            throw ClassException::make('form', 'Periode ini sudah selesai, jadwalnya tidak bisa diubah.');
+        }
+
+        return $period;
+    }
+
+    /**
+     * @param  array{source_start_time?: string|null, source_end_time?: string|null}  $source
+     */
+    private function newEntry(string $tenantId, SchoolClass $class, ClassSubject $classSubject, ?string $groupId, int $day, string $start, string $end, ?string $periodId = null, array $source = []): ScheduleEntry
     {
         $entry = new ScheduleEntry;
         $entry->fill([
@@ -327,6 +387,7 @@ final class ManageSchedule
             'day_of_week' => $day,
             'start_time' => $start,
             'end_time' => $end,
+            ...$source,
         ]);
         $entry->save();
 
@@ -413,7 +474,7 @@ final class ManageSchedule
     /**
      * @param  list<string>  $groupNames  kelas anggota gabungan (kosong = jadwal biasa)
      */
-    private function record(string $action, SchoolClass $class, ClassSubject $classSubject, int $day, string $start, string $end, array $groupNames): void
+    private function record(string $action, SchoolClass $class, ClassSubject $classSubject, int $day, string $start, string $end, array $groupNames, ?SchedulePeriod $period = null): void
     {
         $subject = (string) DB::table('ac_subjects')->where('id', $classSubject->subject_id)->value('name');
         $data = [
@@ -422,6 +483,10 @@ final class ManageSchedule
             'hari' => ScheduleEntry::dayName($day),
             'jam' => "{$start}–{$end}",
         ];
+
+        if ($period !== null) {
+            $data['periode'] = $period->name;
+        }
 
         if ($groupNames !== []) {
             $data['gabungan'] = implode(', ', $groupNames);

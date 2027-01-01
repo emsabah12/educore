@@ -244,7 +244,12 @@
 
 ## Modul Academic
 
-**AC-14c-1c — Honor saat jadwal khusus (Tetap / Ikut): DIBANGUN, menunggu uji owner** — PRD-001 §16.2, PRD-002 §27.2, §27.4
+**AC-14c-2 — Jadwal khusus diisi per kelas: DIBANGUN, menunggu uji owner** — PRD-002 §27.2, §27.4
+
+- `ManageSchedule::add` menerima periode; `update`/`remove` mengenali baris milik periode (draf: bentrok guru tidak menolak). Tanpa migrasi.
+- Halaman `pages/academic/schedule-periods/class.tsx` memakai `ScheduleSection` dari detail kelas; route `academic.schedule-periods.class`. Uji: 4 tes baru di `SchedulePeriodPageTest`.
+
+**AC-14c-1c — Honor saat jadwal khusus (Tetap / Ikut): SELESAI (`109761d`)** — PRD-001 §16.2, PRD-002 §27.2, §27.4
 
 - `hr.teaching_pay` mendapat isian `period` (`TETAP` bawaan | `IKUT`); aturan lama tetap sah. Kontrak `TeachingLoad::weekly|taught` mendapat `$followPeriod`.
 - Migrasi `2027_01_02_200024`: `source_start_time` & `source_end_time` di `ac_teaching_records` (jam reguler asal salinan).

@@ -199,6 +199,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     Route::patch('akademik/jadwal-khusus/{period}', [SchedulePeriodController::class, 'update'])->whereUuid('period')->name('academic.schedule-periods.update');
     Route::delete('akademik/jadwal-khusus/{period}', [SchedulePeriodController::class, 'destroy'])->whereUuid('period')->name('academic.schedule-periods.destroy');
     Route::post('akademik/jadwal-khusus/{period}/salin', [SchedulePeriodController::class, 'copy'])->whereUuid('period')->name('academic.schedule-periods.copy');
+    Route::get('akademik/jadwal-khusus/{period}/kelas/{class}', [SchedulePeriodController::class, 'editClass'])->whereUuid(['period', 'class'])->name('academic.schedule-periods.class');
     Route::post('akademik/jadwal-khusus/{period}/draf', [SchedulePeriodController::class, 'draft'])->whereUuid('period')->name('academic.schedule-periods.draft');
 
     // Kelas saya (AC-3d): wali kelas & guru pengampu yang sedang login. Akses dari data penugasan mengajar.

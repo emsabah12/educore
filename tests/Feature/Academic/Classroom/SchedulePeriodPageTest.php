@@ -340,3 +340,92 @@ test('tahun ajaran tidak bisa dipersempit sampai periodenya berada di luar', fun
         ],
     ])->assertSessionHasErrors('start_date');
 });
+
+function prhAdd(TestCase $test, mixed $user, string $class, string $subject, int $day, string $start, string $end, string $periodId, array $join = []): TestResponse
+{
+    return $test->actingAs($user)->post(route('academic.schedule.store', ['class' => prhClass($class)->id]), [
+        'class_subject_id' => prhClassSubject($class, $subject)->id, 'day_of_week' => $day, 'start_time' => $start, 'end_time' => $end,
+        'schedule_period_id' => $periodId, 'join_class_ids' => $join,
+    ]);
+}
+
+test('jadwal khusus dari kosong per kelas: jumlah jam & hari berbeda, lalu diaktifkan', function () {
+    prhCreate($this, $this->operator, $this->smp);
+    $period = prhPeriod($this->smp);
+
+    $this->actingAs($this->operator)->get(route('academic.schedule-periods.class', ['period' => $period->id, 'class' => prhClass('VII-A')->id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('academic/schedule-periods/class')->has('schedule', 0)->has('subjects')->has('classes', 2)->where('canManage', true));
+
+    // Sabtu (tidak ada di jadwal reguler); jam yang sama dengan jadwal reguler kelas itu tidak dianggap bentrok.
+    prhAdd($this, $this->operator, 'VII-A', 'Fiqih', 6, '08:00', '08:30', $period->id)->assertRedirect()->assertSessionHasNoErrors();
+    prhAdd($this, $this->operator, 'VII-A', 'Fiqih', 1, '07:00', '07:30', $period->id)->assertSessionHasNoErrors();
+    prhAdd($this, $this->operator, 'VII-A', 'Matematika', 1, '07:20', '08:00', $period->id)->assertSessionHasErrors('start_time');
+    expect(prhRows($period->id))->toBe([[1, '07:00', '07:30'], [6, '08:00', '08:30']])
+        ->and(DB::table('ac_schedule_entries')->whereNull('schedule_period_id')->count())->toBe(4)
+        ->and(DB::table('audit_logs')->where('action', 'academic.schedule_entry_added')->where('changes', 'like', '%Ramadan 1448%')->count())->toBe(2);
+
+    prhActivate($this, $this->operator, [$period->id])->assertRedirect()->assertSessionHasNoErrors();
+});
+
+test('bentrok guru: peringatan saat draf, ditolak saat periode aktif', function () {
+    prhCreate($this, $this->admin, $this->smp);
+    $period = prhPeriod($this->smp);
+
+    // Ani mengajar Nahwu di MDA Senin 14.00–15.00.
+    prhAdd($this, $this->admin, 'VII-A', 'Matematika', 1, '14:30', '15:10', $period->id)->assertSessionHasNoErrors();
+    $url = fn (string $class): string => route('academic.schedule-periods.class', ['period' => $period->id, 'class' => prhClass($class)->id]);
+    $this->actingAs($this->admin)->get($url('VII-A'))->assertInertia(fn (Assert $page) => $page->has('warnings', 1));
+    $this->actingAs($this->admin)->get($url('VII-B'))->assertInertia(fn (Assert $page) => $page->has('warnings', 0));
+    prhActivate($this, $this->admin, [$period->id])->assertSessionHasErrors('period_ids');
+
+    $entry = (string) DB::table('ac_schedule_entries')->where('schedule_period_id', $period->id)->value('id');
+    $move = fn (string $start, string $end): TestResponse => $this->actingAs($this->admin)->patch(route('academic.schedule.update', ['entry' => $entry]), [
+        'class_subject_id' => prhClassSubject('VII-A', 'Matematika')->id, 'day_of_week' => 1, 'start_time' => $start, 'end_time' => $end,
+    ]);
+    $move('13:00', '13:40')->assertSessionHasNoErrors();
+    prhActivate($this, $this->admin, [$period->id])->assertSessionHasNoErrors();
+
+    $move('14:30', '15:10')->assertSessionHasErrors('start_time');
+    prhAdd($this, $this->admin, 'VII-A', 'Matematika', 1, '14:30', '15:10', $period->id)->assertSessionHasErrors('start_time');
+    $move('13:10', '13:50')->assertSessionHasNoErrors();
+});
+
+test('ubah satu baris salinan: jam reguler asal tetap, kosong bila mapel diganti; isian salin ulang memakai jam terbanyak', function () {
+    prhCreate($this, $this->admin, $this->smp);
+    prhCopy($this, $this->admin, $this->smp, PRH_MAP);
+    $period = prhPeriod($this->smp);
+    $row = fn () => DB::table('ac_schedule_entries')->where('schedule_period_id', $period->id)->where('class_subject_id', prhClassSubject('VII-A', 'Matematika')->id)->first();
+    $entry = $row()->id;
+    $save = fn (string $subject, string $start, string $end): TestResponse => $this->actingAs($this->admin)->patch(route('academic.schedule.update', ['entry' => $entry]), [
+        'class_subject_id' => prhClassSubject('VII-A', $subject)->id, 'day_of_week' => 4, 'start_time' => $start, 'end_time' => $end,
+    ]);
+
+    $save('Matematika', '09:30', '10:00')->assertSessionHasNoErrors();
+    expect(substr((string) $row()->source_start_time, 0, 5))->toBe('07:00')->and((int) $row()->day_of_week)->toBe(4);
+    $save('Fiqih', '09:30', '10:00')->assertSessionHasNoErrors();
+    expect(DB::table('ac_schedule_entries')->where('id', $entry)->value('source_start_time'))->toBeNull();
+
+    $this->actingAs($this->admin)->delete(route('academic.schedule.destroy', ['entry' => $entry]))->assertSessionHasNoErrors();
+    expect(prhRows($period->id))->toBe([[1, '08:40', '09:10'], [2, '08:00', '08:40']]);
+});
+
+test('periode yang salah ditolak: lembaga lain, sudah selesai, di luar cakupan operator', function () {
+    prhCreate($this, $this->admin, $this->smp);
+    prhCreate($this, $this->admin, $this->mda);
+    $smp = prhPeriod($this->smp);
+    $mda = prhPeriod($this->mda);
+
+    prhAdd($this, $this->admin, 'VII-A', 'Fiqih', 2, '10:00', '10:30', $mda->id)->assertSessionHasErrors('form');
+    $this->actingAs($this->admin)->get(route('academic.schedule-periods.class', ['period' => $smp->id, 'class' => prhClass('Ula 1')->id]))->assertNotFound();
+
+    prhAdd($this, $this->admin, 'VII-A', 'Fiqih', 2, '10:00', '10:30', $smp->id)->assertSessionHasNoErrors();
+    $entry = (string) DB::table('ac_schedule_entries')->where('schedule_period_id', $smp->id)->value('id');
+    $this->travelTo(CarbonImmutable::parse('2027-03-10 09:00', 'Asia/Jakarta'));
+    prhAdd($this, $this->admin, 'VII-A', 'Fiqih', 3, '10:00', '10:30', $smp->id)->assertSessionHasErrors('form');
+    $this->actingAs($this->admin)->delete(route('academic.schedule.destroy', ['entry' => $entry]))->assertSessionHasErrors('form');
+
+    prhCreate($this, $this->admin, $this->mts, '2027-04-01', '2027-04-10');
+    $mts = prhPeriod($this->mts);
+    $this->actingAs($this->operator)->get(route('academic.schedule-periods.class', ['period' => $mts->id, 'class' => prhClass('VII-A')->id]))->assertNotFound();
+});

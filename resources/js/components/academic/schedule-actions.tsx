@@ -72,6 +72,7 @@ export function ScheduleSection({
     canManage,
     joinOptions = {},
     lessonAttendance = false,
+    period,
 }: {
     classId: string;
     schedule: ScheduleRow[];
@@ -81,6 +82,8 @@ export function ScheduleSection({
     joinOptions?: Record<string, JoinOption[]>;
     /** Tampilkan tautan presensi per baris jadwal (lembaga per pertemuan, AC-4c). */
     lessonAttendance?: boolean;
+    /** Jadwal milik periode jadwal khusus (AC-14c-2); tanpa ini = jadwal reguler. */
+    period?: { id: string; draft: boolean };
 }) {
     const [action, setAction] = useState<OpenAction | null>(null);
     const close = () => setAction(null);
@@ -114,7 +117,7 @@ export function ScheduleSection({
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-base font-medium">
                     <CalendarClock className="size-4" />
-                    Jadwal pelajaran
+                    {period ? 'Jadwal selama periode ini' : 'Jadwal pelajaran'}
                 </h2>
                 {canManage && subjects.length > 0 && (
                     <Button
@@ -143,13 +146,16 @@ export function ScheduleSection({
                     method="post"
                     subjectOptions={subjectOptions}
                     joinOptions={joinOptions}
+                    period={period}
                     onDone={close}
                 />
             )}
 
             {schedule.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    Belum ada jadwal untuk kelas ini.
+                    {period
+                        ? 'Belum ada jadwal. Kelas ini tanpa pelajaran selama periode ini.'
+                        : 'Belum ada jadwal untuk kelas ini.'}
                 </p>
             ) : (
                 <div className="grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">
@@ -261,6 +267,7 @@ export function ScheduleSection({
                                                         joinOptions={
                                                             joinOptions
                                                         }
+                                                        period={period}
                                                         onDone={close}
                                                     />
                                                 )}
@@ -316,6 +323,7 @@ function EntryForm({
     method,
     subjectOptions,
     joinOptions,
+    period,
     onDone,
 }: {
     entry?: ScheduleRow;
@@ -323,6 +331,7 @@ function EntryForm({
     method: 'post' | 'patch';
     subjectOptions: Option[];
     joinOptions: Record<string, JoinOption[]>;
+    period?: { id: string; draft: boolean };
     onDone: () => void;
 }) {
     const key = entry?.id ?? 'new';
@@ -344,11 +353,20 @@ function EntryForm({
             note={
                 grouped
                     ? 'Perubahan hari & jam berlaku untuk semua kelas dalam gabungan. Kelas yang tidak dicentang lagi kehilangan jadwal ini.'
-                    : 'Jadwal yang jamnya beririsan dengan jadwal kelas ini, atau dengan jadwal guru pengampunya di kelas lain, ditolak.'
+                    : period?.draft
+                      ? 'Jam yang beririsan dengan jadwal lain di kelas ini ditolak. Bentrok guru ditampilkan sebagai peringatan dan harus beres sebelum periode diaktifkan.'
+                      : 'Jadwal yang jamnya beririsan dengan jadwal kelas ini, atau dengan jadwal guru pengampunya di kelas lain, ditolak.'
             }
         >
             {(errors) => (
                 <>
+                    {period && !entry && (
+                        <input
+                            type="hidden"
+                            name="schedule_period_id"
+                            value={period.id}
+                        />
+                    )}
                     <Field
                         id={`sch-day-${key}`}
                         label="Hari"

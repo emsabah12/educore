@@ -59,7 +59,7 @@ const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Ahad'];
 const clock = (time: string) => time.replaceAll(':', '.').replace('-', '–');
 
 /**
- * Detail periode jadwal khusus (PRD-002 §27.2, AC-14c-1b): isi jadwal per kelas, salin dari jadwal reguler
+ * Detail periode jadwal khusus (PRD-002 §27.2, AC-14c-1b & 2): isi jadwal per kelas, salin dari jadwal reguler
  * dengan jam baru, peringatan bentrok, dan aktifkan.
  */
 export default function SchedulePeriodShow(props: Props) {
@@ -179,42 +179,46 @@ export default function SchedulePeriodShow(props: Props) {
                             <p>Dan {warnings.length - 20} lainnya.</p>
                         )}
                         <p>
-                            Ubah jam barunya lewat Salin ulang. Bila bentrok
-                            dengan lembaga lain yang juga akan memakai jadwal
-                            khusus, aktifkan keduanya bersamaan dari daftar
-                            Jadwal khusus.
+                            Ubah lewat Atur jadwal di kelasnya, atau Salin ulang
+                            dengan jam lain. Bila bentrok dengan lembaga lain
+                            yang juga akan memakai jadwal khusus, aktifkan
+                            keduanya bersamaan dari daftar Jadwal khusus.
                         </p>
                     </section>
                 )}
 
-                {total === 0 ? (
+                {total === 0 && (
                     <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-                        {times.length === 0
-                            ? 'Lembaga ini belum punya jadwal reguler di kelas aktif, jadi belum ada yang bisa disalin. Isi dulu di menu Kelas.'
-                            : 'Periode ini belum berisi jadwal. Salin jadwal reguler, lalu isi jam barunya.'}
+                        {classes.length === 0
+                            ? 'Lembaga ini belum punya kelas aktif di tahun ajaran ini.'
+                            : times.length === 0
+                              ? 'Periode ini belum berisi jadwal. Isi per kelas di bawah ini.'
+                              : 'Periode ini belum berisi jadwal. Salin jadwal reguler lalu isi jam barunya, atau isi sendiri per kelas di bawah ini.'}
                     </p>
-                ) : (
-                    <>
-                        {empty.length > 0 && (
-                            <p className="text-sm text-muted-foreground">
-                                Tanpa pelajaran selama periode ini:{' '}
-                                {empty.map((item) => item.name).join(', ')}.
-                            </p>
-                        )}
-                        <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
-                            {classes
-                                .filter((item) => item.entries.length > 0)
-                                .map((item) => (
-                                    <ClassCard
-                                        key={item.id}
-                                        name={item.name}
-                                        entries={item.entries}
-                                        attendance={props.lessonAttendance}
-                                    />
-                                ))}
-                        </div>
-                    </>
                 )}
+
+                {total > 0 && empty.length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Tanpa pelajaran selama periode ini:{' '}
+                        {empty.map((item) => item.name).join(', ')}.
+                    </p>
+                )}
+
+                <div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+                    {classes.map((item) => (
+                        <ClassCard
+                            key={item.id}
+                            name={item.name}
+                            entries={item.entries}
+                            attendance={props.lessonAttendance}
+                            editUrl={
+                                period.state === 'selesai'
+                                    ? null
+                                    : `${url}/kelas/${item.id}`
+                            }
+                        />
+                    ))}
+                </div>
             </div>
 
             <FormDialog
@@ -256,8 +260,9 @@ export default function SchedulePeriodShow(props: Props) {
     );
 }
 
-function ActivateButton({ id, period }: Props & { id: string }) {
+function ActivateButton({ id, period, classes }: Props & { id: string }) {
     const [open, setOpen] = useState(false);
+    const empty = classes.filter((item) => item.entries.length === 0);
 
     return (
         <>
@@ -286,6 +291,13 @@ function ActivateButton({ id, period }: Props & { id: string }) {
                                 name="period_ids[]"
                                 value={id}
                             />
+                            {empty.length > 0 && (
+                                <p className="rounded-md border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+                                    {empty.length} kelas tanpa pelajaran selama
+                                    periode ini:{' '}
+                                    {empty.map((item) => item.name).join(', ')}.
+                                </p>
+                            )}
                             <ErrorBox
                                 message={errors.period_ids ?? errors.form}
                             />
@@ -313,16 +325,34 @@ function ClassCard({
     name,
     entries,
     attendance,
+    editUrl,
 }: {
     name: string;
     entries: Entry[];
     attendance: boolean;
+    /** null = periode sudah selesai, hanya dibaca. */
+    editUrl: string | null;
 }) {
     const days = [...new Set(entries.map((entry) => entry.day))];
 
     return (
         <section className="space-y-3 rounded-xl border p-4">
-            <h2 className="font-medium">{name}</h2>
+            <div className="flex items-center justify-between gap-2">
+                <h2 className="font-medium">{name}</h2>
+                {editUrl && (
+                    <Button asChild size="sm" variant="outline">
+                        <Link href={editUrl} aria-label={`Atur jadwal ${name}`}>
+                            <Pencil />
+                            Atur jadwal
+                        </Link>
+                    </Button>
+                )}
+            </div>
+            {entries.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                    Belum ada jadwal.
+                </p>
+            )}
             {days.map((day) => (
                 <div key={day} className="space-y-1">
                     <h3 className="text-xs font-medium text-muted-foreground">
@@ -399,7 +429,8 @@ function CopyForm({
                 <>
                     {replacing && (
                         <p className="rounded-md border border-amber-500/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-                            Isi periode yang sekarang akan diganti seluruhnya.
+                            Isi periode yang sekarang akan diganti seluruhnya,
+                            termasuk jadwal yang Anda ubah per kelas.
                         </p>
                     )}
                     <ul className="divide-y rounded-md border">

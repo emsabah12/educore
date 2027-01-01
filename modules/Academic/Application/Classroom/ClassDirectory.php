@@ -211,13 +211,14 @@ final class ClassDirectory
     }
 
     /**
-     * Jadwal reguler mingguan kelas (AC-3c; periode khusus AC-14c tidak ikut), urut hari lalu jam mulai. Jam "HH:MM".
+     * Jadwal reguler mingguan kelas (AC-3c; $periodId diisi = jadwal periode khusus itu, AC-14c-2), urut hari lalu jam mulai. Jam "HH:MM".
      *
      * @return list<ScheduleRow>
      */
-    public function schedule(SchoolClass $class): array
+    public function schedule(SchoolClass $class, ?string $periodId = null): array
     {
-        $rows = EffectiveSchedule::regular(DB::table('ac_schedule_entries as e'))
+        $query = DB::table('ac_schedule_entries as e');
+        $rows = ($periodId === null ? EffectiveSchedule::regular($query) : $query->where('e.schedule_period_id', $periodId))
             ->join('ac_class_subjects as cs', 'cs.id', '=', 'e.class_subject_id')
             ->join('ac_subjects as s', 's.id', '=', 'cs.subject_id')
             ->where('e.class_id', $class->id)

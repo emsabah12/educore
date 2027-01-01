@@ -19,6 +19,8 @@ use Modules\Core\Domain\Tenancy\TenantContext;
 /**
  * Jadwal pelajaran di detail kelas (PRD-002 §16 AC-3c): tambah, ubah, hapus baris jadwal.
  *
+ * Dengan `schedule_period_id`, baris ditambahkan ke periode jadwal khusus itu (PRD-002 §27.2, AC-14c-2).
+ *
  * Mengelola: `academic.classes.manage` di lembaga kelas (Gate dengan datanya: di luar cakupan 404,
  * tanpa izin 403).
  */
@@ -40,7 +42,10 @@ final class ScheduleController
 
         $this->validateInput($request);
 
-        $this->attempt(fn (): ScheduleEntry => $schedule->add($this->tenantId(), $target->id, $this->data($request)));
+        $request->validate(['schedule_period_id' => ['nullable', 'uuid']]);
+        $periodId = $request->filled('schedule_period_id') ? $request->string('schedule_period_id')->value() : null;
+
+        $this->attempt(fn (): ScheduleEntry => $schedule->add($this->tenantId(), $target->id, $this->data($request), $periodId));
 
         return $this->done('Jadwal ditambahkan.');
     }

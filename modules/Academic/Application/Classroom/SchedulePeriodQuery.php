@@ -73,6 +73,10 @@ final class SchedulePeriodQuery
         $copied = [];
 
         foreach (DB::table('ac_schedule_entries')->where('schedule_period_id', $period->id)->whereNotNull('source_start_time')
+            // Yang paling banyak dipakai dulu: baris yang digeser satu per satu (AC-14c-2) tidak menentukan isian ulang.
+            ->groupBy('source_start_time', 'source_end_time', 'start_time', 'end_time')
+            ->orderByRaw('count(*) desc')
+            ->orderBy('start_time')
             ->get(['source_start_time', 'source_end_time', 'start_time', 'end_time']) as $row) {
             $copied[ManageSchedulePeriods::timeKey((string) $row->source_start_time, (string) $row->source_end_time)] ??= [
                 substr((string) $row->start_time, 0, 5), substr((string) $row->end_time, 0, 5),
@@ -141,6 +145,22 @@ final class SchedulePeriodQuery
 
         $classes = [];
 
+        foreach ($this->classOptions($period) as $class) {
+            $classes[] = ['id' => $class['value'], 'name' => $class['label'], 'entries' => $byClass[$class['value']] ?? []];
+        }
+
+        return $classes;
+    }
+
+    /**
+     * Kelas aktif di lembaga & tahun ajaran periode, urut tingkat lalu nama.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function classOptions(SchedulePeriod $period): array
+    {
+        $options = [];
+
         foreach (DB::table('ac_classes')
             ->where('tenant_id', $period->tenant_id)
             ->where('organization_id', $period->organization_id)
@@ -149,20 +169,24 @@ final class SchedulePeriodQuery
             ->orderBy('grade')
             ->orderByRaw('lower(name)')
             ->get(['id', 'name']) as $class) {
-            $classes[] = ['id' => (string) $class->id, 'name' => (string) $class->name, 'entries' => $byClass[(string) $class->id] ?? []];
+            $options[] = ['value' => (string) $class->id, 'label' => (string) $class->name];
         }
 
-        return $classes;
+        return $options;
     }
 
     /**
-     * Peringatan bentrok bila periode ini diaktifkan sendirian.
+     * Peringatan bentrok bila periode ini diaktifkan sendirian; $className = hanya yang menyangkut kelas itu.
      *
      * @return list<string>
      */
-    public function warnings(SchedulePeriod $period): array
+    public function warnings(SchedulePeriod $period, ?string $className = null): array
     {
-        return $this->clashes->find($period->tenant_id, [$period->organization_id], $this->effective->periods($period->tenant_id, [$period->id]));
+        $warnings = $this->clashes->find($period->tenant_id, [$period->organization_id], $this->effective->periods($period->tenant_id, [$period->id]));
+
+        return $className === null
+            ? $warnings
+            : array_values(array_filter($warnings, fn (string $warning): bool => str_contains($warning, " {$className} (")));
     }
 
     /**

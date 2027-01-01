@@ -12,11 +12,13 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Modules\Academic\Application\Attendance\AttendanceModeSetting;
 use Modules\Academic\Application\Authorization\AcademicAccess;
+use Modules\Academic\Application\Classroom\ClassDirectory;
 use Modules\Academic\Application\Classroom\ManageSchedulePeriods;
 use Modules\Academic\Application\Classroom\ScheduleData;
 use Modules\Academic\Application\Classroom\SchedulePeriodQuery;
 use Modules\Academic\Domain\Classroom\Exceptions\ClassException;
 use Modules\Academic\Domain\Classroom\SchedulePeriod;
+use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
@@ -96,6 +98,40 @@ final class SchedulePeriodController
             'lessonAttendance' => $state === 'berjalan' && $mode->isLesson($target->tenant_id, $target->organization_id),
             'nameMax' => ManageSchedulePeriods::NAME_MAX_LENGTH,
             'today' => BusinessClock::todayString(),
+        ]);
+    }
+
+    /**
+     * Jadwal satu kelas selama periode ini (AC-14c-2). Tambah/ubah/hapus lewat ScheduleController.
+     */
+    public function editClass(string $period, string $class, SchedulePeriodQuery $query, ClassDirectory $directory, AttendanceModeSetting $mode): Response
+    {
+        $target = $this->find($period);
+        $schoolClass = SchoolClass::query()
+            ->where('organization_id', $target->organization_id)
+            ->where('academic_year_id', $target->academic_year_id)
+            ->where('is_active', true)
+            ->find($class);
+
+        if (! $schoolClass instanceof SchoolClass) {
+            abort(404);
+        }
+
+        $start = $target->start_date->toDateString();
+        $end = $target->end_date->toDateString();
+        [$state, $label] = SchedulePeriodQuery::state($target->status, $start, $end);
+        $canManage = $state !== 'selesai';
+
+        return Inertia::render('academic/schedule-periods/class', [
+            'period' => ['id' => $target->id, 'name' => $target->name, 'start' => $start, 'end' => $end, 'state' => $state, 'state_label' => $label],
+            'schoolClass' => ['id' => $schoolClass->id, 'name' => $schoolClass->name],
+            'classes' => $query->classOptions($target),
+            'schedule' => $directory->schedule($schoolClass, $target->id),
+            'subjects' => $directory->subjects($schoolClass),
+            'joinOptions' => $canManage ? $directory->scheduleJoinOptions($schoolClass) : (object) [],
+            'warnings' => $target->status === SchedulePeriod::DRAFT ? $query->warnings($target, $schoolClass->name) : [],
+            'canManage' => $canManage,
+            'lessonAttendance' => $state === 'berjalan' && $mode->isLesson($target->tenant_id, $target->organization_id),
         ]);
     }
 
