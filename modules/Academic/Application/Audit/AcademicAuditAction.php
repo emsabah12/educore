@@ -158,6 +158,9 @@ final class AcademicAuditAction
 
     public const SUBJECT_SLOT_SET = 'ac_lesson_slot_set';
 
+    /** Orang tua/wali (id keanggotaan), dari Master data. */
+    public const SUBJECT_GUARDIAN = 'academic.guardian';
+
     public const SUBJECT_STUDENT = 'ac_student';
 
     public const SUBJECT_ENROLLMENT = 'ac_enrollment';

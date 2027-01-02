@@ -5,6 +5,7 @@ namespace Modules\Academic\Application\Student;
 use Illuminate\Support\Facades\DB;
 use Modules\Academic\Domain\Student\EnrollmentEndReason;
 use Modules\Academic\Domain\Student\EntryType;
+use Modules\Academic\Domain\Student\GuardianLifeStatus;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Core\Application\Notification\WhatsAppConsents;
 use Modules\Core\Application\Person\PersonNik;
@@ -21,7 +22,7 @@ use Modules\Core\Support\BusinessClock;
  *
  * @phpstan-type EnrollmentRow array{id: string, organization_id: string, organization: string, organization_code: string, student_number: string|null, entry_type: string, entry_type_code: string, start_date: string, end_date: string|null, end_reason: string|null, end_note: string|null, previous_school: string|null, previous_school_npsn: string|null, previous_certificate_number: string|null, open: bool}
  * @phpstan-type ClassRow array{id: string, class_id: string, class_name: string, organization_id: string, organization: string, academic_year_id: string, year: string, start_date: string, end_date: string|null, open: bool, past: bool, future: bool}
- * @phpstan-type GuardianRow array{id: string, name: string, relation: string, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int, whatsapp_since: string|null}
+ * @phpstan-type GuardianRow array{id: string, membership_id: string, life_note: string|null, name: string, relation: string, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int, whatsapp_since: string|null}
  */
 final class StudentProfile
 {
@@ -234,11 +235,12 @@ final class StudentProfile
         $rows = DB::table('ac_student_guardians as g')
             ->join('memberships as m', 'm.id', '=', 'g.guardian_membership_id')
             ->join('persons as p', 'p.id', '=', 'm.person_id')
+            ->leftJoin('ac_guardian_details as d', 'd.membership_id', '=', 'm.id')
             ->where('g.student_id', $studentId)
             ->orderByDesc('g.is_primary_contact')
             ->orderBy('p.name')
             ->get([
-                'g.id', 'g.guardian_membership_id', 'g.relation', 'g.is_primary_contact', 'p.id as person_id', 'p.name', 'p.gender', 'p.phone',
+                'g.id', 'g.guardian_membership_id', 'g.relation', 'g.is_primary_contact', 'p.id as person_id', 'p.name', 'p.gender', 'p.phone', 'd.life_status',
                 DB::raw('(SELECT count(*) FROM ac_student_guardians og WHERE og.guardian_membership_id = g.guardian_membership_id AND og.student_id <> g.student_id) AS other_students'),
             ]);
 
@@ -255,10 +257,14 @@ final class StudentProfile
 
         foreach ($rows as $row) {
             $relation = GuardianRelation::tryFrom((string) $row->relation);
+            $life = GuardianLifeStatus::tryFrom((string) $row->life_status);
             $gender = $row->gender === null ? null : Gender::tryFrom((string) $row->gender);
 
             $guardians[] = [
                 'id' => (string) $row->id,
+                'membership_id' => (string) $row->guardian_membership_id,
+                // Diisi hanya bila meninggal/tidak diketahui: tidak bisa menjadi kontak utama (§29.2).
+                'life_note' => $life !== null && ! $life->contactable() ? $life->label() : null,
                 'name' => (string) $row->name,
                 'relation' => $relation === null ? (string) $row->relation : $relation->label(),
                 'relation_code' => (string) $row->relation,

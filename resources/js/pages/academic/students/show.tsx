@@ -941,7 +941,12 @@ function GuardianList({
                             <div className="flex flex-wrap items-start justify-between gap-2">
                                 <div className="min-w-0 space-y-0.5">
                                     <p className="font-semibold break-words">
-                                        {guardian.name}
+                                        <Link
+                                            href={`/orang-tua/${guardian.membership_id}`}
+                                            className="hover:text-primary hover:underline"
+                                        >
+                                            {guardian.name}
+                                        </Link>
                                     </p>
                                     <p className="text-sm text-muted-foreground">
                                         {[guardian.relation, guardian.gender]
@@ -960,6 +965,11 @@ function GuardianList({
                                     )}
                                 </div>
                                 <div className="flex flex-wrap items-center gap-1.5">
+                                    {guardian.life_note && (
+                                        <Badge variant="secondary">
+                                            {guardian.life_note}
+                                        </Badge>
+                                    )}
                                     {guardian.is_primary && (
                                         <Badge>Kontak utama</Badge>
                                     )}
@@ -991,12 +1001,13 @@ function GuardianList({
                                         <Pencil />
                                         Ubah
                                     </Button>
-                                    {!guardian.is_primary && (
-                                        <MakePrimaryButton
-                                            studentId={studentId}
-                                            guardian={guardian}
-                                        />
-                                    )}
+                                    {!guardian.is_primary &&
+                                        !guardian.life_note && (
+                                            <MakePrimaryButton
+                                                studentId={studentId}
+                                                guardian={guardian}
+                                            />
+                                        )}
                                     <Button
                                         type="button"
                                         size="sm"
@@ -1054,7 +1065,9 @@ function GuardianList({
                                         studentId={studentId}
                                         guardian={guardian}
                                         others={guardians.filter(
-                                            (other) => other.id !== guardian.id,
+                                            (other) =>
+                                                other.id !== guardian.id &&
+                                                !other.life_note,
                                         )}
                                         onDone={onDone}
                                     />

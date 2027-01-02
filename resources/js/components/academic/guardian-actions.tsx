@@ -20,6 +20,10 @@ import { Input } from '@/components/ui/input';
 
 export type GuardianRow = {
     id: string;
+    /** Halaman Master data → Orang tua/wali. */
+    membership_id: string;
+    /** "Sudah meninggal"/"Tidak diketahui": tidak bisa menjadi kontak utama. */
+    life_note: string | null;
     name: string;
     relation: string;
     relation_code: string;

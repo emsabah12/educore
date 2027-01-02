@@ -431,7 +431,7 @@ final class CreateStudent
                 throw StudentException::tooManyGuardians(StudentInput::MAX_GUARDIANS);
             }
 
-            $primary = ! $hasPrimary && $data->primaryGuardian === $index;
+            $primary = ! $hasPrimary && $data->primaryGuardian === $index && $this->guardians->canBeContacted($membership->id);
 
             $link = new StudentGuardian;
             $link->fill([

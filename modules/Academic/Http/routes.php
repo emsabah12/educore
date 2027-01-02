@@ -14,6 +14,7 @@ use Modules\Academic\Http\Controllers\DutyRosterController;
 use Modules\Academic\Http\Controllers\GradeController;
 use Modules\Academic\Http\Controllers\GradeLedgerController;
 use Modules\Academic\Http\Controllers\GuardianAccountController;
+use Modules\Academic\Http\Controllers\GuardianController;
 use Modules\Academic\Http\Controllers\GuardianLookupController;
 use Modules\Academic\Http\Controllers\LessonSlotController;
 use Modules\Academic\Http\Controllers\MyChildrenController;
@@ -106,6 +107,14 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Cari orang tua/wali tercatat dari form Tambah siswa (revisi 2026-10-28). Dibatasi 30 kali/menit.
     Route::get('orang-tua/cari', GuardianLookupController::class)->middleware('throttle:30,1')->name('academic.guardians.lookup');
+
+    // Master data orang tua/wali (PRD-002 §29.2, AC-16a-2).
+    Route::get('orang-tua', [GuardianController::class, 'index'])->name('academic.guardians.index');
+    Route::post('orang-tua', [GuardianController::class, 'store'])->name('academic.guardians.register');
+    Route::get('orang-tua/cari-siswa', [GuardianController::class, 'students'])->middleware('throttle:60,1')->name('academic.guardians.students');
+    Route::get('orang-tua/{guardian}', [GuardianController::class, 'show'])->whereUuid('guardian')->name('academic.guardians.show');
+    Route::patch('orang-tua/{guardian}', [GuardianController::class, 'update'])->whereUuid('guardian')->name('academic.guardians.save');
+    Route::post('orang-tua/{guardian}/siswa', [GuardianController::class, 'attach'])->whereUuid('guardian')->name('academic.guardians.attach');
 
     // Orang tua/wali di detail siswa (AC-1c-b2). Pencarian (nama/HP) dibatasi 30 kali/menit.
     Route::get('siswa/{student}/orang-tua/cari', [StudentGuardianController::class, 'search'])

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Modules\Academic\Application\Audit\AcademicAuditAction;
 use Modules\Academic\Domain\Student\Exceptions\StudentException;
+use Modules\Academic\Domain\Student\GuardianLifeStatus;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Academic\Domain\Student\Student;
 use Modules\Academic\Domain\Student\StudentGuardian;
@@ -275,24 +276,7 @@ final class ManageGuardians
             $link->relation = $relation;
             $changed = array_keys($link->getDirty());
 
-            if (! $this->isLocked($tenantId, $link->guardian_membership_id)) {
-                $this->assertGuardianInput($name, $phone, $nik);
-
-                $membership = Membership::query()->withoutGlobalScope('tenant')->whereKey($link->guardian_membership_id)->firstOrFail();
-                $person = Person::query()->whereKey($membership->person_id)->lockForUpdate()->firstOrFail();
-                $person->fill(['name' => $name, 'gender' => $gender, 'phone' => $phone]);
-
-                if ($person->isDirty('phone')) {
-                    $this->assertPhoneFree($tenantId, $phone, $person->id, 'phone');
-                }
-
-                $changed = array_merge($changed, array_keys($person->getDirty()));
-                $person->save();
-
-                if ($this->assignNik($tenantId, $person->id, $nik, 'nik')) {
-                    $changed[] = 'nik';
-                }
-            }
+            $changed = array_merge($changed, $this->updatePerson($tenantId, $link->guardian_membership_id, ['name' => $name, 'gender' => $gender, 'phone' => $phone], $nik));
 
             if ($changed === []) {
                 return [];
@@ -310,6 +294,41 @@ final class ManageGuardians
 
             return $changed;
         });
+    }
+
+    /**
+     * Ubah data diri orang tua/wali. Orang yang juga pegawai/siswa tidak diubah dari sini (diabaikan).
+     * Pemanggil wajib di dalam transaksi.
+     *
+     * @param  array{name: string, gender: Gender|null, phone: string|null, birth_place?: string|null, birth_date?: string|null}  $values
+     * @return list<string> isian yang berubah
+     *
+     * @throws StudentException
+     */
+    public function updatePerson(string $tenantId, string $membershipId, array $values, ?string $nik): array
+    {
+        if ($this->isLocked($tenantId, $membershipId)) {
+            return [];
+        }
+
+        $this->assertGuardianInput($values['name'], $values['phone'], $nik);
+
+        $membership = Membership::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($membershipId)->firstOrFail();
+        $person = Person::query()->whereKey($membership->person_id)->lockForUpdate()->firstOrFail();
+        $person->fill($values);
+
+        if ($person->isDirty('phone')) {
+            $this->assertPhoneFree($tenantId, $values['phone'], $person->id, 'phone');
+        }
+
+        $changed = array_keys($person->getDirty());
+        $person->save();
+
+        if ($this->assignNik($tenantId, $person->id, $nik, 'nik')) {
+            $changed[] = 'nik';
+        }
+
+        return $changed;
     }
 
     // ── Lepas & kontak utama ─────────────────────────────────────────────────
@@ -330,6 +349,9 @@ final class ManageGuardians
                 ->get();
 
             $replacement = null;
+
+            // Yang meninggal/tidak diketahui tidak bisa menggantikan; bila hanya itu yang tersisa, siswa tanpa kontak utama.
+            $others = $others->filter(fn (StudentGuardian $other): bool => $this->canBeContacted($other->guardian_membership_id));
 
             if ($link->is_primary_contact && $others->isNotEmpty()) {
                 $replacement = $newPrimaryLinkId === null ? null : $others->firstWhere('id', $newPrimaryLinkId);
@@ -377,6 +399,7 @@ final class ManageGuardians
                 return false;
             }
 
+            $this->assertCanBeContacted($link->guardian_membership_id, 'form');
             $this->clearPrimary($studentId);
             $link->is_primary_contact = true;
             $link->save();
@@ -422,7 +445,7 @@ final class ManageGuardians
         return $this->lockedMembershipIds($tenantId, [$membershipId]) !== [];
     }
 
-    private function link(Student $student, Membership $membership, GuardianRelation $relation, bool $makePrimary, bool $reused): StudentGuardian
+    public function link(Student $student, Membership $membership, GuardianRelation $relation, bool $makePrimary, bool $reused): StudentGuardian
     {
         if ($membership->id === $student->membership_id) {
             throw StudentException::make('name', 'Orang tua/wali tidak boleh siswa itu sendiri.');
@@ -442,8 +465,12 @@ final class ManageGuardians
             throw StudentException::make('form', 'Paling banyak '.StudentInput::MAX_GUARDIANS.' orang tua/wali. Lepas salah satu dulu.');
         }
 
-        // Orang tua/wali pertama otomatis menjadi kontak utama [ASUMSI].
-        $primary = $makePrimary || ! $existing->contains('is_primary_contact', true);
+        if ($makePrimary) {
+            $this->assertCanBeContacted($membership->id, 'make_primary');
+        }
+
+        // Orang tua/wali pertama otomatis menjadi kontak utama [ASUMSI], kecuali yang meninggal/tidak diketahui.
+        $primary = $makePrimary || (! $existing->contains('is_primary_contact', true) && $this->canBeContacted($membership->id));
 
         if ($primary) {
             $this->clearPrimary($student->id);
@@ -474,6 +501,29 @@ final class ManageGuardians
         return $link;
     }
 
+    /** Kontak utama & akun login hanya untuk yang masih hidup; keadaan yang belum diisi dianggap hidup (§29.2). */
+    public function canBeContacted(string $membershipId): bool
+    {
+        $status = DB::table('ac_guardian_details')->where('membership_id', $membershipId)->value('life_status');
+
+        return $status === null || GuardianLifeStatus::tryFrom((string) $status)?->contactable() === true;
+    }
+
+    /** Siswa punya orang tua/wali lain yang bisa menjadi kontak utama. */
+    public function hasOtherContact(string $studentId, string $membershipId): bool
+    {
+        return DB::table('ac_student_guardians')->where('student_id', $studentId)->where('guardian_membership_id', '!=', $membershipId)
+            ->pluck('guardian_membership_id')
+            ->contains(fn (mixed $id): bool => $this->canBeContacted((string) $id));
+    }
+
+    private function assertCanBeContacted(string $membershipId, string $field): void
+    {
+        if (! $this->canBeContacted($membershipId)) {
+            throw StudentException::make($field, 'Orang yang tercatat meninggal atau tidak diketahui keadaannya tidak bisa menjadi kontak utama.');
+        }
+    }
+
     private function clearPrimary(string $studentId): void
     {
         StudentGuardian::query()
@@ -483,7 +533,7 @@ final class ManageGuardians
             ->update(['is_primary_contact' => false, 'updated_at' => now()]);
     }
 
-    private function lockStudent(string $tenantId, string $studentId): Student
+    public function lockStudent(string $tenantId, string $studentId): Student
     {
         $student = Str::isUuid($studentId)
             ? Student::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenantId)->whereKey($studentId)->lockForUpdate()->first()
@@ -509,7 +559,7 @@ final class ManageGuardians
         return $link;
     }
 
-    private function assertGuardianInput(string $name, ?string $phone, ?string $nik = null): void
+    public function assertGuardianInput(string $name, ?string $phone, ?string $nik = null): void
     {
         if ($nik !== null && ! PersonNik::isValid($nik)) {
             throw StudentException::nikInvalid();
@@ -530,7 +580,7 @@ final class ManageGuardians
      * @param  Closure(): T  $callback
      * @return T
      */
-    private function transaction(Closure $callback): mixed
+    public function transaction(Closure $callback): mixed
     {
         try {
             return DB::transaction($callback);

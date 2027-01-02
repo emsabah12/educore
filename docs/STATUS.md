@@ -245,7 +245,13 @@
 
 ## Modul Academic
 
-**AC-16a-1 — Data pelengkap santri & sekolah asal: DIBANGUN, menunggu uji owner** — PRD-002 §29
+**AC-16a-2 — Master data orang tua/wali: DIBANGUN, menunggu uji owner** — PRD-002 §29.2
+
+- Menu Master data → Orang tua/wali (`/orang-tua`): `GuardianRegister` (daftar, detail, cari siswa), `SaveGuardian` (tambah, ubah). Aturan orang/HP/NIK/tautan tetap di `ManageGuardians`.
+- Tabel `ac_guardian_details`; kontak utama & akun login hanya untuk yang masih hidup.
+- Izin baru `academic.students.view_economic` (Operator Akademik, Admin Yayasan) → jalankan `educore:sync-access`. Uji: `GuardianRegisterTest`.
+
+**AC-16a-1 — Data pelengkap santri & sekolah asal: SELESAI (`01a3d9f`)** — PRD-002 §29
 
 - `StudentSupplements` (baca, ubah, isian yang kosong), rute `academic.students.supplement`; sekolah asal lewat ubah pendaftaran (`PreviousSchool`). No. KK, akta, dan KIP terenkripsi.
 - Kontrak `Academic\Contracts\DormitoryResidency`: modul Asrama memberi tahu siapa yang tinggal di asrama.
@@ -2162,7 +2168,7 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 3. **Pembukuan (PRD-007)**: PB-1 s.d. PB-4 lengkap. Halaman lain yang masih padat dirapikan bila owner menemukannya.
 4. **HR menyusul (PRD-001 §3, §18)**: HR-7 SELESAI (7a, 7b) → HR-8 SELESAI (8a, 8b-1, 8b-2) → HR-9 SELESAI (9a, 9b) → HR-4d SELESAI (presensi lokasi HP; mesin absen ditunda, OD-HR-24) → **HR-10 Simpatika** (§21 disetujui): HR-10a SELESAI → HR-10b SELESAI (rekap PTK .xlsx) → **HR-10c cetak A05** (§21.3 disetujui): 10c-1 SELESAI → 10c-2 SELESAI. **HR-10 SELESAI** (10a, 10b, 10c).
 5. **Asrama (PRD-008)**: DM-1 fasilitas (selesai) → DM-2 penempatan (selesai) → DM-3 wali kamar (selesai) → DM-4 mutasi (selesai) → DM-5a perlu ditinjau, akhir tahun, tempatkan banyak (selesai) → DM-5b impor penempatan (selesai) → DM-6 laporan hunian (selesai) → DM-7 absen asrama (selesai). **PRD-008 selesai.** Integrasi biaya asrama ↔ Keuangan: FN-6 (PRD-003 §20) selesai.
-6. **AC-16 kelengkapan data (PRD-002 §29)**: AC-16a-1 (menunggu uji owner) → AC-16a-2 kesehatan & orang tua → AC-16b impor pelengkap. Lalu **AC-9 Dapodik/EMIS (§30)**: AC-9a → AC-9b. PPDB kini PRD-020.
+6. **AC-16 kelengkapan data (PRD-002 §29)**: AC-16a-1 SELESAI (`01a3d9f`) → AC-16a-2 master data orang tua/wali (menunggu uji owner) → AC-16a-3 kesehatan → AC-16b impor pelengkap. Lalu **AC-9 Dapodik/EMIS (§30)**: AC-9a → AC-9b. PPDB kini PRD-020.
 7. **HR-11 presensi kartu** (PRD-001 §22): SELESAI (HR-11a, HR-11b); kartu & kios dipindah ke Core di KR-1. UX-4b struk termal (selesai) → UX-4c pintasan keyboard Kasir (selesai). Usulan mockup UX-3 yang tersisa: cetak buku tabungan dot-matrix (belum dirinci).
 8. **Presensi kartu siswa/santri (PRD-009)**: KR-1 SELESAI (`1122000`) → **KR-2** tap kelas harian SELESAI (`387e9be`) → **KR-3** tap asrama SELESAI (`cac798b`). **PRD-009 selesai.**
 9. **Asrama lanjutan (PRD-010)**: DM-8 SELESAI (`f746613`) → DM-9 perizinan SELESAI (`7b52a04`) → DM-10 kunjungan SELESAI (`fc83642`) → DM-11 pelanggaran & poin SELESAI (`aabf235`) → DM-12 inventaris SELESAI (`9745d36`) → DM-13 kelebihan muatan darurat SELESAI (`6a221cc`) → DM-14 pindah asrama SELESAI (`f1c09fa`) → DM-15 notifikasi email SELESAI (`df84df4`) → DM-16a notifikasi WhatsApp SELESAI (`ac2a92c`) → DM-16b pemantauan & batas biaya SELESAI (`516d734`) → DM-17 WA Web (WAHA) + cadangan Kapso SELESAI (`ccd8dfd`). **PRD-010 selesai.**

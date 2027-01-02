@@ -108,6 +108,7 @@ final class GuardianAccounts
     {
         [$membershipId, $phone] = $this->link($tenantId, $studentId, $linkId);
         $this->assertManageable($tenantId, $membershipId);
+        $this->assertAlive($membershipId);
 
         if ($phone === null) {
             throw StudentException::make('form', 'Isi dulu nomor HP orang tua/wali ini; nomor HP dipakai sebagai username.');
@@ -153,6 +154,10 @@ final class GuardianAccounts
         [$membershipId] = $this->link($tenantId, $studentId, $linkId);
         $this->assertManageable($tenantId, $membershipId);
 
+        if ($active) {
+            $this->assertAlive($membershipId);
+        }
+
         $this->core(function () use ($tenantId, $membershipId, $active, $actor): bool {
             if ($active) {
                 $this->accounts->activate($tenantId, $membershipId);
@@ -194,6 +199,16 @@ final class GuardianAccounts
         }
 
         return [(string) $row->guardian_membership_id, $row->phone === null ? null : (string) $row->phone];
+    }
+
+    /**
+     * @throws StudentException
+     */
+    private function assertAlive(string $membershipId): void
+    {
+        if (! $this->guardians->canBeContacted($membershipId)) {
+            throw StudentException::make('form', 'Orang yang tercatat meninggal atau tidak diketahui keadaannya tidak bisa diberi akun login.');
+        }
     }
 
     /**

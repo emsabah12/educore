@@ -32,6 +32,7 @@ import {
     FolderTree,
     Gauge,
     GraduationCap,
+    HeartHandshake,
     HandCoins,
     MessageSquareWarning,
     Grid3x3,
@@ -331,6 +332,13 @@ const agendaNavItem: NavItem = {
     title: 'Agenda akademik',
     href: '/akademik/agenda',
     icon: CalendarDays,
+};
+
+// Master data orang tua/wali (PRD-002 §29.2).
+const guardiansNavItem: NavItem = {
+    title: 'Orang tua/wali',
+    href: '/orang-tua',
+    icon: HeartHandshake,
 };
 
 const studentsNavItem: NavItem = {
@@ -845,6 +853,10 @@ export function useNavGroups(): NavGroup[] {
                 ...when(permissions.includes('academic.students.view'), [
                     studentsNavItem,
                 ]),
+                ...when(
+                    permissions.includes('academic.students.view_personal'),
+                    [guardiansNavItem],
+                ),
                 ...when(permissions.includes('hr.employees.view'), [
                     employeesNavItem,
                 ]),
