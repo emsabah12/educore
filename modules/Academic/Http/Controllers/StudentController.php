@@ -24,6 +24,7 @@ use Modules\Academic\Application\Student\StudentFilters;
 use Modules\Academic\Application\Student\StudentInput;
 use Modules\Academic\Application\Student\StudentManageAccess;
 use Modules\Academic\Application\Student\StudentProfile;
+use Modules\Academic\Application\Student\StudentSupplements;
 use Modules\Academic\Application\Student\StudentVisibility;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Academic\Domain\Student\EnrollmentEndReason;
@@ -31,6 +32,8 @@ use Modules\Academic\Domain\Student\EntryType;
 use Modules\Academic\Domain\Student\Exceptions\StudentCheckFailed;
 use Modules\Academic\Domain\Student\Exceptions\StudentException;
 use Modules\Academic\Domain\Student\GuardianRelation;
+use Modules\Academic\Domain\Student\ResidenceType;
+use Modules\Academic\Domain\Student\UniformSize;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Person\PersonNik;
 use Modules\Core\Application\Person\PersonPhotos;
@@ -39,6 +42,7 @@ use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Core\Domain\Person\Gender;
+use Modules\Core\Domain\Person\Religion;
 use Modules\Core\Domain\Tenancy\TenantContext;
 use Modules\Core\Support\BusinessClock;
 use stdClass;
@@ -93,7 +97,7 @@ final class StudentController
         ]);
     }
 
-    public function show(string $student, StudentVisibility $visibility, StudentProfile $profile, StudentManageAccess $access, ClassDirectory $classDirectory, GuardianAccounts $guardianAccounts): Response
+    public function show(string $student, StudentVisibility $visibility, StudentProfile $profile, StudentManageAccess $access, ClassDirectory $classDirectory, GuardianAccounts $guardianAccounts, StudentSupplements $supplements): Response
     {
         Gate::authorize(AcademicAccess::STUDENTS_VIEW);
 
@@ -150,6 +154,8 @@ final class StudentController
             $manage = [
                 'today' => BusinessClock::todayString(),
                 'profile' => $canEditProfile ? $profile->editValues($tenantId, $student) : null,
+                // Data pelengkap (§29.1, AC-16a-1): hak ubahnya sama dengan data diri.
+                'supplement' => $canEditProfile ? $supplements->editValues($tenantId, $student) : null,
                 // Orang tua/wali: aturannya sama dengan data diri (AC-1c-b2).
                 'guardians' => $canEditProfile,
                 // Akun login orang tua/wali (AC-7a): id tautan → status akun.
@@ -161,6 +167,9 @@ final class StudentController
                     'entryTypes' => $this->enumOptions(EntryType::cases()),
                     'endReasons' => $this->enumOptions(EnrollmentEndReason::cases()),
                     'relations' => $this->enumOptions(GuardianRelation::cases()),
+                    'religions' => $this->enumOptions(Religion::cases()),
+                    'residences' => $this->enumOptions(ResidenceType::cases()),
+                    'uniformSizes' => $this->enumOptions(UniformSize::cases()),
                 ],
             ];
         }
@@ -169,6 +178,8 @@ final class StudentController
 
         return Inertia::render('academic/students/show', [
             'student' => $data,
+            // Data pelengkap & isian yang masih kosong: hanya bagi yang boleh melihat data pribadi.
+            'supplement' => $visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_PERSONAL) ? $supplements->present($tenantId, $student) : null,
             // Foto (PRD-012 KT-1): hanya bagi yang boleh melihat data pribadi siswa ini.
             'photo' => [
                 'url' => $visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_PERSONAL)
@@ -482,7 +493,7 @@ final class StudentController
     }
 
     /**
-     * @param  list<Gender|EntryType|GuardianRelation|EnrollmentEndReason>  $cases
+     * @param  list<Gender|EntryType|GuardianRelation|EnrollmentEndReason|Religion|ResidenceType|UniformSize>  $cases
      * @return list<array{value: string, label: string}>
      */
     private function enumOptions(array $cases): array

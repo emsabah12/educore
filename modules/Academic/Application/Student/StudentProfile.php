@@ -19,7 +19,7 @@ use Modules\Core\Support\BusinessClock;
  *   melihat bahwa siswanya juga santri MDA.
  * - Data pribadi siswa dan seluruh data orang tua/wali hanya diisi bila $withPersonal (§4.5).
  *
- * @phpstan-type EnrollmentRow array{id: string, organization_id: string, organization: string, organization_code: string, student_number: string|null, entry_type: string, entry_type_code: string, start_date: string, end_date: string|null, end_reason: string|null, end_note: string|null, open: bool}
+ * @phpstan-type EnrollmentRow array{id: string, organization_id: string, organization: string, organization_code: string, student_number: string|null, entry_type: string, entry_type_code: string, start_date: string, end_date: string|null, end_reason: string|null, end_note: string|null, previous_school: string|null, previous_school_npsn: string|null, previous_certificate_number: string|null, open: bool}
  * @phpstan-type ClassRow array{id: string, class_id: string, class_name: string, organization_id: string, organization: string, academic_year_id: string, year: string, start_date: string, end_date: string|null, open: bool, past: bool, future: bool}
  * @phpstan-type GuardianRow array{id: string, name: string, relation: string, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int, whatsapp_since: string|null}
  */
@@ -58,7 +58,7 @@ final class StudentProfile
         }
 
         $gender = $row->gender === null ? null : Gender::tryFrom((string) $row->gender);
-        $enrollments = $this->enrollments($studentId);
+        $enrollments = $this->enrollments($studentId, $withPersonal);
         $birthDate = $row->birth_date === null ? null : substr((string) $row->birth_date, 0, 10);
         // NIK hanya dibuka bila berhak melihat data pribadi; selalu tersamar di halaman detail.
         $nik = $withPersonal ? $this->personNik->valueOf((string) $row->person_id) : null;
@@ -170,7 +170,7 @@ final class StudentProfile
      *
      * @return array{current: list<EnrollmentRow>, history: list<EnrollmentRow>}
      */
-    private function enrollments(string $studentId): array
+    private function enrollments(string $studentId, bool $withPersonal): array
     {
         $rows = DB::table('ac_enrollments as e')
             ->join('organizations as o', 'o.id', '=', 'e.organization_id')
@@ -179,6 +179,7 @@ final class StudentProfile
             ->orderByDesc('e.start_date')
             ->get([
                 'e.id', 'e.organization_id', 'e.student_number', 'e.entry_type', 'e.start_date', 'e.end_date', 'e.end_reason', 'e.end_note',
+                'e.previous_school', 'e.previous_school_npsn', 'e.previous_certificate_number',
                 'o.name as organization', 'o.code as organization_code',
             ]);
 
@@ -202,6 +203,10 @@ final class StudentProfile
                 'end_date' => $endDate,
                 'end_reason' => $reason?->label(),
                 'end_note' => $row->end_note === null ? null : (string) $row->end_note,
+                // Sekolah asal = data pribadi (§29.3).
+                'previous_school' => $withPersonal && $row->previous_school !== null ? (string) $row->previous_school : null,
+                'previous_school_npsn' => $withPersonal && $row->previous_school_npsn !== null ? (string) $row->previous_school_npsn : null,
+                'previous_certificate_number' => $withPersonal && $row->previous_certificate_number !== null ? (string) $row->previous_certificate_number : null,
                 'open' => $endDate === null,
             ];
 

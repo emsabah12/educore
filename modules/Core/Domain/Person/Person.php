@@ -24,7 +24,15 @@ use Modules\Core\Domain\Identity\User;
  * @property string|null $birth_place
  * @property CarbonImmutable|null $birth_date
  * @property string|null $phone
- * @property string|null $address
+ * @property string|null $address jalan/dusun
+ * @property Religion|null $religion agama & bagian alamat (PRD-002 §29.1)
+ * @property string|null $address_rt
+ * @property string|null $address_rw
+ * @property string|null $village
+ * @property string|null $district
+ * @property string|null $regency
+ * @property string|null $province
+ * @property string|null $postal_code
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -53,6 +61,7 @@ class Person extends Model
     {
         return [
             'gender' => Gender::class,
+            'religion' => Religion::class,
             'birth_date' => 'immutable_date',
         ];
     }

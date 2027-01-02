@@ -1,7 +1,8 @@
 # PRD-002 — Modul Academic (Akademik)
 
-- **Versi:** 3.19 (2027-01-02: AC-15 penyusun jadwal & rekap jam disetujui — §28; AC-15a & AC-15b SELESAI, AC-15c dibangun)
-- **Versi sebelumnya (terbaru):** 3.18 (2027-01-02: **AC-14 metode jadwal & periode jadwal khusus SELESAI** — §27)
+- **Versi:** 3.20 (2027-01-02: AC-15 SELESAI; AC-16 kelengkapan data & AC-9 Dapodik/EMIS disetujui — §29, §30; AC-16a-1 dibangun)
+- **Versi sebelumnya (terbaru):** 3.19 (2027-01-02: AC-15 penyusun jadwal & rekap jam — §28)
+- **Versi sebelumnya:** 3.18 (2027-01-02: **AC-14 metode jadwal & periode jadwal khusus SELESAI** — §27)
 - **Versi sebelumnya:** 3.17 (2026-12-11: AC-13b SELESAI; AC-13c impor jadwal pelajaran dibangun — §26), 3.16 (2026-12-11: AC-13a SELESAI; AC-13b dibangun — §26), 3.15 (2026-12-11: AC-13a impor kelas & mata pelajaran dibangun — §26), 3.14 (2026-12-11: AC-12 SELESAI; AC-13 disetujui — §26), 3.13 (AC-12c — §25.5, SELESAI `ef2b20b`), 3.12 (AC-12b — §25.4, SELESAI `125907c`), 3.11 (2026-12-10: AC-12 Jadwal gabungan disetujui — §25; AC-12a), 3.10 (menu Kalender akademik → Pengaturan akademik — §6, SELESAI `c0a6799`), 3.9 (2026-12-08: AC-11a SELESAI `8f87e2a`, AC-11b agenda di Dashboard/Kelas saya/portal SELESAI `95d3b43` — §24; AC-11 selesai), 3.8 (AC-11 disetujui, AC-11a dibangun), 3.7 (usulan rincian AC-11), 3.6 (AC-10 Dashboard Akademik SELESAI — AC-10a `8d5486e`, AC-10b `b002fef`), 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
 - **Status:** **AC-1 SELESAI (2026-10-20)** — AC-1a `ccc183b`, AC-1b & AC-1c-a `759ac3d`, AC-1c-b1 `1b572e8`, AC-1c-b2 `dd5744d`, AC-1d-a `0fb2643`, AC-1d-b `c7f7dd8`, AC-1e `e09a3f3` + `1938694`; **AC-2 SELESAI (2026-10-21, commit `ece7aa6`)**; **AC-3 SELESAI (2026-10-21)** — AC-3a `9a0b128`, AC-3b `26d3594`, AC-3c `2e58909`, AC-3d `6878d84` (§16); **AC-4 SELESAI (2026-10-21)** — AC-4a `5fceb18`, AC-4b `887a384`, AC-4c `98a3aac` (§17); **Penyempurnaan P1–P4 SELESAI (2026-10-22, §18)** — P1 `3027bb4`, P2 `1d076ba`, P3 `84a5053`, P4a `b7683df`, P4b `e00cad0`; **AC-5 SELESAI (2026-10-22, §19)** — AC-5a `eb9a8a8`, AC-5b `1842b9a`, AC-5c `8f7c63e`, AC-5d `d233839`; **AC-6 dirinci & disetujui (§20, 2026-10-23)**: AC-6a SELESAI (`a69c50a`), AC-6b-1 SELESAI (`443a98d`), AC-6b-2 & AC-6c dibangun 2026-10-24; **AC-1g SELESAI (2026-10-24, commit `6360f6a`)**; **AC-7 dirinci & disetujui (§21, 2026-10-28)**: **AC-7 SELESAI (2026-10-28)** — AC-7a `db7f755` + `1e17de5`, AC-7b `b51efe5`; **AC-8 dirinci (§22, 2026-11-10)**: AC-8a–AC-8c selesai (2026-11-11), rincian AC-8d menunggu persetujuan; ekspor Dapodik/EMIS, PPDB, asrama hanya digariskan
 - **Bergantung pada:** PRD-000 (pondasi, F5 Kelola akses SELESAI), PRD-001 (HR-1 SELESAI — sumber data wali kelas), ADR-001
@@ -47,7 +48,7 @@ Prinsip:
 | **AC-6 Presensi mengajar & guru pengganti** | Presensi mengajar per pertemuan di tiap lembaga, jadwal piket, guru pengganti saat guru cuti/tidak hadir, rekap                                      | Dirinci di §20 [OWNER, 2026-10-23]          |
 | **AC-7 Akun & portal orang tua/wali**       | Akun login orang tua/wali (dibuat operator), menu Anak saya: profil, kelas, jadwal, kalender, presensi, nilai & rapor                                | Dirinci di §21 [OWNER, 2026-10-28]          |
 | **AC-8 Penilaian & rapor per lembaga**      | Aspek penilaian (tulis/praktik) per mapel, kelompok mapel & skala predikat, format rapor per lembaga, ekstrakurikuler & kepribadian                  | Dirinci di §22 [OWNER, 2026-11-10]          |
-| AC-9 dst.                                   | Ekspor Dapodik/EMIS (butuh NIK), PPDB, asrama                                                                                                        |                                             |
+| AC-9                                        | Kelengkapan & pencocokan data Dapodik/EMIS (§30). PPDB pindah ke PRD-020, asrama ke PRD-008                                                          |                                             |
 
 ## 4. Model data AC-1
 
@@ -177,7 +178,7 @@ Prinsip yang sama dengan pegawai (PRD-001 §4.5): **minimal**, dengan tambahan N
 - Isian: nama (wajib), jenis kelamin (opsional), nomor HP (opsional), hubungan.
 - **`ac_student_guardians`**: student_id, guardian_membership_id, relation `AYAH` \| `IBU` \| `WALI` \| `LAINNYA`, is_primary_contact. Satu siswa maksimal 4 orang tua/wali; maksimal satu kontak utama; orang yang sama tidak dobel untuk satu siswa.
 - Membuat orang tua/wali **tidak** membuat akun login dan **tidak** memberi akses apa pun.
-- Pekerjaan, penghasilan, pendidikan orang tua, dan No. KK **tidak** disimpan di AC-1 (dibutuhkan ekspor Dapodik/EMIS kelak).
+- Pekerjaan, penghasilan, pendidikan orang tua, dan No. KK **tidak** disimpan di AC-1 (dibutuhkan ekspor Dapodik/EMIS kelak). **Diperbarui AC-16 (§29)** [OWNER, 2027-01-02].
 - **NIK [OWNER, 2026-10-23]** — AC-1g-a (form) dan AC-1g-b (impor siswa) dibangun 2026-10-24: siswa dan orang tua/wali boleh punya NIK, disimpan lewat Core `person_identifiers` (terenkripsi, unik di seluruh EduCore; aturan sama dengan pegawai, PRD-001 §4.5). **Opsional** untuk siswa & orang tua [ASUMSI, disetujui 2026-10-23] karena data lama belum lengkap. Isian: form tambah/ubah siswa, form orang tua/wali, dan impor siswa. Orang tua dengan NIK yang sudah tercatat = **orang yang sama** (dipakai ulang, mis. kakak-adik), lebih pasti daripada pencocokan HP. NIK anak tampil tersamar dan hanya bagi yang boleh melihat data pribadi siswa; yayasan disarankan mencantumkannya di persetujuan pendaftaran (UU PDP).
     - Rincian AC-1g-a [ASUMSI, mengikuti aturan pegawai]:
         - **Tambah siswa**: NIK siswa opsional. Bila sudah milik anggota yayasan ini, pemiliknya ikut di kotak "mungkin orang yang sama" (bertanda "NIK sama", walau namanya beda) dan simpan ditolak sampai operator memilih orang itu atau memperbaiki NIK — pilihan "Orang berbeda" tidak berlaku untuk NIK yang sama. Milik orang di yayasan lain → pesan umum tanpa nama. Orang lama dengan nama sama yang sudah ber-NIK (pasti beda) hanya menjadi calon bila tanggal lahirnya juga sama.
@@ -1199,8 +1200,64 @@ Kasus: menyusun jadwal dari daftar sulit karena jam kosong tidak terlihat; jam m
 
 - **AC-15a**: SELESAI (`fc7876c`). Tanpa migrasi.
 - **AC-15b**: SELESAI (`ff0c647`). Tanpa migrasi.
-- **AC-15c**: DIBANGUN, menunggu uji owner. Tanpa migrasi.
+- **AC-15c**: SELESAI (`b50572b`). Tanpa migrasi. **AC-15 selesai.**
 
 ### 28.6 Di luar AC-15
 
 Hapus seluruh jadwal satu kelas/guru sekaligus, jadwal per semester (satu jadwal reguler per tahun ajaran), seret-lepas, penyusunan otomatis, target JP per mapel atau per guru.
+
+## 29. AC-16 Kelengkapan data santri dan orang tua/wali [OWNER, 2027-01-02 — disetujui, rincian ASUMSI]
+
+Data cukup lengkap untuk pelaporan pemerintah, pendaftaran (PRD-020), dan keadaan darurat, tanpa membuka data sensitif ke semua orang. Memperbarui OD-AC-02 dan OD-AC-05.
+
+### 29.1 Isian santri
+
+| Isian                                                           | Aturan                                                                          | Disimpan di      |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------- |
+| Agama                                                           | Pilihan, sama dengan formulir F-PD Dapodik                                      | `persons`        |
+| RT, RW, desa/kelurahan, kecamatan, kab/kota, provinsi, kode pos | RT/RW maks. 3 angka, kode pos 5 angka. Kolom alamat lama menjadi jalan/dusun    | `persons`        |
+| No. KK                                                          | 16 angka, terenkripsi, boleh sama sekeluarga, tidak boleh sama dengan NIK siswa | `ac_students`    |
+| Nomor akta lahir, nomor KIP                                     | Terenkripsi                                                                     | `ac_students`    |
+| Anak ke-, jumlah saudara kandung                                | 1–30 dan 0–30                                                                   | `ac_students`    |
+| Tempat tinggal                                                  | Pilihan F-PD. Siswa yang tercatat tinggal di asrama otomatis **Asrama**         | `ac_students`    |
+| Ukuran seragam                                                  | XS–XXXL                                                                         | `ac_students`    |
+| Sekolah asal, NPSN, nomor ijazah                                | Per pendaftaran; NPSN 8 angka                                                   | `ac_enrollments` |
+
+- **Tidak disimpan** [OWNER, 2027-01-02]: tinggi, berat, lingkar kepala, jarak, waktu tempuh, transportasi, hobi, cita-cita. EduCore tidak memakainya; operator mengisinya langsung di Dapodik.
+- Semua opsional. Form **Tambah siswa** tidak berubah; isian ini dilengkapi di detail siswa lewat **Ubah data pelengkap**, dan sekolah asal lewat **Ubah pendaftaran**.
+- **Data belum lengkap**: detail siswa menyebut isian yang kosong. NISN dan sekolah asal dihitung hanya untuk siswa lembaga formal. RT/RW, kode pos, akta, KIP, ijazah, dan seragam tidak dihitung. Tidak ada proses yang terhenti.
+
+### 29.2 Kesehatan dan orang tua/wali (AC-16a-2)
+
+- **Kesehatan** (`ac_student_health`): golongan darah, alergi (≤ 300), riwayat penyakit (≤ 500), kebutuhan khusus.
+- **Orang tua/wali** (`ac_guardian_details`): tempat dan tanggal lahir, pendidikan terakhir, pekerjaan, rentang penghasilan, keadaan (masih hidup/meninggal). Daftar pilihan mengikuti kode F-PD.
+- Orang tua yang meninggal tidak bisa menjadi kontak utama dan tidak bisa dibuatkan akun.
+
+### 29.3 Hak akses
+
+| Data                                                           | Lihat                                                                      | Ubah                        |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- |
+| Data pelengkap, sekolah asal, pendidikan & pekerjaan orang tua | `academic.students.view_personal`; nomor dokumen tersamar                  | Aturan data diri (OD-AC-09) |
+| Kesehatan                                                      | `academic.students.view_health` (baru): Operator Akademik, Admin Yayasan   | Sama                        |
+| Penghasilan                                                    | `academic.students.view_economic` (baru): Operator Akademik, Admin Yayasan | Sama                        |
+
+Audit mencatat nama isian saja. Belum diputuskan: apakah pengurus asrama dan wali kamar boleh melihat alergi dan riwayat penyakit santrinya. Sampai diputuskan, **tidak**.
+
+### 29.4 Tahapan
+
+- **AC-16a-1** data pelengkap santri & sekolah asal: DIBANGUN, menunggu uji owner. Dua migrasi.
+- **AC-16a-2** kesehatan dan orang tua/wali.
+- **AC-16b** impor pelengkap (NIS/NISN + kolom yang ingin diisi; kolom kosong tidak menghapus; nilai berbeda = Peringatan) dan kolom baru di impor siswa.
+
+## 30. AC-9 Persiapan data Dapodik/EMIS [OWNER, 2027-01-02 — disetujui, rincian ASUMSI]
+
+Operator tetap bekerja di Dapodik/EMIS. EduCore membantu menemukan data yang kosong, janggal, atau berbeda. Dikerjakan sesudah AC-16.
+
+| Tahap     | Isi                                                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AC-9a** | **Kelengkapan data siswa** per lembaga: isian kosong atau janggal (mis. NIK tidak cocok dengan tanggal lahir), unduh .xlsx. Pola Rekap PTK (PRD-001 §21.2). Menambah **NSM** di data resmi lembaga            |
+| **AC-9b** | **Cocokkan dengan Dapodik/EMIS**: unggah daftar siswa dari sana. Tampil siswa yang hanya ada di satu sisi dan yang NIK, NISN, nama, tanggal lahir, atau kelasnya berbeda. Tidak ada data yang diubah otomatis |
+| **AC-9c** | Isi template EMIS GTK, bila dipakai                                                                                                                                                                           |
+
+- AC-9b dan AC-9c menunggu contoh file dari owner (judul kolom saja, tanpa data siswa). EMIS pesantren/MDA juga menunggu contoh.
+- Data pribadi di unduhan hanya terisi bagi yang berhak melihatnya; unduhan dicatat di audit. File unggahan dan unduhan tidak disimpan di server.

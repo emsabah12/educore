@@ -94,6 +94,7 @@ Route::middleware(['auth', 'work.context'])->group(function () {
 
     // Aksi di detail siswa (AC-1c-b1). Hak akses dicek per aksi di controller (OD-AC-09, §5.3).
     Route::patch('siswa/{student}', [StudentActionController::class, 'updateProfile'])->whereUuid('student')->name('academic.students.update');
+    Route::patch('siswa/{student}/data-pelengkap', [StudentActionController::class, 'updateSupplement'])->whereUuid('student')->name('academic.students.supplement');
     Route::post('siswa/{student}/pendaftaran', [StudentActionController::class, 'enroll'])->whereUuid('student')->name('academic.enrollments.store');
     Route::patch('siswa/{student}/pendaftaran/{enrollment}', [StudentActionController::class, 'updateEnrollment'])
         ->whereUuid(['student', 'enrollment'])->name('academic.enrollments.update');

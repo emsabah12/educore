@@ -41,6 +41,8 @@ export type ProfileValues = {
 export type StudentManageData = {
     today: string;
     profile: ProfileValues | null;
+    /** Data pelengkap (AC-16a-1); kunci = nama isian, kosong = belum diisi. */
+    supplement: Record<string, string> | null;
     guardians: boolean;
     /** Akun login orang tua/wali (AC-7a): id tautan → status akun. */
     guardianAccounts: Record<string, GuardianAccount>;
@@ -51,6 +53,9 @@ export type StudentManageData = {
         entryTypes: Option[];
         endReasons: Option[];
         relations: Option[];
+        religions: Option[];
+        residences: Option[];
+        uniformSizes: Option[];
     };
 };
 
@@ -61,6 +66,9 @@ export type EnrollmentRef = {
     entry_type_code: string;
     start_date: string;
     end_date: string | null;
+    previous_school: string | null;
+    previous_school_npsn: string | null;
+    previous_certificate_number: string | null;
 };
 
 export const textareaClass =
@@ -97,6 +105,24 @@ const fieldLabels: Record<string, string> = {
     day_of_week: 'Hari',
     start_time: 'Jam mulai',
     end_time: 'Jam selesai',
+    religion: 'Agama',
+    address_rt: 'RT',
+    address_rw: 'RW',
+    village: 'Desa/kelurahan',
+    district: 'Kecamatan',
+    regency: 'Kabupaten/kota',
+    province: 'Provinsi',
+    postal_code: 'Kode pos',
+    family_card: 'No. KK',
+    birth_certificate: 'Nomor akta lahir',
+    child_order: 'Anak ke-',
+    sibling_count: 'Jumlah saudara kandung',
+    residence_type: 'Tempat tinggal',
+    aid_card: 'Nomor KIP',
+    uniform_size: 'Ukuran seragam',
+    previous_school: 'Sekolah asal',
+    previous_school_npsn: 'NPSN sekolah asal',
+    previous_certificate_number: 'Nomor ijazah',
     form: 'Formulir',
 };
 
@@ -217,7 +243,7 @@ export function ProfileForm({
                     </Field>
                     <Field
                         id="sp-address"
-                        label="Alamat"
+                        label="Alamat (jalan/dusun)"
                         error={errors.address}
                         className="sm:col-span-2"
                     >
@@ -313,13 +339,56 @@ export function EditEnrollmentForm({
             note="Untuk memperbaiki salah input. Nomor induk yang dikosongkan berarti dihapus."
         >
             {(errors) => (
-                <EnrollmentFields
-                    prefix="ee"
-                    manage={manage}
-                    errors={errors}
-                    maxStart={enrollment.end_date ?? manage.today}
-                    values={enrollment}
-                />
+                <>
+                    <EnrollmentFields
+                        prefix="ee"
+                        manage={manage}
+                        errors={errors}
+                        maxStart={enrollment.end_date ?? manage.today}
+                        values={enrollment}
+                    />
+                    <Field
+                        id="ee-school"
+                        label="Sekolah asal"
+                        error={errors.previous_school}
+                    >
+                        <Input
+                            id="ee-school"
+                            name="previous_school"
+                            defaultValue={enrollment.previous_school ?? ''}
+                            maxLength={150}
+                            placeholder="Sekolah sebelum masuk lembaga ini"
+                        />
+                    </Field>
+                    <Field
+                        id="ee-npsn"
+                        label="NPSN sekolah asal"
+                        error={errors.previous_school_npsn}
+                    >
+                        <Input
+                            id="ee-npsn"
+                            name="previous_school_npsn"
+                            inputMode="numeric"
+                            defaultValue={enrollment.previous_school_npsn ?? ''}
+                            maxLength={10}
+                            placeholder="8 angka"
+                        />
+                    </Field>
+                    <Field
+                        id="ee-certificate"
+                        label="Nomor ijazah sekolah asal"
+                        error={errors.previous_certificate_number}
+                    >
+                        <Input
+                            id="ee-certificate"
+                            name="previous_certificate_number"
+                            defaultValue={
+                                enrollment.previous_certificate_number ?? ''
+                            }
+                            maxLength={50}
+                        />
+                    </Field>
+                </>
             )}
         </ActionForm>
     );

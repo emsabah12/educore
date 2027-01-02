@@ -48,6 +48,11 @@ import {
     IssuedPasswordDialog,
     useIssuedPassword,
 } from '@/components/core/issued-password';
+import {
+    MissingData,
+    SupplementForm,
+    type StudentSupplement,
+} from '@/components/academic/student-supplement';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -65,6 +70,9 @@ type Enrollment = {
     end_date: string | null;
     end_reason: string | null;
     end_note: string | null;
+    previous_school: string | null;
+    previous_school_npsn: string | null;
+    previous_certificate_number: string | null;
     open: boolean;
     can_manage: boolean;
     can_reopen: boolean;
@@ -107,6 +115,8 @@ type ClassRow = {
 
 type Props = {
     student: Student;
+    /** Data pelengkap (AC-16a-1); null bila tidak boleh melihat data pribadi. */
+    supplement: StudentSupplement | null;
     /** Foto (PRD-012 KT-1): url null bila belum ada / tidak boleh melihat data pribadi. */
     photo: PersonPhotoProps;
     canCreate: boolean;
@@ -126,6 +136,7 @@ type Props = {
 /** Aksi yang sedang terbuka: satu form pada satu waktu. */
 type OpenAction =
     | { kind: 'profile' }
+    | { kind: 'supplement' }
     | { kind: 'enroll' }
     | { kind: 'editEnrollment'; id: string }
     | { kind: 'closeEnrollment'; id: string }
@@ -158,6 +169,7 @@ const TABS = ['data', 'pendaftaran', 'kelas', 'wali'] as const;
  */
 export default function StudentDetail({
     student,
+    supplement,
     canCreate,
     manage,
     today,
@@ -172,7 +184,12 @@ export default function StudentDetail({
     const setTab = (next: (typeof TABS)[number]) => {
         setTabState(next);
 
-        if (action && action.kind !== 'profile' && action.kind !== 'enroll') {
+        if (
+            action &&
+            action.kind !== 'profile' &&
+            action.kind !== 'supplement' &&
+            action.kind !== 'enroll'
+        ) {
             setAction(null);
         }
     };
@@ -308,6 +325,17 @@ export default function StudentDetail({
                         onDone={close}
                     />
                 )}
+                {action?.kind === 'supplement' && manage?.supplement && (
+                    <SupplementForm
+                        studentId={student.id}
+                        values={manage.supplement}
+                        options={manage.options}
+                        livesInDormitory={
+                            supplement?.residence_automatic ?? false
+                        }
+                        onDone={close}
+                    />
+                )}
                 {action?.kind === 'enroll' && manage && (
                     <EnrollForm
                         studentId={student.id}
@@ -366,12 +394,81 @@ export default function StudentDetail({
                                 />
                                 <Item
                                     label="Alamat"
-                                    value={student.personal.address}
+                                    value={
+                                        supplement?.address ??
+                                        student.personal.address
+                                    }
                                 />
                             </dl>
                         ) : (
                             lockedNote
                         )}
+                    </Section>
+                )}
+
+                {tab === 'data' && supplement && (
+                    <Section
+                        title="Data pelengkap"
+                        description="Untuk pelaporan Dapodik/EMIS dan administrasi."
+                        action={
+                            manage?.supplement && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() =>
+                                        toggle({ kind: 'supplement' })
+                                    }
+                                >
+                                    <Pencil />
+                                    Ubah data pelengkap
+                                </Button>
+                            )
+                        }
+                    >
+                        <MissingData missing={supplement.missing} />
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                            <Item label="Agama" value={supplement.religion} />
+                            <Item
+                                label="Tempat tinggal"
+                                value={
+                                    supplement.residence_automatic
+                                        ? `${supplement.residence} (dari data asrama)`
+                                        : supplement.residence
+                                }
+                            />
+                            <Item
+                                label="No. KK"
+                                value={supplement.family_card}
+                                mono
+                            />
+                            <Item
+                                label="Nomor akta lahir"
+                                value={supplement.birth_certificate}
+                                mono
+                            />
+                            <Item
+                                label="Anak ke-"
+                                value={
+                                    supplement.child_order?.toString() ?? null
+                                }
+                            />
+                            <Item
+                                label="Jumlah saudara kandung"
+                                value={
+                                    supplement.sibling_count?.toString() ?? null
+                                }
+                            />
+                            <Item
+                                label="Nomor KIP"
+                                value={supplement.aid_card}
+                                mono
+                            />
+                            <Item
+                                label="Ukuran seragam"
+                                value={supplement.uniform_size}
+                            />
+                        </dl>
                     </Section>
                 )}
 
@@ -539,6 +636,19 @@ function EnrollmentList({
                                     ? formatDate(enrollment.end_date)
                                     : 'sekarang'}
                             </p>
+                            {enrollment.previous_school && (
+                                <p className="text-sm">
+                                    Asal: {enrollment.previous_school}
+                                    {enrollment.previous_school_npsn &&
+                                        ` (NPSN ${enrollment.previous_school_npsn})`}
+                                </p>
+                            )}
+                            {enrollment.previous_certificate_number && (
+                                <p className="text-sm">
+                                    No. ijazah:{' '}
+                                    {enrollment.previous_certificate_number}
+                                </p>
+                            )}
                             {enrollment.end_reason && (
                                 <p className="text-sm">
                                     Ditutup: {enrollment.end_reason}

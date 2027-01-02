@@ -5,6 +5,7 @@ namespace Modules\Dormitory;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Query\Builder;
 use Inertia\Inertia;
+use Modules\Academic\Contracts\DormitoryResidency;
 use Modules\Core\Application\Attendance\KioskTapHandlers;
 use Modules\Core\Application\Audit\AuditAction;
 use Modules\Core\Application\Authorization\AccessCatalog;
@@ -15,6 +16,7 @@ use Modules\Core\Application\Notification\WhatsAppTemplates;
 use Modules\Core\Application\Portal\GuardianPortalLinks;
 use Modules\Core\Application\Profile\ProfileSections;
 use Modules\Core\Domain\Tenancy\TenantContext;
+use Modules\Core\Support\BusinessClock;
 use Modules\Core\Support\ModuleServiceProvider;
 use Modules\Dormitory\Application\Attendance\DormitoryKioskTap;
 use Modules\Dormitory\Application\Audit\DormitoryAuditAction;
@@ -84,6 +86,8 @@ class DormitoryServiceProvider extends ModuleServiceProvider
             fn (string $tenantId, string $membershipId): bool => $this->app->make(VisitDirectory::class)->everResident($tenantId, $membershipId),
         );
         $this->app->make(ProfileSections::class)->register('dormitory', fn (string $tenantId, string $membershipId, string $viewer): ?array => $this->app->make(DormitoryProfileSection::class)($tenantId, $membershipId, $viewer));
+        // Tempat tinggal "Asrama" di data siswa (PRD-002 §29.1).
+        $this->app->make(DormitoryResidency::class)->provideUsing(fn (string $tenantId, array $membershipIds): array => array_keys($this->app->make(DormitoryResidents::class)->placementsOn($tenantId, $membershipIds, BusinessClock::todayString())));
         // Tap kartu di kios asrama (PRD-009 KR-3).
         $this->app->make(KioskTapHandlers::class)->register('dormitory.resident', fn (array $kiosk, string $membershipId, string $name): ?array => $this->app->make(DormitoryKioskTap::class)($kiosk, $membershipId, $name));
 

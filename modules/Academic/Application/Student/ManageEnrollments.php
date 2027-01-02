@@ -116,12 +116,12 @@ final class ManageEnrollments
      *
      * @throws StudentException
      */
-    public function update(string $tenantId, string $enrollmentId, ?string $studentNumber, string $startDate, EntryType $entryType): Enrollment
+    public function update(string $tenantId, string $enrollmentId, ?string $studentNumber, string $startDate, EntryType $entryType, ?PreviousSchool $previousSchool = null): Enrollment
     {
         $this->assertNumberFormat($studentNumber);
         $this->assertPastDate($startDate, 'start_date', 'Tanggal masuk');
 
-        return $this->guardUnique($studentNumber, function () use ($tenantId, $enrollmentId, $studentNumber, $startDate, $entryType): Enrollment {
+        return $this->guardUnique($studentNumber, function () use ($tenantId, $enrollmentId, $studentNumber, $startDate, $entryType, $previousSchool): Enrollment {
             $enrollment = $this->lockEnrollment($tenantId, $enrollmentId);
 
             if ($enrollment->end_date !== null && $startDate > $enrollment->end_date->toDateString()) {
@@ -140,6 +140,13 @@ final class ManageEnrollments
             $enrollment->student_number = $studentNumber;
             $enrollment->start_date = CarbonImmutable::parse($startDate);
             $enrollment->entry_type = $entryType;
+
+            // null = form tidak mengirim isian sekolah asal: yang tersimpan dipertahankan.
+            if ($previousSchool !== null) {
+                $enrollment->previous_school = $previousSchool->name;
+                $enrollment->previous_school_npsn = $previousSchool->npsn;
+                $enrollment->previous_certificate_number = $previousSchool->certificateNumber;
+            }
 
             $changed = array_keys($enrollment->getDirty());
 

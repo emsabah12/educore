@@ -29,6 +29,7 @@ use Modules\Academic\Application\Teaching\SubstituteTasks;
 use Modules\Academic\Console\PruneStudentImportsCommand;
 use Modules\Academic\Contracts\AcademicYears;
 use Modules\Academic\Contracts\ActiveStudents;
+use Modules\Academic\Contracts\DormitoryResidency;
 use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Academic\Contracts\GuardianChildren;
 use Modules\Academic\Http\Controllers\StudentIdCardController;
@@ -77,6 +78,7 @@ class AcademicServiceProvider extends ModuleServiceProvider
         $this->app->singleton(EnrolledStudents::class, AcademicEnrolledStudents::class);
         $this->app->singleton(ActiveStudents::class, AcademicActiveStudents::class);
         $this->app->singleton(GuardianChildren::class, AcademicGuardianChildren::class);
+        $this->app->singleton(DormitoryResidency::class);
     }
 
     public function boot(): void

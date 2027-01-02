@@ -11,9 +11,11 @@ use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Student\ManageEnrollments;
+use Modules\Academic\Application\Student\PreviousSchool;
 use Modules\Academic\Application\Student\StudentInput;
 use Modules\Academic\Application\Student\StudentManageAccess;
 use Modules\Academic\Application\Student\StudentProfileData;
+use Modules\Academic\Application\Student\StudentSupplements;
 use Modules\Academic\Application\Student\StudentVisibility;
 use Modules\Academic\Application\Student\UpdateStudentProfile;
 use Modules\Academic\Domain\Student\Enrollment;
@@ -97,6 +99,20 @@ final class StudentActionController
         return $this->done($changed === [] ? 'Tidak ada data yang berubah.' : 'Data diri siswa disimpan.');
     }
 
+    /** Data pelengkap (PRD-002 §29.1, AC-16a-1): hak ubahnya sama dengan data diri. */
+    public function updateSupplement(Request $request, string $student, StudentSupplements $supplements): RedirectResponse
+    {
+        $this->assertVisible($student);
+
+        if (! $this->access->canEditProfile($student)) {
+            abort(403);
+        }
+
+        $changed = $this->attempt(fn (): bool => $supplements->update($this->tenantId(), $student, $request->only(StudentSupplements::FIELDS)));
+
+        return $this->done($changed ? 'Data pelengkap siswa disimpan.' : 'Tidak ada data yang berubah.');
+    }
+
     public function enroll(Request $request, string $student, ManageEnrollments $enrollments): RedirectResponse
     {
         $this->assertVisible($student);
@@ -141,14 +157,25 @@ final class StudentActionController
     public function updateEnrollment(Request $request, string $student, string $enrollment, ManageEnrollments $enrollments): RedirectResponse
     {
         $target = $this->findEnrollment($student, $enrollment);
+        // Dicatat sebelum merge. Sekolah asal termasuk data pribadi (§29.3).
+        $withPreviousSchool = $request->exists('previous_school') && $this->visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_PERSONAL);
 
-        $request->merge(['student_number' => StudentInput::studentNumber($request->input('student_number'))]);
+        $request->merge([
+            'student_number' => StudentInput::studentNumber($request->input('student_number')),
+            'previous_school_npsn' => StudentInput::nisn($request->input('previous_school_npsn')),
+        ]);
 
         $request->validate([
             'student_number' => ['nullable', 'string', 'regex:'.StudentInput::STUDENT_NUMBER_PATTERN],
             'start_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.BusinessClock::todayString()],
             'entry_type' => ['required', Rule::enum(EntryType::class)],
-        ], $this->enrollmentMessages(), $this->attributes());
+            'previous_school' => ['nullable', 'string', 'max:150'],
+            'previous_school_npsn' => ['nullable', 'string', 'regex:'.PreviousSchool::NPSN_PATTERN],
+            'previous_certificate_number' => ['nullable', 'string', 'max:50'],
+        ], $this->enrollmentMessages() + ['previous_school_npsn.regex' => 'NPSN harus 8 angka.'], $this->attributes() + [
+            'previous_school' => 'sekolah asal',
+            'previous_certificate_number' => 'nomor ijazah',
+        ]);
 
         /** @var EntryType $entryType */
         $entryType = $request->enum('entry_type', EntryType::class);
@@ -159,6 +186,11 @@ final class StudentActionController
             StudentInput::text($request->input('student_number')),
             $request->string('start_date')->value(),
             $entryType,
+            $withPreviousSchool ? new PreviousSchool(
+                StudentInput::name($request->input('previous_school')),
+                StudentInput::text($request->input('previous_school_npsn')),
+                StudentInput::name($request->input('previous_certificate_number')),
+            ) : null,
         ));
 
         return $this->done('Pendaftaran disimpan.');
