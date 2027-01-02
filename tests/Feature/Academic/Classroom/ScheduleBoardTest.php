@@ -3,6 +3,7 @@
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
 use Modules\Academic\Domain\Calendar\AcademicYear;
@@ -11,6 +12,7 @@ use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\HR\Database\Seeders\HrCatalogSeeder;
+use OpenSpout\Reader\XLSX\Reader;
 use Tests\Support\CoreFixtures;
 use Tests\Support\DevAccounts;
 use Tests\TestCase;
@@ -228,4 +230,135 @@ test('per guru: hak akses sama dengan per kelas', function () {
     $teacher = DevAccounts::user('guru');
     DevAccounts::chooseWorkspace($this, $teacher, 'U1-MA');
     $this->actingAs($teacher)->get(route('academic.schedule-board.teacher'))->assertForbidden();
+});
+
+/**
+ * @param  array<string, string|null>  $query
+ * @return array<string, mixed>
+ */
+function boardRecap(TestCase $test, array $query): array
+{
+    $recap = [];
+    $test->get(route('academic.schedule-board.recap', $query))->assertOk()->assertInertia(function (Assert $page) use (&$recap): void {
+        $page->component('academic/schedule-board-recap');
+        $recap = $page->toArray()['props']['recap'];
+    });
+
+    return $recap;
+}
+
+/** @return list<list<list<mixed>>> isi tiap lembar .xlsx */
+function boardSheets(string $path): array
+{
+    $reader = new Reader;
+    $reader->open($path);
+    $sheets = [];
+
+    foreach ($reader->getSheetIterator() as $sheet) {
+        $rows = [];
+
+        foreach ($sheet->getRowIterator() as $row) {
+            $rows[] = $row->toArray();
+        }
+
+        $sheets[] = $rows;
+    }
+
+    $reader->close();
+
+    return $sheets;
+}
+
+test('rekap jam: gabungan sekali, JP slot & durasi, pengampu tanpa jadwal, tanpa pengampu, JP lembaga lain; unduhan sama', function () {
+    boardMda($this);
+    $joined = (string) Str::uuid();
+    // Gabungan 80 menit; 50 menit; JP tersimpan 3; Nahwu MDA 60 menit. Bawaan honor: lihat minutes_per_jp.
+    prdRow('VII-A', 'Aljabar', 1, '07:00', '08:20')->update(['schedule_group_id' => $joined]);
+    prdRow('VII-B', 'Aljabar', 1, '07:00', '08:20')->update(['schedule_group_id' => $joined]);
+    prdRow('VII-A', 'Aljabar', 1, '09:00', '09:50');
+    prdRow('VII-A', 'Aljabar', 2, '07:00', '08:00')->update(['jp_count' => 3]);
+    prdRow('Ula 1', 'Nahwu', 1, '14:00', '15:00');
+    $this->post(route('hr.payroll.teaching-pay'), ['target' => 'lembaga', 'organization_id' => $this->smp, 'mode' => 'JAM_MATI', 'minutes' => 40, 'rate' => '10.000'])->assertSessionHasNoErrors();
+    $this->post(route('hr.payroll.teaching-pay'), ['target' => 'lembaga', 'organization_id' => CoreFixtures::node($this->tenant, 'U3-MDA')->id, 'mode' => 'JAM_MATI', 'minutes' => 30, 'rate' => '10.000'])->assertSessionHasNoErrors();
+
+    // Mapel kedua: diampu Budi (=nama aneh) tanpa jadwal di VII-A, tanpa pengampu tetapi terjadwal di VII-B.
+    $budi = prdEmployee($this->tenant, '=Budi', 'U3-SMP');
+    $this->post(route('academic.subjects.store'), ['organization_id' => $this->smp, 'name' => 'Biologi Dasar'])->assertSessionHasNoErrors();
+    $subject = DB::table('ac_subjects')->where('organization_id', $this->smp)->where('name', 'Biologi Dasar')->value('id');
+
+    foreach (['VII-A', 'VII-B'] as $name) {
+        $this->post(route('academic.class-subjects.store', ['class' => prdClass($name)->id]), ['subject_ids' => [$subject]])->assertSessionHasNoErrors();
+    }
+
+    DB::table('ac_class_subjects')->where('id', prdClassSubject('VII-A', 'Biologi Dasar')->id)->update(['teacher_employee_id' => $budi->id]);
+    prdRow('VII-B', 'Biologi Dasar', 4, '07:00', '07:40');
+
+    $recap = boardRecap($this, ['lembaga' => $this->smp]);
+    $rows = collect($recap['rows'])->keyBy('name');
+    expect($recap['minutes_per_jp'])->toBe(40)
+        ->and(array_column($recap['rows'], 'name'))->toBe(['=Budi', 'Ani Guru', 'Belum ada pengampu'])
+        ->and($rows['Ani Guru'])->toMatchArray(['subjects' => 1, 'classes' => 2, 'days' => 2, 'meetings' => 3, 'jp' => 6, 'elsewhere_jp' => 2])
+        ->and($rows['Ani Guru']['details'])->toBe([
+            ['classes' => 'VII-A', 'subject' => 'Aljabar', 'meetings' => 2, 'jp' => 4],
+            ['classes' => 'VII-A + VII-B', 'subject' => 'Aljabar', 'meetings' => 1, 'jp' => 2],
+        ])
+        ->and($rows['=Budi'])->toMatchArray(['meetings' => 0, 'jp' => 0, 'details' => []])
+        ->and($rows['Belum ada pengampu'])->toMatchArray(['employee_id' => null, 'meetings' => 1, 'jp' => 1])
+        ->and($recap['totals'])->toBe(['subjects' => 2, 'classes' => 2, 'days' => 3, 'meetings' => 4, 'jp' => 7]);
+
+    $response = $this->get(route('academic.schedule-board.recap-export', ['lembaga' => $this->smp]))->assertOk();
+    $sheets = boardSheets($response->baseResponse->getFile()->getPathname());
+    expect($sheets[0])->toContain(['=Budi', 0, 0, 0, 0, 0, 0])->toContain(['Ani Guru', 1, 2, 2, 3, 6, 2])->toContain(['Jumlah', 2, 2, 3, 4, 7, ''])
+        ->and($sheets[1])->toContain(['Ani Guru', 'VII-A + VII-B', 'Aljabar', 1, 2]);
+});
+
+test('rekap jam periode khusus: isi periode itu; lembaga lain memakai jadwal yang berlaku saat itu', function () {
+    boardMda($this);
+    prdRow('VII-A', 'Aljabar', 1, '07:00', '09:15');
+    prdRow('Ula 1', 'Nahwu', 1, '14:00', '15:30');
+    $ramadan = prdPeriod($this->tenant, $this->smp, $this->year->id, '2027-03-01', '2027-03-20', SchedulePeriod::DRAFT);
+    prdRow('VII-A', 'Aljabar', 2, '08:00', '08:45', $ramadan->id);
+    $ani = fn (?string $period): array => collect(boardRecap($this, ['lembaga' => $this->smp, 'jadwal' => $period])['rows'])->firstWhere('name', 'Ani Guru');
+
+    expect($ani(null))->toMatchArray(['jp' => 3, 'elsewhere_jp' => 2])
+        ->and($ani($ramadan->id))->toMatchArray(['jp' => 1, 'meetings' => 1, 'elsewhere_jp' => 2]);
+
+    // MDA juga berjadwal khusus saat itu: reguler MDA tidak dihitung lagi, tetapi rekap reguler tetap.
+    $class = prdClass('Ula 1');
+    $mda = prdPeriod($this->tenant, $class->organization_id, $class->academic_year_id, '2027-02-25', '2027-03-25');
+    prdRow('Ula 1', 'Nahwu', 3, '20:00', '20:45', $mda->id);
+    expect($ani($ramadan->id)['elsewhere_jp'])->toBe(1)->and($ani(null)['elsewhere_jp'])->toBe(2);
+});
+
+test('cetak: per kelas & per guru; pilihan yang tidak dikenal 404; hak akses sama', function () {
+    prdRow('VII-A', 'Aljabar', 1, '07:00', '08:20');
+    $class = prdClass('VII-A')->id;
+    $print = fn (array $query): TestResponse => $this->get(route('academic.schedule-board.print', $query));
+
+    $print(['kelas' => $class])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('print/schedule')->where('title', 'Kelas VII-A')->has('schedule', 1)->where('busy', [])
+        ->where('subtitle', 'Tahun ajaran '.$this->year->name.', jadwal reguler')
+        ->where('backUrl', fn (string $url): bool => str_contains($url, 'kelas='.$class)));
+    $print(['lembaga' => $this->smp, 'guru' => $this->ani->id])->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->where('title', 'Ani Guru')->where('schedule.0.class_name', 'VII-A'));
+
+    $print(['lembaga' => $this->smp])->assertNotFound();
+    $print(['lembaga' => $this->smp, 'guru' => (string) Str::uuid()])->assertNotFound();
+    prdClass('VII-A')->update(['is_active' => false]);
+    $print(['kelas' => $class])->assertNotFound();
+    prdClass('VII-A')->update(['is_active' => true]);
+
+    $this->flushSession();
+    $this->actingAs(DevAccounts::user('kepala.unit1'));
+    $print(['kelas' => $class])->assertNotFound();
+    expect(array_column(boardRecap($this, ['lembaga' => $this->smp])['rows'], 'name'))->not->toContain('Ani Guru');
+
+    $this->flushSession();
+    $teacher = DevAccounts::user('guru');
+    DevAccounts::chooseWorkspace($this, $teacher, 'U1-MA');
+    $this->actingAs($teacher);
+
+    foreach (['recap', 'recap-export', 'print'] as $name) {
+        $this->get(route('academic.schedule-board.'.$name))->assertForbidden();
+    }
 });

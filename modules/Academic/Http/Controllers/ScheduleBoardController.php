@@ -11,6 +11,8 @@ use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ClassDirectory;
 use Modules\Academic\Application\Classroom\LessonSlots;
 use Modules\Academic\Application\Classroom\SchedulePeriodQuery;
+use Modules\Academic\Application\Classroom\ScheduleRecap;
+use Modules\Academic\Application\Classroom\ScheduleRecapExport;
 use Modules\Academic\Application\Classroom\TeacherSchedule;
 use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\SchedulePeriod;
@@ -19,11 +21,14 @@ use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Organization\OrganizationStatus;
 use Modules\Core\Domain\Organization\OrganizationType;
+use Modules\Core\Domain\Tenancy\Tenant;
 use Modules\Core\Domain\Tenancy\TenantContext;
+use Modules\Core\Support\BusinessClock;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Menu Jadwal pelajaran (PRD-002 §28): tabel jadwal mingguan satu kelas (AC-15a) atau satu guru (AC-15b), reguler atau periode jadwal
- * khusus. Halaman ini hanya membaca; tambah/ubah/hapus memakai ScheduleController (aturan yang sama dengan
+ * Menu Jadwal pelajaran (PRD-002 §28): tabel jadwal mingguan satu kelas (AC-15a) atau satu guru (AC-15b), reguler atau
+ * periode jadwal khusus, beserta rekap jam & cetaknya (AC-15c). Halaman ini hanya membaca; tambah/ubah/hapus memakai ScheduleController (aturan yang sama dengan
  * detail kelas).
  *
  * Melihat: `academic.students.view` di lembaga kelas. Mengubah: `academic.classes.manage`. Periode yang masih draf
@@ -96,7 +101,109 @@ final class ScheduleBoardController
     }
 
     /**
-     * Pilihan lembaga, tahun ajaran, dan jadwal (reguler/periode) yang sama di kedua tampilan.
+     * Rekap jam per guru (AC-15c).
+     */
+    public function recap(Request $request, ScheduleRecap $recap): Response
+    {
+        $scope = $this->scope($request);
+
+        return Inertia::render('academic/schedule-board-recap', $scope['props'] + [
+            'recap' => $scope['organizationId'] === null || $scope['yearId'] === null
+                ? null
+                : $recap->build($scope['tenantId'], $scope['organizationId'], AcademicYear::query()->findOrFail($scope['yearId']), $scope['period']),
+        ]);
+    }
+
+    public function export(Request $request, ScheduleRecap $recap, ScheduleRecapExport $export): BinaryFileResponse
+    {
+        $scope = $this->scope($request);
+
+        if ($scope['organizationId'] === null || $scope['yearId'] === null) {
+            abort(404);
+        }
+
+        $year = AcademicYear::query()->findOrFail($scope['yearId']);
+        $organization = Organization::query()->findOrFail($scope['organizationId']);
+        $path = tempnam(sys_get_temp_dir(), 'educore-rekap-jam-');
+
+        if ($path === false) {
+            abort(500, 'Rekap tidak bisa dibuat.');
+        }
+
+        $export->write(
+            $recap->build($scope['tenantId'], $organization->id, $year, $scope['period']),
+            $organization->name,
+            'Tahun ajaran '.$year->name.', '.self::scheduleLabel($scope['period']),
+            $path,
+        );
+
+        return response()
+            ->download($path, ScheduleRecapExport::fileName($organization->code, $year->name), [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ])
+            ->deleteFileAfterSend();
+    }
+
+    /**
+     * Cetak jadwal satu kelas (?kelas=) atau satu guru (?guru=), A4 mendatar (AC-15c).
+     */
+    public function print(Request $request, TeacherSchedule $teachers): Response
+    {
+        $class = $this->requestedClass($request->query('kelas'));
+        $scope = $this->scope($request, $class);
+        ['tenantId' => $tenantId, 'organizationId' => $organizationId, 'yearId' => $yearId, 'period' => $period] = $scope;
+
+        if ($organizationId === null || $yearId === null) {
+            abort(404);
+        }
+
+        $year = AcademicYear::query()->findOrFail($yearId);
+        $busy = [];
+
+        if ($class !== null) {
+            if (! in_array($class->id, array_column(ClassDirectory::activeOptions($tenantId, $organizationId, $yearId), 'value'), true)) {
+                abort(404);
+            }
+
+            $title = 'Kelas '.$class->name;
+            $schedule = $this->directory->schedule($class, $period?->id);
+            $back = ['academic.schedule-board', 'kelas', $class->id];
+        } else {
+            $options = array_column($teachers->teachers($tenantId, $organizationId, $yearId), 'label', 'value');
+            $teacherId = $request->query('guru');
+
+            if (! is_string($teacherId) || ! isset($options[$teacherId])) {
+                abort(404);
+            }
+
+            $title = $options[$teacherId];
+            $schedule = $teachers->entries($organizationId, $yearId, $teacherId, $period?->id);
+            $busy = $teachers->busy($tenantId, $organizationId, $year, $teacherId, $period);
+            $back = ['academic.schedule-board.teacher', 'guru', $teacherId];
+        }
+
+        return Inertia::render('print/schedule', [
+            'tenantName' => (string) Tenant::query()->whereKey($tenantId)->value('name'),
+            'organization' => (string) Organization::query()->whereKey($organizationId)->value('name'),
+            'title' => $title,
+            'subtitle' => 'Tahun ajaran '.$year->name.', '.self::scheduleLabel($period),
+            'schedule' => $schedule,
+            'busy' => $busy,
+            'lessonSlots' => $scope['props']['lessonSlots'],
+            'printedOn' => BusinessClock::todayString(),
+            'backUrl' => route($back[0], array_filter(['lembaga' => $organizationId, 'tahun' => $yearId, 'jadwal' => $period?->id, $back[1] => $back[2]]), false),
+        ]);
+    }
+
+    private static function scheduleLabel(?SchedulePeriod $period): string
+    {
+        return $period === null
+            ? 'jadwal reguler'
+            : 'jadwal '.$period->name.' ('.$period->start_date->format('d/m/Y').'–'.$period->end_date->format('d/m/Y').')'.($period->status === SchedulePeriod::DRAFT ? ' — DRAF' : '');
+    }
+
+    /**
+     * Pilihan lembaga, tahun ajaran, dan jadwal (reguler/periode) yang sama di semua tampilan.
      *
      * @param  SchoolClass|null  $class  tautan dari detail kelas cukup membawa ?kelas=: lembaga & tahunnya ikut kelas itu
      * @return array{tenantId: string, organizationId: string|null, yearId: string|null, period: SchedulePeriod|null, state: string|null, canEdit: bool, props: array<string, mixed>}

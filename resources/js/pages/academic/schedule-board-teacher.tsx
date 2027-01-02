@@ -8,6 +8,7 @@ import {
 import {
     BoardEmpty,
     BoardHeader,
+    boardPrintUrl,
     type BoardProps,
 } from '@/components/academic/schedule-board-parts';
 import type { BusyRow } from '@/components/academic/schedule-grid';
@@ -66,6 +67,7 @@ export default function ScheduleBoardTeacher(props: Props) {
                         slots={props.lessonSlots}
                         lessonAttendance={props.lessonAttendance}
                         period={props.period ?? undefined}
+                        printUrl={boardPrintUrl({ ...filters, guru: selected })}
                     />
                 )}
             </div>

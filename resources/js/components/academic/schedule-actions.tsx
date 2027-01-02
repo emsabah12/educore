@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { CalendarClock, Plus, TableProperties, Users } from 'lucide-react';
+import {
+    CalendarClock,
+    Plus,
+    Printer,
+    TableProperties,
+    Users,
+} from 'lucide-react';
 import { useState } from 'react';
 import type { ClassSubjectRow } from '@/components/academic/class-subject-actions';
 import {
@@ -126,6 +132,8 @@ type SharedProps = {
     slots?: LessonSlotForm | null;
     /** Tautan ke menu Jadwal pelajaran (dari detail kelas, AC-15a). */
     boardLink?: boolean;
+    /** Halaman cetak jadwal ini (menu Jadwal pelajaran, AC-15c). */
+    printUrl?: string;
 };
 
 function ScheduleEditor({
@@ -138,6 +146,7 @@ function ScheduleEditor({
     slots = null,
     busy,
     boardUrl,
+    printUrl,
     noSubjects,
     empty,
 }: SharedProps & {
@@ -167,6 +176,14 @@ function ScheduleEditor({
                             <Link href={boardUrl}>
                                 <TableProperties />
                                 Buka di Jadwal pelajaran
+                            </Link>
+                        </Button>
+                    )}
+                    {printUrl && schedule.length > 0 && (
+                        <Button asChild size="sm" variant="outline">
+                            <Link href={printUrl}>
+                                <Printer />
+                                Cetak
                             </Link>
                         </Button>
                     )}

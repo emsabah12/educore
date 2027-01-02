@@ -30,34 +30,44 @@ export type BoardProps = {
 const URLS = {
     kelas: '/akademik/jadwal-pelajaran',
     guru: '/akademik/jadwal-pelajaran/guru',
+    rekap: '/akademik/jadwal-pelajaran/rekap',
 };
+
+type View = keyof typeof URLS;
+
+/** Alamat dengan pilihan yang sedang dibuka; isian kosong tidak disertakan. */
+export function boardQuery(values: Record<string, string | null>): string {
+    return new URLSearchParams(
+        Object.entries(values).filter((pair): pair is [string, string] =>
+            Boolean(pair[1]),
+        ),
+    ).toString();
+}
+
+export const boardPrintUrl = (values: Record<string, string | null>) =>
+    `${URLS.kelas}/cetak?${boardQuery(values)}`;
 
 export function BoardHeader({
     view,
     filters,
     options,
     items,
-    selected,
+    selected = null,
     description,
-}: Pick<BoardProps, 'filters' | 'options' | 'selected'> & {
-    view: 'kelas' | 'guru';
-    /** Pilihan kelas atau guru. */
-    items: Option[];
+}: Pick<BoardProps, 'filters' | 'options'> & {
+    view: View;
+    /** Pilihan kelas atau guru; tidak ada di rekap. */
+    items?: Option[];
+    selected?: string | null;
     description: string;
 }) {
-    const open = (
-        next: Record<string, string | null>,
-        to: 'kelas' | 'guru' = view,
-    ) =>
+    const open = (next: Record<string, string | null>, to: View = view) =>
         router.get(
-            URLS[to],
-            Object.fromEntries(
-                Object.entries(next).filter(([, value]) => Boolean(value)),
-            ) as Record<string, string>,
+            `${URLS[to]}?${boardQuery(next)}`,
+            {},
             { preserveScroll: true, replace: true },
         );
     const openItem = (id: string) => open({ ...filters, [view]: id });
-    const index = items.findIndex((option) => option.value === selected);
     const noun = view === 'kelas' ? 'Kelas' : 'Guru';
 
     return (
@@ -68,6 +78,7 @@ export function BoardHeader({
                 tabs={[
                     { value: 'kelas', label: 'Per kelas' },
                     { value: 'guru', label: 'Per guru' },
+                    { value: 'rekap', label: 'Rekap jam' },
                 ]}
                 label="Tampilan jadwal"
                 value={view}
@@ -110,41 +121,67 @@ export function BoardHeader({
                             open({ ...filters, jadwal, [view]: selected })
                         }
                     />
-                    <div className="flex items-end gap-1">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label={`${noun} sebelumnya`}
-                            disabled={index <= 0}
-                            onClick={() => openItem(items[index - 1].value)}
-                        >
-                            <ChevronLeft />
-                        </Button>
-                        <div className="min-w-0 flex-1">
-                            <Picker
-                                id="board-item"
-                                label={noun}
-                                options={items}
-                                value={selected}
-                                empty={`Belum ada ${noun.toLowerCase()}`}
-                                onChange={openItem}
-                            />
-                        </div>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            aria-label={`${noun} berikutnya`}
-                            disabled={index < 0 || index >= items.length - 1}
-                            onClick={() => openItem(items[index + 1].value)}
-                        >
-                            <ChevronRight />
-                        </Button>
-                    </div>
+                    {items && (
+                        <ItemPicker
+                            noun={noun}
+                            items={items}
+                            selected={selected}
+                            onChange={openItem}
+                        />
+                    )}
                 </div>
             )}
         </>
+    );
+}
+
+/** Pemilih kelas atau guru dengan tombol sebelumnya/berikutnya. */
+function ItemPicker({
+    noun,
+    items,
+    selected,
+    onChange,
+}: {
+    noun: string;
+    items: Option[];
+    selected: string | null;
+    onChange: (id: string) => void;
+}) {
+    const index = items.findIndex((option) => option.value === selected);
+
+    return (
+        <div className="flex items-end gap-1">
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={`${noun} sebelumnya`}
+                disabled={index <= 0}
+                onClick={() => onChange(items[index - 1].value)}
+            >
+                <ChevronLeft />
+            </Button>
+            <div className="min-w-0 flex-1">
+                <Picker
+                    id="board-item"
+                    label={noun}
+                    options={items}
+                    value={selected}
+                    empty={`Belum ada ${noun.toLowerCase()}`}
+                    onChange={onChange}
+                />
+            </div>
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={`${noun} berikutnya`}
+                disabled={index < 0 || index >= items.length - 1}
+                onClick={() => onChange(items[index + 1].value)}
+            >
+                <ChevronRight />
+            </Button>
+        </div>
     );
 }
 

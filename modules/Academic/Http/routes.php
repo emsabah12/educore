@@ -198,6 +198,9 @@ Route::middleware(['auth', 'work.context'])->group(function () {
     // Menu Jadwal pelajaran: tabel jadwal per kelas (PRD-002 §28, AC-15a).
     Route::get('akademik/jadwal-pelajaran', [ScheduleBoardController::class, 'show'])->name('academic.schedule-board');
     Route::get('akademik/jadwal-pelajaran/guru', [ScheduleBoardController::class, 'teacher'])->name('academic.schedule-board.teacher');
+    Route::get('akademik/jadwal-pelajaran/rekap', [ScheduleBoardController::class, 'recap'])->name('academic.schedule-board.recap');
+    Route::get('akademik/jadwal-pelajaran/rekap/unduh', [ScheduleBoardController::class, 'export'])->name('academic.schedule-board.recap-export');
+    Route::get('akademik/jadwal-pelajaran/cetak', [ScheduleBoardController::class, 'print'])->name('academic.schedule-board.print');
 
     Route::get('akademik/jadwal-khusus', [SchedulePeriodController::class, 'index'])->name('academic.schedule-periods.index');
     Route::post('akademik/jadwal-khusus', [SchedulePeriodController::class, 'store'])->name('academic.schedule-periods.store');
