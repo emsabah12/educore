@@ -7,6 +7,7 @@ import {
     ScheduleGrid,
     dayName,
     displayTime,
+    type BusyRow,
     type ScheduleRow,
 } from '@/components/academic/schedule-grid';
 import type { Option } from '@/components/academic/student-actions';
@@ -51,20 +52,69 @@ type OpenAction =
     | { kind: 'edit'; entry: ScheduleRow }
     | { kind: 'remove'; entry: ScheduleRow };
 
+/** Kelas & mapel yang diampu seorang guru (tampilan per guru, AC-15b). */
+export type Assignment = {
+    id: string;
+    class_id: string;
+    class_name: string;
+    subject: string;
+};
+
+/** Pilihan mapel kelas di form; kelasnya menentukan alamat simpan. */
+type SubjectOption = Option & { classId: string };
+
+/** Jadwal satu kelas. */
 export function ScheduleSection({
     classId,
-    schedule,
     subjects,
-    canManage,
-    joinOptions = {},
-    lessonAttendance = false,
-    period,
-    slots = null,
-    boardLink = false,
-}: {
-    classId: string;
+    ...props
+}: SharedProps & { classId: string; subjects: ClassSubjectRow[] }) {
+    return (
+        <ScheduleEditor
+            {...props}
+            options={subjects.map((subject) => ({
+                value: subject.id,
+                classId,
+                label: subject.teacher
+                    ? `${subject.name} — ${subject.teacher.name}`
+                    : subject.name,
+            }))}
+            boardUrl={
+                props.boardLink
+                    ? `/akademik/jadwal-pelajaran?kelas=${classId}`
+                    : undefined
+            }
+            noSubjects="Tambahkan mata pelajaran ke kelas ini dulu, baru jadwalnya bisa diisi."
+            empty={
+                props.period
+                    ? 'Belum ada jadwal. Kelas ini tanpa pelajaran selama periode ini.'
+                    : 'Belum ada jadwal untuk kelas ini.'
+            }
+        />
+    );
+}
+
+/** Jadwal satu guru di satu lembaga (AC-15b): hanya kelas & mapel yang ia ampu yang bisa ditambah. */
+export function TeacherScheduleSection({
+    assignments,
+    ...props
+}: SharedProps & { assignments: Assignment[]; busy: BusyRow[] }) {
+    return (
+        <ScheduleEditor
+            {...props}
+            options={assignments.map((item) => ({
+                value: item.id,
+                classId: item.class_id,
+                label: `${item.class_name} — ${item.subject}`,
+            }))}
+            noSubjects="Guru ini belum mengampu mata pelajaran di lembaga ini."
+            empty="Belum ada jadwal mengajar di lembaga ini."
+        />
+    );
+}
+
+type SharedProps = {
     schedule: ScheduleRow[];
-    subjects: ClassSubjectRow[];
     canManage: boolean;
     /** Pilihan kelas gabungan per mapel kelas (hanya pengelola). */
     joinOptions?: Record<string, JoinOption[]>;
@@ -76,18 +126,33 @@ export function ScheduleSection({
     slots?: LessonSlotForm | null;
     /** Tautan ke menu Jadwal pelajaran (dari detail kelas, AC-15a). */
     boardLink?: boolean;
+};
+
+function ScheduleEditor({
+    schedule,
+    options,
+    canManage,
+    joinOptions = {},
+    lessonAttendance = false,
+    period,
+    slots = null,
+    busy,
+    boardUrl,
+    noSubjects,
+    empty,
+}: SharedProps & {
+    options: SubjectOption[];
+    busy?: BusyRow[];
+    boardUrl?: string;
+    /** Pesan bila belum ada mapel yang bisa dijadwalkan. */
+    noSubjects: string;
+    empty: string;
 }) {
     const [action, setAction] = useState<OpenAction | null>(null);
     const close = () => setAction(null);
-    const editable = canManage && subjects.length > 0;
+    const editable = canManage && options.length > 0;
 
-    const subjectOptions: Option[] = subjects.map((subject) => ({
-        value: subject.id,
-        label: subject.teacher
-            ? `${subject.name} — ${subject.teacher.name}`
-            : subject.name,
-    }));
-    const form = { subjectOptions, joinOptions, period, slots, onDone: close };
+    const form = { joinOptions, period, slots, onDone: close };
 
     return (
         <section className="@container space-y-3 rounded-xl border p-4">
@@ -97,11 +162,9 @@ export function ScheduleSection({
                     {period ? 'Jadwal selama periode ini' : 'Jadwal pelajaran'}
                 </h2>
                 <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                    {boardLink && (
+                    {boardUrl && (
                         <Button asChild size="sm" variant="outline">
-                            <Link
-                                href={`/akademik/jadwal-pelajaran?kelas=${classId}`}
-                            >
+                            <Link href={boardUrl}>
                                 <TableProperties />
                                 Buka di Jadwal pelajaran
                             </Link>
@@ -121,24 +184,18 @@ export function ScheduleSection({
                 </div>
             </div>
 
-            {canManage && subjects.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                    Tambahkan mata pelajaran ke kelas ini dulu, baru jadwalnya
-                    bisa diisi.
-                </p>
+            {canManage && options.length === 0 && (
+                <p className="text-sm text-muted-foreground">{noSubjects}</p>
             )}
 
             {schedule.length === 0 && (
-                <p className="text-sm text-muted-foreground">
-                    {period
-                        ? 'Belum ada jadwal. Kelas ini tanpa pelajaran selama periode ini.'
-                        : 'Belum ada jadwal untuk kelas ini.'}
-                </p>
+                <p className="text-sm text-muted-foreground">{empty}</p>
             )}
 
             <ScheduleGrid
                 schedule={schedule}
                 slots={slots}
+                busy={busy}
                 lessonAttendance={lessonAttendance}
                 canManage={canManage}
                 onAdd={
@@ -155,7 +212,8 @@ export function ScheduleSection({
                 <EntryForm
                     {...form}
                     at={action.at}
-                    action={`/kelas/${classId}/jadwal`}
+                    subjectOptions={options}
+                    action={(classId) => `/kelas/${classId}/jadwal`}
                     method="post"
                 />
             )}
@@ -163,7 +221,13 @@ export function ScheduleSection({
                 <EntryForm
                     {...form}
                     entry={action.entry}
-                    action={`/kelas/jadwal/${action.entry.id}`}
+                    // Kelas jadwal tidak bisa diganti: pilihan hanya mapel di kelas yang sama.
+                    subjectOptions={options.filter(
+                        (option) =>
+                            action.entry.class_id === undefined ||
+                            option.classId === action.entry.class_id,
+                    )}
+                    action={() => `/kelas/jadwal/${action.entry.id}`}
                     method="patch"
                 />
             )}
@@ -186,10 +250,10 @@ export function ScheduleSection({
 }
 
 function removeNote(entry: ScheduleRow): string {
-    const label = `${dayName(entry.day)} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}.`;
+    const label = `${dayName(entry.day)} ${displayTime(entry.start)}–${displayTime(entry.end)} ${entry.subject}${entry.class_name ? ` kelas ${entry.class_name}` : ''}.`;
 
     return entry.group.length > 0
-        ? `${label} Hanya kelas ini yang keluar dari jadwal gabungan; kelas ${entry.group.map((member) => member.class_name).join(', ')} tetap.`
+        ? `${label} Hanya kelas ${entry.class_name ?? 'ini'} yang keluar dari jadwal gabungan; kelas ${entry.group.map((member) => member.class_name).join(', ')} tetap.`
         : label;
 }
 
@@ -207,9 +271,10 @@ function EntryForm({
 }: {
     entry?: ScheduleRow;
     at?: Prefill;
-    action: string;
+    /** Alamat simpan menurut kelas mapel yang dipilih. */
+    action: (classId: string) => string;
     method: 'post' | 'patch';
-    subjectOptions: Option[];
+    subjectOptions: SubjectOption[];
     joinOptions: Record<string, JoinOption[]>;
     period?: { id: string; draft: boolean };
     slots: LessonSlotForm | null;
@@ -227,7 +292,10 @@ function EntryForm({
     return (
         <ActionForm
             title={entry ? 'Ubah jadwal' : 'Tambah jadwal'}
-            action={action}
+            action={action(
+                subjectOptions.find((option) => option.value === subjectId)
+                    ?.classId ?? '',
+            )}
             method={method}
             errorBag={entry ? 'editSchedule' : 'addSchedule'}
             submitLabel={entry ? 'Simpan jadwal' : 'Tambah jadwal'}

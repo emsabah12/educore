@@ -69,20 +69,22 @@ test('bawaan: tahun berjalan & kelas pertama; ?kelas= memilih lembaga & tahunnya
     ])->assertSessionHasNoErrors()->assertRedirect($url);
 
     $first = boardProps($this, ['lembaga' => $this->smp]);
-    expect($first['filters'])->toBe(['lembaga' => $this->smp, 'tahun' => $this->year->id, 'kelas' => prdClass('VII-A')->id, 'jadwal' => null])
-        ->and(array_column($first['options']['classes'], 'label'))->toBe(['VII-A', 'VII-B'])
+    expect($first['filters'])->toBe(['lembaga' => $this->smp, 'tahun' => $this->year->id, 'jadwal' => null])
+        ->and($first['selected'])->toBe(prdClass('VII-A')->id)
+        ->and(array_column($first['classes'], 'label'))->toBe(['VII-A', 'VII-B'])
         ->and($first['schedule'])->toBe([])
         ->and($first['canManage'])->toBeTrue()
         ->and($first['lessonSlots'])->toBeNull();
 
     $linked = boardProps($this, ['kelas' => $b->id]);
-    expect($linked['filters'])->toMatchArray(['lembaga' => $this->smp, 'kelas' => $b->id])
+    expect($linked['filters'])->toMatchArray(['lembaga' => $this->smp])
+        ->and($linked['selected'])->toBe($b->id)
         ->and($linked['schedule'])->toHaveCount(1)
         ->and($linked['schedule'][0])->toMatchArray(['day' => 1, 'start' => '07:00', 'end' => '08:20', 'teacher' => 'Ani Guru']);
 
     // Kelas nonaktif atau ID asal-asalan: kembali ke pilihan bawaan.
     $b->update(['is_active' => false]);
-    expect(boardProps($this, ['kelas' => $b->id])['filters']['kelas'])->toBe(prdClass('VII-A')->id)
+    expect(boardProps($this, ['kelas' => $b->id])['selected'])->toBe(prdClass('VII-A')->id)
         ->and(boardProps($this, ['lembaga' => $this->smp, 'kelas' => 'x', 'tahun' => (string) Str::uuid(), 'jadwal' => (string) Str::uuid()])['filters'])
         ->toMatchArray(['tahun' => $this->year->id, 'jadwal' => null]);
 });
@@ -121,13 +123,14 @@ test('hak akses: kepala lembaga hanya membaca & tidak melihat draf; lembaga di l
     $other = boardProps($this, ['kelas' => $class, 'lembaga' => $this->smp]);
     expect(array_column($other['options']['organizations'], 'value'))->not->toContain($this->smp)
         ->and($other['filters']['lembaga'])->not->toBe($this->smp)
-        ->and($other['filters']['kelas'])->not->toBe($class)
+        ->and($other['selected'])->not->toBe($class)
         ->and($other['canManage'])->toBeFalse();
 
     $this->flushSession();
     $this->actingAs(DevAccounts::user('pimpinan.ponpes'));
     $viewer = boardProps($this, ['kelas' => $class, 'jadwal' => $draft->id]);
-    expect($viewer['filters'])->toMatchArray(['kelas' => $class, 'jadwal' => null])
+    expect($viewer['filters'])->toMatchArray(['jadwal' => null])
+        ->and($viewer['selected'])->toBe($class)
         ->and($viewer['options']['periods'])->toBe([])
         ->and($viewer['canManage'])->toBeFalse();
 
@@ -135,4 +138,94 @@ test('hak akses: kepala lembaga hanya membaca & tidak melihat draf; lembaga di l
     $teacher = DevAccounts::user('guru');
     DevAccounts::chooseWorkspace($this, $teacher, 'U1-MA');
     $this->actingAs($teacher)->get(route('academic.schedule-board'))->assertForbidden();
+});
+
+/**
+ * @param  array<string, string>  $query
+ * @return array<string, mixed>
+ */
+function boardTeacher(TestCase $test, array $query): array
+{
+    $props = [];
+    $test->get(route('academic.schedule-board.teacher', $query))->assertOk()->assertInertia(function (Assert $page) use (&$props): void {
+        $page->component('academic/schedule-board-teacher');
+        $props = $page->toArray()['props'];
+    });
+
+    return $props;
+}
+
+/** Ani juga mengajar Nahwu kelas Ula 1 di MDA Unit 3. */
+function boardMda(TestCase $test): string
+{
+    $mda = CoreFixtures::node($test->tenant, 'U3-MDA')->id;
+    $test->post(route('academic.subjects.store'), ['organization_id' => $mda, 'name' => 'Nahwu'])->assertSessionHasNoErrors();
+    $year = DB::table('ac_academic_years')->where('tenant_id', $test->tenant->id)->where('is_current', true)->value('id');
+    $test->post(route('academic.classes.store'), ['organization_id' => $mda, 'academic_year_id' => $year, 'grade' => 1, 'name' => 'Ula 1'])->assertSessionHasNoErrors();
+    $subject = DB::table('ac_subjects')->where('organization_id', $mda)->where('name', 'Nahwu')->value('id');
+    $test->post(route('academic.class-subjects.store', ['class' => prdClass('Ula 1')->id]), ['subject_ids' => [$subject]])->assertSessionHasNoErrors();
+    DB::table('ac_class_subjects')->where('id', prdClassSubject('Ula 1', 'Nahwu')->id)->update(['teacher_employee_id' => $test->ani->id]);
+
+    return $mda;
+}
+
+test('per guru: hanya pengampu, gabungan satu baris, pilihan kelas & mapel yang diampu; tambah dari sini', function () {
+    $joined = (string) Str::uuid();
+    prdRow('VII-A', 'Aljabar', 1, '07:00', '08:20')->update(['schedule_group_id' => $joined]);
+    prdRow('VII-B', 'Aljabar', 1, '07:00', '08:20')->update(['schedule_group_id' => $joined]);
+    prdEmployee($this->tenant, 'Budi Tanpa Mapel', 'U3-SMP');
+
+    $props = boardTeacher($this, ['lembaga' => $this->smp]);
+    expect($props['teachers'])->toBe([['value' => $this->ani->id, 'label' => 'Ani Guru']])
+        ->and($props['selected'])->toBe($this->ani->id)
+        ->and(array_map(fn (array $item): string => "{$item['class_name']} {$item['subject']}", $props['assignments']))->toBe(['VII-A Aljabar', 'VII-B Aljabar'])
+        ->and($props['schedule'])->toHaveCount(1)
+        ->and($props['schedule'][0])->toMatchArray(['class_name' => 'VII-A', 'subject' => 'Aljabar', 'day' => 1])
+        ->and(array_column($props['schedule'][0]['group'], 'class_name'))->toBe(['VII-B'])
+        ->and(array_keys((array) $props['joinOptions']))->toEqualCanonicalizing(array_column($props['assignments'], 'id'))
+        ->and($props['busy'])->toBe([]);
+
+    $url = route('academic.schedule-board.teacher', ['lembaga' => $this->smp, 'guru' => $this->ani->id]);
+    $this->from($url)->post(route('academic.schedule.store', ['class' => $props['assignments'][1]['class_id']]), [
+        'class_subject_id' => $props['assignments'][1]['id'], 'day_of_week' => 2, 'start_time' => '07:00', 'end_time' => '08:00',
+    ])->assertSessionHasNoErrors()->assertRedirect($url);
+    expect(array_column(boardTeacher($this, ['lembaga' => $this->smp])['schedule'], 'class_name'))->toBe(['VII-A', 'VII-B']);
+});
+
+test('per guru: jam di lembaga lain ditandai sibuk, hanya bila kedua jadwal pernah berlaku bersamaan', function () {
+    boardMda($this);
+    prdRow('VII-A', 'Aljabar', 1, '07:00', '08:20');
+    prdRow('Ula 1', 'Nahwu', 1, '14:00', '15:00');
+    $name = DB::table('organizations')->where('id', CoreFixtures::node($this->tenant, 'U3-MDA')->id)->value('name');
+    $busy = [['day' => 1, 'start' => '14:00', 'end' => '15:00', 'organization' => $name]];
+
+    $props = boardTeacher($this, ['lembaga' => $this->smp]);
+    // Hanya jam & nama lembaga: kelas dan mapel di lembaga lain tidak dibuka.
+    expect($props['busy'])->toBe($busy)->and($props['schedule'])->toHaveCount(1);
+
+    // Ramadan SMP (draf) bertemu jadwal reguler MDA.
+    $ramadan = prdPeriod($this->tenant, $this->smp, $this->year->id, '2027-03-01', '2027-03-20', SchedulePeriod::DRAFT);
+    expect(boardTeacher($this, ['lembaga' => $this->smp, 'jadwal' => $ramadan->id]))->toMatchArray(['busy' => $busy, 'schedule' => []]);
+
+    // MDA juga punya jadwal khusus yang menutup seluruh Ramadan SMP: jadwal reguler MDA tidak lagi bertemu.
+    $mdaClass = prdClass('Ula 1');
+    $mda = prdPeriod($this->tenant, $mdaClass->organization_id, $mdaClass->academic_year_id, '2027-02-25', '2027-03-25');
+    prdRow('Ula 1', 'Nahwu', 3, '20:00', '21:00', $mda->id);
+    expect(array_column(boardTeacher($this, ['lembaga' => $this->smp, 'jadwal' => $ramadan->id])['busy'], 'day'))->toBe([3])
+        ->and(array_column(boardTeacher($this, ['lembaga' => $this->smp])['busy'], 'day'))->toBe([1, 3]);
+});
+
+test('per guru: hak akses sama dengan per kelas', function () {
+    $this->flushSession();
+    $this->actingAs(DevAccounts::user('pimpinan.ponpes'));
+    expect(boardTeacher($this, ['lembaga' => $this->smp]))->toMatchArray(['selected' => $this->ani->id, 'canManage' => false, 'joinOptions' => []]);
+
+    $this->flushSession();
+    $this->actingAs(DevAccounts::user('kepala.unit1'));
+    expect(boardTeacher($this, ['lembaga' => $this->smp, 'guru' => $this->ani->id])['filters']['lembaga'])->not->toBe($this->smp);
+
+    $this->flushSession();
+    $teacher = DevAccounts::user('guru');
+    DevAccounts::chooseWorkspace($this, $teacher, 'U1-MA');
+    $this->actingAs($teacher)->get(route('academic.schedule-board.teacher'))->assertForbidden();
 });

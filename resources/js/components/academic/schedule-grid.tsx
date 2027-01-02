@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 /*
  * Tampilan jadwal mingguan satu kelas (PRD-002 §28, AC-15a). Lembaga bermetode slot: tabel jam ke- × hari, blok
  * beberapa jam menyatu, istirahat ditandai, jadwal di luar slot didaftar di bawahnya. Lembaga jam bebas: kartu per
- * hari. Di layar sempit selalu satu hari sekali lihat. Lebar mengikuti wadahnya (@container), bukan layar.
+ * hari. Tampilan per guru (AC-15b) memakai tabel yang sama, ditambah jamnya di lembaga lain. Di layar sempit selalu satu hari sekali lihat. Lebar mengikuti wadahnya (@container), bukan layar.
  */
 
 export type ScheduleRow = {
@@ -29,6 +29,17 @@ export type ScheduleRow = {
     teacher: string | null;
     /** Kelas lain dalam jadwal gabungan yang sama (AC-12); kosong = jadwal biasa. */
     group: { class_id: string; class_name: string }[];
+    /** Tampilan per guru (AC-15b): kelas baris ini, ditampilkan menggantikan nama guru. */
+    class_id?: string;
+    class_name?: string;
+};
+
+/** Jam guru di lembaga lain (AC-15b). */
+export type BusyRow = {
+    day: number;
+    start: string;
+    end: string;
+    organization: string;
 };
 
 export const DAYS: Option[] = [
@@ -62,10 +73,12 @@ type Actions = {
 type GridProps = Actions & {
     schedule: ScheduleRow[];
     slots: LessonSlotForm | null;
+    /** Tampilan per guru: jam yang terpakai di lembaga lain. */
+    busy?: BusyRow[];
 };
 
 export function ScheduleGrid(props: GridProps) {
-    const { schedule, slots, onAdd } = props;
+    const { schedule, slots, onAdd, busy = [] } = props;
     const slotDays = slots
         ? DAYS.filter((day) => (slots.days[Number(day.value)] ?? []).length > 0)
         : [];
@@ -75,7 +88,8 @@ export function ScheduleGrid(props: GridProps) {
     const cardDays = DAYS.filter(
         (day) =>
             (slots === null && onAdd) ||
-            schedule.some((entry) => String(entry.day) === day.value),
+            schedule.some((entry) => String(entry.day) === day.value) ||
+            busy.some((item) => String(item.day) === day.value),
     );
     const days = usesTable ? slotDays : cardDays;
     const [picked, setPicked] = useState(() =>
@@ -173,7 +187,45 @@ export function ScheduleGrid(props: GridProps) {
                     </ul>
                 </div>
             )}
+
+            {usesTable && busy.length > 0 && (
+                <div className="space-y-2">
+                    <h3 className="text-sm font-medium">
+                        Mengajar di lembaga lain
+                    </h3>
+                    <ul className="grid gap-2 @md:grid-cols-2 @3xl:grid-cols-3">
+                        {busy.map((item) => (
+                            <li key={busyKey(item)}>
+                                <BusyCard item={item} withDay />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
         </>
+    );
+}
+
+function busyKey(item: BusyRow): string {
+    return `${item.day}-${item.start}-${item.end}-${item.organization}`;
+}
+
+/** Jam guru di lembaga lain: hanya informasi, diubah dari lembaga itu. */
+function BusyCard({
+    item,
+    withDay = false,
+}: {
+    item: BusyRow;
+    withDay?: boolean;
+}) {
+    return (
+        <div className="rounded-md border border-dashed bg-muted/40 p-2 text-xs text-muted-foreground">
+            <p className="font-medium">Sibuk: {item.organization}</p>
+            <p className="tabular-nums">
+                {withDay && `${dayName(item.day)} `}
+                {displayTime(item.start)}–{displayTime(item.end)}
+            </p>
+        </div>
     );
 }
 
@@ -339,8 +391,18 @@ function SlotDay(props: GridProps & { day: number }) {
 }
 
 function DayCard(props: GridProps & { day: number }) {
-    const { schedule, day, onAdd } = props;
-    const entries = schedule.filter((entry) => entry.day === day);
+    const { schedule, day, onAdd, slots, busy = [] } = props;
+    // Jam di lembaga lain disisipkan menurut jam; di tabel slot sudah didaftar tersendiri.
+    const items = [
+        ...schedule
+            .filter((entry) => entry.day === day)
+            .map((entry) => ({ start: entry.start, entry, item: null })),
+        ...(slots === null
+            ? busy
+                  .filter((item) => item.day === day)
+                  .map((item) => ({ start: item.start, entry: null, item }))
+            : []),
+    ].sort((a, b) => a.start.localeCompare(b.start));
 
     return (
         <div className="rounded-lg border">
@@ -348,11 +410,17 @@ function DayCard(props: GridProps & { day: number }) {
                 {dayName(day)}
             </h3>
             <ul className="space-y-2 p-2">
-                {entries.map((entry) => (
-                    <li key={entry.id}>
-                        <EntryCard {...props} entry={entry} />
-                    </li>
-                ))}
+                {items.map(({ entry, item }) =>
+                    entry ? (
+                        <li key={entry.id}>
+                            <EntryCard {...props} entry={entry} />
+                        </li>
+                    ) : (
+                        <li key={busyKey(item)}>
+                            <BusyCard item={item} />
+                        </li>
+                    ),
+                )}
                 {props.slots === null && onAdd && (
                     <li>
                         <Button
@@ -378,8 +446,9 @@ function EmptySlot({
     slot,
     taken,
     onAdd,
+    busy = [],
     withNumber = false,
-}: Actions & {
+}: GridProps & {
     day: number;
     slot: { no: number; start: string; end: string };
     /** Jamnya sudah terpakai jadwal di luar slot. */
@@ -389,16 +458,25 @@ function EmptySlot({
     const time = `${displayTime(slot.start)}–${displayTime(slot.end)}`;
     const label = withNumber ? `Jam ke-${slot.no} · ${time}` : time;
 
-    if (taken || !onAdd) {
+    const elsewhere = busy.find(
+        (item) =>
+            item.day === day && item.start < slot.end && item.end > slot.start,
+    );
+
+    if (taken || elsewhere || !onAdd) {
         return (
             <span
                 className={cn(
                     'flex h-full flex-col items-center justify-center text-center text-xs text-muted-foreground tabular-nums',
                     withNumber && 'rounded-md border border-dashed',
+                    elsewhere && 'rounded-md bg-muted/60',
                 )}
             >
                 {label}
                 {taken && <span>Terpakai, lihat Di luar slot</span>}
+                {!taken && elsewhere && (
+                    <span>Sibuk: {elsewhere.organization}</span>
+                )}
             </span>
         );
     }
@@ -450,7 +528,9 @@ function EntryCard({
         >
             <p className="font-medium break-words">{entry.subject}</p>
             <p className="text-xs break-words text-muted-foreground">
-                {entry.teacher ?? 'Pengampu belum ada'}
+                {entry.class_name
+                    ? `Kelas ${entry.class_name}`
+                    : (entry.teacher ?? 'Pengampu belum ada')}
             </p>
             <p className="text-xs tabular-nums">
                 {withDay && `${dayName(entry.day)} `}

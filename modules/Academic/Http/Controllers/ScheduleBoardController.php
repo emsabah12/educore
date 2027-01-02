@@ -11,6 +11,8 @@ use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Classroom\ClassDirectory;
 use Modules\Academic\Application\Classroom\LessonSlots;
 use Modules\Academic\Application\Classroom\SchedulePeriodQuery;
+use Modules\Academic\Application\Classroom\TeacherSchedule;
+use Modules\Academic\Domain\Calendar\AcademicYear;
 use Modules\Academic\Domain\Classroom\SchedulePeriod;
 use Modules\Academic\Domain\Classroom\SchoolClass;
 use Modules\Core\Application\Authorization\AuthorizationService;
@@ -20,7 +22,7 @@ use Modules\Core\Domain\Organization\OrganizationType;
 use Modules\Core\Domain\Tenancy\TenantContext;
 
 /**
- * Menu Jadwal pelajaran (PRD-002 §28, AC-15a): tabel jadwal mingguan satu kelas, reguler atau periode jadwal
+ * Menu Jadwal pelajaran (PRD-002 §28): tabel jadwal mingguan satu kelas (AC-15a) atau satu guru (AC-15b), reguler atau periode jadwal
  * khusus. Halaman ini hanya membaca; tambah/ubah/hapus memakai ScheduleController (aturan yang sama dengan
  * detail kelas).
  *
@@ -32,9 +34,74 @@ final class ScheduleBoardController
     public function __construct(
         private readonly TenantContext $tenantContext,
         private readonly AuthorizationService $authorization,
+        private readonly ClassDirectory $directory,
+        private readonly SchedulePeriodQuery $periods,
+        private readonly LessonSlots $slots,
+        private readonly AttendanceModeSetting $attendanceMode,
     ) {}
 
-    public function show(Request $request, ClassDirectory $directory, SchedulePeriodQuery $periods, LessonSlots $slots, AttendanceModeSetting $attendanceMode): Response
+    /**
+     * Per kelas (AC-15a).
+     */
+    public function show(Request $request): Response
+    {
+        $scope = $this->scope($request, $this->requestedClass($request->query('kelas')));
+        ['tenantId' => $tenantId, 'organizationId' => $organizationId, 'yearId' => $yearId, 'period' => $period, 'state' => $state] = $scope;
+        $classes = $organizationId === null || $yearId === null ? [] : ClassDirectory::activeOptions($tenantId, $organizationId, $yearId);
+        $classId = self::pick($request->query('kelas'), array_column($classes, 'value'));
+        $class = $classId === null ? null : SchoolClass::query()->findOrFail($classId);
+
+        return Inertia::render('academic/schedule-board', $scope['props'] + [
+            'classes' => $classes,
+            'selected' => $classId,
+            'schedule' => $class === null ? [] : $this->directory->schedule($class, $period?->id),
+            'subjects' => $class === null ? [] : $this->directory->subjects($class),
+            'joinOptions' => $class !== null && $scope['canEdit'] ? $this->directory->scheduleJoinOptions($class) : (object) [],
+            'warnings' => $class !== null && $period !== null && $state === 'draf' ? $this->periods->warnings($period, $class->name) : [],
+        ]);
+    }
+
+    /**
+     * Per guru (AC-15b): jadwal satu guru di lembaga ini, jamnya di lembaga lain ditandai sibuk.
+     */
+    public function teacher(Request $request, TeacherSchedule $teachers): Response
+    {
+        $scope = $this->scope($request);
+        ['tenantId' => $tenantId, 'organizationId' => $organizationId, 'yearId' => $yearId, 'period' => $period] = $scope;
+        $options = $organizationId === null || $yearId === null ? [] : $teachers->teachers($tenantId, $organizationId, $yearId);
+        $teacherId = self::pick($request->query('guru'), array_column($options, 'value'));
+        $year = $yearId === null ? null : AcademicYear::query()->findOrFail($yearId);
+        $data = ['schedule' => [], 'assignments' => [], 'busy' => []];
+        $joinOptions = [];
+
+        if ($organizationId !== null && $year !== null && $teacherId !== null) {
+            $data = [
+                'schedule' => $teachers->entries($organizationId, $year->id, $teacherId, $period?->id),
+                'assignments' => $teachers->assignments($organizationId, $year->id, $teacherId),
+                'busy' => $teachers->busy($tenantId, $organizationId, $year, $teacherId, $period),
+            ];
+
+            if ($scope['canEdit']) {
+                foreach (SchoolClass::query()->findMany(array_unique(array_column($data['assignments'], 'class_id'))) as $class) {
+                    $joinOptions += $this->directory->scheduleJoinOptions($class);
+                }
+            }
+        }
+
+        return Inertia::render('academic/schedule-board-teacher', $scope['props'] + $data + [
+            'teachers' => $options,
+            'selected' => $teacherId,
+            'joinOptions' => (object) $joinOptions,
+        ]);
+    }
+
+    /**
+     * Pilihan lembaga, tahun ajaran, dan jadwal (reguler/periode) yang sama di kedua tampilan.
+     *
+     * @param  SchoolClass|null  $class  tautan dari detail kelas cukup membawa ?kelas=: lembaga & tahunnya ikut kelas itu
+     * @return array{tenantId: string, organizationId: string|null, yearId: string|null, period: SchedulePeriod|null, state: string|null, canEdit: bool, props: array<string, mixed>}
+     */
+    private function scope(Request $request, ?SchoolClass $class = null): array
     {
         if (! $this->authorization->allows(AcademicAccess::STUDENTS_VIEW)) {
             abort(403);
@@ -43,53 +110,47 @@ final class ScheduleBoardController
         $tenantId = $this->tenantContext->require()->tenantId;
         $organizations = $this->organizationOptions();
         $allowed = array_column($organizations, 'value');
-        $class = $this->requestedClass($request->query('kelas'), $allowed);
+        $class = $class !== null && in_array($class->organization_id, $allowed, true) ? $class : null;
 
-        // Tautan dari detail kelas cukup membawa ?kelas=: lembaga & tahun ajarannya ikut kelas itu.
         $organizationId = self::pick($class->organization_id ?? $request->query('lembaga'), $allowed);
-        $years = $organizationId === null ? [] : $directory->yearOptions($tenantId, $organizationId);
+        $years = $organizationId === null ? [] : $this->directory->yearOptions($tenantId, $organizationId);
         $current = array_values(array_filter($years, fn (array $year): bool => $year['current']))[0]['value'] ?? null;
         $yearId = self::pick($class->academic_year_id ?? $request->query('tahun'), array_column($years, 'value'), $current);
         $year = array_values(array_filter($years, fn (array $year): bool => $year['value'] === $yearId))[0] ?? null;
-
         $canManage = $organizationId !== null && $year !== null && ! $year['past']
             && $this->authorization->allows(AcademicAccess::CLASSES_MANAGE, $organizationId);
-        $classes = $organizationId === null || $yearId === null ? [] : ClassDirectory::activeOptions($tenantId, $organizationId, $yearId);
-        $classId = self::pick($class?->id, array_column($classes, 'value'));
-        $class = $classId === null ? null : SchoolClass::query()->findOrFail($classId);
 
-        $periodOptions = $organizationId === null || $yearId === null ? [] : $periods->options($organizationId, $yearId, $canManage);
-        $requestedPeriod = $request->query('jadwal');
-        $period = is_string($requestedPeriod) && in_array($requestedPeriod, array_column($periodOptions, 'value'), true)
-            ? SchedulePeriod::query()->find($requestedPeriod)
+        $options = $organizationId === null || $yearId === null ? [] : $this->periods->options($organizationId, $yearId, $canManage);
+        $requested = $request->query('jadwal');
+        $period = is_string($requested) && in_array($requested, array_column($options, 'value'), true)
+            ? SchedulePeriod::query()->find($requested)
             : null;
         $state = $period === null ? null : SchedulePeriodQuery::state($period->status, $period->start_date->toDateString(), $period->end_date->toDateString())[0];
         $canEdit = $canManage && $state !== 'selesai';
 
-        return Inertia::render('academic/schedule-board', [
-            'filters' => ['lembaga' => $organizationId, 'tahun' => $yearId, 'kelas' => $classId, 'jadwal' => $period?->id],
-            'options' => ['organizations' => $organizations, 'years' => $years, 'classes' => $classes, 'periods' => $periodOptions],
-            'period' => $period === null ? null : ['id' => $period->id, 'draft' => $state === 'draf'],
-            'schedule' => $class === null ? [] : $directory->schedule($class, $period?->id),
-            'subjects' => $class === null ? [] : $directory->subjects($class),
-            'joinOptions' => $class !== null && $canEdit ? $directory->scheduleJoinOptions($class) : (object) [],
-            'lessonSlots' => $class === null ? null : $slots->forForm($class->tenant_id, $class->organization_id, $period),
-            'warnings' => $class !== null && $period !== null && $state === 'draf' ? $periods->warnings($period, $class->name) : [],
-            'canManage' => $canEdit,
-            // Sama dengan detail kelas: tautan presensi hanya pada jadwal yang sedang dipakai.
-            'lessonAttendance' => $class !== null && $canEdit && ($period === null || $state === 'berjalan')
-                && $attendanceMode->isLesson($class->tenant_id, $class->organization_id),
-        ]);
+        return [
+            'tenantId' => $tenantId,
+            'organizationId' => $organizationId,
+            'yearId' => $yearId,
+            'period' => $period,
+            'state' => $state,
+            'canEdit' => $canEdit,
+            'props' => [
+                'filters' => ['lembaga' => $organizationId, 'tahun' => $yearId, 'jadwal' => $period?->id],
+                'options' => ['organizations' => $organizations, 'years' => $years, 'periods' => $options],
+                'period' => $period === null ? null : ['id' => $period->id, 'draft' => $state === 'draf'],
+                'lessonSlots' => $organizationId === null ? null : $this->slots->forForm($tenantId, $organizationId, $period),
+                'canManage' => $canEdit,
+                // Sama dengan detail kelas: tautan presensi hanya pada jadwal yang sedang dipakai.
+                'lessonAttendance' => $organizationId !== null && $canEdit && ($period === null || $state === 'berjalan')
+                    && $this->attendanceMode->isLesson($tenantId, $organizationId),
+            ],
+        ];
     }
 
-    /**
-     * @param  list<string>  $organizationIds  lembaga yang boleh dilihat
-     */
-    private function requestedClass(mixed $id, array $organizationIds): ?SchoolClass
+    private function requestedClass(mixed $id): ?SchoolClass
     {
-        return is_string($id) && Str::isUuid($id)
-            ? SchoolClass::query()->whereIn('organization_id', $organizationIds)->find($id)
-            : null;
+        return is_string($id) && Str::isUuid($id) ? SchoolClass::query()->find($id) : null;
     }
 
     /**

@@ -245,11 +245,16 @@
 
 ## Modul Academic
 
-**AC-15a — Menu Jadwal pelajaran (tabel per kelas): DIBANGUN, menunggu uji owner** — PRD-002 §28
+**AC-15b — Jadwal pelajaran per guru: DIBANGUN, menunggu uji owner** — PRD-002 §28.3
+
+- `TeacherSchedule` (pengampu, kelas & mapel yang diampu, jadwal, jam sibuk di lembaga lain), `ScheduleBoardController::teacher` (`/akademik/jadwal-pelajaran/guru`, route `academic.schedule-board.teacher`). Tanpa migrasi.
+- Tampilan: `schedule-board-parts.tsx` (tab & pilihan bersama), `schedule-board-teacher.tsx`, `TeacherScheduleSection` di `schedule-actions.tsx`. Uji: `ScheduleBoardTest` (6 tes).
+- Berikutnya AC-15c: rekap jam, .xlsx, cetak.
+
+**AC-15a — Menu Jadwal pelajaran (tabel per kelas): SELESAI (`fc7876c`)** — PRD-002 §28
 
 - `ScheduleBoardController` (`/akademik/jadwal-pelajaran`, route `academic.schedule-board`), hanya membaca; simpan tetap lewat `ScheduleController`. Tanpa migrasi.
 - Tampilan: `schedule-grid.tsx` (tabel & kartu, dipakai detail kelas, jadwal khusus per kelas, dan menu baru), form tetap di `schedule-actions.tsx`, hitungan tabel `gridRows`/`gridCells`/`entriesOffSlot` di `lib/lesson-slots.ts`. Uji: `ScheduleBoardTest` (3 tes).
-- Berikutnya AC-15b: tampilan per guru.
 
 **AC-14d — Impor jadwal dengan nomor jam pelajaran: SELESAI (`ba54bf3`) — AC-14 selesai** — PRD-002 §27.3, §27.4. Tahap terakhir AC-14.
 
@@ -2158,4 +2163,4 @@ tests/Feature/Core/Organization/OrganizationTreeTest.php
 15. **Keamanan paket**: jalankan `composer audit` sebelum setiap deploy. Fortify ≥ 1.45 memakai `AccountLoginRateLimiter` (isian login = email atau username). `npm audit` & `composer audit` dijalankan di laptop, bukan di rangkaian deploy.
 16. **PHP 8.4 (disetujui owner 2026-12-30)**: menutup 3 celah `openspout` 5.3 (file Excel/ODS buatan khusus menghabiskan memori) dengan `openspout` ^5.20.2. Urutan wajib: PHP server → PHP laptop → kode & CI. Pembaca openspout baru bisa menambah sel kosong di ujung baris; kode impor memakai indeks judul kolom sehingga tidak terpengaruh.
 17. **AC-14 Metode jadwal & jadwal khusus (PRD-002 §27)**: SELESAI (`769293f` s.d. `ba54bf3`). Sebelum dipakai di server: jalankan migrasi Academic `200022` s.d. `200026`. Menunggu bagian keuangan: aturan akhir bulan untuk honor jam mati pilihan Ikut (selama itu pakai Tetap).
-18. **AC-15 Penyusun jadwal & rekap jam (PRD-002 §28)**: AC-15a per kelas (menunggu uji owner) → AC-15b per guru → AC-15c rekap jam & cetak.
+18. **AC-15 Penyusun jadwal & rekap jam (PRD-002 §28)**: AC-15a per kelas SELESAI (`fc7876c`) → AC-15b per guru (menunggu uji owner) → AC-15c rekap jam & cetak.
