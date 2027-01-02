@@ -22,6 +22,7 @@ use Modules\Academic\Application\Guardian\MyChildren;
 use Modules\Academic\Application\Notification\AbsenceNotifications;
 use Modules\Academic\Application\Student\AcademicActiveStudents;
 use Modules\Academic\Application\Student\AcademicEnrolledStudents;
+use Modules\Academic\Application\Student\StudentHealth;
 use Modules\Academic\Application\Teaching\AcademicTeachingDuties;
 use Modules\Academic\Application\Teaching\AcademicTeachingLoad;
 use Modules\Academic\Application\Teaching\DutyRoster;
@@ -32,6 +33,7 @@ use Modules\Academic\Contracts\ActiveStudents;
 use Modules\Academic\Contracts\DormitoryResidency;
 use Modules\Academic\Contracts\EnrolledStudents;
 use Modules\Academic\Contracts\GuardianChildren;
+use Modules\Academic\Contracts\StudentHealthNotes;
 use Modules\Academic\Http\Controllers\StudentIdCardController;
 use Modules\Core\Application\Attendance\KioskTapHandlers;
 use Modules\Core\Application\Audit\AuditAction;
@@ -79,6 +81,7 @@ class AcademicServiceProvider extends ModuleServiceProvider
         $this->app->singleton(ActiveStudents::class, AcademicActiveStudents::class);
         $this->app->singleton(GuardianChildren::class, AcademicGuardianChildren::class);
         $this->app->singleton(DormitoryResidency::class);
+        $this->app->singleton(StudentHealthNotes::class, StudentHealth::class);
     }
 
     public function boot(): void

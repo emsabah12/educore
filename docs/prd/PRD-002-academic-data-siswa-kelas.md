@@ -1,7 +1,8 @@
 # PRD-002 — Modul Academic (Akademik)
 
-- **Versi:** 3.21 (2027-01-02: AC-16a-1 SELESAI; AC-16a-2 master data orang tua/wali dibangun — §29.2; daftar kolom Dapodik/EMIS — §30.1)
-- **Versi sebelumnya (terbaru):** 3.20 (2027-01-02: AC-15 SELESAI; AC-16 kelengkapan data & AC-9 Dapodik/EMIS disetujui — §29, §30; AC-16a-1 dibangun)
+- **Versi:** 3.22 (2027-01-02: AC-16a-2 SELESAI; AC-16a-3 kesehatan santri, alamat sekolah asal, keterangan hubungan wali, email dibangun — §29)
+- **Versi sebelumnya (terbaru):** 3.21 (2027-01-02: AC-16a-1 SELESAI; AC-16a-2 master data orang tua/wali dibangun — §29.2; daftar kolom Dapodik/EMIS — §30.1)
+- **Versi sebelumnya:** 3.20 (2027-01-02: AC-15 SELESAI; AC-16 kelengkapan data & AC-9 Dapodik/EMIS disetujui — §29, §30; AC-16a-1 dibangun)
 - **Versi sebelumnya:** 3.19 (2027-01-02: AC-15 penyusun jadwal & rekap jam — §28)
 - **Versi sebelumnya:** 3.18 (2027-01-02: **AC-14 metode jadwal & periode jadwal khusus SELESAI** — §27)
 - **Versi sebelumnya:** 3.17 (2026-12-11: AC-13b SELESAI; AC-13c impor jadwal pelajaran dibangun — §26), 3.16 (2026-12-11: AC-13a SELESAI; AC-13b dibangun — §26), 3.15 (2026-12-11: AC-13a impor kelas & mata pelajaran dibangun — §26), 3.14 (2026-12-11: AC-12 SELESAI; AC-13 disetujui — §26), 3.13 (AC-12c — §25.5, SELESAI `ef2b20b`), 3.12 (AC-12b — §25.4, SELESAI `125907c`), 3.11 (2026-12-10: AC-12 Jadwal gabungan disetujui — §25; AC-12a), 3.10 (menu Kalender akademik → Pengaturan akademik — §6, SELESAI `c0a6799`), 3.9 (2026-12-08: AC-11a SELESAI `8f87e2a`, AC-11b agenda di Dashboard/Kelas saya/portal SELESAI `95d3b43` — §24; AC-11 selesai), 3.8 (AC-11 disetujui, AC-11a dibangun), 3.7 (usulan rincian AC-11), 3.6 (AC-10 Dashboard Akademik SELESAI — AC-10a `8d5486e`, AC-10b `b002fef`), 3.5 (AC-10 disetujui, AC-10a dibangun), 3.4 (usulan rincian AC-10, §23), 3.3 (AC-8d-2 ekstrakurikuler, kepribadian & peringkat di halaman nilai anak — §22.6), 3.2 (AC-8d disetujui & dibangun — §22.6; OD-AC-29 s.d. OD-AC-31), 3.1 (usulan rincian AC-8d), 3.0 (AC-8c format rapor per lembaga — §22.5; OD-AC-27, OD-AC-28), 2.8 (AC-8b kelompok mapel, skala predikat, nilai huruf — §22.4; OD-AC-25, OD-AC-26), 2.6 (AC-8 Penilaian & rapor per lembaga — rincian AC-8a aspek penilaian, §22; OD-AC-11 direvisi), 2.5 (tombol modul lain di detail anak — Tagihan dari Keuangan, §21.3; kontrak `GuardianChildren`), 2.4 (AC-7b — presensi, nilai final, rapor anak, §21.3), 2.3 (HP orang tua/wali unik & pencarian nama/HP, §21.5), 2.2 (rincian AC-7, §21; AC-7a), 2.1 (AC-6c — rekap presensi mengajar bulanan, §20.4), 2.0 (AC-6b-2 — tugas pengganti, presensi siswa oleh pengganti, catatan otomatis), 1.9 (AC-1g-b — kolom NIK di impor siswa), 1.8 (AC-1g-a — NIK siswa & orang tua/wali di form), 1.7 (OD-AC-02 direvisi — NIK siswa & orang tua/wali disimpan, opsional), 1.6 (rincian AC-6 Presensi mengajar & guru pengganti — §20; rencana lama AC-6 jadi AC-7), 1.5 (rincian AC-5 Penilaian & rapor, §19), 1.4 (penyempurnaan P1–P4, §18), 1.3 (rincian AC-4, §17), 1.2 (rincian AC-3, §16; §7 akses wali kelas/guru), 1.1 (rincian AC-2, §15), 1.0 (rincian AC-1e impor siswa), 0.9 (rincian AC-1d-b anggota kelas), 0.8 (AC-1d dipecah d-a/d-b; aturan tahun ajaran lewat & tingkat kelas), 0.7 (rincian AC-1c-b2; kontrak HR `EmployeeLookup`), 0.6 (AC-1c-b dipecah b1/b2; ubah pendaftaran; pencarian orang tua lewat HP), 0.5 (AC-1c dipecah AC-1c-a/b; siswa alumni per lembaga; OD-AC-09 ubah data diri), 0.4 (rincian AC-1b), 0.3 (rincian teknis AC-1a), 0.2 (owner menyetujui semua usulan v0.1; OD-AC-04 s.d. OD-AC-07 diputuskan), 0.1 (draf pertama)
@@ -1249,23 +1250,32 @@ Data cukup lengkap untuk pelaporan pemerintah, pendaftaran (PRD-020), dan keadaa
 - Yang **meninggal atau tidak diketahui** tidak bisa menjadi kontak utama dan tidak bisa dibuatkan akun. Bila ia kontak utama dan siswanya punya orang tua/wali lain, penggantinya dipilih dulu; bila tidak ada, siswanya tanpa kontak utama. Akun yang sudah aktif tidak dimatikan otomatis, hanya diberi tanda.
 - Data belum lengkap: NIK, tempat & tanggal lahir, keadaan, pendidikan, pekerjaan, penghasilan (bagi yang berhak). Untuk yang meninggal/tidak diketahui tidak ada yang dihitung kurang.
 
-**Kesehatan** (`ac_student_health`, AC-16a-3): golongan darah, alergi (≤ 300), riwayat penyakit (≤ 500), kebutuhan khusus (daftar F-PD, boleh lebih dari satu).
+**Kesehatan** (`ac_student_health`, AC-16a-3): golongan darah, alergi (≤ 300), riwayat penyakit (≤ 500), kebutuhan khusus (daftar F-PD, boleh lebih dari satu). Alergi dan riwayat penyakit disimpan terenkripsi. Kebutuhan khusus kosong = belum diisi; "Tidak ada" tidak bisa digabung dengan pilihan lain.
+
+**Tambahan dari formulir PSB** [OWNER, 2027-01-02], AC-16a-3:
+
+| Isian                          | Aturan                                                                                                                                                             |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Alamat sekolah asal            | ≤ 300 karakter, di pendaftaran (`ac_enrollments`)                                                                                                                  |
+| Keterangan hubungan            | ≤ 50 karakter, mis. Paman; hanya untuk Wali dan Lainnya, per siswa. Diisi di detail siswa dan Master data orang tua/wali; form Tambah siswa tidak berubah [ASUMSI] |
+| Email siswa dan orang tua/wali | `persons.contact_email`, opsional, boleh sama. **Hanya kontak**: bukan email akun login dan tidak dipakai mengirim pemberitahuan [ASUMSI]                          |
 
 ### 29.3 Hak akses
 
-| Data                                                           | Lihat                                                                      | Ubah                        |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------- |
-| Data pelengkap, sekolah asal, pendidikan & pekerjaan orang tua | `academic.students.view_personal`; nomor dokumen tersamar                  | Aturan data diri (OD-AC-09) |
-| Kesehatan                                                      | `academic.students.view_health` (baru): Operator Akademik, Admin Yayasan   | Sama                        |
-| Penghasilan                                                    | `academic.students.view_economic` (baru): Operator Akademik, Admin Yayasan | Sama                        |
+| Data                                                                                   | Lihat                                                                                                   | Ubah                              |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| Data pelengkap, sekolah asal, pendidikan & pekerjaan orang tua                         | `academic.students.view_personal`; nomor dokumen tersamar                                               | Aturan data diri (OD-AC-09)       |
+| Kesehatan (semua isian)                                                                | `academic.students.view_health` (baru): Operator Akademik, Admin Yayasan                                | Sama, ditambah hak ubah data diri |
+| **Alergi & riwayat penyakit** santri yang sedang tinggal di asrama [OWNER, 2027-01-02] | Pengurus Asrama (`dormitory.residents.view_health`, baru) di halaman penghuni; wali kamar di Kamar saya | —                                 |
+| Penghasilan                                                                            | `academic.students.view_economic` (baru): Operator Akademik, Admin Yayasan                              | Sama                              |
 
-Audit mencatat nama isian saja. Belum diputuskan: apakah pengurus asrama dan wali kamar boleh melihat alergi dan riwayat penyakit santrinya. Sampai diputuskan, **tidak**.
+Audit mencatat nama isian saja. Golongan darah dan kebutuhan khusus tidak dikirim ke halaman asrama. Kepala Asrama belum diberi izin, karena keputusan owner hanya menyebut pengurus dan wali kamar. Begitu santri keluar dari asrama, catatannya tidak terlihat lagi di sana.
 
 ### 29.4 Tahapan
 
 - **AC-16a-1** data pelengkap santri & sekolah asal: SELESAI (`01a3d9f`).
-- **AC-16a-2** master data orang tua/wali: DIBANGUN, menunggu uji owner. Satu migrasi, satu izin baru.
-- **AC-16a-3** kesehatan santri.
+- **AC-16a-2** master data orang tua/wali: SELESAI (`102b3f7`).
+- **AC-16a-3** kesehatan santri & tambahan formulir PSB: DIBANGUN, menunggu uji owner. Dua migrasi, dua izin baru.
 - **AC-16b** impor pelengkap (NIS/NISN + kolom yang ingin diisi; kolom kosong tidak menghapus; nilai berbeda = Peringatan) dan kolom baru di impor siswa.
 
 ## 30. AC-9 Persiapan data Dapodik/EMIS [OWNER, 2027-01-02 — disetujui, rincian ASUMSI]
@@ -1287,10 +1297,9 @@ Operator tetap bekerja di Dapodik/EMIS. EduCore membantu menemukan data yang kos
 | ----------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Identitas         | Nama, NIS/NIPD, NISN, NIK, L/P, tempat & tanggal lahir, agama, anak ke-, jumlah saudara      | Hobi, cita-cita                                                                              |
 | Alamat            | Jalan/dusun, RT, RW, desa/kelurahan, kecamatan, kab/kota, provinsi, kode pos, tempat tinggal | Lintang, bujur, jarak, waktu tempuh, transportasi                                            |
-| Dokumen & bantuan | No. KK, akta lahir, nomor KIP, nomor ijazah                                                  | SKHUN, nomor UN, KPS, KKS, PKH, nama di KIP, layak PIP, yang membiayai, nama kepala keluarga |
+| Dokumen & bantuan | No. KK, akta lahir, nomor KIP, nomor ijazah, kebutuhan khusus                                | SKHUN, nomor UN, KPS, KKS, PKH, nama di KIP, layak PIP, yang membiayai, nama kepala keluarga |
 | Akademik          | Lembaga, tingkat, rombel, status, tanggal masuk, sekolah asal, NPSN                          | —                                                                                            |
 | Ayah, ibu, wali   | Nama, NIK, tempat & tanggal lahir, keadaan, pendidikan, pekerjaan, penghasilan, HP           | —                                                                                            |
-| Fisik & kontak    | HP siswa                                                                                     | Berat, tinggi, lingkar kepala, telepon rumah, email                                          |
-| Menyusul AC-16a-3 | Kebutuhan khusus                                                                             | —                                                                                            |
+| Fisik & kontak    | HP siswa, email                                                                              | Berat, tinggi, lingkar kepala, telepon rumah                                                 |
 
 **Pencocokan AC-9b** memakai NISN, lalu NIK, lalu nama + tanggal lahir. Yang dibandingkan hanya kolom tengah; kolom kanan diabaikan.

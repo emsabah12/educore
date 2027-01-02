@@ -145,6 +145,7 @@ final class ManageEnrollments
             if ($previousSchool !== null) {
                 $enrollment->previous_school = $previousSchool->name;
                 $enrollment->previous_school_npsn = $previousSchool->npsn;
+                $enrollment->previous_school_address = $previousSchool->address;
                 $enrollment->previous_certificate_number = $previousSchool->certificateNumber;
             }
 

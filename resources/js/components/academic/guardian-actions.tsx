@@ -1,6 +1,9 @@
 import { Search, Star } from 'lucide-react';
 import { useState } from 'react';
-import type { StudentManageData } from '@/components/academic/student-actions';
+import type {
+    Option,
+    StudentManageData,
+} from '@/components/academic/student-actions';
 import {
     ActionForm,
     Field,
@@ -27,6 +30,8 @@ export type GuardianRow = {
     name: string;
     relation: string;
     relation_code: string;
+    /** Mis. "Paman"; hanya untuk wali/lainnya. */
+    relation_note: string | null;
     gender: string | null;
     gender_code: string | null;
     phone: string | null;
@@ -38,6 +43,62 @@ export type GuardianRow = {
     /** Persetujuan notifikasi WhatsApp aktif sejak (PRD-010 DM-16), null = belum. */
     whatsapp_since: string | null;
 };
+
+/** Hubungan + keterangannya ("Paman") bila bukan ayah/ibu. */
+export function RelationFields({
+    prefix,
+    options,
+    errors,
+    relation = '',
+    note = '',
+}: {
+    prefix: string;
+    options: Option[];
+    errors: Record<string, string | undefined>;
+    relation?: string;
+    note?: string;
+}) {
+    const [value, setValue] = useState(relation);
+
+    return (
+        <>
+            <Field
+                id={`${prefix}-relation`}
+                label="Hubungan dengan siswa"
+                required
+                error={errors.relation}
+            >
+                <SelectOptions
+                    id={`${prefix}-relation`}
+                    name="relation"
+                    options={options}
+                    placeholder="Pilih hubungan"
+                    defaultValue={relation}
+                    onChange={setValue}
+                    required
+                />
+            </Field>
+            {acceptsRelationNote(value) && (
+                <Field
+                    id={`${prefix}-relation-note`}
+                    label="Keterangan hubungan"
+                    error={errors.relation_note}
+                >
+                    <Input
+                        id={`${prefix}-relation-note`}
+                        name="relation_note"
+                        defaultValue={note}
+                        maxLength={50}
+                        placeholder="mis. Paman, Kakek"
+                    />
+                </Field>
+            )}
+        </>
+    );
+}
+
+export const acceptsRelationNote = (relation: string) =>
+    relation === 'WALI' || relation === 'LAINNYA';
 
 const checkboxClass = 'size-4 rounded border-input accent-foreground';
 
@@ -142,20 +203,11 @@ export function AddGuardianForm({
                         />
                     )}
 
-                    <Field
-                        id="ag-relation"
-                        label="Hubungan dengan siswa"
-                        required
-                        error={errors.relation}
-                    >
-                        <SelectOptions
-                            id="ag-relation"
-                            name="relation"
-                            options={manage.options.relations}
-                            placeholder="Pilih hubungan"
-                            required
-                        />
-                    </Field>
+                    <RelationFields
+                        prefix="ag"
+                        options={manage.options.relations}
+                        errors={errors}
+                    />
                     <label className="flex items-center gap-2 text-sm sm:col-span-2">
                         <input
                             type="checkbox"
@@ -234,21 +286,13 @@ export function EditGuardianForm({
         >
             {(errors) => (
                 <>
-                    <Field
-                        id="eg-relation"
-                        label="Hubungan dengan siswa"
-                        required
-                        error={errors.relation}
-                    >
-                        <SelectOptions
-                            id="eg-relation"
-                            name="relation"
-                            options={manage.options.relations}
-                            placeholder="Pilih hubungan"
-                            defaultValue={guardian.relation_code}
-                            required
-                        />
-                    </Field>
+                    <RelationFields
+                        prefix="eg"
+                        options={manage.options.relations}
+                        errors={errors}
+                        relation={guardian.relation_code}
+                        note={guardian.relation_note ?? ''}
+                    />
                     {!guardian.locked && (
                         <>
                             <Field

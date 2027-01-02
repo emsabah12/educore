@@ -19,5 +19,7 @@ final readonly class GuardianData
         public ?string $phone,
         public ?string $nik = null,
         public ?string $membershipId = null,
+        /** Mis. "Paman"; hanya untuk wali/lainnya. */
+        public ?string $relationNote = null,
     ) {}
 }

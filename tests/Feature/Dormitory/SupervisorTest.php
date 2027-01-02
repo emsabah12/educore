@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Modules\Academic\Database\Seeders\AcademicDevSeeder;
+use Modules\Core\Application\Authorization\CoreAccess;
 use Modules\Core\Database\Seeders\DevAccountsSeeder;
 use Modules\Core\Database\Seeders\FirstTenantSeeder;
 use Modules\Core\Domain\Identity\User;
@@ -280,4 +281,44 @@ test('database: satu penugasan aktif per orang per kamar, tanggal selesai tidak 
     // Penugasan lama yang sudah selesai tidak menghalangi penugasan baru.
     $insert(['membership_id' => $this->hasan, 'start_on' => '2026-01-01', 'end_on' => '2026-06-30']);
     expect(RoomSupervisor::query()->where('membership_id', $this->hasan)->count())->toBe(2);
+});
+
+test('alergi & riwayat penyakit: pengurus asrama & wali kamar, hanya santri yang sedang tinggal (PRD-002 §29.3)', function () {
+    $student = (string) DB::table('ac_students')->where('membership_id', $this->ahmad)->value('id');
+    $this->patch(route('academic.students.health', ['student' => $student]), ['blood_type' => 'AB', 'allergies' => 'Udang', 'medical_history' => 'Asma', 'special_needs' => ['P']])->assertSessionHasNoErrors();
+    $this->post(route('dormitory.placements.store', ['room' => $this->room->id]), [
+        'membership_id' => $this->ahmad, 'category' => 'PENGHUNI', 'mode' => 'langsung', 'date' => '2026-11-15', 'bed_id' => DB::table('dm_beds')->where('room_id', $this->room->id)->value('id'),
+    ])->assertSessionHasNoErrors();
+    dmsAssign($this, $this->guruMembership)->assertSessionHasNoErrors();
+    $notes = ['allergies' => 'Udang', 'medical_history' => 'Asma'];
+    $props = function (string $route, array $parameters = []): array {
+        $props = [];
+        $this->get(route($route, $parameters))->assertOk()->assertInertia(function (Assert $page) use (&$props): void {
+            $props = $page->toArray()['props'];
+        });
+
+        return $props;
+    };
+    $person = fn (): array => $props('dormitory.residents.person', ['membership' => $this->ahmad]);
+
+    dmsAs($this, $this->guru);
+    expect($props('dormitory.my-rooms.index')['health'])->toBe([$this->ahmad => $notes]);
+
+    dmsAs($this, dmsUserWithRole($this, 'PONPES-U1', DormitoryAccess::ROLE_PENGURUS_ASRAMA));
+    expect($person())->toMatchArray(['canSeeHealth' => true, 'health' => $notes])
+        // Golongan darah & kebutuhan khusus tidak ikut dikirim.
+        ->and(json_encode($person()))->not->toContain('blood_type')->not->toContain('special_needs');
+
+    // Melihat penghuni saja (Kepala Lembaga, Kepala Asrama) tidak cukup.
+    foreach ([CoreAccess::ROLE_KEPALA_LEMBAGA, DormitoryAccess::ROLE_KEPALA_ASRAMA] as $role) {
+        dmsAs($this, dmsUserWithRole($this, 'PONPES-U1', $role));
+        expect($person())->toMatchArray(['canSeeHealth' => false, 'health' => null])->and(json_encode($person()))->not->toContain('Udang');
+    }
+
+    // Sudah keluar dari asrama: tidak terlihat lagi.
+    DB::table('dm_placements')->where('membership_id', $this->ahmad)->update(['status' => 'SELESAI', 'check_out_on' => '2026-11-15', 'end_reason' => 'KELUAR_ASRAMA']);
+    dmsAs($this, dmsUserWithRole($this, 'PONPES-U1', DormitoryAccess::ROLE_PENGURUS_ASRAMA));
+    expect($person())->toMatchArray(['canSeeHealth' => false, 'health' => null]);
+    dmsAs($this, $this->guru);
+    expect($props('dormitory.my-rooms.index')['health'])->toBe([]);
 });

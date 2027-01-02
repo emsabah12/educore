@@ -241,3 +241,26 @@ test('yang juga pegawai: data diri tidak berubah, data tambahan tetap bisa diisi
     $this->patch(route('academic.guardians.save', ['guardian' => waliId()]), ['life_status' => 'HIDUP', 'occupation' => 'WIRASWASTA'])->assertSessionHasNoErrors();
     expect(waliProps($this, 'academic.guardians.show', ['guardian' => waliId()])['guardian'])->toMatchArray(['name' => 'Hasan Basri', 'birth_place' => 'Garut', 'phone' => '081311112222', 'occupation' => 'Wiraswasta', 'last_education' => null]);
 });
+
+test('keterangan hubungan hanya untuk wali/lainnya; form tanpa isian itu tidak menghapusnya; email kontak', function () {
+    waliTambah($this, [waliAnak($this->ahmad, 'WALI') + ['relation_note' => 'Paman'], waliAnak($this->siti) + ['relation_note' => 'Diabaikan']], ['contact_email' => 'hasan@contoh.com'])->assertSessionHasNoErrors();
+    $data = fn (): array => waliProps($this, 'academic.guardians.show', ['guardian' => waliId()])['guardian'];
+    expect(array_column($data()['children'], 'relation'))->toBe(['Wali (Paman)', 'Ayah'])->and($data()['email'])->toBe('hasan@contoh.com');
+
+    waliUbah($this, waliId(), ['contact_email' => 'salah'])->assertSessionHasErrors('contact_email');
+
+    $update = fn (array $changes): TestResponse => $this->patch(route('academic.guardians.update', [
+        'student' => $this->ahmad, 'guardian' => DB::table('ac_student_guardians')->where('student_id', $this->ahmad)->value('id'),
+    ]), $changes + ['relation' => 'WALI', 'name' => 'Hasan Basri', 'gender' => 'L', 'phone' => '081311112222']);
+    $note = fn (): mixed => DB::table('ac_student_guardians')->where('student_id', $this->ahmad)->value('relation_note');
+
+    $update([])->assertSessionHasNoErrors();
+    expect($note())->toBe('Paman')->and($data()['email'])->toBe('hasan@contoh.com');
+    $update(['relation_note' => 'Kakek'])->assertSessionHasNoErrors();
+    expect($note())->toBe('Kakek');
+    $update(['relation' => 'AYAH', 'relation_note' => 'Kakek'])->assertSessionHasNoErrors();
+    expect($note())->toBeNull();
+
+    $this->post(route('academic.guardians.attach', ['guardian' => waliId()]), ['student_id' => $this->budi, 'relation' => 'LAINNYA', 'relation_note' => 'Kakak'])->assertSessionHasNoErrors();
+    expect(array_column($data()['children'], 'relation'))->toContain('Lainnya (Kakak)');
+});

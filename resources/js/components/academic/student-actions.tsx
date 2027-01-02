@@ -43,6 +43,8 @@ export type StudentManageData = {
     profile: ProfileValues | null;
     /** Data pelengkap (AC-16a-1); kunci = nama isian, kosong = belum diisi. */
     supplement: Record<string, string> | null;
+    /** Pilihan kebutuhan khusus; null = tidak boleh mengubah kesehatan. */
+    specialNeeds: Option[] | null;
     guardians: boolean;
     /** Akun login orang tua/wali (AC-7a): id tautan → status akun. */
     guardianAccounts: Record<string, GuardianAccount>;
@@ -68,6 +70,7 @@ export type EnrollmentRef = {
     end_date: string | null;
     previous_school: string | null;
     previous_school_npsn: string | null;
+    previous_school_address: string | null;
     previous_certificate_number: string | null;
 };
 
@@ -126,6 +129,13 @@ const fieldLabels: Record<string, string> = {
     occupation: 'Pekerjaan',
     income_range: 'Penghasilan',
     students: 'Siswa yang ditautkan',
+    contact_email: 'Email',
+    relation_note: 'Keterangan hubungan',
+    previous_school_address: 'Alamat sekolah asal',
+    blood_type: 'Golongan darah',
+    allergies: 'Alergi',
+    medical_history: 'Riwayat penyakit',
+    special_needs: 'Kebutuhan khusus',
     student_id: 'Siswa',
     make_primary: 'Kontak utama',
     previous_school_npsn: 'NPSN sekolah asal',
@@ -379,6 +389,20 @@ export function EditEnrollmentForm({
                             defaultValue={enrollment.previous_school_npsn ?? ''}
                             maxLength={10}
                             placeholder="8 angka"
+                        />
+                    </Field>
+                    <Field
+                        id="ee-address"
+                        label="Alamat sekolah asal"
+                        error={errors.previous_school_address}
+                    >
+                        <Input
+                            id="ee-address"
+                            name="previous_school_address"
+                            defaultValue={
+                                enrollment.previous_school_address ?? ''
+                            }
+                            maxLength={300}
                         />
                     </Field>
                     <Field

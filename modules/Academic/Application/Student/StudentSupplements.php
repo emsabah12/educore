@@ -28,12 +28,12 @@ use stdClass;
  *
  * Hak akses dicek pemanggil (lihat: view_personal; ubah: StudentManageAccess::canEditProfile).
  *
- * @phpstan-type Supplement array{religion: string|null, address: string|null, family_card: string|null, birth_certificate: string|null, aid_card: string|null, child_order: int|null, sibling_count: int|null, residence: string|null, residence_automatic: bool, uniform_size: string|null, missing: list<string>}
+ * @phpstan-type Supplement array{email: string|null, religion: string|null, address: string|null, family_card: string|null, birth_certificate: string|null, aid_card: string|null, child_order: int|null, sibling_count: int|null, residence: string|null, residence_automatic: bool, uniform_size: string|null, missing: list<string>}
  */
 final class StudentSupplements
 {
     /** Kolom di `persons`. */
-    private const PERSON = ['religion', 'address_rt', 'address_rw', 'village', 'district', 'regency', 'province', 'postal_code'];
+    private const PERSON = ['religion', 'address_rt', 'address_rw', 'village', 'district', 'regency', 'province', 'postal_code', 'contact_email'];
 
     /** Kolom biasa di `ac_students`. */
     private const STUDENT = ['child_order', 'sibling_count', 'residence_type', 'uniform_size'];
@@ -70,6 +70,7 @@ final class StudentSupplements
         $residence = $inDormitory ? ResidenceType::Dormitory : ResidenceType::tryFrom((string) $row->residence_type);
 
         return [
+            'email' => self::stored($row, 'contact_email'),
             'religion' => Religion::tryFrom((string) $row->religion)?->label(),
             'address' => self::fullAddress($row),
             'family_card' => self::mask(self::decrypt($row->family_card_encrypted)),
@@ -328,6 +329,10 @@ final class StudentSupplements
             if ($values[$field] !== null && preg_match($pattern, $values[$field]) !== 1) {
                 throw StudentException::make($field, $message);
             }
+        }
+
+        if ($values['contact_email'] !== null && (mb_strlen($values['contact_email']) > 150 || filter_var($values['contact_email'], FILTER_VALIDATE_EMAIL) === false)) {
+            throw StudentException::make('contact_email', 'Format email tidak benar, mis. nama@contoh.com.');
         }
 
         /** @var array<string, array{class-string<BackedEnum>, string}> $choices */

@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/input';
 
 /** Data pelengkap siswa (PRD-002 §29.1, AC-16a-1). Nomor dokumen tersamar. */
 export type StudentSupplement = {
+    /** Email kontak, bukan email akun login. */
+    email: string | null;
     religion: string | null;
     address: string | null;
     family_card: string | null;
@@ -159,6 +161,12 @@ export function SupplementForm({
                         <Heading>Keluarga &amp; dokumen</Heading>
                         {FAMILY.map(text)}
                         <Heading>Lainnya</Heading>
+                        {text({
+                            name: 'contact_email',
+                            label: 'Email siswa',
+                            maxLength: 150,
+                            placeholder: 'Bila punya; hanya kontak',
+                        })}
                         {text({
                             name: 'aid_card',
                             label: 'Nomor KIP',

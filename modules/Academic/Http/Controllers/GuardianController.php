@@ -101,6 +101,7 @@ final class GuardianController
             'students' => ['required', 'array', 'min:1', 'max:'.self::MAX_CHILDREN],
             'students.*.id' => ['required', 'uuid', 'distinct'],
             'students.*.relation' => ['required', Rule::enum(GuardianRelation::class)],
+            'students.*.relation_note' => ['nullable', 'string', 'max:50'],
             'students.*.primary' => ['nullable', 'boolean'],
         ], [
             'students.required' => 'Pilih minimal satu siswa.',
@@ -118,6 +119,7 @@ final class GuardianController
             $children[] = [
                 'student_id' => strtolower((string) $child['id']),
                 'relation' => GuardianRelation::from((string) $child['relation']),
+                'note' => StudentInput::name($child['relation_note'] ?? null),
                 'primary' => filter_var($child['primary'] ?? false, FILTER_VALIDATE_BOOL),
             ];
         }
@@ -171,6 +173,7 @@ final class GuardianController
         $request->validate([
             'student_id' => ['required', 'uuid'],
             'relation' => ['required', Rule::enum(GuardianRelation::class)],
+            'relation_note' => ['nullable', 'string', 'max:50'],
             'make_primary' => ['nullable', 'boolean'],
         ], ['student_id.required' => 'Cari lalu pilih siswanya.', 'relation.required' => 'Pilih hubungan.']);
 
@@ -182,7 +185,7 @@ final class GuardianController
 
         /** @var GuardianRelation $relation */
         $relation = $request->enum('relation', GuardianRelation::class);
-        $this->attempt(fn () => $guardians->addExisting($this->tenantId(), $student, $guardian, $relation, $request->boolean('make_primary')));
+        $this->attempt(fn () => $guardians->addExisting($this->tenantId(), $student, $guardian, $relation, $request->boolean('make_primary'), StudentInput::name($request->input('relation_note'))));
         $this->toast('Siswa ditautkan ke orang tua/wali ini.');
 
         return back();
@@ -232,6 +235,7 @@ final class GuardianController
             'gender' => ['nullable', Rule::enum(Gender::class)],
             'phone' => ['nullable', 'string', 'regex:'.StudentInput::PHONE_PATTERN],
             'nik' => ['nullable', 'string', 'regex:'.PersonNik::PATTERN],
+            'contact_email' => ['nullable', 'string', 'email', 'max:150'],
             'birth_place' => ['nullable', 'string', 'max:100'],
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'after:1900-01-01', 'before:'.BusinessClock::todayString()],
             'life_status' => ['nullable', Rule::enum(GuardianLifeStatus::class)],
@@ -247,6 +251,7 @@ final class GuardianController
         ], [
             'name' => 'nama',
             'gender' => 'jenis kelamin',
+            'contact_email' => 'email',
             'birth_place' => 'tempat lahir',
             'birth_date' => 'tanggal lahir',
             'life_status' => 'keadaan',
@@ -257,11 +262,12 @@ final class GuardianController
     }
 
     /**
-     * @return array{birth_place: string|null, birth_date: string|null, life_status: GuardianLifeStatus|null, last_education: GuardianEducation|null, occupation: GuardianOccupation|null, income_range: GuardianIncome|null}
+     * @return array{contact_email: string|null, birth_place: string|null, birth_date: string|null, life_status: GuardianLifeStatus|null, last_education: GuardianEducation|null, occupation: GuardianOccupation|null, income_range: GuardianIncome|null}
      */
     private function details(Request $request): array
     {
         return [
+            'contact_email' => StudentInput::text($request->input('contact_email')),
             'birth_place' => StudentInput::name($request->input('birth_place')),
             'birth_date' => StudentInput::text($request->input('birth_date')),
             'life_status' => $request->enum('life_status', GuardianLifeStatus::class),

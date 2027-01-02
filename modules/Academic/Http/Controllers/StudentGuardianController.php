@@ -67,6 +67,7 @@ final class StudentGuardianController
             'mode' => ['required', Rule::in(['baru', 'ada'])],
             'nik' => ['exclude_unless:mode,baru', 'nullable', 'string', 'regex:'.PersonNik::PATTERN],
             'relation' => ['required', Rule::enum(GuardianRelation::class)],
+            'relation_note' => ['nullable', 'string', 'max:50'],
             'make_primary' => ['nullable', 'boolean'],
             'name' => ['exclude_unless:mode,baru', 'required', 'string', 'max:'.StudentInput::NAME_MAX_LENGTH],
             'gender' => ['exclude_unless:mode,baru', 'nullable', Rule::enum(Gender::class)],
@@ -91,6 +92,7 @@ final class StudentGuardianController
                 $request->string('membership_id')->value(),
                 $relation,
                 $makePrimary,
+                StudentInput::name($request->input('relation_note')),
             ));
 
             return $this->done('Orang tua/wali ditautkan ke siswa ini.');
@@ -102,6 +104,7 @@ final class StudentGuardianController
             gender: $request->enum('gender', Gender::class),
             phone: StudentInput::text($request->input('phone')),
             nik: StudentInput::text($request->input('nik')),
+            relationNote: StudentInput::name($request->input('relation_note')),
         ), $makePrimary));
 
         return $this->done($reused
@@ -117,6 +120,7 @@ final class StudentGuardianController
 
         $request->validate([
             'relation' => ['required', Rule::enum(GuardianRelation::class)],
+            'relation_note' => ['nullable', 'string', 'max:50'],
             // Kosong = NIK tidak diubah (form tidak menampilkan NIK lengkap orang tua/wali).
             'nik' => ['nullable', 'string', 'regex:'.PersonNik::PATTERN],
             // Data diri hanya dikirim form bila orang ini bukan pegawai/siswa (service yang menentukan).
@@ -141,6 +145,7 @@ final class StudentGuardianController
             $request->enum('gender', Gender::class),
             StudentInput::text($request->input('phone')),
             StudentInput::text($request->input('nik')),
+            $request->exists('relation_note') ? StudentInput::name($request->input('relation_note')) : false,
         ));
 
         return $this->done($changed === [] ? 'Tidak ada data yang berubah.' : 'Data orang tua/wali disimpan.');

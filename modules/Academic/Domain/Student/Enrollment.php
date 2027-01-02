@@ -27,6 +27,7 @@ use Modules\Core\Domain\Tenancy\BelongsToTenant;
  * @property string|null $end_note
  * @property string|null $previous_school sekolah asal saat masuk lembaga ini (§29.1)
  * @property string|null $previous_school_npsn
+ * @property string|null $previous_school_address
  * @property string|null $previous_certificate_number nomor ijazah dari sekolah asal
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at

@@ -31,8 +31,8 @@ use Modules\Core\Domain\Person\Gender;
  *
  * Hak akses dicek pemanggil.
  *
- * @phpstan-type Details array{birth_place: string|null, birth_date: string|null, life_status: GuardianLifeStatus|null, last_education: GuardianEducation|null, occupation: GuardianOccupation|null, income_range: GuardianIncome|null}
- * @phpstan-type ChildLink array{student_id: string, relation: GuardianRelation, primary: bool}
+ * @phpstan-type Details array{contact_email: string|null, birth_place: string|null, birth_date: string|null, life_status: GuardianLifeStatus|null, last_education: GuardianEducation|null, occupation: GuardianOccupation|null, income_range: GuardianIncome|null}
+ * @phpstan-type ChildLink array{student_id: string, relation: GuardianRelation, note: string|null, primary: bool}
  */
 final class SaveGuardian
 {
@@ -65,6 +65,7 @@ final class SaveGuardian
 
             if (! $reused) {
                 DB::table('persons')->where('id', $membership->person_id)->update([
+                    'contact_email' => $details['contact_email'],
                     'birth_place' => $details['birth_place'],
                     'birth_date' => $details['birth_date'],
                 ]);
@@ -72,7 +73,7 @@ final class SaveGuardian
             }
 
             foreach ($children as $child) {
-                $this->guardians->link($students[$child['student_id']], $membership, $child['relation'], $child['primary'], $reused);
+                $this->guardians->link($students[$child['student_id']], $membership, $child['relation'], $child['primary'], $reused, $child['note']);
             }
 
             return [$membership->id, $reused];
@@ -97,6 +98,7 @@ final class SaveGuardian
                     'name' => $name,
                     'gender' => $gender,
                     'phone' => $phone,
+                    'contact_email' => $details['contact_email'],
                     'birth_place' => $details['birth_place'],
                     'birth_date' => $details['birth_date'],
                 ], $nik),

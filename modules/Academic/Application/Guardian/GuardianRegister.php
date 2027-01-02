@@ -42,7 +42,7 @@ final class GuardianRegister
     public const INCOMPLETE = 'belum';
 
     private const COLUMNS = [
-        'm.id', 'm.person_id', 'p.name', 'p.gender', 'p.phone', 'p.birth_place', 'p.birth_date',
+        'm.id', 'm.person_id', 'p.name', 'p.gender', 'p.phone', 'p.contact_email', 'p.birth_place', 'p.birth_date',
         'd.life_status', 'd.last_education', 'd.occupation', 'd.income_range',
     ];
 
@@ -160,6 +160,7 @@ final class GuardianRegister
             'missing' => $this->missing($row, $withIncome),
             'gender' => Gender::tryFrom((string) $row->gender)?->label(),
             'nik' => $nik === null ? null : PersonNik::mask($nik),
+            'email' => $row->contact_email,
             'birth_place' => $row->birth_place,
             'birth_date' => $row->birth_date === null ? null : substr((string) $row->birth_date, 0, 10),
             'last_education' => GuardianEducation::tryFrom((string) $row->last_education)?->label(),
@@ -173,6 +174,7 @@ final class GuardianRegister
                     'name' => (string) $row->name,
                     'gender' => (string) $row->gender,
                     'phone' => (string) $row->phone,
+                    'contact_email' => (string) $row->contact_email,
                     'birth_place' => (string) $row->birth_place,
                     'birth_date' => $row->birth_date === null ? '' : substr((string) $row->birth_date, 0, 10),
                     'life_status' => (string) $life?->value,
@@ -312,12 +314,12 @@ final class GuardianRegister
         $this->visibility->apply($query, AcademicAccess::STUDENTS_VIEW_PERSONAL);
         $children = [];
 
-        foreach ($query->orderBy('sp.name')->orderBy('s.id')->get(['g.id as link_id', 'g.guardian_membership_id', 'g.relation', 'g.is_primary_contact', 's.id', 'sp.name', ...self::placeColumns()]) as $row) {
+        foreach ($query->orderBy('sp.name')->orderBy('s.id')->get(['g.id as link_id', 'g.guardian_membership_id', 'g.relation', 'g.relation_note', 'g.is_primary_contact', 's.id', 'sp.name', ...self::placeColumns()]) as $row) {
             $children[(string) $row->guardian_membership_id][] = [
                 'link_id' => (string) $row->link_id,
                 'student_id' => (string) $row->id,
                 'name' => (string) $row->name,
-                'relation' => GuardianRelation::tryFrom((string) $row->relation)?->label() ?? (string) $row->relation,
+                'relation' => GuardianRelation::tryFrom((string) $row->relation)?->describe($row->relation_note) ?? (string) $row->relation,
                 'primary' => (bool) $row->is_primary_contact,
                 'organization' => $row->organization === null ? null : (string) $row->organization,
                 'class_name' => $row->class_name === null ? null : (string) $row->class_name,

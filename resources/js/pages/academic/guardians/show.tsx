@@ -18,6 +18,7 @@ type Props = {
         name: string;
         gender: string | null;
         phone: string | null;
+        email: string | null;
         /** Tersamar. */
         nik: string | null;
         birth_place: string | null;
@@ -52,6 +53,7 @@ export default function GuardianDetail({ guardian, form }: Props) {
     const items: [string, string | null][] = [
         ['Jenis kelamin', guardian.gender],
         ['Nomor HP', guardian.phone],
+        ['Email', guardian.email],
         ['NIK (tersamar)', guardian.nik],
         ['Tempat lahir', guardian.birth_place],
         [

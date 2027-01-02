@@ -33,6 +33,7 @@ use Modules\Core\Domain\Identity\User;
  * @property string|null $regency
  * @property string|null $province
  * @property string|null $postal_code
+ * @property string|null $contact_email email kontak, bukan email akun login
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  */
@@ -52,6 +53,7 @@ class Person extends Model
         'birth_date',
         'phone',
         'address',
+        'contact_email',
     ];
 
     /**

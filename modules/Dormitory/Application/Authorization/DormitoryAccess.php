@@ -24,6 +24,9 @@ final class DormitoryAccess
     /** Lihat penghuni, riwayat, laporan hunian, unduh .xlsx (DM-2, DM-6). */
     public const RESIDENTS_VIEW = 'dormitory.residents.view';
 
+    /** Lihat alergi & riwayat penyakit penghuni (PRD-002 §29.3). Wali kamar dari data penugasan. */
+    public const RESIDENTS_VIEW_HEALTH = 'dormitory.residents.view_health';
+
     /** Rencanakan, tempatkan, check-in, check-out, batal, impor, proses akhir tahun (DM-2, DM-5). */
     public const RESIDENTS_MANAGE = 'dormitory.residents.manage';
 
@@ -69,6 +72,7 @@ final class DormitoryAccess
             self::FACILITIES_VIEW,
             self::FACILITIES_MANAGE,
             self::RESIDENTS_VIEW,
+            self::RESIDENTS_VIEW_HEALTH,
             self::RESIDENTS_MANAGE,
             self::MUTATIONS_REQUEST,
             self::MUTATIONS_APPROVE,
@@ -87,6 +91,7 @@ final class DormitoryAccess
             ->permission(self::FACILITIES_VIEW, 'Lihat fasilitas asrama')
             ->permission(self::FACILITIES_MANAGE, 'Kelola fasilitas asrama & wali kamar')
             ->permission(self::RESIDENTS_VIEW, 'Lihat penghuni asrama')
+            ->permission(self::RESIDENTS_VIEW_HEALTH, 'Lihat alergi & riwayat penyakit penghuni')
             ->permission(self::RESIDENTS_MANAGE, 'Kelola penempatan penghuni asrama')
             ->permission(self::MUTATIONS_REQUEST, 'Ajukan mutasi kamar')
             ->permission(self::MUTATIONS_APPROVE, 'Setujui mutasi kamar')
@@ -106,6 +111,7 @@ final class DormitoryAccess
                 self::FACILITIES_VIEW,
                 self::FACILITIES_MANAGE,
                 self::RESIDENTS_VIEW,
+                self::RESIDENTS_VIEW_HEALTH,
                 self::RESIDENTS_MANAGE,
                 self::MUTATIONS_REQUEST,
                 self::MUTATIONS_EMERGENCY,

@@ -171,3 +171,58 @@ test('hak akses: kepala melihat tanpa form, operator lembaga lain 404, tanpa izi
     expect(suplProps($this, $this->ahmad))->toMatchArray(['supplement' => null, 'manage' => null]);
     suplSimpan($this, $this->ahmad, suplIsian())->assertForbidden();
 });
+
+test('kesehatan: tersimpan terenkripsi, audit nama isian saja (DO-U8), isian keliru ditolak', function () {
+    $save = fn (array $data): TestResponse => $this->patch(route('academic.students.health', ['student' => $this->ahmad]), $data);
+    $save(['blood_type' => 'O', 'allergies' => '  Udang dan kacang ', 'medical_history' => "Asma\nsejak kecil", 'special_needs' => ['Q', 'A']])->assertSessionHasNoErrors();
+
+    expect(suplProps($this, $this->ahmad)['health'])->toBe([
+        'needs' => ['Netra (A)', 'Autis (Q)'], 'blood_type' => 'O', 'allergies' => 'Udang dan kacang', 'medical_history' => "Asma\nsejak kecil", 'special_needs' => ['A', 'Q'],
+    ])->and(json_encode(DB::table('ac_student_health')->sole()))->not->toContain('Udang')->not->toContain('Asma');
+
+    $audit = DB::table('audit_logs')->where('action', 'academic.student_updated')->where('subject_id', $this->ahmad);
+    expect(json_decode((string) $audit->value('changes'), true))->toBe(['field_diubah' => ['blood_type', 'allergies', 'medical_history', 'special_needs']]);
+
+    // Urutan centang berbeda = tidak ada perubahan.
+    $save(['blood_type' => 'O', 'allergies' => 'Udang dan kacang', 'medical_history' => "Asma\nsejak kecil", 'special_needs' => ['A', 'Q']])->assertSessionHasNoErrors();
+    expect($audit->count())->toBe(1);
+
+    $save(['special_needs' => ['TIDAK', 'A']])->assertSessionHasErrors('special_needs');
+    $save(['special_needs' => ['Z']])->assertSessionHasErrors('special_needs.0');
+    $save(['blood_type' => 'C'])->assertSessionHasErrors('blood_type');
+    $save(['allergies' => str_repeat('a', 301)])->assertSessionHasErrors('allergies');
+
+    $save(['special_needs' => ['TIDAK']])->assertSessionHasNoErrors();
+    expect(suplProps($this, $this->ahmad)['health'])->toMatchArray(['blood_type' => null, 'allergies' => null, 'needs' => ['Tidak ada']]);
+});
+
+test('kesehatan: Kepala Lembaga tidak melihat dan tidak dikirim ke browser (DO-U3); operator lembaga lain 404', function () {
+    $url = route('academic.students.health', ['student' => $this->ahmad]);
+    $this->patch($url, ['allergies' => 'Udang'])->assertSessionHasNoErrors();
+
+    $user = User::factory()->create();
+    CoreFixtures::assignmentRole(CoreFixtures::assign(CoreFixtures::member($user, $this->tenant), CoreFixtures::node($this->tenant, 'U3-SMP')), CoreAccess::ROLE_KEPALA_LEMBAGA);
+    $this->flushSession();
+    $this->actingAs($user);
+    $props = suplProps($this, $this->ahmad);
+    expect($props['health'])->toBeNull()->and($props['supplement'])->not->toBeNull()->and(json_encode($props))->not->toContain('Udang');
+    $this->patch($url, ['allergies' => 'X'])->assertForbidden();
+
+    $this->flushSession();
+    $this->actingAs($this->operator);
+    $this->patch($url, ['allergies' => 'Kacang'])->assertSessionHasNoErrors();
+    expect(suplProps($this, $this->ahmad)['health']['allergies'])->toBe('Kacang');
+    $this->patch(route('academic.students.health', ['student' => $this->siti]), [])->assertNotFound();
+});
+
+test('email siswa & alamat sekolah asal', function () {
+    suplSimpan($this, $this->ahmad, suplIsian(['contact_email' => 'bukan-email']))->assertSessionHasErrors('contact_email');
+    suplSimpan($this, $this->ahmad, suplIsian(['contact_email' => 'ahmad@contoh.com']))->assertSessionHasNoErrors();
+    expect(suplProps($this, $this->ahmad)['supplement']['email'])->toBe('ahmad@contoh.com');
+
+    $enrollment = DB::table('ac_enrollments')->where('student_id', $this->ahmad)->value('id');
+    $this->patch(route('academic.enrollments.update', ['student' => $this->ahmad, 'enrollment' => $enrollment]), [
+        'student_number' => '', 'start_date' => '2025-07-14', 'entry_type' => 'BARU', 'previous_school' => 'SDN 1', 'previous_school_address' => 'Jl. Raya 1, Garut',
+    ])->assertSessionHasNoErrors();
+    expect(suplProps($this, $this->ahmad)['student']['enrollments']['current'][0]['previous_school_address'])->toBe('Jl. Raya 1, Garut');
+});

@@ -20,9 +20,9 @@ use Modules\Core\Support\BusinessClock;
  *   melihat bahwa siswanya juga santri MDA.
  * - Data pribadi siswa dan seluruh data orang tua/wali hanya diisi bila $withPersonal (§4.5).
  *
- * @phpstan-type EnrollmentRow array{id: string, organization_id: string, organization: string, organization_code: string, student_number: string|null, entry_type: string, entry_type_code: string, start_date: string, end_date: string|null, end_reason: string|null, end_note: string|null, previous_school: string|null, previous_school_npsn: string|null, previous_certificate_number: string|null, open: bool}
+ * @phpstan-type EnrollmentRow array{id: string, organization_id: string, organization: string, organization_code: string, student_number: string|null, entry_type: string, entry_type_code: string, start_date: string, end_date: string|null, end_reason: string|null, end_note: string|null, previous_school: string|null, previous_school_npsn: string|null, previous_school_address: string|null, previous_certificate_number: string|null, open: bool}
  * @phpstan-type ClassRow array{id: string, class_id: string, class_name: string, organization_id: string, organization: string, academic_year_id: string, year: string, start_date: string, end_date: string|null, open: bool, past: bool, future: bool}
- * @phpstan-type GuardianRow array{id: string, membership_id: string, life_note: string|null, name: string, relation: string, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int, whatsapp_since: string|null}
+ * @phpstan-type GuardianRow array{id: string, membership_id: string, life_note: string|null, name: string, relation: string, relation_note: string|null, relation_code: string, gender: string|null, gender_code: string|null, phone: string|null, nik: string|null, is_primary: bool, locked: bool, other_students: int, whatsapp_since: string|null}
  */
 final class StudentProfile
 {
@@ -180,7 +180,7 @@ final class StudentProfile
             ->orderByDesc('e.start_date')
             ->get([
                 'e.id', 'e.organization_id', 'e.student_number', 'e.entry_type', 'e.start_date', 'e.end_date', 'e.end_reason', 'e.end_note',
-                'e.previous_school', 'e.previous_school_npsn', 'e.previous_certificate_number',
+                'e.previous_school', 'e.previous_school_npsn', 'e.previous_school_address', 'e.previous_certificate_number',
                 'o.name as organization', 'o.code as organization_code',
             ]);
 
@@ -207,6 +207,7 @@ final class StudentProfile
                 // Sekolah asal = data pribadi (§29.3).
                 'previous_school' => $withPersonal && $row->previous_school !== null ? (string) $row->previous_school : null,
                 'previous_school_npsn' => $withPersonal && $row->previous_school_npsn !== null ? (string) $row->previous_school_npsn : null,
+                'previous_school_address' => $withPersonal && $row->previous_school_address !== null ? (string) $row->previous_school_address : null,
                 'previous_certificate_number' => $withPersonal && $row->previous_certificate_number !== null ? (string) $row->previous_certificate_number : null,
                 'open' => $endDate === null,
             ];
@@ -240,7 +241,7 @@ final class StudentProfile
             ->orderByDesc('g.is_primary_contact')
             ->orderBy('p.name')
             ->get([
-                'g.id', 'g.guardian_membership_id', 'g.relation', 'g.is_primary_contact', 'p.id as person_id', 'p.name', 'p.gender', 'p.phone', 'd.life_status',
+                'g.id', 'g.guardian_membership_id', 'g.relation', 'g.relation_note', 'g.is_primary_contact', 'p.id as person_id', 'p.name', 'p.gender', 'p.phone', 'd.life_status',
                 DB::raw('(SELECT count(*) FROM ac_student_guardians og WHERE og.guardian_membership_id = g.guardian_membership_id AND og.student_id <> g.student_id) AS other_students'),
             ]);
 
@@ -266,7 +267,8 @@ final class StudentProfile
                 // Diisi hanya bila meninggal/tidak diketahui: tidak bisa menjadi kontak utama (§29.2).
                 'life_note' => $life !== null && ! $life->contactable() ? $life->label() : null,
                 'name' => (string) $row->name,
-                'relation' => $relation === null ? (string) $row->relation : $relation->label(),
+                'relation' => $relation === null ? (string) $row->relation : $relation->describe($row->relation_note),
+                'relation_note' => $row->relation_note === null ? null : (string) $row->relation_note,
                 'relation_code' => (string) $row->relation,
                 'gender' => $gender?->label(),
                 'gender_code' => $gender?->value,

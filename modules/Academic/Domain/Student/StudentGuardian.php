@@ -19,6 +19,7 @@ use Modules\Core\Domain\Tenancy\Membership;
  * @property string $student_id
  * @property string $guardian_membership_id
  * @property GuardianRelation $relation
+ * @property string|null $relation_note mis. "Paman"; hanya WALI/LAINNYA
  * @property bool $is_primary_contact
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -36,6 +37,7 @@ class StudentGuardian extends Model
         'student_id',
         'guardian_membership_id',
         'relation',
+        'relation_note',
         'is_primary_contact',
     ];
 

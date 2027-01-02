@@ -11,5 +11,6 @@ final readonly class PreviousSchool
         public ?string $name,
         public ?string $npsn,
         public ?string $certificateNumber,
+        public ?string $address = null,
     ) {}
 }

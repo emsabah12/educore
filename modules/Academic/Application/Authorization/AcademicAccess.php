@@ -19,6 +19,9 @@ final class AcademicAccess
     /** Data pribadi siswa + data orang tua/wali (anak di bawah umur, PRD-002 §4.5). */
     public const STUDENTS_VIEW_PERSONAL = 'academic.students.view_personal';
 
+    /** Kesehatan santri (PRD-002 §29.3); mengubah juga butuh izin kelola siswa. */
+    public const STUDENTS_VIEW_HEALTH = 'academic.students.view_health';
+
     /** Penghasilan orang tua/wali (PRD-002 §29.3). */
     public const STUDENTS_VIEW_ECONOMIC = 'academic.students.view_economic';
 
@@ -45,6 +48,7 @@ final class AcademicAccess
         $catalog
             ->permission(self::STUDENTS_VIEW, 'Lihat data siswa & kelas')
             ->permission(self::STUDENTS_VIEW_PERSONAL, 'Lihat data pribadi siswa & orang tua')
+            ->permission(self::STUDENTS_VIEW_HEALTH, 'Lihat kesehatan siswa')
             ->permission(self::STUDENTS_VIEW_ECONOMIC, 'Lihat penghasilan orang tua')
             ->permission(self::STUDENTS_MANAGE, 'Kelola data siswa')
             ->permission(self::CLASSES_MANAGE, 'Kelola kelas')
@@ -57,6 +61,7 @@ final class AcademicAccess
         $catalog
             ->role(self::ROLE_OPERATOR_AKADEMIK, 'Operator Akademik', [
                 ...$view,
+                self::STUDENTS_VIEW_HEALTH,
                 self::STUDENTS_VIEW_ECONOMIC,
                 self::STUDENTS_MANAGE,
                 self::CLASSES_MANAGE,
@@ -65,6 +70,7 @@ final class AcademicAccess
             ])
             ->grant(CoreAccess::ROLE_ADMIN_YAYASAN, [
                 ...$view,
+                self::STUDENTS_VIEW_HEALTH,
                 self::STUDENTS_VIEW_ECONOMIC,
                 self::STUDENTS_MANAGE,
                 self::CLASSES_MANAGE,

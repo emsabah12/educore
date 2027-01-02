@@ -70,7 +70,7 @@ final class ManageGuardians
         return $this->transaction(function () use ($tenantId, $studentId, $guardian, $makePrimary): array {
             $student = $this->lockStudent($tenantId, $studentId);
             [$membership, $reused] = $this->membershipFor($tenantId, $guardian);
-            $link = $this->link($student, $membership, $guardian->relation, $makePrimary, $reused);
+            $link = $this->link($student, $membership, $guardian->relation, $makePrimary, $reused, $guardian->relationNote);
 
             return [$link, $reused];
         });
@@ -79,13 +79,13 @@ final class ManageGuardians
     /**
      * @throws StudentException
      */
-    public function addExisting(string $tenantId, string $studentId, string $membershipId, GuardianRelation $relation, bool $makePrimary): StudentGuardian
+    public function addExisting(string $tenantId, string $studentId, string $membershipId, GuardianRelation $relation, bool $makePrimary, ?string $relationNote = null): StudentGuardian
     {
-        return $this->transaction(function () use ($tenantId, $studentId, $membershipId, $relation, $makePrimary): StudentGuardian {
+        return $this->transaction(function () use ($tenantId, $studentId, $membershipId, $relation, $makePrimary, $relationNote): StudentGuardian {
             $student = $this->lockStudent($tenantId, $studentId);
             $membership = $this->existingGuardian($tenantId, $membershipId, 'membership_id');
 
-            return $this->link($student, $membership, $relation, $makePrimary, true);
+            return $this->link($student, $membership, $relation, $makePrimary, true, $relationNote);
         });
     }
 
@@ -268,12 +268,20 @@ final class ManageGuardians
      *
      * @throws StudentException
      */
-    public function update(string $tenantId, string $studentId, string $linkId, GuardianRelation $relation, string $name, ?Gender $gender, ?string $phone, ?string $nik = null): array
+    public function update(string $tenantId, string $studentId, string $linkId, GuardianRelation $relation, string $name, ?Gender $gender, ?string $phone, ?string $nik = null, string|false|null $relationNote = false): array
     {
-        return $this->transaction(function () use ($tenantId, $studentId, $linkId, $relation, $name, $gender, $phone, $nik): array {
+        return $this->transaction(function () use ($tenantId, $studentId, $linkId, $relation, $name, $gender, $phone, $nik, $relationNote): array {
             $this->lockStudent($tenantId, $studentId);
             $link = $this->lockLink($studentId, $linkId);
             $link->relation = $relation;
+
+            // false = form tidak mengirim keterangan: yang tersimpan dipertahankan. Ayah/ibu tidak punya keterangan.
+            if (! $relation->acceptsNote()) {
+                $link->relation_note = null;
+            } elseif ($relationNote !== false) {
+                $link->relation_note = $relationNote;
+            }
+
             $changed = array_keys($link->getDirty());
 
             $changed = array_merge($changed, $this->updatePerson($tenantId, $link->guardian_membership_id, ['name' => $name, 'gender' => $gender, 'phone' => $phone], $nik));
@@ -300,7 +308,7 @@ final class ManageGuardians
      * Ubah data diri orang tua/wali. Orang yang juga pegawai/siswa tidak diubah dari sini (diabaikan).
      * Pemanggil wajib di dalam transaksi.
      *
-     * @param  array{name: string, gender: Gender|null, phone: string|null, birth_place?: string|null, birth_date?: string|null}  $values
+     * @param  array{name: string, gender: Gender|null, phone: string|null, birth_place?: string|null, birth_date?: string|null, contact_email?: string|null}  $values
      * @return list<string> isian yang berubah
      *
      * @throws StudentException
@@ -445,7 +453,7 @@ final class ManageGuardians
         return $this->lockedMembershipIds($tenantId, [$membershipId]) !== [];
     }
 
-    public function link(Student $student, Membership $membership, GuardianRelation $relation, bool $makePrimary, bool $reused): StudentGuardian
+    public function link(Student $student, Membership $membership, GuardianRelation $relation, bool $makePrimary, bool $reused, ?string $relationNote = null): StudentGuardian
     {
         if ($membership->id === $student->membership_id) {
             throw StudentException::make('name', 'Orang tua/wali tidak boleh siswa itu sendiri.');
@@ -482,6 +490,7 @@ final class ManageGuardians
             'student_id' => $student->id,
             'guardian_membership_id' => $membership->id,
             'relation' => $relation,
+            'relation_note' => $relation->acceptsNote() ? $relationNote : null,
             'is_primary_contact' => $primary,
         ]);
         $link->save();

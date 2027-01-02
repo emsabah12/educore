@@ -53,6 +53,10 @@ import {
     SupplementForm,
     type StudentSupplement,
 } from '@/components/academic/student-supplement';
+import {
+    HealthForm,
+    type StudentHealth,
+} from '@/components/academic/student-health';
 import { PageTabs, usePageTab } from '@/components/page-tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -72,6 +76,7 @@ type Enrollment = {
     end_note: string | null;
     previous_school: string | null;
     previous_school_npsn: string | null;
+    previous_school_address: string | null;
     previous_certificate_number: string | null;
     open: boolean;
     can_manage: boolean;
@@ -117,6 +122,8 @@ type Props = {
     student: Student;
     /** Data pelengkap (AC-16a-1); null bila tidak boleh melihat data pribadi. */
     supplement: StudentSupplement | null;
+    /** Kesehatan (AC-16a-3); null bila tidak berhak melihat. */
+    health: StudentHealth | null;
     /** Foto (PRD-012 KT-1): url null bila belum ada / tidak boleh melihat data pribadi. */
     photo: PersonPhotoProps;
     canCreate: boolean;
@@ -137,6 +144,7 @@ type Props = {
 type OpenAction =
     | { kind: 'profile' }
     | { kind: 'supplement' }
+    | { kind: 'health' }
     | { kind: 'enroll' }
     | { kind: 'editEnrollment'; id: string }
     | { kind: 'closeEnrollment'; id: string }
@@ -170,6 +178,7 @@ const TABS = ['data', 'pendaftaran', 'kelas', 'wali'] as const;
 export default function StudentDetail({
     student,
     supplement,
+    health,
     canCreate,
     manage,
     today,
@@ -188,6 +197,7 @@ export default function StudentDetail({
             action &&
             action.kind !== 'profile' &&
             action.kind !== 'supplement' &&
+            action.kind !== 'health' &&
             action.kind !== 'enroll'
         ) {
             setAction(null);
@@ -325,6 +335,16 @@ export default function StudentDetail({
                         onDone={close}
                     />
                 )}
+                {action?.kind === 'health' &&
+                    health &&
+                    manage?.specialNeeds && (
+                        <HealthForm
+                            studentId={student.id}
+                            health={health}
+                            specialNeeds={manage.specialNeeds}
+                            onDone={close}
+                        />
+                    )}
                 {action?.kind === 'supplement' && manage?.supplement && (
                     <SupplementForm
                         studentId={student.id}
@@ -429,6 +449,7 @@ export default function StudentDetail({
                         <MissingData missing={supplement.missing} />
                         <dl className="grid gap-3 sm:grid-cols-2">
                             <Item label="Agama" value={supplement.religion} />
+                            <Item label="Email" value={supplement.email} />
                             <Item
                                 label="Tempat tinggal"
                                 value={
@@ -467,6 +488,42 @@ export default function StudentDetail({
                             <Item
                                 label="Ukuran seragam"
                                 value={supplement.uniform_size}
+                            />
+                        </dl>
+                    </Section>
+                )}
+
+                {tab === 'data' && health && (
+                    <Section
+                        title="Kesehatan"
+                        description="Hanya untuk petugas yang berhak. Alergi & riwayat penyakit juga terlihat oleh pengurus asrama dan wali kamarnya."
+                        action={
+                            manage?.specialNeeds && (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => toggle({ kind: 'health' })}
+                                >
+                                    <Pencil />
+                                    Ubah kesehatan
+                                </Button>
+                            )
+                        }
+                    >
+                        <dl className="grid gap-3 sm:grid-cols-2">
+                            <Item
+                                label="Golongan darah"
+                                value={health.blood_type}
+                            />
+                            <Item
+                                label="Kebutuhan khusus"
+                                value={health.needs.join(', ') || null}
+                            />
+                            <Item label="Alergi" value={health.allergies} />
+                            <Item
+                                label="Riwayat penyakit"
+                                value={health.medical_history}
                             />
                         </dl>
                     </Section>
@@ -641,6 +698,8 @@ function EnrollmentList({
                                     Asal: {enrollment.previous_school}
                                     {enrollment.previous_school_npsn &&
                                         ` (NPSN ${enrollment.previous_school_npsn})`}
+                                    {enrollment.previous_school_address &&
+                                        `, ${enrollment.previous_school_address}`}
                                 </p>
                             )}
                             {enrollment.previous_certificate_number && (

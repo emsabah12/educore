@@ -21,6 +21,7 @@ use Modules\Academic\Application\Student\GuardianData;
 use Modules\Academic\Application\Student\NewStudentData;
 use Modules\Academic\Application\Student\StudentDirectory;
 use Modules\Academic\Application\Student\StudentFilters;
+use Modules\Academic\Application\Student\StudentHealth;
 use Modules\Academic\Application\Student\StudentInput;
 use Modules\Academic\Application\Student\StudentManageAccess;
 use Modules\Academic\Application\Student\StudentProfile;
@@ -33,6 +34,7 @@ use Modules\Academic\Domain\Student\Exceptions\StudentCheckFailed;
 use Modules\Academic\Domain\Student\Exceptions\StudentException;
 use Modules\Academic\Domain\Student\GuardianRelation;
 use Modules\Academic\Domain\Student\ResidenceType;
+use Modules\Academic\Domain\Student\SpecialNeed;
 use Modules\Academic\Domain\Student\UniformSize;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Application\Person\PersonNik;
@@ -97,7 +99,7 @@ final class StudentController
         ]);
     }
 
-    public function show(string $student, StudentVisibility $visibility, StudentProfile $profile, StudentManageAccess $access, ClassDirectory $classDirectory, GuardianAccounts $guardianAccounts, StudentSupplements $supplements): Response
+    public function show(string $student, StudentVisibility $visibility, StudentProfile $profile, StudentManageAccess $access, ClassDirectory $classDirectory, GuardianAccounts $guardianAccounts, StudentSupplements $supplements, StudentHealth $health): Response
     {
         Gate::authorize(AcademicAccess::STUDENTS_VIEW);
 
@@ -146,6 +148,7 @@ final class StudentController
 
         $data['classes'] = $classes;
 
+        $healthValues = $visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_HEALTH) ? $health->values($this->tenantContext->require()->tenantId, $student) : null;
         $manage = null;
 
         if ($managesAnywhere) {
@@ -155,6 +158,8 @@ final class StudentController
                 'today' => BusinessClock::todayString(),
                 'profile' => $canEditProfile ? $profile->editValues($tenantId, $student) : null,
                 // Data pelengkap (§29.1, AC-16a-1): hak ubahnya sama dengan data diri.
+                // Kesehatan: nilainya sama dengan prop `health`; pilihan kebutuhan khusus untuk formnya.
+                'specialNeeds' => $canEditProfile && $healthValues !== null ? $this->enumOptions(SpecialNeed::cases()) : null,
                 'supplement' => $canEditProfile ? $supplements->editValues($tenantId, $student) : null,
                 // Orang tua/wali: aturannya sama dengan data diri (AC-1c-b2).
                 'guardians' => $canEditProfile,
@@ -178,6 +183,8 @@ final class StudentController
 
         return Inertia::render('academic/students/show', [
             'student' => $data,
+            // Kesehatan (§29.2): hanya pemilik izin lihat kesehatan; null = tidak dikirim ke browser (DO-U3).
+            'health' => $healthValues === null ? null : ['needs' => StudentHealth::needLabels($healthValues['special_needs'])] + $healthValues,
             // Data pelengkap & isian yang masih kosong: hanya bagi yang boleh melihat data pribadi.
             'supplement' => $visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_PERSONAL) ? $supplements->present($tenantId, $student) : null,
             // Foto (PRD-012 KT-1): hanya bagi yang boleh melihat data pribadi siswa ini.
@@ -493,7 +500,7 @@ final class StudentController
     }
 
     /**
-     * @param  list<Gender|EntryType|GuardianRelation|EnrollmentEndReason|Religion|ResidenceType|UniformSize>  $cases
+     * @param  list<Gender|EntryType|GuardianRelation|EnrollmentEndReason|Religion|ResidenceType|UniformSize|SpecialNeed>  $cases
      * @return list<array{value: string, label: string}>
      */
     private function enumOptions(array $cases): array

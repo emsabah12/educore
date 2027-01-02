@@ -12,6 +12,7 @@ use Inertia\Inertia;
 use Modules\Academic\Application\Authorization\AcademicAccess;
 use Modules\Academic\Application\Student\ManageEnrollments;
 use Modules\Academic\Application\Student\PreviousSchool;
+use Modules\Academic\Application\Student\StudentHealth;
 use Modules\Academic\Application\Student\StudentInput;
 use Modules\Academic\Application\Student\StudentManageAccess;
 use Modules\Academic\Application\Student\StudentProfileData;
@@ -22,6 +23,7 @@ use Modules\Academic\Domain\Student\Enrollment;
 use Modules\Academic\Domain\Student\EnrollmentEndReason;
 use Modules\Academic\Domain\Student\EntryType;
 use Modules\Academic\Domain\Student\Exceptions\StudentException;
+use Modules\Academic\Domain\Student\SpecialNeed;
 use Modules\Core\Application\Person\PersonNik;
 use Modules\Core\Domain\Organization\Organization;
 use Modules\Core\Domain\Person\Gender;
@@ -113,6 +115,36 @@ final class StudentActionController
         return $this->done($changed ? 'Data pelengkap siswa disimpan.' : 'Tidak ada data yang berubah.');
     }
 
+    /** Kesehatan (PRD-002 §29.2, AC-16a-3): butuh izin lihat kesehatan DAN hak ubah data diri. */
+    public function updateHealth(Request $request, string $student, StudentHealth $health): RedirectResponse
+    {
+        $this->assertVisible($student);
+
+        if (! $this->access->canEditProfile($student) || ! $this->visibility->canSee($student, AcademicAccess::STUDENTS_VIEW_HEALTH)) {
+            abort(403);
+        }
+
+        $request->validate([
+            'blood_type' => ['nullable', Rule::in(StudentHealth::BLOOD_TYPES)],
+            'allergies' => ['nullable', 'string', 'max:'.StudentHealth::ALLERGIES_MAX],
+            'medical_history' => ['nullable', 'string', 'max:'.StudentHealth::HISTORY_MAX],
+            'special_needs' => ['nullable', 'array'],
+            'special_needs.*' => [Rule::enum(SpecialNeed::class)],
+        ], [], ['blood_type' => 'golongan darah', 'allergies' => 'alergi', 'medical_history' => 'riwayat penyakit', 'special_needs.*' => 'kebutuhan khusus']);
+
+        $needs = array_values(array_filter(array_map(fn (mixed $code): ?SpecialNeed => SpecialNeed::tryFrom((string) $code), (array) $request->input('special_needs', []))));
+        $changed = $this->attempt(fn (): bool => $health->update(
+            $this->tenantId(),
+            $student,
+            StudentInput::text($request->input('blood_type')),
+            StudentInput::text($request->input('allergies')),
+            StudentInput::text($request->input('medical_history')),
+            $needs,
+        ));
+
+        return $this->done($changed ? 'Data kesehatan siswa disimpan.' : 'Tidak ada data yang berubah.');
+    }
+
     public function enroll(Request $request, string $student, ManageEnrollments $enrollments): RedirectResponse
     {
         $this->assertVisible($student);
@@ -172,9 +204,11 @@ final class StudentActionController
             'previous_school' => ['nullable', 'string', 'max:150'],
             'previous_school_npsn' => ['nullable', 'string', 'regex:'.PreviousSchool::NPSN_PATTERN],
             'previous_certificate_number' => ['nullable', 'string', 'max:50'],
+            'previous_school_address' => ['nullable', 'string', 'max:300'],
         ], $this->enrollmentMessages() + ['previous_school_npsn.regex' => 'NPSN harus 8 angka.'], $this->attributes() + [
             'previous_school' => 'sekolah asal',
             'previous_certificate_number' => 'nomor ijazah',
+            'previous_school_address' => 'alamat sekolah asal',
         ]);
 
         /** @var EntryType $entryType */
@@ -190,6 +224,7 @@ final class StudentActionController
                 StudentInput::name($request->input('previous_school')),
                 StudentInput::text($request->input('previous_school_npsn')),
                 StudentInput::name($request->input('previous_certificate_number')),
+                StudentInput::name($request->input('previous_school_address')),
             ) : null,
         ));
 

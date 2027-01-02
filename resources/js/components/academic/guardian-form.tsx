@@ -6,6 +6,10 @@ import {
     SelectOptions,
     type Option,
 } from '@/components/academic/student-actions';
+import {
+    RelationFields,
+    acceptsRelationNote,
+} from '@/components/academic/guardian-actions';
 import { selectClass } from '@/components/native-select';
 import InputError from '@/components/input-error';
 import { NikField } from '@/components/nik-field';
@@ -36,6 +40,7 @@ export type GuardianValues = {
     name: string;
     gender: string;
     phone: string;
+    contact_email: string;
     birth_place: string;
     birth_date: string;
     life_status: string;
@@ -137,6 +142,22 @@ function GuardianFields({
                                 : 'Bila NIK sudah tercatat, orang yang sama dipakai ulang.'
                         }
                     />
+                    <Field
+                        id="gf-contact_email"
+                        label="Email"
+                        error={errors.contact_email}
+                    >
+                        <Input
+                            id="gf-contact_email"
+                            name="contact_email"
+                            type="email"
+                            defaultValue={values?.contact_email}
+                            maxLength={150}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            Hanya kontak, bukan untuk login.
+                        </p>
+                    </Field>
                     <Field
                         id="gf-birth_place"
                         label="Tempat lahir"
@@ -342,20 +363,11 @@ export function AttachStudentForm({
                         )}
                         <InputError message={errors.student_id} />
                     </div>
-                    <Field
-                        id="ga-relation"
-                        label="Hubungan dengan siswa"
-                        required
-                        error={errors.relation}
-                    >
-                        <SelectOptions
-                            id="ga-relation"
-                            name="relation"
-                            options={form.options.relations}
-                            placeholder="Pilih hubungan"
-                            required
-                        />
-                    </Field>
+                    <RelationFields
+                        prefix="ga"
+                        options={form.options.relations}
+                        errors={errors}
+                    />
                     {canBePrimary && (
                         <label className="flex items-center gap-2 text-sm sm:col-span-2">
                             <input
@@ -397,6 +409,8 @@ function ChosenStudent({
     relations: Option[];
     onRemove: () => void;
 }) {
+    const [relation, setRelation] = useState('');
+
     return (
         <div className="space-y-3 rounded-md border p-3 text-sm">
             <input
@@ -413,7 +427,8 @@ function ChosenStudent({
                     name={`students[${index}][relation]`}
                     className={selectClass}
                     aria-label={`Hubungan dengan ${student.name}`}
-                    defaultValue=""
+                    value={relation}
+                    onChange={(event) => setRelation(event.target.value)}
                     required
                 >
                     <option value="" disabled>
@@ -434,6 +449,14 @@ function ChosenStudent({
                     />
                     Jadikan kontak utama
                 </label>
+                {acceptsRelationNote(relation) && (
+                    <Input
+                        name={`students[${index}][relation_note]`}
+                        aria-label={`Keterangan hubungan dengan ${student.name}`}
+                        placeholder="Keterangan, mis. Paman"
+                        maxLength={50}
+                    />
+                )}
             </div>
         </div>
     );

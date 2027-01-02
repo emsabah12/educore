@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Academic\Contracts\StudentHealthNotes;
 use Modules\Core\Application\Authorization\AuthorizationService;
 use Modules\Core\Support\BusinessClock;
 use Modules\Dormitory\Application\Authorization\DormitoryAccess;
@@ -15,6 +16,7 @@ use Modules\Dormitory\Application\Placement\ResidentExport;
 use Modules\Dormitory\Domain\Facility\Building;
 use Modules\Dormitory\Domain\Facility\Dormitory;
 use Modules\Dormitory\Domain\Placement\PlacementCategory;
+use Modules\Dormitory\Domain\Placement\PlacementStatus;
 use Modules\Dormitory\Http\Controllers\Concerns\HandlesFacilityActions;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -79,7 +81,7 @@ final class ResidentController
             ->deleteFileAfterSend();
     }
 
-    public function person(string $membership, PlacementDirectory $directory): Response
+    public function person(string $membership, PlacementDirectory $directory, StudentHealthNotes $health): Response
     {
         Gate::authorize(DormitoryAccess::RESIDENTS_VIEW);
 
@@ -91,7 +93,14 @@ final class ResidentController
             abort(404);
         }
 
-        return Inertia::render('dormitory/resident-history', $history);
+        // Alergi & riwayat penyakit: hanya santri yang SEDANG tinggal di asrama yang diurus pengguna (PRD-002 §29.3).
+        $own = $directory->person($this->tenantId(), $membership, $this->authorization->visibleNodeIds(DormitoryAccess::RESIDENTS_VIEW_HEALTH));
+        $livesHere = array_any($own['rows'] ?? [], fn (array $row): bool => $row['status'] === PlacementStatus::Active->value && $row['category'] === PlacementCategory::Resident->value);
+
+        return Inertia::render('dormitory/resident-history', $history + [
+            'canSeeHealth' => $livesHere,
+            'health' => $livesHere ? ($health->among($this->tenantId(), [$membership])[$membership] ?? null) : null,
+        ]);
     }
 
     /**

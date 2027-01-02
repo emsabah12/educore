@@ -6,6 +6,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Modules\Academic\Contracts\StudentHealthNotes;
 use Modules\Dormitory\Application\Facility\FacilityDirectory;
 use Modules\Dormitory\Application\Inventory\InventoryDirectory;
 use Modules\Dormitory\Application\Mutation\MutationDirectory;
@@ -18,6 +19,8 @@ use Modules\Dormitory\Application\Violation\ViolationDirectory;
 use Modules\Dormitory\Application\Visit\VisitDirectory;
 use Modules\Dormitory\Application\Visit\VisitSchedules;
 use Modules\Dormitory\Domain\Facility\Room;
+use Modules\Dormitory\Domain\Placement\PlacementCategory;
+use Modules\Dormitory\Domain\Placement\PlacementStatus;
 use Modules\Dormitory\Http\Controllers\Concerns\HandlesFacilityActions;
 
 /**
@@ -29,7 +32,7 @@ final class MyRoomsController
 {
     use HandlesFacilityActions;
 
-    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules, ViolationDirectory $violationDirectory, ViolationCatalog $violationCatalog, InventoryDirectory $inventory): Response
+    public function index(SupervisorDirectory $supervisors, FacilityDirectory $directory, PlacementDirectory $placements, MutationDirectory $mutations, PermitDirectory $permitDirectory, PermitController $permitAccess, VisitDirectory $visitDirectory, VisitSchedules $visitSchedules, ViolationDirectory $violationDirectory, ViolationCatalog $violationCatalog, InventoryDirectory $inventory, StudentHealthNotes $health): Response
     {
         $tenantId = $this->tenantId();
         $roomIds = $supervisors->roomIdsOf($tenantId, $this->actorId());
@@ -66,10 +69,16 @@ final class MyRoomsController
 
         // Lembaga pemilik asrama per santri (katalog & poin pelanggaran, PRD-010 DM-11).
         $ownerByMember = [];
+        $living = [];
 
         foreach ($rooms as $room) {
             foreach ($room['holders'] as $holder) {
                 $residents[] = $holder['membership_id'];
+
+                if ($holder['status'] === PlacementStatus::Active->value && $holder['category'] === PlacementCategory::Resident->value) {
+                    $living[] = $holder['membership_id'];
+                }
+
                 $ownerByMember[$holder['membership_id']] = $room['organization_id'];
             }
         }
@@ -77,6 +86,8 @@ final class MyRoomsController
         return Inertia::render('dormitory/my-rooms', [
             'rooms' => $rooms,
             'permits' => (object) $permits,
+            // Alergi & riwayat penyakit santri yang sedang tinggal di kamar ini (PRD-002 §29.3).
+            'health' => (object) $health->among($tenantId, $living),
             // Kunjungan wali santri (PRD-010 DM-10): kunjungan berlangsung, orang tua/wali tercatat, jadwal asrama.
             'visits' => (object) $visitDirectory->ongoingByMember($tenantId, $roomIds),
             'guardians' => (object) $visitDirectory->guardiansOf($tenantId, $residents),

@@ -6,6 +6,10 @@ import {
     dateLine,
     resourceText,
 } from '@/components/dormitory/residents';
+import {
+    HealthNotesList,
+    type HealthNotes,
+} from '@/components/dormitory/health-notes';
 import type { PlacementRow } from '@/components/dormitory/types';
 import Heading from '@/components/heading';
 
@@ -13,13 +17,22 @@ type Props = {
     name: string;
     detail: string;
     rows: PlacementRow[];
+    /** Pengguna mengurus asrama tempat santri ini sedang tinggal (PRD-002 §29.3). */
+    canSeeHealth: boolean;
+    health: HealthNotes | null;
 };
 
 /**
  * Riwayat hunian satu orang di asrama yang terlihat pengguna (PRD-008 §16.5; keputusan owner: riwayat hanya di
  * modul Asrama). Terbaru di atas, termasuk rencana yang dibatalkan.
  */
-export default function ResidentHistory({ name, detail, rows }: Props) {
+export default function ResidentHistory({
+    name,
+    detail,
+    rows,
+    canSeeHealth,
+    health,
+}: Props) {
     return (
         <>
             <Head title={`Riwayat hunian ${name}`} />
@@ -37,6 +50,23 @@ export default function ResidentHistory({ name, detail, rows }: Props) {
                     title={name}
                     description={`${detail} · riwayat hunian asrama`}
                 />
+
+                {canSeeHealth && (
+                    <section className="space-y-2 rounded-xl border p-3">
+                        <h2 className="text-sm font-semibold">
+                            Alergi &amp; riwayat penyakit
+                        </h2>
+                        {health ? (
+                            <HealthNotesList notes={health} />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">
+                                Belum ada catatan. Data diisi Operator Akademik
+                                di data siswa; belum tentu berarti tidak ada
+                                alergi.
+                            </p>
+                        )}
+                    </section>
+                )}
 
                 <ol className="grid gap-2">
                     {rows.map((row) => (

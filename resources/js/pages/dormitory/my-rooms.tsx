@@ -9,6 +9,10 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Empty } from '@/components/dormitory/facility-forms';
+import {
+    HealthNotesDetails,
+    type HealthNotes,
+} from '@/components/dormitory/health-notes';
 import type { OpenMutations } from '@/components/dormitory/mutation-forms';
 import { MutationDialog } from '@/components/dormitory/mutation-forms';
 import type {
@@ -64,6 +68,8 @@ type Props = {
     rooms: MyRoom[];
     /** Izin terbuka per santri (keanggotaan), PRD-010 DM-9. */
     permits: Record<string, PermitRow>;
+    /** Alergi & riwayat penyakit per santri (keanggotaan), hanya yang ada catatannya. */
+    health: Record<string, HealthNotes>;
     permitOptions: PermitOptions;
     /** Kunjungan berlangsung per santri (keanggotaan), PRD-010 DM-10. */
     visits: Record<string, VisitRow>;
@@ -120,6 +126,7 @@ type MyRoom = {
 export default function MyRooms({
     rooms,
     permits,
+    health,
     permitOptions,
     visits,
     guardians,
@@ -316,6 +323,16 @@ export default function MyRooms({
                                                     · {resourceText(row)}
                                                 </p>
                                                 <ResourceWarning row={row} />
+                                                {health[row.membership_id] && (
+                                                    <HealthNotesDetails
+                                                        notes={
+                                                            health[
+                                                                row
+                                                                    .membership_id
+                                                            ]
+                                                        }
+                                                    />
+                                                )}
                                                 {permits[row.membership_id] ? (
                                                     <div className="space-y-1.5 rounded-lg border p-2">
                                                         <PermitBadges
